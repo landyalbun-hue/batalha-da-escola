@@ -31,6 +31,7 @@ import {
 } from '../types/game';
 import { getRarityMeta } from '../data/powersCatalog';
 import { ARENA_LIST } from '../engine/arenaBuilder';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface BattleHUDProps {
   hud: BattleHudSnapshot | null;
@@ -72,7 +73,7 @@ const RES_OPTIONS: { value: ResolutionPreset; label: string }[] = [
   { value: 'native', label: 'Nativa' },
 ];
 
-export const BattleHUD: React.FC<BattleHUDProps> = ({
+export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   hud,
   p1Student,
   p2Student,
@@ -217,14 +218,17 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
                   {showCombatFeed ? 'Ocultar Registro' : 'Registro IA'}
                 </button>
                 {!isLocalFile && (
-                  <button
-                    onClick={handleDownloadOfflineHtml}
-                    disabled={downloadingHtml}
-                    className="flex items-center gap-1 border border-emerald-500/80 bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 transition-colors hover:bg-emerald-500/40 whitespace-nowrap"
-                  >
-                    <Download className="h-3 w-3" />
-                    {downloadingHtml ? '...' : 'Baixar PC'}
-                  </button>
+                  <>
+                    <PWAInstallButton compact />
+                    <button
+                      onClick={handleDownloadOfflineHtml}
+                      disabled={downloadingHtml}
+                      className="flex items-center gap-1 border border-emerald-500/80 bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 transition-colors hover:bg-emerald-500/40 whitespace-nowrap"
+                    >
+                      <Download className="h-3 w-3" />
+                      {downloadingHtml ? '...' : 'Baixar PC'}
+                    </button>
+                  </>
                 )}
               </div>
             </div>
@@ -622,15 +626,18 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
               </button>
 
               {!isLocalFile && (
-                <button
-                  onClick={handleDownloadOfflineHtml}
-                  disabled={downloadingHtml}
-                  title="Baixar simulador completo em arquivo único (.html) para abrir no navegador do PC"
-                  className="flex items-center gap-1 border border-emerald-500/70 bg-emerald-600/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30 disabled:opacity-60 whitespace-nowrap"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{downloadingHtml ? 'Baixando...' : 'Baixar PC (.html)'}</span>
-                </button>
+                <>
+                  <PWAInstallButton />
+                  <button
+                    onClick={handleDownloadOfflineHtml}
+                    disabled={downloadingHtml}
+                    title="Baixar simulador completo em arquivo único (.html) para abrir no navegador do PC"
+                    className="flex items-center gap-1 border border-emerald-500/70 bg-emerald-600/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30 disabled:opacity-60 whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{downloadingHtml ? 'Baixando...' : 'Baixar PC (.html)'}</span>
+                  </button>
+                </>
               )}
 
               <button
@@ -650,4 +657,4 @@ export const BattleHUD: React.FC<BattleHUDProps> = ({
       </footer>
     </div>
   );
-};
+});

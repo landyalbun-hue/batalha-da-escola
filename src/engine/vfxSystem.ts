@@ -76,6 +76,13 @@ export class VFXSystem {
   private sharedBoxGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
   private sharedOctGeo = new THREE.OctahedronGeometry(0.18, 0);
   private sharedSpikeGeo = new THREE.ConeGeometry(0.06, 0.95, 4);
+  private sharedUnitConeGeo = new THREE.ConeGeometry(1, 1, 8);
+  private sharedUnitIcoGeo = new THREE.IcosahedronGeometry(1, 0);
+  private sharedUnitOctGeo = new THREE.OctahedronGeometry(1, 0);
+  private sharedUnitCircleGeo = new THREE.CircleGeometry(1, 14);
+  private sharedUnitRingGeo = new THREE.RingGeometry(0.82, 1, 16);
+  private sharedSpireGeo = new THREE.ConeGeometry(0.18, 1.0, 4);
+  private readonly MAX_PARTICLES = 64;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -117,8 +124,8 @@ export class VFXSystem {
     this.scene.add(group);
     this.slashBursts.push({ group, life: 0, maxLife: heavy ? 0.28 : 0.19 });
 
-    // Chunky PS1 spark blocks
-    const sparkCount = heavy ? 14 : 7;
+    // Chunky PS1 spark blocks (capped for smooth frame rate on PC & mobile)
+    const sparkCount = Math.min(heavy ? 10 : 5, Math.max(0, this.MAX_PARTICLES - this.particles.length));
     for (let i = 0; i < sparkCount; i++) {
       const mat = new THREE.MeshBasicMaterial({
         color: i % 2 === 0 ? colorHex : '#ffedd5',
@@ -149,7 +156,7 @@ export class VFXSystem {
    */
   public spawnExplosion(pos: THREE.Vector3, colorHex: string, secondaryHex: string, scale = 1.0): void {
     this.spawnImpactBurst(pos, colorHex, true);
-    const puffs = 12;
+    const puffs = Math.min(8, Math.max(0, this.MAX_PARTICLES - this.particles.length));
     for (let i = 0; i < puffs; i++) {
       const mat = new THREE.MeshBasicMaterial({
         color: i % 3 === 0 ? '#fef08a' : i % 2 === 0 ? colorHex : secondaryHex,
@@ -183,7 +190,7 @@ export class VFXSystem {
   }
 
   public spawnTrailParticle(pos: THREE.Vector3, colorHex: string, scale = 0.8): void {
-    if (this.particles.length > 140) return;
+    if (this.particles.length >= this.MAX_PARTICLES) return;
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
@@ -285,25 +292,28 @@ export class VFXSystem {
       group.add(metalShard, magAura);
     } else {
       const core = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(params.radius * 0.72, 0),
+        this.sharedUnitIcoGeo,
         new THREE.MeshBasicMaterial({ color: '#ffffff' }),
       );
+      core.scale.setScalar(params.radius * 0.72);
       const shell = new THREE.Mesh(
-        new THREE.OctahedronGeometry(params.radius * 1.15, 0),
+        this.sharedUnitOctGeo,
         new THREE.MeshBasicMaterial({
           color: params.colorHex,
           transparent: true,
           opacity: 0.82,
         }),
       );
+      shell.scale.setScalar(params.radius * 1.15);
       const tail = new THREE.Mesh(
-        new THREE.ConeGeometry(params.radius * 0.65, params.radius * 2.4, 5),
+        this.sharedUnitConeGeo,
         new THREE.MeshBasicMaterial({
           color: params.secondaryHex,
           transparent: true,
           opacity: 0.65,
         }),
       );
+      tail.scale.set(params.radius * 0.65, params.radius * 2.4, params.radius * 0.65);
       tail.rotation.x = Math.PI / 2;
       tail.position.z = -params.radius * 1.2;
 
@@ -350,7 +360,7 @@ export class VFXSystem {
     group.position.set(params.position.x, 0.05, params.position.z);
 
     const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(params.radius, 14),
+      this.sharedUnitCircleGeo,
       new THREE.MeshBasicMaterial({
         color: params.colorHex,
         transparent: true,
@@ -359,10 +369,11 @@ export class VFXSystem {
         depthWrite: false,
       }),
     );
+    disc.scale.setScalar(params.radius);
     disc.rotation.x = -Math.PI / 2;
 
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(params.radius * 0.82, params.radius, 16),
+      this.sharedUnitRingGeo,
       new THREE.MeshBasicMaterial({
         color: params.secondaryHex,
         transparent: true,
@@ -371,22 +382,21 @@ export class VFXSystem {
         depthWrite: false,
       }),
     );
+    ring.scale.setScalar(params.radius);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.02;
 
     group.add(disc, ring);
 
-    // Add vertical low-poly energy pillars/spikes inside the area
+    // Add vertical low-poly energy pillars/spikes inside the area (shared geometry + material)
+    const spireMat = new THREE.MeshBasicMaterial({
+      color: params.colorHex,
+      transparent: true,
+      opacity: 0.58,
+    });
     for (let i = 0; i < 5; i++) {
       const ang = (i / 5) * Math.PI * 2;
-      const spire = new THREE.Mesh(
-        new THREE.ConeGeometry(0.18, 1.0, 4),
-        new THREE.MeshBasicMaterial({
-          color: params.colorHex,
-          transparent: true,
-          opacity: 0.58,
-        }),
-      );
+      const spire = new THREE.Mesh(this.sharedSpireGeo, spireMat);
       spire.position.set(Math.cos(ang) * params.radius * 0.58, 0.5, Math.sin(ang) * params.radius * 0.58);
       group.add(spire);
     }
@@ -537,19 +547,35 @@ export class VFXSystem {
     this.particles = [];
   }
 
+  private isSharedGeo(geo: THREE.BufferGeometry): boolean {
+    return (
+      geo === this.sharedBoxGeo ||
+      geo === this.sharedOctGeo ||
+      geo === this.sharedSpikeGeo ||
+      geo === this.sharedUnitConeGeo ||
+      geo === this.sharedUnitIcoGeo ||
+      geo === this.sharedUnitOctGeo ||
+      geo === this.sharedUnitCircleGeo ||
+      geo === this.sharedUnitRingGeo ||
+      geo === this.sharedSpireGeo
+    );
+  }
+
   private disposeGroup(group: THREE.Group): void {
     this.scene.remove(group);
+    const disposedMats = new Set<THREE.Material>();
     group.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
-        if (
-          obj.geometry !== this.sharedBoxGeo &&
-          obj.geometry !== this.sharedOctGeo &&
-          obj.geometry !== this.sharedSpikeGeo
-        ) {
+        if (!this.isSharedGeo(obj.geometry)) {
           obj.geometry.dispose();
         }
-        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-        else obj.material.dispose();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!disposedMats.has(m)) {
+            disposedMats.add(m);
+            m.dispose();
+          }
+        }
       }
     });
   }
@@ -559,5 +585,11 @@ export class VFXSystem {
     this.sharedBoxGeo.dispose();
     this.sharedOctGeo.dispose();
     this.sharedSpikeGeo.dispose();
+    this.sharedUnitConeGeo.dispose();
+    this.sharedUnitIcoGeo.dispose();
+    this.sharedUnitOctGeo.dispose();
+    this.sharedUnitCircleGeo.dispose();
+    this.sharedUnitRingGeo.dispose();
+    this.sharedSpireGeo.dispose();
   }
 }

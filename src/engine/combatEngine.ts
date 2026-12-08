@@ -192,6 +192,7 @@ export class CombatEngine {
   private lastNow = 0;
   private hudEmitAccum = 0;
   private disposed = false;
+  private renderingSuspended = false;
   private resizeObserver: ResizeObserver | null = null;
 
   private camPosCurrent = new THREE.Vector3(0, 5.2, 11.2);
@@ -286,15 +287,38 @@ export class CombatEngine {
 
     this.applyGraphicsSettings(this.graphics);
     window.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.handleResize());
       this.resizeObserver.observe(this.container);
     }
     this.handleResize();
 
+    if (!this.isSoftwareGl) {
+      this.renderer.compile(this.scene, this.camera);
+    }
+
     this.lastNow = performance.now();
     this.startLoop();
   }
+
+  public isSoftwareWebGL(): boolean {
+    return this.isSoftwareGl;
+  }
+
+  public setRenderingSuspended(suspended: boolean): void {
+    if (this.renderingSuspended === suspended) return;
+    this.renderingSuspended = suspended;
+    if (!suspended) {
+      this.lastNow = performance.now();
+    }
+  }
+
+  private handleVisibilityChange = (): void => {
+    if (!document.hidden) {
+      this.lastNow = performance.now();
+    }
+  };
 
   public applyGraphicsSettings(settings: GraphicsSettings): void {
     this.graphics = { ...settings };
@@ -631,25 +655,34 @@ export class CombatEngine {
 
     const preset = RESOLUTION_MAP[this.graphics.resolution];
     if (preset) {
-      // Scale internal resolution preserving exact container aspect ratio (square pixels, zero stretching)
-      const internalH = preset.h;
+      // Scale internal resolution preserving exact container aspect ratio (square pixels, zero stretching).
+      // On CPU/software WebGL, cap vertical height slightly to keep PC framerates smooth without altering aspect.
+      const internalH = this.isSoftwareGl
+        ? Math.min(preset.h, preset.h <= 270 ? 216 : 300)
+        : preset.h;
       const internalW = Math.max(160, Math.round(internalH * aspect));
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(internalW, internalH, false);
       ps1ShaderUniforms.uSnapRes.value.set(Math.round(internalW * 0.45), Math.round(internalH * 0.55));
+    } else if (this.isSoftwareGl) {
+      const internalH = Math.min(ch, 320);
+      const internalW = Math.max(160, Math.round(internalH * aspect));
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(internalW, internalH, false);
+      ps1ShaderUniforms.uSnapRes.value.set(220, 140);
     } else {
-      this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       this.renderer.setSize(cw, ch, false);
       ps1ShaderUniforms.uSnapRes.value.set(280, 180);
     }
   };
 
   private startLoop(): void {
-    const afterDraw = (cb: () => void) => {
+    const afterDraw = (renderStartMs: number, cb: () => void) => {
       if (this.disposed) return;
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
       if (!gl || typeof gl.fenceSync !== 'function') {
-        this.frameId = window.setTimeout(cb, 80);
+        this.frameId = window.setTimeout(cb, 24);
         return;
       }
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -658,26 +691,37 @@ export class CombatEngine {
         if (this.disposed) return;
         const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
         if (state === gl.UNSIGNALED) {
-          this.frameId = window.setTimeout(poll, 5);
+          this.frameId = window.setTimeout(poll, 4);
         } else {
           if (sync) gl.deleteSync(sync);
-          this.frameId = window.setTimeout(cb, 75);
+          const elapsed = performance.now() - renderStartMs;
+          const breath = elapsed < 18 ? 14 : elapsed < 40 ? 20 : 30;
+          this.frameId = window.setTimeout(cb, breath);
         }
       };
-      this.frameId = window.setTimeout(poll, 5);
+      this.frameId = window.setTimeout(poll, 4);
     };
 
     const tick = () => {
       if (this.disposed) return;
+
+      // Suspend 3D CPU/GPU work when browser tab is hidden or a fullscreen modal covers the arena
+      if (document.hidden || this.renderingSuspended) {
+        this.lastNow = performance.now();
+        this.frameId = window.setTimeout(tick, 180);
+        return;
+      }
+
       const now = performance.now();
-      const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastNow) / 1000));
+      const rawDt = Math.min(0.085, Math.max(0.001, (now - this.lastNow) / 1000));
       this.lastNow = now;
 
       this.stepSimulation(rawDt);
+      const renderStart = performance.now();
       this.renderer.render(this.scene, this.camera);
 
       if (this.isSoftwareGl) {
-        afterDraw(tick);
+        afterDraw(renderStart, tick);
       } else {
         this.frameId = requestAnimationFrame(tick);
       }
@@ -2639,7 +2683,7 @@ export class CombatEngine {
 
   private emitHudThrottled(rawDt: number): void {
     this.hudEmitAccum += rawDt;
-    if (this.hudEmitAccum >= 0.075) {
+    if (this.hudEmitAccum >= 0.1) {
       this.hudEmitAccum = 0;
       this.emitHud();
     }
@@ -2690,6 +2734,7 @@ export class CombatEngine {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     window.removeEventListener('resize', this.handleResize);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.clearCutscene();

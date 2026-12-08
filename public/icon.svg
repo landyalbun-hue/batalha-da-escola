@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1224" />
+      <stop offset="100%" stop-color="#172542" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="55%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#67e8f9" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="92" fill="url(#bg)" />
+  <rect x="24" y="24" width="464" height="464" rx="74" fill="none" stroke="url(#gold)" stroke-width="10" opacity="0.85" />
+  <!-- Outer magnetic aura ring -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="url(#cyan)" stroke-width="14" stroke-dasharray="90 28" opacity="0.9" />
+  <!-- Shield emblem -->
+  <polygon points="256,74 398,144 374,332 256,438 138,332 114,144" fill="#101b33" stroke="url(#gold)" stroke-width="14" stroke-linejoin="miter" />
+  <!-- Stylized Nexus N + energy crystal -->
+  <polygon points="184,334 184,174 222,174 294,274 294,174 328,174 328,334 290,334 218,234 218,334" fill="url(#gold)" />
+  <polygon points="256,112 280,146 256,172 232,146" fill="url(#cyan)" />
+  <polygon points="256,350 278,376 256,404 234,376" fill="url(#cyan)" />
+</svg>

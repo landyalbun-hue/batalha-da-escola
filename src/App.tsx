@@ -36,6 +36,7 @@ import { ChampionCutsceneOverlay } from './components/ChampionCutsceneOverlay';
 import { RosterView } from './components/RosterView';
 import { TournamentView } from './components/TournamentView';
 import { PowersCatalogView } from './components/PowersCatalogView';
+import { OfflineIndicator } from './components/PWAInstallButton';
 
 type ActiveModal = null | 'matchmaker' | 'roster' | 'tournament' | 'catalog';
 
@@ -113,6 +114,11 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeModal]);
+
+  // Suspend background 3D battle rendering whenever a full-screen menu is open so PC CPU/GPU stays cool
+  useEffect(() => {
+    engineRef.current?.setRenderingSuspended(activeModal !== null);
   }, [activeModal]);
 
   // Persist to LocalStorage automatically
@@ -312,6 +318,10 @@ export default function App() {
       engineRef.current?.applyGraphicsSettings(next);
       return next;
     });
+  }, []);
+
+  const handleOpenModal = useCallback((tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog') => {
+    setActiveModal(tab);
   }, []);
 
   const handleTrainStudent = useCallback(
@@ -523,7 +533,7 @@ export default function App() {
           onUpdateGraphics={handleUpdateGraphics}
           onRematch={handleRematch}
           onRandomMatch={handleRandomMatch}
-          onOpenModal={(tab) => setActiveModal(tab)}
+          onOpenModal={handleOpenModal}
         />
       )}
 
@@ -561,7 +571,7 @@ export default function App() {
               <div>
                 <div className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-amber-300">
                   <MapPin className="h-3.5 w-3.5" />
-                  ARENA DE COMBATE (4 CENÁRIOS 3D)
+                  ARENA DE COMBATE (6 CENÁRIOS 3D)
                 </div>
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                   {ARENA_LIST.map((arena) => {
@@ -700,6 +710,9 @@ export default function App() {
 
       {/* 200 POWERS CATALOG MODAL */}
       {activeModal === 'catalog' && <PowersCatalogView onClose={() => setActiveModal(null)} />}
+
+      {/* PWA OFFLINE MODE INDICATOR */}
+      <OfflineIndicator />
     </div>
   );
 }

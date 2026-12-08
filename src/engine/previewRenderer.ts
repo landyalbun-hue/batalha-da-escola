@@ -122,10 +122,37 @@ export class StudentPreviewRenderer {
   }
 
   private loop(): void {
+    const afterDraw = (cb: () => void) => {
+      if (this.disposed) return;
+      const gl = this.renderer.getContext() as WebGL2RenderingContext;
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        this.frameId = window.setTimeout(cb, 32);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (this.disposed) return;
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          this.frameId = window.setTimeout(poll, 4);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          this.frameId = window.setTimeout(cb, 24);
+        }
+      };
+      this.frameId = window.setTimeout(poll, 4);
+    };
+
     const step = () => {
       if (this.disposed) return;
+      if (document.hidden) {
+        this.lastNow = performance.now();
+        this.frameId = window.setTimeout(step, 200);
+        return;
+      }
       const now = performance.now();
-      const dt = Math.min(0.05, (now - this.lastNow) / 1000);
+      const dt = Math.min(0.08, (now - this.lastNow) / 1000);
       this.lastNow = now;
       this.elapsed += dt;
 
@@ -137,13 +164,13 @@ export class StudentPreviewRenderer {
       this.renderer.render(this.scene, this.camera);
 
       if (this.isSoftwareGl) {
-        this.frameId = window.setTimeout(step, 110);
+        afterDraw(step);
       } else {
         this.frameId = requestAnimationFrame(step);
       }
     };
 
-    if (this.isSoftwareGl) this.frameId = window.setTimeout(step, 40);
+    if (this.isSoftwareGl) this.frameId = window.setTimeout(step, 16);
     else this.frameId = requestAnimationFrame(step);
   }
 

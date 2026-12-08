@@ -333,16 +333,19 @@ function buildIndustrialWarehouse(textures: ArenaTextureSet): BuiltArena {
     [0, 9.2, 1.0],
   ];
   const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffdf9e' });
-  for (const [lx, ly, lz] of lampPositions) {
+  lampPositions.forEach(([lx, ly, lz], idx) => {
     const housing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.55), darkSteelMat);
     housing.position.set(lx, ly + 0.25, lz);
     const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.36), bulbMat);
     bulb.position.set(lx, ly, lz);
-    const pLight = new THREE.PointLight('#ffcf86', 18, 22, 1.5);
-    pLight.position.set(lx, ly - 0.4, lz);
-    group.add(housing, bulb, pLight);
-    lampLights.push(pLight);
-  }
+    group.add(housing, bulb);
+    if (idx === 0 || idx === 3) {
+      const pLight = new THREE.PointLight('#ffcf86', 25, 28, 1.45);
+      pLight.position.set(lx, ly - 0.4, lz);
+      group.add(pLight);
+      lampLights.push(pLight);
+    }
+  });
 
   const waterMesh = new THREE.Mesh(
     new THREE.CircleGeometry(2.3, 12),
@@ -503,7 +506,7 @@ function buildGrandTournamentArena(textures: ArenaTextureSet): BuiltArena {
     [-19.2, 10.6],
     [19.2, 10.6],
   ];
-  for (const [sx, sz] of floodlightCoords) {
+  floodlightCoords.forEach(([sx, sz], idx) => {
     const tower = new THREE.Mesh(new THREE.BoxGeometry(0.85, 14.5, 0.85), steelMat);
     tower.position.set(sx, 6.35, sz);
     const lightRack = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.15, 0.7), steelMat);
@@ -515,11 +518,13 @@ function buildGrandTournamentArena(textures: ArenaTextureSet): BuiltArena {
     lightFace.lookAt(0, 1, 0);
     group.add(tower, lightRack, lightFace);
 
-    const pLight = new THREE.PointLight('#ffe8b6', 14, 34, 1.35);
-    pLight.position.set(sx * 0.48, 9.2, sz * 0.48);
-    group.add(pLight);
-    lampLights.push(pLight);
-  }
+    if (idx === 0 || idx === 3) {
+      const pLight = new THREE.PointLight('#ffe8b6', 24, 42, 1.3);
+      pLight.position.set(sx * 0.42, 9.6, sz * 0.42);
+      group.add(pLight);
+      lampLights.push(pLight);
+    }
+  });
 
   // Giant Overhead Tournament Scoreboard Arch positioned cleanly BEHIND the back grandstand (z = -18.8)
   const archLeft = new THREE.Mesh(new THREE.BoxGeometry(0.85, 11.8, 0.85), steelMat);
@@ -893,17 +898,19 @@ function buildSubterraneanRuinsArena(textures: ArenaTextureSet): BuiltArena {
     [0, 3.0, -9.8],
     [9.5, 2.2, -9.2],
   ];
-  for (const [sx, sy, sz] of spireCoords) {
+  spireCoords.forEach(([sx, sy, sz], idx) => {
     const spire = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), crystalMat);
     spire.scale.set(0.75, 2.2, 0.75);
     spire.position.set(sx, sy, sz);
     group.add(spire);
 
-    const pLight = new THREE.PointLight('#2dd4bf', 20, 24, 1.5);
-    pLight.position.set(sx, sy + 1.5, sz + 1.5);
-    group.add(pLight);
-    lampLights.push(pLight);
-  }
+    if (idx === 1) {
+      const pLight = new THREE.PointLight('#2dd4bf', 30, 34, 1.4);
+      pLight.position.set(sx, sy + 1.8, sz + 2.2);
+      group.add(pLight);
+      lampLights.push(pLight);
+    }
+  });
 
   // Warm torchlight accents
   const torchLight = new THREE.PointLight('#f59e0b', 16, 22, 1.5);
@@ -1163,18 +1170,20 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
     [10.5, -7.8, '#ec4899'],
     [0, -7.5, '#38bdf8'],
   ];
-  for (const [lx, lz, col] of lampCoords) {
+  lampCoords.forEach(([lx, lz, col], idx) => {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 6.2, 6), fencePostMat);
     pole.position.set(lx, 3.1, lz);
     const lampHead = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.2, 0.45), new THREE.MeshBasicMaterial({ color: col }));
     lampHead.position.set(lx, 6.2, lz + 0.35);
     group.add(pole, lampHead);
 
-    const pLight = new THREE.PointLight(col, 24, 26, 1.45);
-    pLight.position.set(lx, 5.8, lz + 1.2);
-    group.add(pLight);
-    lampLights.push(pLight);
-  }
+    if (idx < 2) {
+      const pLight = new THREE.PointLight(col, 28, 30, 1.4);
+      pLight.position.set(lx, 5.8, lz + 1.2);
+      group.add(pLight);
+      lampLights.push(pLight);
+    }
+  });
 
   // Interactive street-fight props (metal barrels & crates!)
   createPropHelper(group, props, zones, textures, 'city_barrel_1', 'metal_barrel', -6.8, -4.6);

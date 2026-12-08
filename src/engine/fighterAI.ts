@@ -1,0 +1,511 @@
+import * as THREE from 'three';
+import { AIState, PowerDefinition, PowerTechnique, StudentRecord } from '../types/game';
+import { ArenaProp, ArenaZone } from './arenaBuilder';
+import { getUnlockedTechniques } from '../data/powersCatalog';
+
+export interface OpponentMemory {
+  observedAttacks: number;
+  observedProjectiles: number;
+  observedMelee: number;
+  estimatedMaxRange: number;
+  patternScore: number; // 0..100
+  discoveredWeakness: boolean;
+  lastEnemyAction: string;
+}
+
+export interface FighterRuntimeView {
+  side: 1 | 2;
+  student: StudentRecord;
+  power: PowerDefinition;
+  position: THREE.Vector3;
+  hp: number;
+  maxHp: number;
+  energy: number;
+  maxEnergy: number;
+  stamina: number;
+  maxStamina: number;
+  isAttacking: boolean;
+  isCharging: boolean;
+  isBlocking: boolean;
+  isDodging: boolean;
+  isStunned: boolean;
+  isKnockedDown: boolean;
+  isKO: boolean;
+  isSurrendered: boolean;
+  techniqueCooldowns: Record<string, number>;
+  kineticCharge: number;
+  adaptationStacks: number;
+  incomingThreat: boolean;
+  incomingThreatDist: number;
+  orbitingMetalCount?: number;
+  hasMetalShield?: boolean;
+}
+
+export interface AIDecision {
+  state: AIState;
+  thought: string;
+  chosenTechnique?: PowerTechnique;
+  moveTarget?: THREE.Vector3;
+  usePropId?: string;
+  strafeDir: -1 | 1;
+}
+
+/**
+ * Individual utility-based AI controller for each student.
+ * Does NOT cheat by reading full enemy attributes; instead learns patterns progressively during battle.
+ */
+export class FighterAI {
+  public memory: OpponentMemory = {
+    observedAttacks: 0,
+    observedProjectiles: 0,
+    observedMelee: 0,
+    estimatedMaxRange: 3.5,
+    patternScore: 0,
+    discoveredWeakness: false,
+    lastEnemyAction: 'Desconhecido',
+  };
+
+  public currentState: AIState = 'Observação';
+  public currentThought = 'Avaliando postura e terreno...';
+  private decisionCooldown = 0.25;
+  private strafeDir: -1 | 1 = Math.random() > 0.5 ? 1 : -1;
+  private strafeSwitchTimer = 1.6;
+  private hesitationTimer = 0;
+
+  public reset(): void {
+    this.memory = {
+      observedAttacks: 0,
+      observedProjectiles: 0,
+      observedMelee: 0,
+      estimatedMaxRange: 3.5,
+      patternScore: 0,
+      discoveredWeakness: false,
+      lastEnemyAction: 'Desconhecido',
+    };
+    this.currentState = 'Observação';
+    this.currentThought = 'Observando o adversário...';
+    this.decisionCooldown = 0.2;
+    this.hesitationTimer = 0;
+  }
+
+  /**
+   * Called whenever the opponent visibly executes an attack or technique.
+   */
+  public observeOpponentAction(
+    self: StudentRecord,
+    selfPower: PowerDefinition,
+    actionKind: 'melee' | 'projectile' | 'area' | 'other',
+    distanceAtCast: number,
+  ): void {
+    this.memory.observedAttacks += 1;
+    if (actionKind === 'projectile' || actionKind === 'area') {
+      this.memory.observedProjectiles += 1;
+      this.memory.estimatedMaxRange = Math.max(this.memory.estimatedMaxRange, Math.min(13, distanceAtCast + 1.5));
+    } else if (actionKind === 'melee') {
+      this.memory.observedMelee += 1;
+    }
+    this.memory.lastEnemyAction = actionKind;
+
+    // Intelligent / experienced / telepathic students learn enemy patterns much faster
+    const telepathyBonus = selfPower.id === 'telepatia' ? 1.85 : 1.0;
+    const learnGain =
+      ((self.attributes.inteligencia + self.attributes.inteligenciaCombate + self.attributes.adaptacao) / 30) *
+      telepathyBonus;
+
+    this.memory.patternScore = Math.min(100, this.memory.patternScore + learnGain);
+    if (this.memory.patternScore >= 58 && !this.memory.discoveredWeakness) {
+      this.memory.discoveredWeakness = true;
+    }
+  }
+
+  public evaluate(
+    dt: number,
+    self: FighterRuntimeView,
+    enemy: FighterRuntimeView,
+    props: ArenaProp[],
+    zones: ArenaZone[],
+  ): AIDecision {
+    this.strafeSwitchTimer -= dt;
+    if (this.strafeSwitchTimer <= 0) {
+      this.strafeDir = Math.random() > 0.5 ? 1 : -1;
+      this.strafeSwitchTimer = 1.2 + Math.random() * 1.8;
+    }
+
+    if (self.isKO) {
+      this.currentState = 'Nocaute';
+      this.currentThought = 'Incapaz de continuar.';
+      return { state: 'Nocaute', thought: this.currentThought, strafeDir: this.strafeDir };
+    }
+    if (self.isSurrendered) {
+      this.currentState = 'Rendição';
+      this.currentThought = 'Reconheceu a derrota.';
+      return { state: 'Rendição', thought: this.currentThought, strafeDir: this.strafeDir };
+    }
+
+    this.decisionCooldown -= dt;
+    if (this.hesitationTimer > 0) {
+      this.hesitationTimer -= dt;
+    }
+
+    const attrs = self.student.attributes;
+    const traits = self.student.traits;
+    const dist = self.position.distanceTo(enemy.position);
+    const hpRatio = self.hp / self.maxHp;
+    const energyRatio = self.energy / self.maxEnergy;
+    const staminaRatio = self.stamina / self.maxStamina;
+    const enemyHpRatio = enemy.hp / enemy.maxHp;
+
+    const unlocked = getUnlockedTechniques(self.power, self.student.rank, self.student.level || 1);
+    const readyTechs = unlocked.filter(
+      (t) =>
+        (self.techniqueCooldowns[t.name] || 0) <= 0 &&
+        self.energy >= t.energyCost * (1 - attrs.controleEnergetico * 0.0025),
+    );
+
+    // Reactive instant checks for incoming threats (reflexes + learned pattern)
+    const patternAnticipation = this.memory.patternScore * 0.0045;
+    const dangerAwareness = (attrs.reflexos / 100) * 0.65 + patternAnticipation - traits.arrogance * 0.22;
+
+    if (self.incomingThreat && !self.isAttacking && !self.isStunned && !self.isKnockedDown) {
+      const dodgeBias = (attrs.agilidade + attrs.velocidade) / 200;
+      const guardBias = (attrs.durabilidade + attrs.disciplina) / 200;
+
+      // Arrogant students sometimes ignore danger!
+      if (Math.random() < Math.max(0.2, dangerAwareness)) {
+        if (staminaRatio > 0.22 && dodgeBias > guardBias && Math.random() < 0.62) {
+          this.currentState = 'Esquiva';
+          this.currentThought =
+            this.memory.patternScore > 45
+              ? 'Antecipou o padrão e esquivou!'
+              : 'Desviando do ataque inimigo!';
+          return { state: 'Esquiva', thought: this.currentThought, strafeDir: this.strafeDir };
+        }
+        if (attrs.inteligenciaCombate > 66 && dist < 3.4 && staminaRatio > 0.28 && Math.random() < 0.36) {
+          this.currentState = 'Contra-ataque';
+          this.currentThought = 'Lendo brecha para contra-atacar!';
+          return { state: 'Contra-ataque', thought: this.currentThought, strafeDir: this.strafeDir };
+        }
+        this.currentState = 'Defesa';
+        this.currentThought = 'Assumindo guarda defensiva!';
+        return { state: 'Defesa', thought: this.currentThought, strafeDir: this.strafeDir };
+      }
+    }
+
+    // Throttle full utility recalculation so movements feel deliberate and natural
+    if (this.decisionCooldown > 0 && this.currentState !== 'Defesa' && this.currentState !== 'Esquiva') {
+      return {
+        state: this.currentState,
+        thought: this.currentThought,
+        strafeDir: this.strafeDir,
+      };
+    }
+
+    this.decisionCooldown = 0.26 + Math.random() * 0.22;
+
+    // Timid / low courage students can briefly hesitate under pressure
+    if (attrs.coragem < 48 && hpRatio < 0.55 && dist < 5.0 && Math.random() < 0.24) {
+      this.hesitationTimer = 0.45;
+      this.currentState = 'Recuo';
+      this.currentThought = 'Hesitou diante da pressão e recuou.';
+      return { state: 'Recuo', thought: this.currentThought, strafeDir: this.strafeDir };
+    }
+
+    // Utility score dictionary across all active tactical states
+    const scores: Partial<Record<AIState, number>> = {};
+
+    // 1. Surrender (Rendição) — low HP + low determination/courage + severe disadvantage
+    if (hpRatio < 0.14 && enemyHpRatio > 0.42 && attrs.determinacao < 78 && attrs.coragem < 65) {
+      scores['Rendição'] = (1 - hpRatio) * 80 + traits.caution * 38 - attrs.determinacao * 0.75;
+    }
+
+    // 2. Flee (Fuga) — critically hurt & cautious
+    scores['Fuga'] =
+      hpRatio < 0.25 && traits.caution > 0.55
+        ? 62 + traits.caution * 35 - attrs.coragem * 0.45
+        : 5;
+
+    // 3. Energy Recovery (Recuperação de energia) — disciplined students manage reserves!
+    const lowEnergyNeed = energyRatio < 0.26 ? 78 : energyRatio < 0.45 ? 36 : 4;
+    scores['Recuperação de energia'] =
+      lowEnergyNeed + (attrs.disciplina / 100) * 28 + (attrs.autocontrole / 100) * 18 - (dist < 3.6 ? 35 : 0);
+
+    // 4. Seek Cover (Busca de cobertura) — when enemy uses projectiles or student needs breath
+    const nearestCover = findNearestCoverProp(self.position, enemy.position, props);
+    const projectilePressure = this.memory.observedProjectiles >= 2 ? 26 : 0;
+    scores['Busca de cobertura'] = nearestCover
+      ? projectilePressure +
+        (hpRatio < 0.45 ? 25 : 0) +
+        (energyRatio < 0.35 ? 22 : 0) +
+        traits.caution * 24 -
+        traits.recklessness * 25
+      : 0;
+
+    // 5. Observation (Observação) — early match analysis for intelligent/patient students
+    const earlyMatch = this.memory.observedAttacks < 2;
+    scores['Observação'] =
+      (earlyMatch ? 54 : 16) +
+      traits.patience * 26 +
+      (attrs.inteligencia / 100) * 22 -
+      (attrs.agressividade / 100) * 32;
+
+    // 6. Basic Melee Attack (Ataque básico)
+    const inMeleeRange = dist <= 2.65;
+    scores['Ataque básico'] = inMeleeRange
+      ? 68 +
+        (attrs.forcaFisica / 100) * 26 +
+        (attrs.agressividade / 100) * 24 +
+        (enemy.isStunned ? 30 : 0)
+      : 0;
+
+    // 7. Special Power Attack / Technique Preparation (Ataque especial / Preparação de técnica)
+    let bestTech: PowerTechnique | undefined;
+    let bestTechScore = 0;
+
+    for (const tech of readyTechs) {
+      let tScore = 52 + (attrs.dominioPoder / 100) * 26 + (attrs.criatividade / 100) * 14;
+      if (tech.kind === 'heal') {
+        tScore = hpRatio < 0.65 ? 92 + (1 - hpRatio) * 45 : 8;
+      } else if (tech.kind === 'shield') {
+        tScore = dist < 5.5 && (hpRatio < 0.72 || enemy.isAttacking) ? 74 : 20;
+      } else if (tech.kind === 'buff') {
+        tScore = dist > 3.2 && dist < 10 ? 64 : 38;
+      } else if (tech.kind === 'clone') {
+        tScore = 68 + (attrs.criatividade / 100) * 22;
+      } else {
+        // Offensive technique: check distance
+        if (dist <= tech.range + 0.8) {
+          tScore += 28;
+          if (tech.kind === 'projectile' && dist > 3.8) tScore += 18;
+          if (tech.kind === 'melee' && dist < 3.6) tScore += 20;
+          if (tech.kind === 'dash' && dist > 3.5 && dist < tech.range + 1.2) tScore += 22;
+        } else {
+          tScore -= 42;
+        }
+      }
+
+      // Pedro Azevedo v2.0 Magnetismo tactical synergy (Fly + Metal Shield + Charge Power!)
+      if (self.power.id === 'magnetismo') {
+        const orbitCount = self.orbitingMetalCount ?? 0;
+        const shielded = !!self.hasMetalShield;
+        if (tech.name === 'Escudo de Metal') {
+          tScore += !shielded && (energyRatio < 0.72 || enemy.isAttacking || dist < 6.5) ? 44 : -25;
+        } else if (tech.name === 'Lança de Ferro Condensado') {
+          tScore += (shielded ? 62 : 42) + (dist >= 3.2 && energyRatio >= 0.4 ? 14 : -10);
+        } else if (tech.name === 'Atração Magnética') {
+          tScore += orbitCount < 3 ? 32 : -35;
+        } else if (tech.name === 'Repulsão Magnética') {
+          tScore += orbitCount > 0 ? 46 : -16;
+        } else if (tech.name === 'Jab Magnético') {
+          tScore += dist <= 3.1 ? 26 : -35;
+        } else if (tech.name === 'Impacto Eletromagnético') {
+          tScore += dist <= 4.3 ? 28 : -20;
+        } else if (tech.name === 'Projétil Metálico') {
+          tScore += dist >= 3.4 ? 22 : -8;
+        }
+      }
+
+      // Luke (Não Listado) — Spatial & Wish Manipulation tactical synergy
+      if (self.power.id === 'manipulacao_espacial_desejos') {
+        if (tech.name === 'Intangibilidade') {
+          tScore += enemy.isAttacking || self.incomingThreat || dist < 4.0 ? 48 : 10;
+        } else if (tech.name === 'Explosão Nuclear') {
+          tScore += dist >= 4.2 && energyRatio >= 0.42 ? 44 : 12;
+        } else if (tech.name === 'Banimento') {
+          tScore += dist <= 11.0 ? 34 : 8;
+        } else if (tech.name === 'Distorção do Espaço') {
+          tScore += dist <= 11.5 ? 32 : 8;
+        } else if (tech.name === 'Distribuição Cerebral') {
+          tScore += !enemy.isStunned && dist <= 10.5 ? 36 : 10;
+        }
+      }
+
+      // Disciplined / Akira-like cautious students conserve big moves until decisive moments
+      if (self.power.id === 'manipulacao_temporal' && energyRatio < 0.6 && hpRatio > 0.5 && enemyHpRatio > 0.45) {
+        tScore -= 28;
+      }
+      if (this.memory.discoveredWeakness) {
+        tScore += 14;
+      }
+      if (tScore > bestTechScore) {
+        bestTechScore = tScore;
+        bestTech = tech;
+      }
+    }
+
+    // Check if near beneficial environmental prop/zone for creative bonus
+    let creativePropId: string | undefined;
+    const isDedicatedPedroMove =
+      self.power.id === 'magnetismo' &&
+      bestTech &&
+      (bestTech.name === 'Lança de Ferro Condensado' ||
+        bestTech.name === 'Escudo de Metal' ||
+        bestTech.name === 'Atração Magnética' ||
+        bestTech.name === 'Repulsão Magnética' ||
+        bestTech.name === 'Impacto Eletromagnético');
+
+    if (
+      !isDedicatedPedroMove &&
+      (self.power.environmentBonus === 'metal' || self.power.archetype === 'terrain_prop') &&
+      attrs.criatividade > 55
+    ) {
+      const metalProp = props.find(
+        (p) => !p.destroyed && p.movable && (p.isMetal || self.power.id === 'telecinese') && p.position.distanceTo(self.position) < 7.5,
+      );
+      if (metalProp && dist > 3.0) {
+        creativePropId = metalProp.id;
+        bestTechScore += 18;
+      }
+    }
+
+    scores['Ataque especial'] = bestTech ? bestTechScore : 0;
+    scores['Preparação de técnica'] =
+      bestTech && dist > 4.2 && energyRatio > 0.48 && (attrs.disciplina + attrs.inteligencia) > 130
+        ? bestTechScore * 0.72
+        : 0;
+
+    // 8. Approach / Pursuit (Aproximação / Perseguição)
+    const idealRange =
+      self.power.archetype === 'melee_enhance' || self.power.archetype === 'absorption_regen'
+        ? 2.2
+        : self.power.archetype === 'projectile' || self.power.archetype === 'area_control'
+        ? Math.min(8.0, self.power.baseRange * 0.75)
+        : 4.5;
+
+    if (dist > idealRange + 0.9) {
+      scores['Aproximação'] = 60 + (attrs.agressividade / 100) * 24 + (attrs.coragem / 100) * 14;
+      scores['Perseguição'] =
+        enemyHpRatio < 0.48 || enemy.isKnockedDown
+          ? 76 + (attrs.agressividade / 100) * 26
+          : 44 + (attrs.velocidade / 100) * 20;
+    } else {
+      scores['Aproximação'] = 18;
+      scores['Perseguição'] = 12;
+    }
+
+    // 9. Retreat (Recuo) — ranged fighters maintaining spacing or hurt fighters repositioning
+    scores['Recuo'] =
+      dist < idealRange - 1.3
+        ? 58 + traits.caution * 28 + (attrs.inteligenciaCombate / 100) * 18
+        : hpRatio < 0.35
+        ? 44 + traits.caution * 22
+        : 10;
+
+    // 10. Defense & Counter-attack
+    scores['Defesa'] =
+      dist < 4.0 && (enemy.isAttacking || enemy.isCharging)
+        ? 64 + (attrs.disciplina / 100) * 24 + (self.power.archetype === 'defensive_shield' ? 22 : 0)
+        : 14;
+
+    scores['Contra-ataque'] =
+      self.kineticCharge > 12 || (dist < 3.4 && enemy.isAttacking && attrs.inteligenciaCombate > 68)
+        ? 72 + (attrs.reflexos / 100) * 20
+        : 8;
+
+    // Environmental zone attraction (water for Hydro, shadow for Shadow, light for Light, plant for Vegetal)
+    let envZoneTarget: THREE.Vector3 | undefined;
+    if (self.power.environmentBonus !== 'none' && attrs.inteligencia > 62) {
+      const matchingZone = zones.find(
+        (z) =>
+          (self.power.environmentBonus === 'water' && z.kind === 'water') ||
+          (self.power.environmentBonus === 'shadow' && z.kind === 'shadow') ||
+          (self.power.environmentBonus === 'light' && z.kind === 'light') ||
+          (self.power.environmentBonus === 'plant' && z.kind === 'plant'),
+      );
+      if (matchingZone && self.position.distanceTo(matchingZone.position) > 3.2 && dist > 4.5) {
+        envZoneTarget = matchingZone.position;
+      }
+    }
+
+    // Select highest utility state (with slight controlled jitter for organic variety)
+    let chosenState: AIState = 'Aproximação';
+    let highest = -Infinity;
+    for (const state of Object.keys(scores) as AIState[]) {
+      const val = (scores[state] ?? 0) + (Math.random() - 0.5) * 9;
+      if (val > highest) {
+        highest = val;
+        chosenState = state;
+      }
+    }
+
+    this.currentState = chosenState;
+    this.currentThought = buildThoughtLabel(chosenState, bestTech, creativePropId, this.memory.discoveredWeakness);
+
+    let moveTarget: THREE.Vector3 | undefined;
+    if (chosenState === 'Busca de cobertura' && nearestCover) {
+      const away = nearestCover.position.clone().sub(enemy.position).setY(0).normalize();
+      moveTarget = nearestCover.position.clone().addScaledVector(away, nearestCover.radius + 1.1);
+    } else if (chosenState === 'Observação' && envZoneTarget) {
+      moveTarget = envZoneTarget.clone();
+    }
+
+    return {
+      state: chosenState,
+      thought: this.currentThought,
+      chosenTechnique:
+        chosenState === 'Ataque especial' || chosenState === 'Preparação de técnica' ? bestTech : undefined,
+      moveTarget,
+      usePropId: chosenState === 'Ataque especial' ? creativePropId : undefined,
+      strafeDir: this.strafeDir,
+    };
+  }
+}
+
+function findNearestCoverProp(
+  selfPos: THREE.Vector3,
+  enemyPos: THREE.Vector3,
+  props: ArenaProp[],
+): ArenaProp | null {
+  let best: ArenaProp | null = null;
+  let bestDist = Infinity;
+  for (const p of props) {
+    if (p.destroyed) continue;
+    const dSelf = p.position.distanceTo(selfPos);
+    const dEnemy = p.position.distanceTo(enemyPos);
+    if (dSelf < 6.5 && dEnemy > 2.2 && dSelf < bestDist) {
+      best = p;
+      bestDist = dSelf;
+    }
+  }
+  return best;
+}
+
+function buildThoughtLabel(
+  state: AIState,
+  tech?: PowerTechnique,
+  propId?: string,
+  discoveredWeakness?: boolean,
+): string {
+  switch (state) {
+    case 'Observação':
+      return discoveredWeakness ? 'Explorando brecha identificada.' : 'Lendo postura e ritmo do oponente...';
+    case 'Aproximação':
+      return 'Encurtando distância para engajar.';
+    case 'Perseguição':
+      return 'Pressionando adversário em desvantagem!';
+    case 'Recuo':
+      return 'Reposicionando para controlar o alcance.';
+    case 'Ataque básico':
+      return 'Executando combinação corpo a corpo!';
+    case 'Ataque especial':
+      if (propId) return `Usando objeto da arena com ${tech?.name || 'poder'}!`;
+      return tech ? `Ativando técnica: ${tech.name}!` : 'Desencadeando poder desperto!';
+    case 'Preparação de técnica':
+      return tech ? `Concentrando energia para ${tech.name}...` : 'Preparando técnica avançada...';
+    case 'Defesa':
+      return 'Protegendo-se contra impacto iminente.';
+    case 'Esquiva':
+      return 'Esquivando lateralmente do golpe!';
+    case 'Contra-ataque':
+      return 'Aguardando o momento exato para contra-atacar!';
+    case 'Recuperação de energia':
+      return 'Controlando respiração para recuperar energia.';
+    case 'Busca de cobertura':
+      return 'Buscando cobertura atrás de obstáculo da arena.';
+    case 'Fuga':
+      return 'Tentando escapar sob risco crítico!';
+    case 'Rendição':
+      return 'Sem condições de continuar. Rendição!';
+    case 'Nocaute':
+      return 'Nocauteado!';
+  }
+}

@@ -1,0 +1,695 @@
+import {
+  CharacterVisualProfile,
+  LevelUpReport,
+  PersonalityTraits,
+  StudentAttributes,
+  StudentRecord,
+  TournamentWishId,
+  TournamentWishOption,
+} from '../types/game';
+import {
+  getPowerById,
+  getRankIndex,
+  getUnlockedMartialMoves,
+  getUnlockedTechniques,
+  RANK_ORDER,
+  rollRandomPower,
+} from './powersCatalog';
+
+export const ATTRIBUTE_LABELS: { key: keyof StudentAttributes; label: string; short: string }[] = [
+  { key: 'forcaFisica', label: 'Força Física', short: 'FOR' },
+  { key: 'velocidade', label: 'Velocidade', short: 'VEL' },
+  { key: 'agilidade', label: 'Agilidade', short: 'AGI' },
+  { key: 'resistencia', label: 'Resistência', short: 'RES' },
+  { key: 'durabilidade', label: 'Durabilidade', short: 'DUR' },
+  { key: 'inteligencia', label: 'Inteligência', short: 'INT' },
+  { key: 'inteligenciaCombate', label: 'Inteligência de Combate', short: 'ICM' },
+  { key: 'reflexos', label: 'Reflexos', short: 'REF' },
+  { key: 'precisao', label: 'Precisão', short: 'PRE' },
+  { key: 'energia', label: 'Energia', short: 'ENE' },
+  { key: 'controleEnergetico', label: 'Controle Energético', short: 'CEN' },
+  { key: 'dominioPoder', label: 'Domínio do Poder', short: 'DOM' },
+  { key: 'criatividade', label: 'Criatividade', short: 'CRI' },
+  { key: 'coragem', label: 'Coragem', short: 'COR' },
+  { key: 'disciplina', label: 'Disciplina', short: 'DIS' },
+  { key: 'agressividade', label: 'Agressividade', short: 'AGR' },
+  { key: 'autocontrole', label: 'Autocontrole', short: 'AUT' },
+  { key: 'adaptacao', label: 'Capacidade de Adaptação', short: 'ADA' },
+  { key: 'experienciaCombate', label: 'Experiência de Combate', short: 'EXP' },
+  { key: 'determinacao', label: 'Determinação', short: 'DET' },
+];
+
+function makeStudent(
+  number: number,
+  id: string,
+  name: string,
+  age: number,
+  personality: string,
+  story: string,
+  defaultPowerId: string,
+  traits: PersonalityTraits,
+  attributes: StudentAttributes,
+  visual: CharacterVisualProfile,
+): StudentRecord {
+  return {
+    id,
+    number,
+    name,
+    age,
+    personality,
+    story,
+    traits,
+    defaultPowerId,
+    powerId: defaultPowerId,
+    level: 1,
+    levelXp: 0,
+    rank: 'F',
+    rankLevel: 1,
+    xp: 0,
+    powerXp: 0,
+    attributes,
+    visual,
+    wins: 0,
+    losses: 0,
+    kos: 0,
+    surrenders: 0,
+    tournamentsWon: 0,
+  };
+}
+
+export function createInitialStudents(): StudentRecord[] {
+  return [
+    makeStudent(
+      1, 'pedro_azevedo', 'Pedro Azevedo', 20,
+      'Inteligente, reservado, disciplinado e estratégico.',
+      'Cresceu sendo considerado fraco. Começou a estudar física, praticar boxe e desenvolver seu poder secretamente. Prefere esconder suas verdadeiras capacidades.',
+      'magnetismo',
+      { arrogance: 0.15, caution: 0.72, honor: 0.7, creativityBias: 0.78, patience: 0.85, recklessness: 0.12 },
+      { forcaFisica: 48, velocidade: 54, agilidade: 58, resistencia: 56, durabilidade: 50, inteligencia: 84, inteligenciaCombate: 80, reflexos: 68, precisao: 78, energia: 58, controleEnergetico: 76, dominioPoder: 64, criatividade: 78, coragem: 64, disciplina: 86, agressividade: 42, autocontrole: 84, adaptacao: 76, experienciaCombate: 52, determinacao: 78 },
+      { height: 1.77, shoulderWidth: 1.0, buildBulk: 0.96, skinHex: '#d9a786', hairStyle: 'short_clean', hairHex: '#1f232b', outfitStyle: 'tactical_coat', primaryHex: '#1e3a5f', secondaryHex: '#27303d', accentHex: '#38bdf8', stance: 'boxer', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      2, 'william_duarte', 'William Duarte', 21,
+      'Arrogante, competitivo e ambicioso.',
+      'Sempre recebeu elogios por sua habilidade. Acredita que nasceu para ser superior aos demais.',
+      'manipulacao_sombras',
+      { arrogance: 0.92, caution: 0.25, honor: 0.2, creativityBias: 0.62, patience: 0.35, recklessness: 0.65 },
+      { forcaFisica: 52, velocidade: 64, agilidade: 66, resistencia: 52, durabilidade: 48, inteligencia: 66, inteligenciaCombate: 64, reflexos: 66, precisao: 68, energia: 74, controleEnergetico: 62, dominioPoder: 66, criatividade: 62, coragem: 72, disciplina: 46, agressividade: 78, autocontrole: 40, adaptacao: 52, experienciaCombate: 56, determinacao: 76 },
+      { height: 1.83, shoulderWidth: 1.04, buildBulk: 0.94, skinHex: '#e2b596', hairStyle: 'slick_back', hairHex: '#121218', outfitStyle: 'blazer', primaryHex: '#1f1635', secondaryHex: '#11131a', accentHex: '#9333ea', stance: 'poised', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      3, 'arthur_montenegro', 'Arthur Montenegro', 22,
+      'Honrado, corajoso e impulsivo.',
+      'Filho de um ex-campeão da academia. Treinou desde pequeno para se tornar um grande lutador.',
+      'superforca',
+      { arrogance: 0.28, caution: 0.2, honor: 0.95, creativityBias: 0.38, patience: 0.35, recklessness: 0.72 },
+      { forcaFisica: 84, velocidade: 52, agilidade: 48, resistencia: 78, durabilidade: 82, inteligencia: 50, inteligenciaCombate: 68, reflexos: 58, precisao: 56, energia: 62, controleEnergetico: 52, dominioPoder: 62, criatividade: 42, coragem: 92, disciplina: 74, agressividade: 74, autocontrole: 56, adaptacao: 54, experienciaCombate: 72, determinacao: 88 },
+      { height: 1.91, shoulderWidth: 1.22, buildBulk: 1.24, skinHex: '#cf956c', hairStyle: 'spiky', hairHex: '#4a2b17', outfitStyle: 'martial_gi', primaryHex: '#991b1b', secondaryHex: '#262626', accentHex: '#f59e0b', stance: 'brawler', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      4, 'helena_vasconcelos', 'Helena Vasconcelos', 20,
+      'Fria, calculista e perfeccionista.',
+      'Cresceu em uma família de pesquisadores e aprendeu a analisar problemas antes de agir.',
+      'criocinese',
+      { arrogance: 0.45, caution: 0.8, honor: 0.6, creativityBias: 0.68, patience: 0.88, recklessness: 0.1 },
+      { forcaFisica: 38, velocidade: 56, agilidade: 60, resistencia: 52, durabilidade: 46, inteligencia: 86, inteligenciaCombate: 78, reflexos: 64, precisao: 84, energia: 72, controleEnergetico: 82, dominioPoder: 68, criatividade: 66, coragem: 60, disciplina: 88, agressividade: 44, autocontrole: 90, adaptacao: 72, experienciaCombate: 48, determinacao: 74 },
+      { height: 1.71, shoulderWidth: 0.9, buildBulk: 0.85, skinHex: '#edd0be', hairStyle: 'long_straight', hairHex: '#d8e4f2', outfitStyle: 'blazer', primaryHex: '#164e63', secondaryHex: '#0f172a', accentHex: '#67e8f9', stance: 'poised', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      5, 'dante_ferreira', 'Dante Ferreira', 19,
+      'Explosivo, agressivo e impaciente.',
+      'Foi expulso de diversas instituições por perder o controle emocional.',
+      'pirocinese',
+      { arrogance: 0.6, caution: 0.12, honor: 0.35, creativityBias: 0.48, patience: 0.12, recklessness: 0.92 },
+      { forcaFisica: 64, velocidade: 62, agilidade: 58, resistencia: 60, durabilidade: 58, inteligencia: 44, inteligenciaCombate: 58, reflexos: 64, precisao: 52, energia: 78, controleEnergetico: 34, dominioPoder: 56, criatividade: 48, coragem: 82, disciplina: 26, agressividade: 94, autocontrole: 22, adaptacao: 46, experienciaCombate: 54, determinacao: 76 },
+      { height: 1.79, shoulderWidth: 1.06, buildBulk: 1.04, skinHex: '#d49b76', hairStyle: 'spiky', hairHex: '#7c1d18', outfitStyle: 'hoodie_tech', primaryHex: '#7f1d1d', secondaryHex: '#1c1917', accentHex: '#fb923c', stance: 'brawler', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      6, 'luna_martins', 'Luna Martins', 18,
+      'Tímida, observadora e cautelosa.',
+      'Sofreu exclusão durante a infância e desenvolveu o hábito de evitar confrontos.',
+      'invisibilidade',
+      { arrogance: 0.05, caution: 0.92, honor: 0.65, creativityBias: 0.66, patience: 0.82, recklessness: 0.08 },
+      { forcaFisica: 32, velocidade: 64, agilidade: 76, resistencia: 44, durabilidade: 38, inteligencia: 72, inteligenciaCombate: 64, reflexos: 74, precisao: 70, energia: 56, controleEnergetico: 68, dominioPoder: 60, criatividade: 66, coragem: 34, disciplina: 64, agressividade: 24, autocontrole: 72, adaptacao: 70, experienciaCombate: 30, determinacao: 56 },
+      { height: 1.61, shoulderWidth: 0.86, buildBulk: 0.82, skinHex: '#f0d3c2', hairStyle: 'bob_cut', hairHex: '#312e59', outfitStyle: 'hoodie_tech', primaryHex: '#334155', secondaryHex: '#1e293b', accentHex: '#a5b4fc', stance: 'agile', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      7, 'victor_almeida', 'Victor Almeida', 21,
+      'Competitivo, confiante e brincalhão.',
+      'Era atleta antes de ingressar na academia.',
+      'supervelocidade',
+      { arrogance: 0.55, caution: 0.35, honor: 0.72, creativityBias: 0.64, patience: 0.38, recklessness: 0.56 },
+      { forcaFisica: 54, velocidade: 88, agilidade: 84, resistencia: 62, durabilidade: 50, inteligencia: 58, inteligenciaCombate: 66, reflexos: 82, precisao: 66, energia: 58, controleEnergetico: 56, dominioPoder: 64, criatividade: 62, coragem: 76, disciplina: 60, agressividade: 68, autocontrole: 54, adaptacao: 68, experienciaCombate: 58, determinacao: 78 },
+      { height: 1.78, shoulderWidth: 1.0, buildBulk: 0.92, skinHex: '#b97c56', hairStyle: 'undercut', hairHex: '#1c1917', outfitStyle: 'tracksuit', primaryHex: '#ca8a04', secondaryHex: '#1e293b', accentHex: '#38bdf8', stance: 'agile', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      8, 'sofia_nakamura', 'Sofia Nakamura', 20,
+      'Gentil, paciente e inteligente.',
+      'Deseja utilizar suas habilidades para salvar pessoas, mas ingressou na academia para aprender a se defender.',
+      'regeneracao',
+      { arrogance: 0.08, caution: 0.76, honor: 0.88, creativityBias: 0.58, patience: 0.9, recklessness: 0.14 },
+      { forcaFisica: 38, velocidade: 52, agilidade: 56, resistencia: 76, durabilidade: 72, inteligencia: 78, inteligenciaCombate: 62, reflexos: 62, precisao: 64, energia: 74, controleEnergetico: 76, dominioPoder: 66, criatividade: 58, coragem: 66, disciplina: 80, agressividade: 28, autocontrole: 84, adaptacao: 72, experienciaCombate: 38, determinacao: 82 },
+      { height: 1.65, shoulderWidth: 0.88, buildBulk: 0.86, skinHex: '#f1d3bd', hairStyle: 'ponytail', hairHex: '#171717', outfitStyle: 'tunic_layered', primaryHex: '#065f46', secondaryHex: '#f1f5f9', accentHex: '#34d399', stance: 'defensive', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      9, 'gabriel_rocha', 'Gabriel Rocha', 23,
+      'Protetor, tranquilo e persistente.',
+      'Trabalhou com a família em uma pedreira antes de descobrir seu poder.',
+      'geocinese',
+      { arrogance: 0.12, caution: 0.62, honor: 0.85, creativityBias: 0.54, patience: 0.86, recklessness: 0.25 },
+      { forcaFisica: 76, velocidade: 42, agilidade: 40, resistencia: 82, durabilidade: 84, inteligencia: 58, inteligenciaCombate: 64, reflexos: 52, precisao: 60, energia: 68, controleEnergetico: 64, dominioPoder: 64, criatividade: 54, coragem: 78, disciplina: 76, agressividade: 48, autocontrole: 80, adaptacao: 60, experienciaCombate: 56, determinacao: 86 },
+      { height: 1.88, shoulderWidth: 1.2, buildBulk: 1.22, skinHex: '#b87f5a', hairStyle: 'buzz', hairHex: '#2e221b', outfitStyle: 'combat_vest', primaryHex: '#78350f', secondaryHex: '#44403c', accentHex: '#d97706', stance: 'defensive', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      10, 'isadora_black', 'Isadora Black', 22,
+      'Misteriosa, independente e manipuladora.',
+      'Foi criada em uma instituição que estudava fenômenos mentais.',
+      'telepatia',
+      { arrogance: 0.62, caution: 0.7, honor: 0.25, creativityBias: 0.78, patience: 0.8, recklessness: 0.22 },
+      { forcaFisica: 36, velocidade: 54, agilidade: 58, resistencia: 48, durabilidade: 44, inteligencia: 88, inteligenciaCombate: 84, reflexos: 74, precisao: 78, energia: 78, controleEnergetico: 80, dominioPoder: 70, criatividade: 76, coragem: 62, disciplina: 74, agressividade: 52, autocontrole: 82, adaptacao: 78, experienciaCombate: 56, determinacao: 72 },
+      { height: 1.72, shoulderWidth: 0.9, buildBulk: 0.86, skinHex: '#e0baa2', hairStyle: 'shoulder_wave', hairHex: '#18181b', outfitStyle: 'tactical_coat', primaryHex: '#4a044e', secondaryHex: '#18181b', accentHex: '#e879f9', stance: 'poised', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      11, 'miguel_torres', 'Miguel Torres', 19,
+      'Criativo, curioso e otimista.',
+      'Sempre gostou de desmontar equipamentos e construir invenções.',
+      'eletrocinese',
+      { arrogance: 0.22, caution: 0.42, honor: 0.76, creativityBias: 0.9, patience: 0.56, recklessness: 0.44 },
+      { forcaFisica: 46, velocidade: 70, agilidade: 68, resistencia: 54, durabilidade: 46, inteligencia: 80, inteligenciaCombate: 68, reflexos: 74, precisao: 72, energia: 68, controleEnergetico: 66, dominioPoder: 62, criatividade: 88, coragem: 68, disciplina: 56, agressividade: 54, autocontrole: 60, adaptacao: 78, experienciaCombate: 44, determinacao: 76 },
+      { height: 1.73, shoulderWidth: 0.96, buildBulk: 0.92, skinHex: '#c88d67', hairStyle: 'messy', hairHex: '#2b1e16', outfitStyle: 'hoodie_tech', primaryHex: '#0369a1', secondaryHex: '#1e293b', accentHex: '#facc15', stance: 'agile', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      12, 'bianca_reis', 'Bianca Reis', 20,
+      'Orgulhosa, elegante e competitiva.',
+      'Cresceu praticando dança e desenvolveu excelente controle corporal.',
+      'aerocinese',
+      { arrogance: 0.68, caution: 0.54, honor: 0.62, creativityBias: 0.72, patience: 0.58, recklessness: 0.34 },
+      { forcaFisica: 42, velocidade: 72, agilidade: 86, resistencia: 58, durabilidade: 44, inteligencia: 66, inteligenciaCombate: 70, reflexos: 76, precisao: 76, energia: 64, controleEnergetico: 72, dominioPoder: 64, criatividade: 70, coragem: 70, disciplina: 74, agressividade: 58, autocontrole: 68, adaptacao: 70, experienciaCombate: 50, determinacao: 78 },
+      { height: 1.70, shoulderWidth: 0.88, buildBulk: 0.84, skinHex: '#9c6443', hairStyle: 'ponytail', hairHex: '#18181b', outfitStyle: 'tunic_layered', primaryHex: '#0284c7', secondaryHex: '#e2e8f0', accentHex: '#bae6fd', stance: 'agile', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      13, 'nicolas_sato', 'Nicolas Sato', 21,
+      'Silencioso, disciplinado e analítico.',
+      'Estudou artes marciais desde a infância.',
+      'controle_densidade',
+      { arrogance: 0.18, caution: 0.68, honor: 0.9, creativityBias: 0.62, patience: 0.88, recklessness: 0.16 },
+      { forcaFisica: 68, velocidade: 66, agilidade: 72, resistencia: 70, durabilidade: 68, inteligencia: 72, inteligenciaCombate: 84, reflexos: 78, precisao: 78, energia: 64, controleEnergetico: 78, dominioPoder: 66, criatividade: 62, coragem: 74, disciplina: 92, agressividade: 48, autocontrole: 90, adaptacao: 74, experienciaCombate: 74, determinacao: 82 },
+      { height: 1.78, shoulderWidth: 1.04, buildBulk: 1.0, skinHex: '#e6c2a5', hairStyle: 'short_clean', hairHex: '#0f172a', outfitStyle: 'martial_gi', primaryHex: '#334155', secondaryHex: '#0f172a', accentHex: '#94a3b8', stance: 'martial', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      14, 'vitoria_campos', 'Vitória Campos', 20,
+      'Determinada, empática e protetora.',
+      'Descobriu seu poder ao proteger uma pessoa durante um acidente.',
+      'campos_forca',
+      { arrogance: 0.1, caution: 0.72, honor: 0.92, creativityBias: 0.6, patience: 0.78, recklessness: 0.24 },
+      { forcaFisica: 48, velocidade: 54, agilidade: 56, resistencia: 70, durabilidade: 74, inteligencia: 68, inteligenciaCombate: 72, reflexos: 72, precisao: 68, energia: 74, controleEnergetico: 76, dominioPoder: 66, criatividade: 60, coragem: 84, disciplina: 78, agressividade: 40, autocontrole: 78, adaptacao: 68, experienciaCombate: 48, determinacao: 88 },
+      { height: 1.69, shoulderWidth: 0.94, buildBulk: 0.92, skinHex: '#c98e68', hairStyle: 'shoulder_wave', hairHex: '#3f2314', outfitStyle: 'combat_vest', primaryHex: '#0e7490', secondaryHex: '#1e293b', accentHex: '#22d3ee', stance: 'defensive', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      15, 'rafael_mendes', 'Rafael Mendes', 22,
+      'Paciente, estrategista e desconfiado.',
+      'Cresceu jogando xadrez e estudando estratégias militares fictícias.',
+      'clonagem',
+      { arrogance: 0.34, caution: 0.82, honor: 0.52, creativityBias: 0.84, patience: 0.9, recklessness: 0.14 },
+      { forcaFisica: 50, velocidade: 58, agilidade: 62, resistencia: 56, durabilidade: 52, inteligencia: 86, inteligenciaCombate: 84, reflexos: 66, precisao: 72, energia: 72, controleEnergetico: 74, dominioPoder: 64, criatividade: 84, coragem: 60, disciplina: 78, agressividade: 46, autocontrole: 80, adaptacao: 78, experienciaCombate: 58, determinacao: 74 },
+      { height: 1.80, shoulderWidth: 1.0, buildBulk: 0.96, skinHex: '#d5a382', hairStyle: 'slick_back', hairHex: '#2c221e', outfitStyle: 'tactical_coat', primaryHex: '#1d4ed8', secondaryHex: '#1e293b', accentHex: '#60a5fa', stance: 'poised', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      16, 'alice_moura', 'Alice Moura', 19,
+      'Alegre, imprevisível e criativa.',
+      'Trabalhava com apresentações artísticas antes de despertar seu poder.',
+      'ilusionismo',
+      { arrogance: 0.25, caution: 0.46, honor: 0.6, creativityBias: 0.94, patience: 0.48, recklessness: 0.48 },
+      { forcaFisica: 36, velocidade: 64, agilidade: 74, resistencia: 48, durabilidade: 42, inteligencia: 72, inteligenciaCombate: 70, reflexos: 72, precisao: 70, energia: 68, controleEnergetico: 70, dominioPoder: 64, criatividade: 92, coragem: 64, disciplina: 52, agressividade: 44, autocontrole: 56, adaptacao: 80, experienciaCombate: 44, determinacao: 70 },
+      { height: 1.64, shoulderWidth: 0.86, buildBulk: 0.84, skinHex: '#ebbfa2', hairStyle: 'twin_buns', hairHex: '#be185d', outfitStyle: 'tunic_layered', primaryHex: '#9d174d', secondaryHex: '#312e81', accentHex: '#f472b6', stance: 'agile', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      17, 'enzo_ribeiro', 'Enzo Ribeiro', 18,
+      'Nervoso, inteligente e inseguro.',
+      'Despertou uma habilidade considerada inútil e deseja provar seu valor.',
+      'manipulacao_papel',
+      { arrogance: 0.06, caution: 0.84, honor: 0.72, creativityBias: 0.88, patience: 0.68, recklessness: 0.18 },
+      { forcaFisica: 34, velocidade: 56, agilidade: 62, resistencia: 46, durabilidade: 40, inteligencia: 82, inteligenciaCombate: 72, reflexos: 66, precisao: 78, energia: 58, controleEnergetico: 74, dominioPoder: 66, criatividade: 88, coragem: 44, disciplina: 66, agressividade: 34, autocontrole: 52, adaptacao: 80, experienciaCombate: 34, determinacao: 82 },
+      { height: 1.69, shoulderWidth: 0.9, buildBulk: 0.86, skinHex: '#e5be9e', hairStyle: 'messy', hairHex: '#3b2f2f', outfitStyle: 'blazer', primaryHex: '#475569', secondaryHex: '#cbd5e1', accentHex: '#f8fafc', stance: 'defensive', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      18, 'clara_fernandes', 'Clara Fernandes', 21,
+      'Serena, determinada e paciente.',
+      'Cresceu em uma comunidade rural e possui grande conhecimento sobre plantas.',
+      'manipulacao_vegetal',
+      { arrogance: 0.1, caution: 0.68, honor: 0.84, creativityBias: 0.7, patience: 0.92, recklessness: 0.16 },
+      { forcaFisica: 48, velocidade: 50, agilidade: 56, resistencia: 68, durabilidade: 62, inteligencia: 72, inteligenciaCombate: 68, reflexos: 60, precisao: 70, energia: 70, controleEnergetico: 74, dominioPoder: 66, criatividade: 70, coragem: 68, disciplina: 80, agressividade: 36, autocontrole: 86, adaptacao: 74, experienciaCombate: 46, determinacao: 82 },
+      { height: 1.68, shoulderWidth: 0.9, buildBulk: 0.88, skinHex: '#c68d65', hairStyle: 'long_straight', hairHex: '#422818', outfitStyle: 'tunic_layered', primaryHex: '#15803d', secondaryHex: '#422006', accentHex: '#4ade80', stance: 'poised', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      19, 'samuel_costa', 'Samuel Costa', 23,
+      'Resistente, teimoso e leal.',
+      'Trabalhou durante anos em atividades físicas pesadas.',
+      'endurecimento_corporal',
+      { arrogance: 0.2, caution: 0.34, honor: 0.88, creativityBias: 0.36, patience: 0.64, recklessness: 0.56 },
+      { forcaFisica: 80, velocidade: 44, agilidade: 42, resistencia: 88, durabilidade: 90, inteligencia: 48, inteligenciaCombate: 62, reflexos: 52, precisao: 56, energia: 58, controleEnergetico: 56, dominioPoder: 64, criatividade: 38, coragem: 88, disciplina: 74, agressividade: 66, autocontrole: 68, adaptacao: 52, experienciaCombate: 64, determinacao: 92 },
+      { height: 1.93, shoulderWidth: 1.25, buildBulk: 1.28, skinHex: '#8d5536', hairStyle: 'buzz', hairHex: '#171717', outfitStyle: 'combat_vest', primaryHex: '#57534e', secondaryHex: '#292524', accentHex: '#a8a29e', stance: 'brawler', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      20, 'aurora_klein', 'Aurora Klein', 22,
+      'Ambiciosa, calculista e perfeccionista.',
+      'Foi considerada um prodígio após despertar uma habilidade extremamente rara.',
+      'manipulacao_gravitacional',
+      { arrogance: 0.78, caution: 0.64, honor: 0.45, creativityBias: 0.7, patience: 0.74, recklessness: 0.28 },
+      { forcaFisica: 38, velocidade: 54, agilidade: 58, resistencia: 52, durabilidade: 46, inteligencia: 84, inteligenciaCombate: 76, reflexos: 66, precisao: 78, energia: 78, controleEnergetico: 72, dominioPoder: 62, criatividade: 70, coragem: 68, disciplina: 82, agressividade: 58, autocontrole: 78, adaptacao: 64, experienciaCombate: 52, determinacao: 84 },
+      { height: 1.74, shoulderWidth: 0.9, buildBulk: 0.85, skinHex: '#f3d8c7', hairStyle: 'long_straight', hairHex: '#e5c158', outfitStyle: 'blazer', primaryHex: '#3b0764', secondaryHex: '#0f172a', accentHex: '#a78bfa', stance: 'poised', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      21, 'diego_lopes', 'Diego Lopes', 19,
+      'Brincalhão, inventivo e despreocupado.',
+      'Era considerado um aluno mediano, mas encontrou aplicações inesperadas para seu poder.',
+      'elasticidade_corporal',
+      { arrogance: 0.24, caution: 0.42, honor: 0.68, creativityBias: 0.92, patience: 0.54, recklessness: 0.5 },
+      { forcaFisica: 54, velocidade: 64, agilidade: 80, resistencia: 66, durabilidade: 64, inteligencia: 64, inteligenciaCombate: 72, reflexos: 74, precisao: 68, energia: 58, controleEnergetico: 64, dominioPoder: 68, criatividade: 90, coragem: 68, disciplina: 46, agressividade: 54, autocontrole: 58, adaptacao: 82, experienciaCombate: 50, determinacao: 72 },
+      { height: 1.76, shoulderWidth: 0.96, buildBulk: 0.9, skinHex: '#cf9570', hairStyle: 'curly_top', hairHex: '#1f1713', outfitStyle: 'tracksuit', primaryHex: '#ea580c', secondaryHex: '#1e293b', accentHex: '#fb923c', stance: 'agile', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      22, 'maya_oliveira', 'Maya Oliveira', 20,
+      'Reservada, intuitiva e desconfiada.',
+      'Desenvolveu seu poder após anos de prática musical.',
+      'manipulacao_sonora',
+      { arrogance: 0.22, caution: 0.76, honor: 0.66, creativityBias: 0.8, patience: 0.74, recklessness: 0.2 },
+      { forcaFisica: 40, velocidade: 60, agilidade: 66, resistencia: 54, durabilidade: 48, inteligencia: 74, inteligenciaCombate: 72, reflexos: 78, precisao: 78, energia: 68, controleEnergetico: 76, dominioPoder: 66, criatividade: 80, coragem: 56, disciplina: 74, agressividade: 44, autocontrole: 76, adaptacao: 72, experienciaCombate: 46, determinacao: 70 },
+      { height: 1.66, shoulderWidth: 0.88, buildBulk: 0.86, skinHex: '#a96e4c', hairStyle: 'bob_cut', hairHex: '#18181b', outfitStyle: 'hoodie_tech', primaryHex: '#831843', secondaryHex: '#18181b', accentHex: '#ec4899', stance: 'poised', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      23, 'leonardo_cruz', 'Leonardo Cruz', 24,
+      'Experiente, disciplinado e protetor.',
+      'Foi instrutor de defesa pessoal antes de ingressar na academia.',
+      'absorcao_cinetica',
+      { arrogance: 0.14, caution: 0.68, honor: 0.92, creativityBias: 0.56, patience: 0.86, recklessness: 0.18 },
+      { forcaFisica: 72, velocidade: 58, agilidade: 60, resistencia: 80, durabilidade: 82, inteligencia: 70, inteligenciaCombate: 84, reflexos: 76, precisao: 72, energia: 66, controleEnergetico: 76, dominioPoder: 68, criatividade: 58, coragem: 84, disciplina: 88, agressividade: 50, autocontrole: 86, adaptacao: 74, experienciaCombate: 84, determinacao: 84 },
+      { height: 1.86, shoulderWidth: 1.14, buildBulk: 1.14, skinHex: '#b47a56', hairStyle: 'short_clean', hairHex: '#27201c', outfitStyle: 'combat_vest', primaryHex: '#92400e', secondaryHex: '#1f2937', accentHex: '#f59e0b', stance: 'boxer', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      24, 'yumi_tanaka', 'Yumi Tanaka', 18,
+      'Curiosa, inquieta e aventureira.',
+      'Sempre gostou de explorar lugares desconhecidos.',
+      'teletransporte',
+      { arrogance: 0.24, caution: 0.36, honor: 0.7, creativityBias: 0.84, patience: 0.32, recklessness: 0.58 },
+      { forcaFisica: 40, velocidade: 74, agilidade: 84, resistencia: 52, durabilidade: 42, inteligencia: 66, inteligenciaCombate: 70, reflexos: 82, precisao: 70, energia: 66, controleEnergetico: 62, dominioPoder: 60, criatividade: 82, coragem: 76, disciplina: 48, agressividade: 58, autocontrole: 50, adaptacao: 82, experienciaCombate: 44, determinacao: 74 },
+      { height: 1.59, shoulderWidth: 0.85, buildBulk: 0.82, skinHex: '#f2d3be', hairStyle: 'twin_buns', hairHex: '#18181b', outfitStyle: 'tracksuit', primaryHex: '#0284c7', secondaryHex: '#1e1b4b', accentHex: '#38bdf8', stance: 'agile', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      25, 'heitor_barbosa', 'Heitor Barbosa', 21,
+      'Persistente, humilde e criativo.',
+      'Foi ridicularizado por despertar um poder pouco impressionante.',
+      'manipulacao_poeira',
+      { arrogance: 0.06, caution: 0.66, honor: 0.82, creativityBias: 0.9, patience: 0.82, recklessness: 0.24 },
+      { forcaFisica: 54, velocidade: 60, agilidade: 64, resistencia: 70, durabilidade: 62, inteligencia: 72, inteligenciaCombate: 74, reflexos: 68, precisao: 72, energia: 60, controleEnergetico: 72, dominioPoder: 68, criatividade: 90, coragem: 72, disciplina: 78, agressividade: 44, autocontrole: 78, adaptacao: 84, experienciaCombate: 54, determinacao: 90 },
+      { height: 1.76, shoulderWidth: 1.0, buildBulk: 0.98, skinHex: '#c18a64', hairStyle: 'messy', hairHex: '#4b382a', outfitStyle: 'tactical_coat', primaryHex: '#57534e', secondaryHex: '#292524', accentHex: '#d6d3d1', stance: 'boxer', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      26, 'serena_valente', 'Serena Valente', 22,
+      'Confiante, sofisticada e estratégica.',
+      'Descobriu seu poder enquanto estudava fenômenos ópticos.',
+      'manipulacao_luz',
+      { arrogance: 0.56, caution: 0.64, honor: 0.72, creativityBias: 0.74, patience: 0.74, recklessness: 0.26 },
+      { forcaFisica: 42, velocidade: 66, agilidade: 68, resistencia: 54, durabilidade: 48, inteligencia: 82, inteligenciaCombate: 78, reflexos: 76, precisao: 86, energia: 72, controleEnergetico: 78, dominioPoder: 66, criatividade: 74, coragem: 72, disciplina: 80, agressividade: 50, autocontrole: 80, adaptacao: 72, experienciaCombate: 54, determinacao: 78 },
+      { height: 1.73, shoulderWidth: 0.9, buildBulk: 0.86, skinHex: '#dcb092', hairStyle: 'ponytail', hairHex: '#d99b26', outfitStyle: 'blazer', primaryHex: '#f8fafc', secondaryHex: '#1e293b', accentHex: '#facc15', stance: 'poised', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      27, 'theo_cardoso', 'Theo Cardoso', 19,
+      'Calmo, observador e adaptável.',
+      'Cresceu próximo ao litoral e desenvolveu grande afinidade com ambientes aquáticos.',
+      'hidrocinese',
+      { arrogance: 0.14, caution: 0.66, honor: 0.78, creativityBias: 0.72, patience: 0.84, recklessness: 0.22 },
+      { forcaFisica: 50, velocidade: 62, agilidade: 68, resistencia: 64, durabilidade: 56, inteligencia: 70, inteligenciaCombate: 72, reflexos: 70, precisao: 72, energia: 68, controleEnergetico: 76, dominioPoder: 64, criatividade: 72, coragem: 64, disciplina: 72, agressividade: 42, autocontrole: 82, adaptacao: 86, experienciaCombate: 48, determinacao: 74 },
+      { height: 1.77, shoulderWidth: 0.98, buildBulk: 0.94, skinHex: '#c98e67', hairStyle: 'shoulder_wave', hairHex: '#2c1e16', outfitStyle: 'tracksuit', primaryHex: '#0369a1', secondaryHex: '#0f172a', accentHex: '#38bdf8', stance: 'martial', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      28, 'naomi_silva', 'Naomi Silva', 20,
+      'Determinada, curiosa e obsessiva por evolução.',
+      'Cresceu estudando os limites do corpo humano e deseja superar suas próprias limitações.',
+      'adaptacao_biologica',
+      { arrogance: 0.3, caution: 0.56, honor: 0.72, creativityBias: 0.74, patience: 0.74, recklessness: 0.42 },
+      { forcaFisica: 58, velocidade: 64, agilidade: 66, resistencia: 76, durabilidade: 72, inteligencia: 78, inteligenciaCombate: 76, reflexos: 70, precisao: 68, energia: 70, controleEnergetico: 68, dominioPoder: 60, criatividade: 74, coragem: 80, disciplina: 84, agressividade: 58, autocontrole: 72, adaptacao: 92, experienciaCombate: 56, determinacao: 92 },
+      { height: 1.69, shoulderWidth: 0.94, buildBulk: 0.94, skinHex: '#8f5838', hairStyle: 'curly_top', hairHex: '#141414', outfitStyle: 'martial_gi', primaryHex: '#047857', secondaryHex: '#18181b', accentHex: '#fb7185', stance: 'martial', genderFrame: 'feminine' },
+    ),
+    makeStudent(
+      29, 'oliver_santos', 'Oliver Santos', 23,
+      'Imprevisível, descontraído e oportunista.',
+      'Sempre demonstrou uma sorte incomum, até descobrir que conseguia influenciá-la.',
+      'manipulacao_probabilidades',
+      { arrogance: 0.46, caution: 0.38, honor: 0.42, creativityBias: 0.88, patience: 0.52, recklessness: 0.64 },
+      { forcaFisica: 48, velocidade: 64, agilidade: 70, resistencia: 54, durabilidade: 50, inteligencia: 70, inteligenciaCombate: 74, reflexos: 76, precisao: 74, energia: 66, controleEnergetico: 58, dominioPoder: 58, criatividade: 88, coragem: 72, disciplina: 42, agressividade: 58, autocontrole: 54, adaptacao: 84, experienciaCombate: 60, determinacao: 68 },
+      { height: 1.81, shoulderWidth: 1.0, buildBulk: 0.94, skinHex: '#d9a47e', hairStyle: 'undercut', hairHex: '#5c3c24', outfitStyle: 'tactical_coat', primaryHex: '#065f46', secondaryHex: '#27272a', accentHex: '#fbbf24', stance: 'boxer', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      30, 'akira_moretti', 'Akira Moretti', 21,
+      'Solitário, inteligente e extremamente cauteloso.',
+      'Despertou uma habilidade que chamou a atenção de pesquisadores. Teme perder o controle e prejudicar outras pessoas.',
+      'manipulacao_temporal',
+      { arrogance: 0.1, caution: 0.94, honor: 0.82, creativityBias: 0.72, patience: 0.92, recklessness: 0.08 },
+      { forcaFisica: 44, velocidade: 60, agilidade: 64, resistencia: 52, durabilidade: 46, inteligencia: 88, inteligenciaCombate: 80, reflexos: 80, precisao: 78, energia: 74, controleEnergetico: 82, dominioPoder: 54, criatividade: 72, coragem: 56, disciplina: 90, agressividade: 26, autocontrole: 94, adaptacao: 76, experienciaCombate: 44, determinacao: 72 },
+      { height: 1.78, shoulderWidth: 0.96, buildBulk: 0.9, skinHex: '#ebd0bc', hairStyle: 'messy', hairHex: '#1e1b2e', outfitStyle: 'tactical_coat', primaryHex: '#1e293b', secondaryHex: '#090d16', accentHex: '#fde047', stance: 'defensive', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      31, 'luke', 'Luke', 20,
+      'Enigmático, sereno e acima de todas as classificações conhecidas.',
+      'Seu registro não existe nos arquivos oficiais da Academia Nexus. Portador de um despertar Não Listado que dobra o espaço e transforma desejos em realidade absoluta.',
+      'manipulacao_espacial_desejos',
+      { arrogance: 0.42, caution: 0.48, honor: 0.65, creativityBias: 0.96, patience: 0.82, recklessness: 0.35 },
+      { forcaFisica: 78, velocidade: 88, agilidade: 90, resistencia: 86, durabilidade: 84, inteligencia: 96, inteligenciaCombate: 94, reflexos: 92, precisao: 94, energia: 98, controleEnergetico: 95, dominioPoder: 96, criatividade: 98, coragem: 90, disciplina: 88, agressividade: 62, autocontrole: 94, adaptacao: 95, experienciaCombate: 82, determinacao: 94 },
+      { height: 1.82, shoulderWidth: 1.04, buildBulk: 0.96, skinHex: '#f0cbb0', hairStyle: 'spiky', hairHex: '#f1f5f9', outfitStyle: 'tactical_coat', primaryHex: '#f8fafc', secondaryHex: '#130b24', accentHex: '#e879f9', stance: 'poised', genderFrame: 'masculine' },
+    ),
+  ];
+}
+
+export function getXpRequiredForNextLevel(rank: StudentRecord['rank'], rankLevel: number): number {
+  const rankIdx = getRankIndex(rank);
+  return Math.round(100 + rankIdx * 140 + (rankLevel - 1) * 35);
+}
+
+export function getXpRequiredForCharacterLevel(level: number): number {
+  return Math.round(70 + (level - 1) * 45);
+}
+
+/**
+ * Applies battle/training XP gradually to BOTH Character Level (unlocking new martial moves & power skills)
+ * and Academy Rank (F -> EX). Winning fights makes the student visibly stronger and unlocks new attacks!
+ */
+export function applyProgression(
+  student: StudentRecord,
+  xpGain: number,
+  powerXpGain: number,
+  focusStat?: keyof StudentAttributes,
+): { updated: StudentRecord; rankedUp: boolean; leveledUp: boolean; report: LevelUpReport } {
+  const power = getPowerById(student.powerId);
+  const oldLevel = student.level || 1;
+  const oldMartialSet = new Set(getUnlockedMartialMoves(oldLevel).map((m) => m.name));
+  const oldTechSet = new Set(getUnlockedTechniques(power, student.rank, oldLevel).map((t) => t.name));
+
+  let level = oldLevel;
+  let levelXp = (student.levelXp || 0) + xpGain;
+  let xp = student.xp + xpGain;
+  let powerXp = student.powerXp + powerXpGain;
+  let rank = student.rank;
+  let rankLevel = student.rankLevel;
+  let rankedUp = false;
+  let leveledUp = false;
+  let levelUpsCount = 0;
+
+  const attrs: StudentAttributes = { ...student.attributes };
+
+  // 1. Character Level progression (fast, rewarding growth per victory!)
+  let levelGuard = 0;
+  while (levelGuard < 5 && level < 100) {
+    levelGuard++;
+    const needLvl = getXpRequiredForCharacterLevel(level);
+    if (levelXp < needLvl) break;
+    levelXp -= needLvl;
+    level += 1;
+    levelUpsCount += 1;
+    leveledUp = true;
+
+    // Noticeable combat growth on each Level Up
+    const levelBoostKeys: (keyof StudentAttributes)[] = [
+      'forcaFisica',
+      'velocidade',
+      'durabilidade',
+      'energia',
+      'dominioPoder',
+      'inteligenciaCombate',
+      'reflexos',
+      focusStat || 'determinacao',
+    ];
+    for (const k of levelBoostKeys) {
+      attrs[k] = Math.min(100, attrs[k] + 2);
+    }
+  }
+
+  // 2. Academy Rank progression (F -> EX, 10 levels each)
+  let guard = 0;
+  while (guard < 5) {
+    guard++;
+    const needed = getXpRequiredForNextLevel(rank, rankLevel);
+    if (xp < needed) break;
+    if (rank === 'EX' && rankLevel >= 10) {
+      xp = needed;
+      break;
+    }
+    xp -= needed;
+    rankLevel += 1;
+    if (rankLevel > 10) {
+      const idx = getRankIndex(rank);
+      if (idx < RANK_ORDER.length - 1) {
+        rank = RANK_ORDER[idx + 1];
+        rankLevel = 1;
+        rankedUp = true;
+      } else {
+        rankLevel = 10;
+      }
+    }
+
+    const boostKeys: (keyof StudentAttributes)[] = [
+      'dominioPoder',
+      'controleEnergetico',
+      'experienciaCombate',
+      'inteligenciaCombate',
+      focusStat || 'determinacao',
+    ];
+    for (const k of boostKeys) {
+      attrs[k] = Math.min(100, attrs[k] + (rankedUp ? 2 : 1));
+    }
+  }
+
+  // Power mastery slowly grows from power usage
+  if (powerXp >= 75) {
+    const masterySteps = Math.floor(powerXp / 75);
+    powerXp = powerXp % 75;
+    attrs.dominioPoder = Math.min(100, attrs.dominioPoder + masterySteps);
+  }
+
+  if (focusStat && !leveledUp && Math.random() < 0.65) {
+    attrs[focusStat] = Math.min(100, attrs[focusStat] + 1);
+  }
+
+  const newMartialMoves = getUnlockedMartialMoves(level)
+    .map((m) => m.name)
+    .filter((name) => !oldMartialSet.has(name));
+  const newPowerTechs = getUnlockedTechniques(power, rank, level)
+    .map((t) => t.name)
+    .filter((name) => !oldTechSet.has(name));
+
+  const unlockedMoves = [...newMartialMoves, ...newPowerTechs];
+  const statBonusSummary =
+    levelUpsCount > 0
+      ? `+${levelUpsCount * 2} em Força, Velocidade, Durabilidade, Energia e Domínio`
+      : '+Experiência de combate e domínio do poder';
+
+  return {
+    updated: {
+      ...student,
+      level,
+      levelXp,
+      xp,
+      powerXp,
+      rank,
+      rankLevel,
+      attributes: attrs,
+    },
+    rankedUp,
+    leveledUp,
+    report: {
+      studentId: student.id,
+      studentName: student.name,
+      oldLevel,
+      newLevel: level,
+      xpGained: xpGain,
+      rankedUp,
+      newRank: rank,
+      unlockedMoves,
+      statBonusSummary,
+    },
+  };
+}
+
+export function rerollAllStudentPowers(students: StudentRecord[], useFull200Catalog = true): StudentRecord[] {
+  return students.map((s) => {
+    const rolled = rollRandomPower(!useFull200Catalog);
+    return {
+      ...s,
+      powerId: rolled.id,
+      powerXp: 0,
+    };
+  });
+}
+
+export function restoreOriginalPowers(students: StudentRecord[]): StudentRecord[] {
+  return students.map((s) => ({
+    ...s,
+    powerId: s.defaultPowerId,
+  }));
+}
+
+export function getStudentPowerRating(student: StudentRecord): number {
+  const rankIdx = getRankIndex(student.rank);
+  const a = student.attributes;
+  const avgAttr =
+    (a.forcaFisica +
+      a.velocidade +
+      a.agilidade +
+      a.resistencia +
+      a.durabilidade +
+      a.inteligencia +
+      a.inteligenciaCombate +
+      a.reflexos +
+      a.precisao +
+      a.energia +
+      a.controleEnergetico +
+      a.dominioPoder +
+      a.criatividade +
+      a.coragem +
+      a.disciplina +
+      a.autocontrole +
+      a.adaptacao +
+      a.experienciaCombate +
+      a.determinacao) /
+    19;
+  return Math.round(avgAttr * 10 + (student.level - 1) * 45 + rankIdx * 120 + student.rankLevel * 12);
+}
+
+export const TOURNAMENT_WISH_OPTIONS: TournamentWishOption[] = [
+  {
+    id: 'level_up',
+    title: 'Subir +1 Nível',
+    effectLabel: '+1 Nível · Atributos · Novos Golpes',
+    description: 'Avança imediatamente 1 nível completo, fortalecendo status e liberando novos golpes.',
+  },
+  {
+    id: 'strength',
+    title: 'Mais Força Física',
+    effectLabel: '+8 Força · +3 Agressividade',
+    description: 'Amplia drasticamente o impacto dos golpes corpo a corpo e arremessos.',
+  },
+  {
+    id: 'resistance',
+    title: 'Mais Resistência',
+    effectLabel: '+8 Resistência · +5 Energia',
+    description: 'Aumenta o fôlego em lutas longas e amplia a reserva energética para poderes.',
+  },
+  {
+    id: 'defense',
+    title: 'Mais Defesa',
+    effectLabel: '+8 Durabilidade · +5 Autocontrole',
+    description: 'Fortalece a guarda, aumenta a vida máxima e reduz o dano recebido.',
+  },
+  {
+    id: 'speed',
+    title: 'Mais Velocidade',
+    effectLabel: '+6 Velocidade · +5 Agilidade · +5 Reflexos',
+    description: 'Melhora movimentação na arena, esquivas perfeitas e contra-ataques.',
+  },
+  {
+    id: 'power_mastery',
+    title: 'Domínio do Poder',
+    effectLabel: '+8 Domínio · +6 Controle Energético',
+    description: 'Potencializa as técnicas do Despertar e reduz o desperdício de energia.',
+  },
+];
+
+export function getChampionPreferredWish(student: StudentRecord): {
+  wishId: TournamentWishId;
+  speech: string;
+} {
+  const a = student.attributes;
+  if (a.forcaFisica >= 70 && a.forcaFisica >= a.durabilidade) {
+    return {
+      wishId: 'strength',
+      speech:
+        '“Diretor, venci o Grande Torneio! Como recompensa, peço um treinamento extremo para aumentar ainda mais minha Força Física!”',
+    };
+  }
+  if (a.durabilidade < 58) {
+    return {
+      wishId: 'defense',
+      speech:
+        '“A vitória foi dura... Meu pedido como campeão é reforçar minha Defesa e Durabilidade para suportar qualquer adversário!”',
+    };
+  }
+  if (a.resistencia < 60) {
+    return {
+      wishId: 'resistance',
+      speech:
+        '“Quero aguentar batalhas ainda maiores sem recuar. Peço para aumentar minha Resistência e fôlego de combate!”',
+    };
+  }
+  if (a.dominioPoder >= 72) {
+    return {
+      wishId: 'power_mastery',
+      speech:
+        '“Sinto meu Despertar pronto para o próximo estágio. Peço acesso à câmara especial para elevar meu Domínio do Poder!”',
+    };
+  }
+  return {
+    wishId: 'level_up',
+    speech:
+      '“Conquistei o topo da Academia Nexus! Como pedido de campeão, quero subir +1 Nível imediatamente e dominar novos golpes!”',
+  };
+}
+
+export function applyTournamentWish(
+  student: StudentRecord,
+  wishId: TournamentWishId,
+): { updated: StudentRecord; summary: string; unlockedMoves: string[] } {
+  if (wishId === 'level_up') {
+    const needed = getXpRequiredForCharacterLevel(student.level || 1);
+    const { updated, report } = applyProgression(student, needed, 40, 'determinacao');
+    const unlockedText =
+      report.unlockedMoves.length > 0
+        ? ` · Novos golpes: ${report.unlockedMoves.join(', ')}`
+        : '';
+    return {
+      updated,
+      summary: `Pedido atendido: Subiu para Nível ${updated.level} (+2 em 8 atributos)${unlockedText}`,
+      unlockedMoves: report.unlockedMoves,
+    };
+  }
+
+  const attrs: StudentAttributes = { ...student.attributes };
+  let summary = '';
+
+  switch (wishId) {
+    case 'strength':
+      attrs.forcaFisica = Math.min(100, attrs.forcaFisica + 8);
+      attrs.agressividade = Math.min(100, attrs.agressividade + 3);
+      summary = `Pedido atendido: Força Física +8 (agora ${attrs.forcaFisica}) e Agressividade +3`;
+      break;
+    case 'resistance':
+      attrs.resistencia = Math.min(100, attrs.resistencia + 8);
+      attrs.energia = Math.min(100, attrs.energia + 5);
+      summary = `Pedido atendido: Resistência +8 (agora ${attrs.resistencia}) e Energia +5`;
+      break;
+    case 'defense':
+      attrs.durabilidade = Math.min(100, attrs.durabilidade + 8);
+      attrs.autocontrole = Math.min(100, attrs.autocontrole + 5);
+      summary = `Pedido atendido: Defesa/Durabilidade +8 (agora ${attrs.durabilidade}) e Autocontrole +5`;
+      break;
+    case 'speed':
+      attrs.velocidade = Math.min(100, attrs.velocidade + 6);
+      attrs.agilidade = Math.min(100, attrs.agilidade + 5);
+      attrs.reflexos = Math.min(100, attrs.reflexos + 5);
+      summary = `Pedido atendido: Velocidade +6 (${attrs.velocidade}), Agilidade +5 e Reflexos +5`;
+      break;
+    case 'power_mastery':
+      attrs.dominioPoder = Math.min(100, attrs.dominioPoder + 8);
+      attrs.controleEnergetico = Math.min(100, attrs.controleEnergetico + 6);
+      summary = `Pedido atendido: Domínio do Poder +8 (${attrs.dominioPoder}) e Controle Energético +6`;
+      break;
+  }
+
+  return {
+    updated: {
+      ...student,
+      attributes: attrs,
+    },
+    summary,
+    unlockedMoves: [],
+  };
+}

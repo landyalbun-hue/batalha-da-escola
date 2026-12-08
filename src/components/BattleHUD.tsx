@@ -1,0 +1,653 @@
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  Camera,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  FastForward,
+  MapPin,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Settings,
+  Shuffle,
+  Sparkles,
+  Swords,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  ArenaId,
+  BattleHudSnapshot,
+  CameraMode,
+  GraphicsSettings,
+  LevelUpReport,
+  ResolutionPreset,
+  StudentRecord,
+} from '../types/game';
+import { getRarityMeta } from '../data/powersCatalog';
+import { ARENA_LIST } from '../engine/arenaBuilder';
+
+interface BattleHUDProps {
+  hud: BattleHudSnapshot | null;
+  p1Student: StudentRecord;
+  p2Student: StudentRecord;
+  paused: boolean;
+  timeScale: number;
+  cameraMode: CameraMode;
+  selectedArenaId: ArenaId;
+  graphics: GraphicsSettings;
+  activeTournamentMatchLabel: string | null;
+  levelReports: LevelUpReport[];
+  isLandscapeForced: boolean;
+  onTogglePause: () => void;
+  onChangeTimeScale: (scale: number) => void;
+  onChangeCamera: (mode: CameraMode) => void;
+  onChangeArena: (arenaId: ArenaId) => void;
+  onToggleLandscape: () => void;
+  onUpdateGraphics: (patch: Partial<GraphicsSettings>) => void;
+  onRematch: () => void;
+  onRandomMatch: () => void;
+  onOpenModal: (tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog') => void;
+}
+
+const CAMERA_LABELS: { mode: CameraMode; label: string }[] = [
+  { mode: 'horizontal', label: 'Horizontal' },
+  { mode: 'third_person', label: '3ª Pessoa' },
+  { mode: 'cinematic', label: 'Cinemática' },
+  { mode: 'follow_p1', label: 'Lutador 1' },
+  { mode: 'follow_p2', label: 'Lutador 2' },
+  { mode: 'orbit', label: 'Livre' },
+];
+
+const RES_OPTIONS: { value: ResolutionPreset; label: string }[] = [
+  { value: '320x180', label: '320×180' },
+  { value: '480x270', label: '480×270 (PS1)' },
+  { value: '640x360', label: '640×360' },
+  { value: '960x540', label: '960×540' },
+  { value: 'native', label: 'Nativa' },
+];
+
+export const BattleHUD: React.FC<BattleHUDProps> = ({
+  hud,
+  p1Student,
+  p2Student,
+  paused,
+  timeScale,
+  cameraMode,
+  selectedArenaId,
+  graphics,
+  activeTournamentMatchLabel,
+  levelReports,
+  isLandscapeForced,
+  onTogglePause,
+  onChangeTimeScale,
+  onChangeCamera,
+  onChangeArena,
+  onToggleLandscape,
+  onUpdateGraphics,
+  onRematch,
+  onRandomMatch,
+  onOpenModal,
+}) => {
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [showGraphicsPopover, setShowGraphicsPopover] = useState(false);
+  const [showCombatFeed, setShowCombatFeed] = useState(false);
+  const [downloadingHtml, setDownloadingHtml] = useState(false);
+
+  const isLocalFile = typeof window !== 'undefined' && window.location.protocol === 'file:';
+
+  const handleDownloadOfflineHtml = async () => {
+    if (downloadingHtml) return;
+    setDownloadingHtml(true);
+    try {
+      const resp = await fetch('/academia-nexus-offline.txt');
+      if (!resp.ok) throw new Error('Arquivo indisponível');
+      const htmlText = await resp.text();
+      const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Academia_Nexus_Simulador.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } finally {
+      setDownloadingHtml(false);
+    }
+  };
+
+  const p1 = hud?.p1;
+  const p2 = hud?.p2;
+
+  const p1HpPct = p1 ? Math.max(0, Math.min(100, (p1.hp / p1.maxHp) * 100)) : 100;
+  const p2HpPct = p2 ? Math.max(0, Math.min(100, (p2.hp / p2.maxHp) * 100)) : 100;
+  const p1EnPct = p1 ? Math.max(0, Math.min(100, (p1.energy / p1.maxEnergy) * 100)) : 100;
+  const p2EnPct = p2 ? Math.max(0, Math.min(100, (p2.energy / p2.maxEnergy) * 100)) : 100;
+
+  const currentArenaMeta = ARENA_LIST.find((a) => a.id === selectedArenaId) || ARENA_LIST[0];
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between select-none">
+      {/* Optional CRT Scanlines */}
+      {graphics.scanlines && <div className="crt-scanlines pointer-events-none fixed inset-0 z-0 opacity-60" />}
+
+      {/* TOP RETRO PS1 HORIZONTAL FIGHTING HUD */}
+      <header className="pointer-events-auto relative z-10 w-full px-3 pt-2 sm:px-6 sm:pt-3">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-1 flex items-center justify-center gap-2 font-display text-[11px] font-semibold tracking-wider text-slate-300">
+            <span className="text-amber-300">{currentArenaMeta.name}</span>
+            {activeTournamentMatchLabel && (
+              <>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span className="text-amber-200">Grande Torneio · {activeTournamentMatchLabel}</span>
+              </>
+            )}
+          </div>
+
+          <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:gap-4">
+            {/* FIGHTER 1 BAR */}
+            <div className="min-w-0">
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <div className="flex min-w-0 items-baseline gap-1.5">
+                  <span className="truncate font-display text-sm font-bold tracking-wide text-amber-100 sm:text-base">
+                    {p1?.name || p1Student.name}
+                  </span>
+                  <span className="shrink-0 font-mono-num text-[11px] font-bold text-amber-400">
+                    Nv.{p1?.level ?? p1Student.level}
+                  </span>
+                </div>
+                <div className="shrink-0 font-mono-num text-[11px] text-slate-300 sm:text-xs">
+                  {p1?.wins ?? p1Student.wins}V · Rank {p1?.rank || p1Student.rank}-{p1?.rankLevel || p1Student.rankLevel} · {p1?.hp ?? 0}/{p1?.maxHp ?? 0}
+                </div>
+              </div>
+
+              {/* PS1 Classic Red-to-Gold Health Gauge */}
+              <div className="ps1-bar-frame relative h-4 w-full overflow-hidden border border-slate-300/70 bg-[#12161d] sm:h-5">
+                <div
+                  className="ml-auto h-full bg-gradient-to-l from-amber-400 via-orange-500 to-red-600 transition-transform duration-100"
+                  style={{ width: `${p1HpPct}%` }}
+                />
+              </div>
+
+              {/* Energy Gauge */}
+              <div className="mt-1 flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden border border-slate-700 bg-[#0d1218]">
+                  <div
+                    className="ml-auto h-full bg-sky-400"
+                    style={{ width: `${p1EnPct}%` }}
+                  />
+                </div>
+                <span className="font-mono-num text-[10px] text-sky-300">EN {p1?.energy ?? 0}</span>
+              </div>
+
+              {/* Clean unboxed metadata line: Power + Active AI State */}
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-300">
+                <span className={getRarityMeta(p1?.rarity || 'Comum').textColor}>
+                  {p1?.powerName || 'Despertar'}
+                </span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span className="text-amber-200/90">IA: {p1?.aiState || 'Observação'}</span>
+                {p1 && p1.patternMastery >= 45 && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-600">·</span>
+                    <span className="font-mono-num text-emerald-300">Leitura {p1.patternMastery}%</span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* CENTER PS1 PIXEL TIMER */}
+            <div className="flex flex-col items-center">
+              <div className="flex h-10 w-14 items-center justify-center border-2 border-slate-300/80 bg-[#11224d] shadow-md sm:h-12 sm:w-16">
+                <span className="ps1-timer-glow font-mono-num text-xl font-bold text-amber-300 sm:text-3xl">
+                  {String(hud?.timerSeconds ?? 99).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <button
+                  onClick={() => setShowCombatFeed((v) => !v)}
+                  className="text-[10px] font-medium text-slate-400 transition-colors hover:text-slate-200 whitespace-nowrap"
+                >
+                  {showCombatFeed ? 'Ocultar Registro' : 'Registro IA'}
+                </button>
+                {!isLocalFile && (
+                  <button
+                    onClick={handleDownloadOfflineHtml}
+                    disabled={downloadingHtml}
+                    className="flex items-center gap-1 border border-emerald-500/80 bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 transition-colors hover:bg-emerald-500/40 whitespace-nowrap"
+                  >
+                    <Download className="h-3 w-3" />
+                    {downloadingHtml ? '...' : 'Baixar PC'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* FIGHTER 2 BAR */}
+            <div className="min-w-0 text-right">
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <div className="shrink-0 font-mono-num text-[11px] text-slate-300 sm:text-xs">
+                  {p2?.hp ?? 0}/{p2?.maxHp ?? 0} · Rank {p2?.rank || p2Student.rank}-{p2?.rankLevel || p2Student.rankLevel} · {p2?.wins ?? p2Student.wins}V
+                </div>
+                <div className="flex min-w-0 items-baseline justify-end gap-1.5">
+                  <span className="shrink-0 font-mono-num text-[11px] font-bold text-amber-400">
+                    Nv.{p2?.level ?? p2Student.level}
+                  </span>
+                  <span className="truncate font-display text-sm font-bold tracking-wide text-amber-100 sm:text-base">
+                    {p2?.name || p2Student.name}
+                  </span>
+                </div>
+              </div>
+
+              <div className="ps1-bar-frame relative h-4 w-full overflow-hidden border border-slate-300/70 bg-[#12161d] sm:h-5">
+                <div
+                  className="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 transition-transform duration-100"
+                  style={{ width: `${p2HpPct}%` }}
+                />
+              </div>
+
+              <div className="mt-1 flex items-center gap-2">
+                <span className="font-mono-num text-[10px] text-sky-300">EN {p2?.energy ?? 0}</span>
+                <div className="h-1.5 flex-1 overflow-hidden border border-slate-700 bg-[#0d1218]">
+                  <div className="h-full bg-sky-400" style={{ width: `${p2EnPct}%` }} />
+                </div>
+              </div>
+
+              <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-[11px] text-slate-300">
+                {p2 && p2.patternMastery >= 45 && (
+                  <>
+                    <span className="font-mono-num text-emerald-300">Leitura {p2.patternMastery}%</span>
+                    <span aria-hidden="true" className="text-slate-600">·</span>
+                  </>
+                )}
+                <span className="text-amber-200/90">IA: {p2?.aiState || 'Observação'}</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
+                <span className={getRarityMeta(p2?.rarity || 'Comum').textColor}>
+                  {p2?.powerName || 'Despertar'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Optional Compact Tactical Log (Only when toggled) */}
+          {showCombatFeed && hud && hud.recentLog.length > 0 && (
+            <div className="mx-auto mt-1.5 max-w-xl border border-slate-700/80 bg-[#0e131b]/95 px-3 py-1.5 text-xs text-slate-300">
+              {hud.recentLog.map((entry) => (
+                <div key={entry.id} className="flex items-baseline gap-2 py-0.5">
+                  <span className="font-mono-num text-[10px] text-slate-500">
+                    {String(entry.time).padStart(2, '0')}s
+                  </span>
+                  <span className="font-semibold text-amber-300">{entry.actor}:</span>
+                  <span className="truncate text-slate-200">{entry.message}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* FLOATING 3D-PROJECTED DAMAGE NUMBERS */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        {hud?.floatingDamages.map((d) => (
+          <div
+            key={d.id}
+            className={`damage-pop absolute font-display font-bold ${
+              d.isCrit ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'
+            }`}
+            style={{
+              left: `${d.x * 100}%`,
+              top: `${d.y * 100}%`,
+              color: d.color,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            {d.text}
+          </div>
+        ))}
+      </div>
+
+      {/* CENTER CINEMATIC BANNER */}
+      {hud?.cinematicBanner && hud.phase !== 'finished' && (
+        <div className="pointer-events-none fixed inset-x-0 top-1/3 z-20 flex justify-center px-4">
+          <div className="border-y-2 border-amber-400/90 bg-[#0b0f17]/90 px-8 py-3 text-center">
+            <div className="font-display text-2xl font-bold tracking-widest text-amber-300 sm:text-4xl">
+              {hud.cinematicBanner}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MATCH FINISHED & LEVEL-UP PROGRESSION OVERLAY */}
+      {hud?.phase === 'finished' && (
+        <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-black/60 px-4 py-3">
+          <div className="max-h-[92%] w-full max-w-2xl overflow-y-auto border border-slate-600 bg-[#101620] p-5 text-center shadow-2xl">
+            <div className="font-display text-xs font-semibold tracking-widest text-amber-400">
+              RESULTADO OFICIAL · {hud.finishReason} · {currentArenaMeta.name}
+            </div>
+            <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+              {hud.winnerSide === 'draw'
+                ? 'Empate Técnico'
+                : hud.winnerSide === 1
+                ? `${hud.p1.name} Venceu`
+                : `${hud.p2.name} Venceu`}
+            </h2>
+
+            {/* Horizontal 2-column fighter progression & unlocked moves */}
+            <div className="mt-4 grid grid-cols-2 gap-3 border-y border-slate-800 py-3 text-left text-xs">
+              {[
+                { snap: hud.p1, report: levelReports.find((r) => r.studentId === hud.p1.studentId) },
+                { snap: hud.p2, report: levelReports.find((r) => r.studentId === hud.p2.studentId) },
+              ].map(({ snap, report }) => {
+                const leveledUp = report && report.newLevel > report.oldLevel;
+                return (
+                  <div
+                    key={snap.studentId}
+                    className={`border p-2.5 ${
+                      leveledUp
+                        ? 'border-amber-500/70 bg-[#17202e]'
+                        : 'border-slate-800 bg-[#131a24]'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate font-display text-sm font-bold text-white">
+                        {snap.name}
+                      </span>
+                      <span className="shrink-0 font-mono-num text-[11px] text-slate-400">
+                        HP {snap.hp}/{snap.maxHp}
+                      </span>
+                    </div>
+
+                    {report ? (
+                      <div className="mt-1.5 space-y-1">
+                        <div className="flex items-center justify-between font-mono-num text-[11px]">
+                          <span className={leveledUp ? 'font-bold text-amber-300' : 'text-slate-300'}>
+                            {leveledUp
+                              ? `SUBIU DE NÍVEL! Nv.${report.oldLevel} → Nv.${report.newLevel}`
+                              : `Nível ${report.newLevel}`}
+                          </span>
+                          <span className="text-emerald-400">+{report.xpGained} XP</span>
+                        </div>
+                        <div className="text-[11px] text-slate-400">{report.statBonusSummary}</div>
+                        {report.unlockedMoves.length > 0 && (
+                          <div className="mt-1.5 border-t border-slate-700/80 pt-1.5 text-[11px] text-amber-200">
+                            <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
+                              <Sparkles className="h-3 w-3" /> Novos golpes liberados:
+                            </span>{' '}
+                            {report.unlockedMoves.join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-1 text-[11px] text-slate-400">
+                        Experiência registrada na ficha do aluno.
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+              <button
+                onClick={onRematch}
+                className="flex items-center gap-1.5 bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Revanche
+              </button>
+              <button
+                onClick={onRandomMatch}
+                className="flex items-center gap-1.5 border border-slate-600 bg-[#17202d] px-4 py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-[#1f2b3c] whitespace-nowrap"
+              >
+                <Shuffle className="h-4 w-4" />
+                Luta Aleatória
+              </button>
+              <button
+                onClick={() => onOpenModal(activeTournamentMatchLabel ? 'tournament' : 'matchmaker')}
+                className="border border-slate-600 bg-[#17202d] px-4 py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-[#1f2b3c] whitespace-nowrap"
+              >
+                {activeTournamentMatchLabel ? 'Voltar ao Torneio' : 'Escolher Lutadores / Arena'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* UNIFIED COLLAPSIBLE BOTTOM CONTROL DOCK */}
+      <footer className="pointer-events-auto relative z-10 flex flex-col items-center px-2 pb-2 sm:px-3 sm:pb-3">
+        {/* Graphics Settings Popover */}
+        {showGraphicsPopover && !dockCollapsed && (
+          <div className="mb-2 w-full max-w-md border border-slate-700 bg-[#0e141d] p-3.5 text-xs shadow-xl">
+            <div className="mb-2.5 flex items-center justify-between border-b border-slate-800 pb-2">
+              <span className="font-display text-sm font-semibold text-amber-300">
+                Configurações Gráficas PS1
+              </span>
+              <button
+                onClick={() => setShowGraphicsPopover(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                Fechar
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-slate-300">Resolução Interna</span>
+                <select
+                  value={graphics.resolution}
+                  onChange={(e) => onUpdateGraphics({ resolution: e.target.value as ResolutionPreset })}
+                  className="border border-slate-700 bg-[#161f2c] px-2 py-1 text-slate-100"
+                >
+                  {RES_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="flex cursor-pointer items-center justify-between">
+                <span className="text-slate-300">Distorção de Vértices (PS1 GTE)</span>
+                <input
+                  type="checkbox"
+                  checked={graphics.vertexJitter}
+                  onChange={(e) => onUpdateGraphics({ vertexJitter: e.target.checked })}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between">
+                <span className="text-slate-300">Linhas CRT (Scanlines)</span>
+                <input
+                  type="checkbox"
+                  checked={graphics.scanlines}
+                  onChange={(e) => onUpdateGraphics({ scanlines: e.target.checked })}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between">
+                <span className="text-slate-300">Exibir Hitboxes / Colisão 3D</span>
+                <input
+                  type="checkbox"
+                  checked={graphics.showHitboxes}
+                  onChange={(e) => onUpdateGraphics({ showHitboxes: e.target.checked })}
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Collapse / Expand Handle */}
+        <button
+          onClick={() => setDockCollapsed((v) => !v)}
+          className="flex items-center gap-1 border border-b-0 border-slate-700/90 bg-[#0e141d] px-3 py-0.5 text-[11px] font-medium text-slate-300 transition-colors hover:text-amber-300 whitespace-nowrap"
+        >
+          {dockCollapsed ? (
+            <>
+              <ChevronUp className="h-3.5 w-3.5" /> Mostrar Controles
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" /> Ocultar Controles
+            </>
+          )}
+        </button>
+
+        {!dockCollapsed && (
+          <div className="flex w-full max-w-6xl flex-wrap items-center justify-between gap-1.5 border border-slate-700/90 bg-[#0e141d] px-2.5 py-1.5 shadow-xl">
+            {/* Academy Management Navigation */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={() => onOpenModal('matchmaker')}
+                className="flex items-center gap-1.5 bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap"
+              >
+                <Swords className="h-3.5 w-3.5" />
+                Organizar Luta
+              </button>
+              <button
+                onClick={() => onOpenModal('roster')}
+                className="flex items-center gap-1.5 border border-slate-700 bg-[#151e2b] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white whitespace-nowrap"
+              >
+                <Users className="h-3.5 w-3.5" />
+                Alunos
+              </button>
+              <button
+                onClick={() => onOpenModal('tournament')}
+                className="flex items-center gap-1.5 border border-slate-700 bg-[#151e2b] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white whitespace-nowrap"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                Torneio
+              </button>
+              <button
+                onClick={() => onOpenModal('catalog')}
+                className="flex items-center gap-1.5 border border-slate-700 bg-[#151e2b] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white whitespace-nowrap"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                200 Poderes
+              </button>
+            </div>
+
+            {/* Arena, Camera, Orientation & Playback Controls */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Arena Switcher */}
+              <div className="flex items-center border border-slate-700 bg-[#151e2b]">
+                <MapPin className="ml-2 h-3.5 w-3.5 text-amber-400" />
+                <select
+                  aria-label="Arena de combate"
+                  value={selectedArenaId}
+                  onChange={(e) => onChangeArena(e.target.value as ArenaId)}
+                  className="max-w-[155px] bg-transparent px-1.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                >
+                  {ARENA_LIST.map((arena) => (
+                    <option key={arena.id} value={arena.id} className="bg-[#101620] text-slate-100">
+                      {arena.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                onClick={onTogglePause}
+                title={paused ? 'Retomar' : 'Pausar'}
+                className="flex items-center gap-1 border border-slate-700 bg-[#151e2b] px-2 py-1.5 text-xs text-slate-200 hover:border-slate-500 whitespace-nowrap"
+              >
+                {paused ? <Play className="h-3.5 w-3.5 text-emerald-400" /> : <Pause className="h-3.5 w-3.5" />}
+                <span className="hidden lg:inline">{paused ? 'Retomar' : 'Pausar'}</span>
+              </button>
+
+              <button
+                onClick={() => onChangeTimeScale(timeScale === 1 ? 1.5 : timeScale === 1.5 ? 2 : 1)}
+                title="Velocidade da simulação"
+                className="flex items-center gap-1 border border-slate-700 bg-[#151e2b] px-2 py-1.5 font-mono-num text-xs text-slate-200 hover:border-slate-500 whitespace-nowrap"
+              >
+                <FastForward className="h-3.5 w-3.5 text-amber-400" />
+                {timeScale}×
+              </button>
+
+              <button
+                onClick={onRematch}
+                title="Reiniciar combate"
+                className="border border-slate-700 bg-[#151e2b] p-1.5 text-slate-200 hover:border-slate-500"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+
+              <button
+                onClick={onRandomMatch}
+                title="Sortear novo duelo"
+                className="border border-slate-700 bg-[#151e2b] p-1.5 text-slate-200 hover:border-slate-500"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+              </button>
+
+              <div className="flex items-center border border-slate-700 bg-[#151e2b]">
+                <Camera className="ml-2 h-3.5 w-3.5 text-slate-400" />
+                <select
+                  aria-label="Modo de câmera"
+                  value={cameraMode}
+                  onChange={(e) => onChangeCamera(e.target.value as CameraMode)}
+                  className="bg-transparent px-1.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                >
+                  {CAMERA_LABELS.map((c) => (
+                    <option key={c.mode} value={c.mode} className="bg-[#101620] text-slate-100">
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                onClick={onToggleLandscape}
+                title="Alternar modo horizontal / girar tela"
+                className={`flex items-center gap-1 border px-2 py-1.5 text-xs transition-colors whitespace-nowrap ${
+                  isLandscapeForced
+                    ? 'border-amber-400 bg-amber-500/20 text-amber-300'
+                    : 'border-slate-700 bg-[#151e2b] text-slate-200 hover:border-slate-500'
+                }`}
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">Horizontal</span>
+              </button>
+
+              <button
+                onClick={() => onUpdateGraphics({ soundEnabled: !graphics.soundEnabled })}
+                title={graphics.soundEnabled ? 'Silenciar áudio' : 'Ativar áudio'}
+                className="border border-slate-700 bg-[#151e2b] p-1.5 text-slate-200 hover:border-slate-500"
+              >
+                {graphics.soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-sky-400" /> : <VolumeX className="h-3.5 w-3.5 text-slate-500" />}
+              </button>
+
+              {!isLocalFile && (
+                <button
+                  onClick={handleDownloadOfflineHtml}
+                  disabled={downloadingHtml}
+                  title="Baixar simulador completo em arquivo único (.html) para abrir no navegador do PC"
+                  className="flex items-center gap-1 border border-emerald-500/70 bg-emerald-600/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30 disabled:opacity-60 whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{downloadingHtml ? 'Baixando...' : 'Baixar PC (.html)'}</span>
+                </button>
+              )}
+
+              <button
+                onClick={() => setShowGraphicsPopover((v) => !v)}
+                title="Configurações PS1"
+                className={`border p-1.5 transition-colors ${
+                  showGraphicsPopover
+                    ? 'border-amber-400 bg-amber-500/20 text-amber-300'
+                    : 'border-slate-700 bg-[#151e2b] text-slate-200 hover:border-slate-500'
+                }`}
+              >
+                <Settings className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+      </footer>
+    </div>
+  );
+};

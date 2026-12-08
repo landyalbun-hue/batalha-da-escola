@@ -1,0 +1,2716 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  AIState,
+  ArenaId,
+  BattleHudSnapshot,
+  CameraMode,
+  CombatLogEntry,
+  FloatingDamageEvent,
+  GraphicsSettings,
+  MatchSummary,
+  PowerDefinition,
+  PowerTechnique,
+  ResolutionPreset,
+  StudentRecord,
+} from '../types/game';
+import { getPowerById, getRankIndex, getUnlockedMartialMoves } from '../data/powersCatalog';
+import { ArenaTextureSet, createArenaTextures, ps1ShaderUniforms } from './ps1Textures';
+import { buildArenaById, BuiltArena } from './arenaBuilder';
+import {
+  animateCharacterRig,
+  AnimClip,
+  ArticulatedCharacterRig,
+  buildArticulatedCharacter,
+} from './characterMesh';
+import { FighterAI, FighterRuntimeView } from './fighterAI';
+import { VFXSystem } from './vfxSystem';
+import { soundSynth } from './soundSynth';
+
+const RESOLUTION_MAP: Record<ResolutionPreset, { w: number; h: number } | null> = {
+  '320x180': { w: 320, h: 180 },
+  '480x270': { w: 480, h: 270 },
+  '640x360': { w: 640, h: 360 },
+  '960x540': { w: 960, h: 540 },
+  native: null,
+};
+
+interface ActiveMeleeHitbox {
+  active: boolean;
+  startTime: number;
+  endTime: number;
+  radius: number;
+  damage: number;
+  knockback: number;
+  limb: 'rightHand' | 'rightFoot' | 'leftHand' | 'body';
+  techniqueName: string;
+  isHeavy: boolean;
+  hasHit: boolean;
+  colorHex: string;
+}
+
+interface FighterActor {
+  side: 1 | 2;
+  student: StudentRecord;
+  power: PowerDefinition;
+  rig: ArticulatedCharacterRig;
+  ai: FighterAI;
+
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  facingYaw: number;
+  airHeight: number;
+  airVelY: number;
+
+  hp: number;
+  maxHp: number;
+  energy: number;
+  maxEnergy: number;
+  stamina: number;
+  maxStamina: number;
+
+  clip: AnimClip;
+  clipTime: number;
+  actionLockTimer: number;
+  stunTimer: number;
+  knockdownTimer: number;
+  dodgeInvulnTimer: number;
+  shieldTimer: number;
+  invisTimer: number;
+  speedBuffTimer: number;
+  slowDebuffTimer: number;
+  blindDebuffTimer: number;
+  armorBuffTimer: number;
+  counterWindowTimer: number;
+
+  isCharging: boolean;
+  chargeTimer: number;
+  pendingTech: PowerTechnique | null;
+  pendingPropId: string | null;
+
+  meleeHitbox: ActiveMeleeHitbox | null;
+  techniqueCooldowns: Record<string, number>;
+
+  kineticCharge: number;
+  adaptationStacks: number;
+  comboCount: number;
+  comboResetTimer: number;
+  aiState: AIState;
+  aiThought: string;
+  activeTechniqueLabel: string | null;
+  activeTechniqueTimer: number;
+
+  isKO: boolean;
+  isSurrendered: boolean;
+
+  damageDealt: number;
+  powerHits: number;
+
+  // Pedro Azevedo v2.0 Magnetismo state
+  isLevitating: boolean;
+  targetAltitude: number;
+  lanceChargeProgress: number;
+  metalShieldTimer: number;
+  metalShieldHp: number;
+  orbitingMetals: THREE.Mesh[];
+
+  // Luke (Não Listado) spatial intangibility state
+  intangibleTimer: number;
+
+  // Optional debug wireframes
+  hurtboxWire: THREE.Mesh;
+  hitboxWire: THREE.Mesh;
+}
+
+export interface CombatEngineCallbacks {
+  onHudUpdate: (snapshot: BattleHudSnapshot) => void;
+  onMatchFinish: (summary: MatchSummary, winnerSide: 1 | 2 | 'draw') => void;
+}
+
+// Pre-allocated math helpers for zero GC in tick loop
+const _vA = new THREE.Vector3();
+const _vB = new THREE.Vector3();
+const _vC = new THREE.Vector3();
+const _projVec = new THREE.Vector3();
+
+function detectSoftwareGl(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch {
+    return true;
+  }
+}
+
+export class CombatEngine {
+  private container: HTMLElement;
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private orbitControls: OrbitControls;
+  private isSoftwareGl: boolean;
+
+  private textures: ArenaTextureSet;
+  private arena: BuiltArena;
+  private currentArenaId: ArenaId;
+  private crowdExcitement = 0.25;
+  private vfx: VFXSystem;
+
+  private fighters: [FighterActor, FighterActor] | null = null;
+  private callbacks: CombatEngineCallbacks;
+
+  private graphics: GraphicsSettings;
+  private cameraMode: CameraMode = 'horizontal';
+  private timeScale = 1.0;
+  private paused = false;
+
+  private phase: BattleHudSnapshot['phase'] = 'intro';
+  private phaseTimer = 0;
+  private matchTimer = 99;
+  private matchElapsed = 0;
+  private hitStopTimer = 0;
+  private cameraShake = 0;
+  private cinematicZoomTimer = 0;
+  private cinematicTarget = new THREE.Vector3();
+  private cinematicBanner: string | null = null;
+  private winnerSide: 1 | 2 | 'draw' | null = null;
+  private finishReason: BattleHudSnapshot['finishReason'] = null;
+  private matchFinishEmitted = false;
+
+  private floatingDamages: FloatingDamageEvent[] = [];
+  private combatLog: CombatLogEntry[] = [];
+  private nextDamageId = 1;
+  private nextLogId = 1;
+
+  private frameId = 0;
+  private lastNow = 0;
+  private hudEmitAccum = 0;
+  private disposed = false;
+  private resizeObserver: ResizeObserver | null = null;
+
+  private camPosCurrent = new THREE.Vector3(0, 5.2, 11.2);
+  private camLookCurrent = new THREE.Vector3(0, 1.3, 0);
+
+  // Tournament Champion 3D Cutscene state
+  private cutsceneRig: ArticulatedCharacterRig | null = null;
+  private cutsceneStageGroup: THREE.Group | null = null;
+  private cutscenePowerColor = '#fbbf24';
+  private cutsceneStudentId: string | null = null;
+  private cutsceneElapsed = 0;
+  private cutsceneFireworkTimer = 0;
+
+  constructor(
+    container: HTMLElement,
+    initialGraphics: GraphicsSettings,
+    initialArenaId: ArenaId,
+    callbacks: CombatEngineCallbacks,
+  ) {
+    this.container = container;
+    this.graphics = { ...initialGraphics };
+    this.currentArenaId = initialArenaId;
+    this.callbacks = callbacks;
+    this.isSoftwareGl = detectSoftwareGl();
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#101628');
+    this.scene.fog = new THREE.FogExp2('#101628', 0.015);
+
+    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 140);
+    this.camera.position.copy(this.camPosCurrent);
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: false, // Crisp PS1 look!
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+
+    const dom = this.renderer.domElement;
+    dom.className = 'w-full h-full block ps1-canvas';
+    dom.style.width = '100%';
+    dom.style.height = '100%';
+    this.container.innerHTML = '';
+    this.container.appendChild(dom);
+
+    dom.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    });
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    const hemi = new THREE.HemisphereLight('#8cb3d4', '#26201c', 1.0);
+    this.scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight('#ffdfb0', 1.65);
+    keyLight.position.set(8, 14, 7);
+    keyLight.castShadow = !this.isSoftwareGl;
+    keyLight.shadow.mapSize.set(512, 512);
+    keyLight.shadow.camera.left = -14;
+    keyLight.shadow.camera.right = 14;
+    keyLight.shadow.camera.top = 12;
+    keyLight.shadow.camera.bottom = -12;
+    keyLight.shadow.bias = -0.001;
+    keyLight.shadow.normalBias = 0.03;
+    this.scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight('#5ea3c8', 0.8);
+    rimLight.position.set(-10, 8, -9);
+    this.scene.add(rimLight);
+
+    this.textures = createArenaTextures();
+    this.arena = buildArenaById(this.currentArenaId, this.textures);
+    this.applyArenaAtmosphere();
+    this.scene.add(this.arena.group);
+
+    this.vfx = new VFXSystem(this.scene);
+
+    this.orbitControls = new OrbitControls(this.camera, dom);
+    this.orbitControls.enableDamping = !this.isSoftwareGl;
+    this.orbitControls.dampingFactor = 0.08;
+    this.orbitControls.maxPolarAngle = Math.PI * 0.48;
+    this.orbitControls.minDistance = 4;
+    this.orbitControls.maxDistance = 20;
+    this.orbitControls.target.set(0, 1.3, 0);
+    this.orbitControls.enabled = false;
+
+    this.applyGraphicsSettings(this.graphics);
+    window.addEventListener('resize', this.handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.container);
+    }
+    this.handleResize();
+
+    this.lastNow = performance.now();
+    this.startLoop();
+  }
+
+  public applyGraphicsSettings(settings: GraphicsSettings): void {
+    this.graphics = { ...settings };
+    soundSynth.enabled = settings.soundEnabled;
+    ps1ShaderUniforms.uJitterEnabled.value = settings.vertexJitter ? 1.0 : 0.0;
+    this.handleResize();
+    if (this.fighters) {
+      for (const f of this.fighters) {
+        f.hurtboxWire.visible = settings.showHitboxes;
+      }
+    }
+  }
+
+  public setCameraMode(mode: CameraMode): void {
+    this.cameraMode = mode;
+    this.orbitControls.enabled = mode === 'orbit';
+  }
+
+  public setTimeScale(scale: number): void {
+    this.timeScale = scale;
+  }
+
+  public setPaused(p: boolean): void {
+    this.paused = p;
+  }
+
+  public setArena(arenaId: ArenaId): void {
+    this.currentArenaId = arenaId;
+    this.resetArenaProps();
+  }
+
+  public startMatch(student1: StudentRecord, student2: StudentRecord, arenaId?: ArenaId): void {
+    if (arenaId) {
+      this.currentArenaId = arenaId;
+    }
+    this.clearCutscene();
+    this.clearFighters();
+    this.vfx.clearAll();
+    this.resetArenaProps();
+
+    const f1 = this.createFighterActor(1, student1, new THREE.Vector3(-4.6, 0, 0.2), Math.PI / 2);
+    const f2 = this.createFighterActor(2, student2, new THREE.Vector3(4.6, 0, -0.2), -Math.PI / 2);
+    this.fighters = [f1, f2];
+
+    this.phase = 'intro';
+    this.phaseTimer = 1.5;
+    this.matchTimer = 99;
+    this.matchElapsed = 0;
+    this.hitStopTimer = 0;
+    this.cameraShake = 0;
+    this.crowdExcitement = 0.45;
+    this.cinematicZoomTimer = 0;
+    this.cinematicBanner = 'PREPARAR COMBATE';
+    this.winnerSide = null;
+    this.finishReason = null;
+    this.matchFinishEmitted = false;
+    this.floatingDamages = [];
+    this.combatLog = [];
+
+    this.pushLog('Arena Nexus', `${student1.name} (Nv.${student1.level}) vs ${student2.name} (Nv.${student2.level})!`, 'system');
+    this.emitHud();
+  }
+
+  public startChampionCutscene(champion: StudentRecord): void {
+    this.clearFighters();
+    this.clearCutscene();
+    this.vfx.clearAll();
+    this.currentArenaId = 'grand_tournament';
+    this.resetArenaProps();
+
+    const power = getPowerById(champion.powerId);
+    this.cutscenePowerColor = power.colorHex;
+    this.cutsceneElapsed = 0;
+    this.cutsceneFireworkTimer = 0.25;
+    this.phase = 'cutscene';
+    this.paused = false;
+    this.cinematicBanner = null;
+    this.crowdExcitement = 1.0;
+
+    // Build golden Champion Podium + Spotlight Beam + Floating Trophy Star
+    const stageGroup = new THREE.Group();
+    const podium = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.65, 1.95, 0.28, 16),
+      new THREE.MeshStandardMaterial({ color: '#d99b26', roughness: 0.35, metalness: 0.7, flatShading: true }),
+    );
+    podium.position.y = 0.14;
+    const podiumTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.48, 1.52, 0.05, 16),
+      new THREE.MeshStandardMaterial({ color: '#8f1d28', roughness: 0.7, metalness: 0.2, flatShading: true }),
+    );
+    podiumTop.position.y = 0.285;
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 2.35, 11.5, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: '#fde68a',
+        transparent: true,
+        opacity: 0.14,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    beam.position.y = 5.9;
+    const haloRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.78, 0.06, 6, 20),
+      new THREE.MeshBasicMaterial({ color: power.colorHex, transparent: true, opacity: 0.85 }),
+    );
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.y = 0.34;
+    haloRing.name = 'championHalo';
+
+    // Golden floating cup / star trophy beside champion
+    const trophyGroup = new THREE.Group();
+    trophyGroup.name = 'championTrophy';
+    trophyGroup.position.set(1.25, 1.35, 0.25);
+    const cupMat = new THREE.MeshStandardMaterial({
+      color: '#fbbf24',
+      emissive: '#b45309',
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+      metalness: 0.85,
+      flatShading: true,
+    });
+    const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.12, 8), cupMat);
+    const cupStem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.26, 8), cupMat);
+    cupStem.position.y = 0.18;
+    const cupBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.14, 0.34, 8), cupMat);
+    cupBowl.position.y = 0.44;
+    trophyGroup.add(cupBase, cupStem, cupBowl);
+
+    const heroSpot = new THREE.PointLight('#fff0c2', 20, 14, 1.4);
+    heroSpot.position.set(0, 4.4, 2.2);
+
+    stageGroup.add(podium, podiumTop, beam, haloRing, trophyGroup, heroSpot);
+    this.scene.add(stageGroup);
+    this.cutsceneStageGroup = stageGroup;
+    this.cutsceneStudentId = champion.id;
+
+    // Build Champion 3D Rig standing proudly at center stage
+    const rig = buildArticulatedCharacter(champion.visual, power.colorHex, this.textures.contactShadow, champion.id);
+    rig.root.position.set(0, 0.31, 0);
+    rig.root.rotation.y = 0;
+    this.scene.add(rig.root);
+    this.cutsceneRig = rig;
+
+    // Dramatic starting camera angle for heroic reveal
+    this.camPosCurrent.set(0, 1.35, 7.6);
+    this.camLookCurrent.set(0, 1.3, 0);
+    this.camera.position.copy(this.camPosCurrent);
+    this.camera.lookAt(this.camLookCurrent);
+
+    this.vfx.spawnExplosion(new THREE.Vector3(0, 0.9, 0), '#fbbf24', power.colorHex, 1.35);
+    this.vfx.spawnImpactBurst(new THREE.Vector3(0, 1.6, 0), power.colorHex, true);
+    soundSynth.playChampionFanfare();
+  }
+
+  public triggerCutsceneCelebrationBurst(): void {
+    if (this.phase !== 'cutscene') return;
+    this.vfx.spawnExplosion(new THREE.Vector3(0, 1.0, 0), '#fbbf24', this.cutscenePowerColor, 1.6);
+    this.vfx.spawnImpactBurst(new THREE.Vector3(0, 1.8, 0), '#fde047', true);
+    this.vfx.spawnImpactBurst(new THREE.Vector3(-1.4, 2.2, 0.3), this.cutscenePowerColor, true);
+    this.vfx.spawnImpactBurst(new THREE.Vector3(1.4, 2.2, 0.3), '#fbbf24', true);
+    this.cameraShake = 0.22;
+    this.crowdExcitement = 1.0;
+    soundSynth.playWishGranted();
+  }
+
+  private clearCutscene(): void {
+    if (this.cutsceneRig) {
+      this.scene.remove(this.cutsceneRig.root);
+      this.cutsceneRig.dispose();
+      this.cutsceneRig = null;
+    }
+    if (this.cutsceneStageGroup) {
+      this.scene.remove(this.cutsceneStageGroup);
+      this.cutsceneStageGroup.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry.dispose();
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+      this.cutsceneStageGroup = null;
+    }
+    this.cutsceneStudentId = null;
+  }
+
+  private applyArenaAtmosphere(): void {
+    this.scene.background = new THREE.Color(this.arena.skyColorHex);
+    this.scene.fog = new THREE.FogExp2(this.arena.skyColorHex, this.arena.fogDensity);
+  }
+
+  private resetArenaProps(): void {
+    this.scene.remove(this.arena.group);
+    this.arena.dispose();
+    this.arena = buildArenaById(this.currentArenaId, this.textures);
+    this.applyArenaAtmosphere();
+    this.scene.add(this.arena.group);
+  }
+
+  private createFighterActor(
+    side: 1 | 2,
+    student: StudentRecord,
+    spawnPos: THREE.Vector3,
+    yaw: number,
+  ): FighterActor {
+    const power = getPowerById(student.powerId);
+    const rig = buildArticulatedCharacter(student.visual, power.colorHex, this.textures.contactShadow, student.id);
+    rig.root.position.copy(spawnPos);
+    rig.root.rotation.y = yaw;
+    this.scene.add(rig.root);
+
+    // Optional hitbox/hurtbox wireframes
+    const hurtboxWire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.46, rig.height, 8, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#22c55e', wireframe: true }),
+    );
+    hurtboxWire.position.y = rig.height * 0.5;
+    hurtboxWire.visible = this.graphics.showHitboxes;
+    rig.root.add(hurtboxWire);
+
+    const hitboxWire = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 8, 6),
+      new THREE.MeshBasicMaterial({ color: '#ef4444', wireframe: true }),
+    );
+    hitboxWire.visible = false;
+    this.scene.add(hitboxWire);
+
+    // Compute balanced stats from attributes + Level + Rank (NO rarity bonus!)
+    const rankIdx = getRankIndex(student.rank);
+    const charLevel = student.level || 1;
+    const levelMult = 1 + (charLevel - 1) * 0.065;
+    const rankMult = 1 + rankIdx * 0.14 + (student.rankLevel - 1) * 0.014;
+    const maxHp = Math.round(
+      (280 + student.attributes.durabilidade * 2.1 + student.attributes.resistencia * 1.4) * rankMult * levelMult,
+    );
+    const maxEnergy = Math.round(
+      (90 + student.attributes.energia * 1.15) * (1 + rankIdx * 0.08 + (charLevel - 1) * 0.03),
+    );
+    const maxStamina = Math.round((90 + student.attributes.resistencia * 0.9) * (1 + (charLevel - 1) * 0.02));
+
+    return {
+      side,
+      student,
+      power,
+      rig,
+      ai: new FighterAI(),
+      position: spawnPos.clone(),
+      velocity: new THREE.Vector3(),
+      facingYaw: yaw,
+      airHeight: 0,
+      airVelY: 0,
+      hp: maxHp,
+      maxHp,
+      energy: maxEnergy,
+      maxEnergy,
+      stamina: maxStamina,
+      maxStamina,
+      clip: 'idle',
+      clipTime: 0,
+      actionLockTimer: 0,
+      stunTimer: 0,
+      knockdownTimer: 0,
+      dodgeInvulnTimer: 0,
+      shieldTimer: 0,
+      invisTimer: 0,
+      speedBuffTimer: 0,
+      slowDebuffTimer: 0,
+      blindDebuffTimer: 0,
+      armorBuffTimer: 0,
+      counterWindowTimer: 0,
+      isCharging: false,
+      chargeTimer: 0,
+      pendingTech: null,
+      pendingPropId: null,
+      meleeHitbox: null,
+      techniqueCooldowns: {},
+      kineticCharge: 0,
+      adaptationStacks: 0,
+      comboCount: 0,
+      comboResetTimer: 0,
+      aiState: 'Observação',
+      aiThought: 'Analisando a arena...',
+      activeTechniqueLabel: null,
+      activeTechniqueTimer: 0,
+      isKO: false,
+      isSurrendered: false,
+      damageDealt: 0,
+      powerHits: 0,
+      isLevitating: false,
+      targetAltitude: 0,
+      lanceChargeProgress: 0,
+      metalShieldTimer: 0,
+      metalShieldHp: 0,
+      orbitingMetals: [],
+      intangibleTimer: 0,
+      hurtboxWire,
+      hitboxWire,
+    };
+  }
+
+  private clearOrbitingMetals(f: FighterActor): void {
+    for (const m of f.orbitingMetals) {
+      this.scene.remove(m);
+      m.geometry.dispose();
+      if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
+      else m.material.dispose();
+    }
+    f.orbitingMetals = [];
+  }
+
+  private clearFighters(): void {
+    if (!this.fighters) return;
+    for (const f of this.fighters) {
+      this.clearOrbitingMetals(f);
+      this.scene.remove(f.rig.root);
+      this.scene.remove(f.hitboxWire);
+      f.hitboxWire.geometry.dispose();
+      (f.hitboxWire.material as THREE.Material).dispose();
+      f.rig.dispose();
+    }
+    this.fighters = null;
+  }
+
+  private handleResize = (): void => {
+    // Use clientWidth/clientHeight (untransformed CSS layout size) instead of
+    // getBoundingClientRect(), which swaps width & height under CSS rotate(90deg) and stretches 3D.
+    const cw = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const ch = Math.max(1, this.container.clientHeight || window.innerHeight);
+
+    const aspect = cw / ch;
+    this.camera.aspect = aspect;
+    this.camera.fov = aspect > 1.9 ? 40 : 44;
+    this.camera.updateProjectionMatrix();
+
+    const preset = RESOLUTION_MAP[this.graphics.resolution];
+    if (preset) {
+      // Scale internal resolution preserving exact container aspect ratio (square pixels, zero stretching)
+      const internalH = preset.h;
+      const internalW = Math.max(160, Math.round(internalH * aspect));
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(internalW, internalH, false);
+      ps1ShaderUniforms.uSnapRes.value.set(Math.round(internalW * 0.45), Math.round(internalH * 0.55));
+    } else {
+      this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
+      this.renderer.setSize(cw, ch, false);
+      ps1ShaderUniforms.uSnapRes.value.set(280, 180);
+    }
+  };
+
+  private startLoop(): void {
+    const afterDraw = (cb: () => void) => {
+      if (this.disposed) return;
+      const gl = this.renderer.getContext() as WebGL2RenderingContext;
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        this.frameId = window.setTimeout(cb, 80);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (this.disposed) return;
+        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (state === gl.UNSIGNALED) {
+          this.frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          this.frameId = window.setTimeout(cb, 75);
+        }
+      };
+      this.frameId = window.setTimeout(poll, 5);
+    };
+
+    const tick = () => {
+      if (this.disposed) return;
+      const now = performance.now();
+      const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastNow) / 1000));
+      this.lastNow = now;
+
+      this.stepSimulation(rawDt);
+      this.renderer.render(this.scene, this.camera);
+
+      if (this.isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        this.frameId = requestAnimationFrame(tick);
+      }
+    };
+
+    if (this.isSoftwareGl) {
+      this.frameId = window.setTimeout(tick, 16);
+    } else {
+      this.frameId = requestAnimationFrame(tick);
+    }
+  }
+
+  private stepSimulation(rawDt: number): void {
+    if (this.phase === 'cutscene' && this.cutsceneRig) {
+      this.cutsceneElapsed += rawDt;
+      this.crowdExcitement = 1.0;
+      this.arena.update(rawDt, this.cutsceneElapsed, 1.0);
+
+      const isPedroChampion = this.cutsceneStudentId === 'pedro_azevedo';
+      const champAirHeight = isPedroChampion ? 0.52 + Math.sin(this.cutsceneElapsed * 3.0) * 0.12 : 0;
+
+      animateCharacterRig(
+        this.cutsceneRig,
+        'victory',
+        this.cutsceneElapsed,
+        this.cutsceneElapsed,
+        rawDt,
+        champAirHeight,
+        0.95,
+        0,
+        1.0,
+        isPedroChampion,
+        0,
+      );
+
+      if (this.cutsceneStageGroup) {
+        const halo = this.cutsceneStageGroup.getObjectByName('championHalo');
+        if (halo) {
+          halo.rotation.z += rawDt * 1.6;
+          const s = 1 + Math.sin(this.cutsceneElapsed * 4.0) * 0.06;
+          halo.scale.set(s, s, 1);
+        }
+        const trophy = this.cutsceneStageGroup.getObjectByName('championTrophy');
+        if (trophy) {
+          trophy.rotation.y += rawDt * 1.8;
+          trophy.position.y = 1.32 + Math.sin(this.cutsceneElapsed * 2.8) * 0.14;
+        }
+      }
+
+      // Celebratory stadium fireworks bursts
+      this.cutsceneFireworkTimer -= rawDt;
+      if (this.cutsceneFireworkTimer <= 0) {
+        this.cutsceneFireworkTimer = 1.15;
+        const fxX = (Math.random() - 0.5) * 8.5;
+        const fxY = 2.8 + Math.random() * 2.4;
+        const fxZ = -3.2 - Math.random() * 2.5;
+        const col = Math.random() > 0.45 ? '#fbbf24' : this.cutscenePowerColor;
+        this.vfx.spawnExplosion(new THREE.Vector3(fxX, fxY, fxZ), col, '#fef08a', 0.9);
+      }
+
+      this.vfx.update(rawDt);
+
+      // Smooth 3-stage heroic stadium camera: low push-in -> dramatic panoramic front-arc orbit
+      const t = this.cutsceneElapsed;
+      const desiredPos = _vB;
+      const desiredLook = _vC;
+      if (t < 2.2) {
+        const p = Math.min(1, t / 2.2);
+        const ease = 1 - Math.pow(1 - p, 3);
+        desiredPos.set(Math.sin(ease * 0.45) * 1.4, 1.3 + ease * 0.7, 7.6 - ease * 3.1);
+        desiredLook.set(0, 1.35 + ease * 0.15, 0);
+      } else {
+        const orbitT = t - 2.2;
+        const sweepAngle = Math.sin(orbitT * 0.48) * 0.92;
+        const radius = 4.65;
+        desiredPos.set(
+          Math.sin(sweepAngle) * radius,
+          1.95 + Math.sin(orbitT * 0.7) * 0.25,
+          Math.cos(sweepAngle) * radius,
+        );
+        desiredLook.set(0, 1.42, 0);
+      }
+
+      this.camPosCurrent.x = THREE.MathUtils.damp(this.camPosCurrent.x, desiredPos.x, 4.5, rawDt);
+      this.camPosCurrent.y = THREE.MathUtils.damp(this.camPosCurrent.y, desiredPos.y, 4.5, rawDt);
+      this.camPosCurrent.z = THREE.MathUtils.damp(this.camPosCurrent.z, desiredPos.z, 4.5, rawDt);
+      this.camLookCurrent.x = THREE.MathUtils.damp(this.camLookCurrent.x, desiredLook.x, 6.0, rawDt);
+      this.camLookCurrent.y = THREE.MathUtils.damp(this.camLookCurrent.y, desiredLook.y, 6.0, rawDt);
+      this.camLookCurrent.z = THREE.MathUtils.damp(this.camLookCurrent.z, desiredLook.z, 6.0, rawDt);
+
+      this.camera.position.copy(this.camPosCurrent);
+      if (this.cameraShake > 0.01) {
+        this.camera.position.x += (Math.random() - 0.5) * this.cameraShake;
+        this.camera.position.y += (Math.random() - 0.5) * this.cameraShake;
+        this.cameraShake = Math.max(0, this.cameraShake - rawDt * 1.8);
+      }
+      this.camera.lookAt(this.camLookCurrent);
+      return;
+    }
+
+    if (!this.fighters) return;
+
+    // Update arena animations (animated stadium crowd / beacons / ambient lamps)
+    this.crowdExcitement = THREE.MathUtils.damp(this.crowdExcitement, 0.22, 1.4, rawDt);
+    this.arena.update(rawDt, this.matchElapsed, this.crowdExcitement);
+
+    if (this.paused) {
+      if (this.cameraMode === 'orbit') this.orbitControls.update();
+      return;
+    }
+
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer -= rawDt;
+      this.updateCamera(rawDt);
+      return;
+    }
+
+    const cineSlow = this.cinematicZoomTimer > 0 ? 0.42 : 1.0;
+    const dt = rawDt * this.timeScale * cineSlow;
+    this.matchElapsed += dt;
+
+    if (this.cinematicZoomTimer > 0) {
+      this.cinematicZoomTimer -= rawDt;
+      if (this.cinematicZoomTimer <= 0 && this.phase === 'fighting') {
+        this.cinematicBanner = null;
+      }
+    }
+
+    const [f1, f2] = this.fighters;
+
+    if (this.phase === 'intro') {
+      this.phaseTimer -= rawDt;
+      if (this.phaseTimer <= 0.55) {
+        this.cinematicBanner = 'COMBATE!';
+      }
+      if (this.phaseTimer <= 0) {
+        this.phase = 'fighting';
+        this.cinematicBanner = null;
+      }
+      this.animateBothFighters(dt);
+      this.updateCamera(rawDt);
+      this.emitHudThrottled(rawDt);
+      return;
+    }
+
+    if (this.phase === 'fighting') {
+      this.matchTimer = Math.max(0, this.matchTimer - dt);
+
+      this.updateFighter(f1, f2, dt);
+      this.updateFighter(f2, f1, dt);
+      this.resolveFighterSeparation(f1, f2);
+      this.updateArenaProps(dt, f1, f2);
+      this.updateProjectilesAndAreas(dt, f1, f2);
+      this.vfx.update(dt);
+
+      // Check victory conditions
+      if (f1.isKO || f2.isKO || f1.isSurrendered || f2.isSurrendered) {
+        this.phase = 'ko';
+        this.phaseTimer = 2.4;
+        this.cinematicZoomTimer = 1.6;
+        if (f1.isKO || f1.isSurrendered) {
+          this.winnerSide = 2;
+          this.finishReason = f1.isSurrendered ? 'Rendição' : 'Nocaute';
+          this.cinematicTarget.copy(f1.position).setY(0.8);
+          this.cinematicBanner = f1.isSurrendered ? 'RENDIÇÃO!' : 'NOCAUTE!';
+        } else {
+          this.winnerSide = 1;
+          this.finishReason = f2.isSurrendered ? 'Rendição' : 'Nocaute';
+          this.cinematicTarget.copy(f2.position).setY(0.8);
+          this.cinematicBanner = f2.isSurrendered ? 'RENDIÇÃO!' : 'NOCAUTE!';
+        }
+        soundSynth.playKO();
+        this.pushLog(
+          'Arena Nexus',
+          `${this.winnerSide === 1 ? f1.student.name : f2.student.name} vence por ${this.finishReason}!`,
+          'system',
+        );
+      } else if (this.matchTimer <= 0) {
+        this.phase = 'ko';
+        this.phaseTimer = 1.8;
+        this.finishReason = 'Decisão por Tempo';
+        const r1 = f1.hp / f1.maxHp;
+        const r2 = f2.hp / f2.maxHp;
+        this.winnerSide = Math.abs(r1 - r2) < 0.02 ? 'draw' : r1 > r2 ? 1 : 2;
+        this.cinematicBanner = 'TEMPO ESGOTADO!';
+        soundSynth.playKO();
+      }
+    } else if (this.phase === 'ko') {
+      this.phaseTimer -= rawDt;
+      this.vfx.update(dt);
+      this.animateBothFighters(dt);
+      if (this.phaseTimer <= 0 && !this.matchFinishEmitted) {
+        this.phase = 'finished';
+        this.matchFinishEmitted = true;
+        this.emitMatchComplete();
+      }
+    } else {
+      this.vfx.update(dt);
+      this.animateBothFighters(dt);
+    }
+
+    this.updateCamera(rawDt);
+    this.pruneFloatingDamages();
+    this.emitHudThrottled(rawDt);
+  }
+
+  private emitMatchComplete(): void {
+    if (!this.fighters) return;
+    const [f1, f2] = this.fighters;
+    const winnerId =
+      this.winnerSide === 1 ? f1.student.id : this.winnerSide === 2 ? f2.student.id : null;
+    const summary: MatchSummary = {
+      id: `match_${Date.now()}`,
+      timestamp: Date.now(),
+      arenaId: this.currentArenaId,
+      p1Id: f1.student.id,
+      p2Id: f2.student.id,
+      winnerId,
+      reason: this.finishReason || 'Decisão por Tempo',
+      durationSec: Math.round(99 - this.matchTimer),
+      p1DamageDealt: Math.round(f1.damageDealt),
+      p2DamageDealt: Math.round(f2.damageDealt),
+      p1PowerHits: f1.powerHits,
+      p2PowerHits: f2.powerHits,
+    };
+    this.callbacks.onMatchFinish(summary, this.winnerSide || 'draw');
+    this.emitHud();
+  }
+
+  private makeRuntimeView(f: FighterActor, enemy: FighterActor): FighterRuntimeView {
+    // Detect incoming projectile or close melee attack
+    let incomingThreat = false;
+    let incomingThreatDist = 99;
+    if (enemy.meleeHitbox && enemy.meleeHitbox.active) {
+      const d = f.position.distanceTo(enemy.position);
+      if (d < 3.6) {
+        incomingThreat = true;
+        incomingThreatDist = d;
+      }
+    }
+    for (const proj of this.vfx.projectiles) {
+      if (proj.ownerSide === f.side) continue;
+      const d = proj.position.distanceTo(f.position);
+      if (d < 4.8) {
+        incomingThreat = true;
+        incomingThreatDist = Math.min(incomingThreatDist, d);
+      }
+    }
+
+    return {
+      side: f.side,
+      student: f.student,
+      power: f.power,
+      position: f.position,
+      hp: f.hp,
+      maxHp: f.maxHp,
+      energy: f.energy,
+      maxEnergy: f.maxEnergy,
+      stamina: f.stamina,
+      maxStamina: f.maxStamina,
+      isAttacking: f.actionLockTimer > 0 && (f.clip === 'punch' || f.clip === 'kick' || f.clip === 'heavy' || f.clip === 'cast'),
+      isCharging: f.isCharging,
+      isBlocking: f.clip === 'block',
+      isDodging: f.dodgeInvulnTimer > 0,
+      isStunned: f.stunTimer > 0,
+      isKnockedDown: f.knockdownTimer > 0,
+      isKO: f.isKO,
+      isSurrendered: f.isSurrendered,
+      techniqueCooldowns: f.techniqueCooldowns,
+      kineticCharge: f.kineticCharge,
+      adaptationStacks: f.adaptationStacks,
+      incomingThreat,
+      incomingThreatDist,
+      orbitingMetalCount: f.orbitingMetals.length,
+      hasMetalShield: f.metalShieldTimer > 0 && f.metalShieldHp > 0,
+    };
+  }
+
+  private updateFighter(f: FighterActor, enemy: FighterActor, dt: number): void {
+    // Decrement timers
+    f.clipTime += dt;
+    f.actionLockTimer = Math.max(0, f.actionLockTimer - dt);
+    f.stunTimer = Math.max(0, f.stunTimer - dt);
+    f.knockdownTimer = Math.max(0, f.knockdownTimer - dt);
+    f.dodgeInvulnTimer = Math.max(0, f.dodgeInvulnTimer - dt);
+    f.shieldTimer = Math.max(0, f.shieldTimer - dt);
+    f.invisTimer = Math.max(0, f.invisTimer - dt);
+    f.speedBuffTimer = Math.max(0, f.speedBuffTimer - dt);
+    f.slowDebuffTimer = Math.max(0, f.slowDebuffTimer - dt);
+    f.blindDebuffTimer = Math.max(0, f.blindDebuffTimer - dt);
+    f.armorBuffTimer = Math.max(0, f.armorBuffTimer - dt);
+    f.counterWindowTimer = Math.max(0, f.counterWindowTimer - dt);
+    f.intangibleTimer = Math.max(0, f.intangibleTimer - dt);
+    if (f.metalShieldTimer > 0) {
+      f.metalShieldTimer = Math.max(0, f.metalShieldTimer - dt);
+      if (f.metalShieldTimer <= 0) f.metalShieldHp = 0;
+    }
+
+    if (f.activeTechniqueTimer > 0) {
+      f.activeTechniqueTimer -= dt;
+      if (f.activeTechniqueTimer <= 0) f.activeTechniqueLabel = null;
+    }
+
+    if (f.comboResetTimer > 0) {
+      f.comboResetTimer -= dt;
+      if (f.comboResetTimer <= 0) f.comboCount = 0;
+    }
+
+    for (const k of Object.keys(f.techniqueCooldowns)) {
+      if (f.techniqueCooldowns[k] > 0) {
+        f.techniqueCooldowns[k] = Math.max(0, f.techniqueCooldowns[k] - dt);
+      }
+    }
+
+    // Passive stamina & energy regeneration (Pedro recharges rapidly inside his aerial Escudo de Metal!)
+    const metalShieldActive = f.metalShieldTimer > 0 && f.metalShieldHp > 0;
+    const energyRegen =
+      (3.8 + f.student.attributes.controleEnergetico * 0.055) *
+        (f.aiState === 'Recuperação de energia' ? 2.6 : 1.0) +
+      (metalShieldActive ? 11.5 : 0);
+    f.energy = Math.min(f.maxEnergy, f.energy + energyRegen * dt);
+    f.stamina = Math.min(f.maxStamina, f.stamina + (10 + f.student.attributes.resistencia * 0.09) * dt);
+
+    // Regeneration power subtle passive sustain
+    if (f.power.id === 'regeneracao' && !f.isKO && f.energy > 12 && f.hp < f.maxHp) {
+      const regenAmt = (2.4 + f.student.attributes.dominioPoder * 0.04) * dt;
+      f.hp = Math.min(f.maxHp, f.hp + regenAmt);
+      f.energy = Math.max(0, f.energy - regenAmt * 0.35);
+    }
+
+    // Update orbiting metallic shards (Pedro Azevedo's Atração Magnética)
+    if (f.orbitingMetals.length > 0) {
+      if (f.isKO || f.isSurrendered || f.knockdownTimer > 0) {
+        this.clearOrbitingMetals(f);
+      } else {
+        const count = f.orbitingMetals.length;
+        const spinSpeed = metalShieldActive ? 5.6 : 3.6;
+        const radius = metalShieldActive ? 1.24 : 1.48;
+        for (let i = 0; i < count; i++) {
+          const m = f.orbitingMetals[i];
+          const ang = this.matchElapsed * spinSpeed + (i / count) * Math.PI * 2;
+          const targetX = f.position.x + Math.cos(ang) * radius;
+          const targetY = f.airHeight + 1.2 + Math.sin(ang * 2) * 0.22;
+          const targetZ = f.position.z + Math.sin(ang) * radius;
+          m.position.x = THREE.MathUtils.damp(m.position.x, targetX, 9, dt);
+          m.position.y = THREE.MathUtils.damp(m.position.y, targetY, 9, dt);
+          m.position.z = THREE.MathUtils.damp(m.position.z, targetZ, 9, dt);
+          m.rotation.x += dt * 4.5;
+          m.rotation.y += dt * 5.2;
+        }
+      }
+    }
+
+    // Pedro Azevedo v2.0 Autonomous Magnetic Flight & Metal Shield Charging (Voo Magnético)
+    const distToEnemyHoriz = Math.hypot(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
+    if (f.power.id === 'magnetismo') {
+      const canLevitate = !f.isKO && !f.isSurrendered && f.knockdownTimer <= 0 && f.stunTimer <= 0;
+      const chargingLance = f.isCharging && f.pendingTech?.name === 'Lança de Ferro Condensado';
+      const recoveringInAir = f.aiState === 'Recuperação de energia' || f.aiState === 'Preparação de técnica';
+
+      if (!canLevitate) {
+        f.isLevitating = false;
+        f.targetAltitude = 0;
+        f.metalShieldTimer = 0;
+        f.metalShieldHp = 0;
+      } else if (chargingLance || metalShieldActive || recoveringInAir) {
+        f.isLevitating = true;
+        f.targetAltitude = chargingLance ? 2.45 : 2.3;
+      } else if (
+        !f.isLevitating &&
+        f.energy > 24 &&
+        ((distToEnemyHoriz > 2.9 && f.aiState !== 'Ataque básico') || f.orbitingMetals.length > 0)
+      ) {
+        f.isLevitating = true;
+        f.targetAltitude = 1.95 + Math.random() * 0.55;
+      } else if (
+        f.isLevitating &&
+        !metalShieldActive &&
+        (f.energy < 12 || (distToEnemyHoriz < 2.35 && f.aiState === 'Ataque básico'))
+      ) {
+        f.isLevitating = false;
+        f.targetAltitude = 0;
+      }
+
+      if (f.isLevitating) {
+        // While shielded & recharging, magnetic field sustains flight efficiently; otherwise drains 2.4/s
+        if (!metalShieldActive && !recoveringInAir) {
+          f.energy = Math.max(0, f.energy - 2.4 * dt);
+        }
+        const bob = Math.sin(this.matchElapsed * 3.8 + f.side) * 0.14;
+        f.airHeight = THREE.MathUtils.damp(f.airHeight, f.targetAltitude + bob, 5.6, dt);
+        f.airVelY = 0;
+        if (Math.random() < (metalShieldActive ? 0.45 : 0.28)) {
+          this.vfx.spawnTrailParticle(
+            new THREE.Vector3(
+              f.position.x + (Math.random() - 0.5) * 0.65,
+              Math.max(0.1, f.airHeight + (metalShieldActive ? 0.55 : -0.05)),
+              f.position.z + (Math.random() - 0.5) * 0.65,
+            ),
+            Math.random() > 0.35 ? '#38e8ff' : '#ffc83b',
+            metalShieldActive ? 0.58 : 0.48,
+          );
+        }
+      }
+    }
+
+    // Airborne gravity (skipped while actively levitating)
+    if (!f.isLevitating && (f.airHeight > 0 || f.airVelY !== 0)) {
+      f.airVelY -= 18 * dt;
+      f.airHeight += f.airVelY * dt;
+      if (f.airHeight <= 0) {
+        f.airHeight = 0;
+        f.airVelY = 0;
+      }
+    }
+
+    // Knockdown or stun locks AI actions
+    if (f.isKO) {
+      f.isCharging = false;
+      f.lanceChargeProgress = 0;
+      f.pendingTech = null;
+      f.clip = 'ko';
+      f.velocity.multiplyScalar(Math.max(0, 1 - 6 * dt));
+      this.integratePosition(f, dt);
+      this.animateSingleFighter(f, dt);
+      return;
+    }
+
+    if (f.isSurrendered) {
+      f.isCharging = false;
+      f.lanceChargeProgress = 0;
+      f.pendingTech = null;
+      f.clip = 'surrender';
+      f.velocity.set(0, 0, 0);
+      this.animateSingleFighter(f, dt);
+      return;
+    }
+
+    if (f.knockdownTimer > 0) {
+      f.isCharging = false;
+      f.lanceChargeProgress = 0;
+      f.pendingTech = null;
+      f.clip = 'knockdown';
+      f.velocity.multiplyScalar(Math.max(0, 1 - 5.5 * dt));
+      this.integratePosition(f, dt);
+      this.animateSingleFighter(f, dt);
+      return;
+    }
+
+    if (f.stunTimer > 0) {
+      f.isCharging = false;
+      f.lanceChargeProgress = 0;
+      f.pendingTech = null;
+      f.clip = 'hit';
+      f.velocity.multiplyScalar(Math.max(0, 1 - 6 * dt));
+      this.integratePosition(f, dt);
+      this.animateSingleFighter(f, dt);
+      return;
+    }
+
+    // Face opponent smoothly
+    const toEnemy = _vA.copy(enemy.position).sub(f.position);
+    toEnemy.y = 0;
+    const dist = toEnemy.length();
+    if (dist > 0.05) {
+      const desiredYaw = Math.atan2(toEnemy.x, toEnemy.z);
+      let diff = desiredYaw - f.facingYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      f.facingYaw += diff * Math.min(1, 10 * dt);
+    }
+
+    // Handle active charging (including Pedro's 1.8s Lança de Ferro Condensado!)
+    if (f.isCharging) {
+      f.chargeTimer -= dt;
+      f.clip = 'charge';
+      f.velocity.multiplyScalar(Math.max(0, 1 - 8 * dt));
+
+      const isLance = f.pendingTech?.name === 'Lança de Ferro Condensado';
+      if (isLance) {
+        f.lanceChargeProgress = THREE.MathUtils.clamp(1 - f.chargeTimer / 1.8, 0.05, 1.0);
+        if (Math.random() < 0.72) {
+          const handPos = new THREE.Vector3();
+          f.rig.rightHand.getWorldPosition(handPos);
+          this.vfx.spawnTrailParticle(
+            handPos.add(
+              new THREE.Vector3(
+                (Math.random() - 0.5) * 0.55,
+                (Math.random() - 0.5) * 0.55,
+                (Math.random() - 0.5) * 0.55,
+              ),
+            ),
+            f.lanceChargeProgress > 0.55 ? '#ffc83b' : '#38e8ff',
+            0.65 + f.lanceChargeProgress * 0.55,
+          );
+        }
+      } else if (Math.random() < 0.45) {
+        this.vfx.spawnTrailParticle(
+          f.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, f.airHeight + 0.8 + Math.random() * 0.7, (Math.random() - 0.5) * 0.9)),
+          f.power.colorHex,
+          0.95,
+        );
+      }
+
+      if (f.chargeTimer <= 0 && f.pendingTech) {
+        f.isCharging = false;
+        const tech = f.pendingTech;
+        const propId = f.pendingPropId;
+        f.pendingTech = null;
+        f.pendingPropId = null;
+        this.executePowerTechnique(f, enemy, tech, propId);
+        f.lanceChargeProgress = 0;
+      }
+      this.integratePosition(f, dt);
+      this.animateSingleFighter(f, dt);
+      return;
+    }
+
+    // Update active melee hitbox collision!
+    this.updateMeleeHitbox(f, enemy);
+
+    if (f.actionLockTimer > 0) {
+      f.velocity.multiplyScalar(Math.max(0, 1 - 5.5 * dt));
+      this.integratePosition(f, dt);
+      this.animateSingleFighter(f, dt);
+      return;
+    }
+
+    // AI Decision step
+    const decision = f.ai.evaluate(
+      dt,
+      this.makeRuntimeView(f, enemy),
+      this.makeRuntimeView(enemy, f),
+      this.arena.props,
+      this.arena.zones,
+    );
+    f.aiState = decision.state;
+    f.aiThought = decision.thought;
+
+    const baseMoveSpeed =
+      (3.0 + f.student.attributes.velocidade * 0.036 + (f.power.id === 'supervelocidade' ? 1.15 : 0)) *
+      (f.speedBuffTimer > 0 ? 1.45 : 1.0) *
+      (f.slowDebuffTimer > 0 ? 0.55 : 1.0) *
+      (f.power.id === 'endurecimento_corporal' && f.armorBuffTimer > 0 ? 0.78 : 1.0);
+
+    const dirToEnemy = dist > 0.01 ? toEnemy.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
+    const sideDir = new THREE.Vector3(-dirToEnemy.z, 0, dirToEnemy.x).multiplyScalar(decision.strafeDir);
+
+    switch (decision.state) {
+      case 'Rendição': {
+        f.isSurrendered = true;
+        f.clip = 'surrender';
+        f.velocity.set(0, 0, 0);
+        break;
+      }
+      case 'Observação': {
+        if (decision.moveTarget && f.position.distanceTo(decision.moveTarget) > 1.2) {
+          const toZone = decision.moveTarget.clone().sub(f.position).setY(0).normalize();
+          f.velocity.lerp(toZone.multiplyScalar(baseMoveSpeed * 0.65), Math.min(1, 7 * dt));
+          f.clip = 'walk';
+        } else {
+          f.velocity.lerp(sideDir.multiplyScalar(baseMoveSpeed * 0.45), Math.min(1, 6 * dt));
+          f.clip = decision.strafeDir > 0 ? 'strafe_r' : 'strafe_l';
+        }
+        break;
+      }
+      case 'Aproximação':
+      case 'Perseguição': {
+        const speedMult = decision.state === 'Perseguição' ? 1.18 : 0.92;
+        const desiredVel = dirToEnemy
+          .clone()
+          .multiplyScalar(baseMoveSpeed * speedMult)
+          .addScaledVector(sideDir, baseMoveSpeed * 0.25);
+        f.velocity.lerp(desiredVel, Math.min(1, 8 * dt));
+        f.clip = decision.state === 'Perseguição' || speedMult > 1.0 ? 'run' : 'walk';
+
+        // Agile fighters occasionally vault/jump while closing gap
+        if (f.airHeight === 0 && dist > 3.6 && dist < 5.6 && f.student.attributes.agilidade > 72 && Math.random() < 0.015) {
+          f.airVelY = 6.2;
+          f.clip = 'jump';
+        }
+        break;
+      }
+      case 'Recuo':
+      case 'Fuga': {
+        const mult = decision.state === 'Fuga' ? 1.15 : 0.78;
+        const awayVel = dirToEnemy
+          .clone()
+          .multiplyScalar(-baseMoveSpeed * mult)
+          .addScaledVector(sideDir, baseMoveSpeed * 0.45);
+        f.velocity.lerp(awayVel, Math.min(1, 8 * dt));
+        f.clip = decision.state === 'Fuga' ? 'run' : 'retreat';
+        break;
+      }
+      case 'Busca de cobertura': {
+        if (decision.moveTarget) {
+          const toCov = decision.moveTarget.clone().sub(f.position).setY(0);
+          if (toCov.length() > 0.5) {
+            toCov.normalize();
+            f.velocity.lerp(toCov.multiplyScalar(baseMoveSpeed * 0.95), Math.min(1, 8 * dt));
+            f.clip = 'run';
+          } else {
+            f.velocity.multiplyScalar(0.8);
+            f.clip = 'block';
+          }
+        }
+        break;
+      }
+      case 'Recuperação de energia': {
+        f.velocity.lerp(dirToEnemy.clone().multiplyScalar(-baseMoveSpeed * 0.35), Math.min(1, 6 * dt));
+        f.clip = 'charge';
+        if (f.power.id === 'magnetismo') {
+          // Pedro flies up and forms his 3D Metal Shield while safely recharging energy!
+          f.isLevitating = true;
+          f.targetAltitude = 2.3;
+          if (f.metalShieldTimer <= 0.15) {
+            f.metalShieldTimer = 1.9;
+            f.metalShieldHp = Math.max(f.metalShieldHp, 85);
+            f.activeTechniqueLabel = 'Escudo de Metal';
+            f.activeTechniqueTimer = 1.6;
+            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.1), '#38e8ff', false);
+          }
+        }
+        if (Math.random() < 0.26) {
+          this.vfx.spawnTrailParticle(f.position.clone().setY(f.airHeight + 1.0), f.power.colorHex, 0.55);
+        }
+        break;
+      }
+      case 'Defesa': {
+        f.velocity.multiplyScalar(Math.max(0, 1 - 9 * dt));
+        f.clip = 'block';
+        f.actionLockTimer = 0.25;
+        break;
+      }
+      case 'Contra-ataque': {
+        f.velocity.multiplyScalar(Math.max(0, 1 - 9 * dt));
+        f.clip = 'block';
+        f.counterWindowTimer = 0.55;
+        f.actionLockTimer = 0.28;
+        break;
+      }
+      case 'Esquiva': {
+        const dodgeSpeed = baseMoveSpeed * 1.95;
+        f.velocity.copy(sideDir).multiplyScalar(dodgeSpeed).addScaledVector(dirToEnemy, -1.2);
+        f.dodgeInvulnTimer = 0.36;
+        f.actionLockTimer = 0.34;
+        f.stamina = Math.max(0, f.stamina - 14);
+        f.clip = 'dodge';
+        f.clipTime = 0;
+        soundSynth.playDodge();
+        this.vfx.spawnTrailParticle(f.position.clone().setY(f.airHeight + 0.95), '#e2e8f0', 0.9);
+        break;
+      }
+      case 'Ataque básico': {
+        this.startMeleeAttack(f, enemy, dist);
+        break;
+      }
+      case 'Preparação de técnica': {
+        if (decision.chosenTechnique) {
+          const isLance = decision.chosenTechnique.name === 'Lança de Ferro Condensado';
+          f.isCharging = true;
+          f.chargeTimer = isLance ? 1.8 : 0.48;
+          f.lanceChargeProgress = isLance ? 0.05 : 0;
+          f.pendingTech = decision.chosenTechnique;
+          f.pendingPropId = decision.usePropId || null;
+          f.clip = 'charge';
+          f.clipTime = 0;
+          f.activeTechniqueLabel = decision.chosenTechnique.name;
+          f.activeTechniqueTimer = isLance ? 2.4 : 1.6;
+          if (isLance) {
+            // Fly up & raise rotating 3D Metal Shield to safely charge the Condensed Iron Lance!
+            f.isLevitating = true;
+            f.targetAltitude = 2.45;
+            f.metalShieldTimer = 2.4;
+            f.metalShieldHp = Math.max(f.metalShieldHp, 110);
+            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#38e8ff', true);
+            this.pushLog(
+              f.student.name,
+              'Voou e ergueu o Escudo de Metal para condensar a Lança de Ferro!',
+              'power',
+            );
+          }
+        }
+        break;
+      }
+      case 'Ataque especial': {
+        if (decision.chosenTechnique) {
+          if (decision.chosenTechnique.name === 'Lança de Ferro Condensado') {
+            // Always fly up, raise rotating 3D Metal Shield, and perform the 1.8s condensation charge!
+            f.isCharging = true;
+            f.chargeTimer = 1.8;
+            f.lanceChargeProgress = 0.05;
+            f.pendingTech = decision.chosenTechnique;
+            f.pendingPropId = null;
+            f.clip = 'charge';
+            f.clipTime = 0;
+            f.isLevitating = true;
+            f.targetAltitude = 2.45;
+            f.metalShieldTimer = 2.4;
+            f.metalShieldHp = Math.max(f.metalShieldHp, 110);
+            f.activeTechniqueLabel = 'Escudo de Metal → Lança Condensada';
+            f.activeTechniqueTimer = 2.4;
+            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#38e8ff', true);
+            this.pushLog(
+              f.student.name,
+              'Voou e ergueu o Escudo de Metal para condensar a Lança de Ferro!',
+              'power',
+            );
+          } else {
+            this.executePowerTechnique(f, enemy, decision.chosenTechnique, decision.usePropId || null);
+          }
+        }
+        break;
+      }
+      default: {
+        f.velocity.multiplyScalar(0.85);
+        f.clip = 'idle';
+      }
+    }
+
+    this.integratePosition(f, dt);
+    this.animateSingleFighter(f, dt);
+  }
+
+  private startMeleeAttack(f: FighterActor, enemy: FighterActor, dist: number): void {
+    const unlockedMoves = getUnlockedMartialMoves(f.student.level || 1);
+    // Filter grapple if too far, favor newly unlocked stronger moves at higher levels!
+    const candidates = unlockedMoves.filter((m) => m.id !== 'grapple' || dist < 2.1);
+    const pool = candidates.length > 0 ? candidates : unlockedMoves;
+
+    // Weight slightly toward higher-level unlocked moves
+    let chosen = pool[0];
+    const roll = Math.random();
+    if (pool.length > 1 && roll > 0.35) {
+      chosen = pool[Math.floor(Math.random() * pool.length)];
+    } else if (pool.length > 2 && roll <= 0.35) {
+      chosen = pool[pool.length - 1];
+    }
+
+    const attrs = f.student.attributes;
+    const levelMult = 1 + ((f.student.level || 1) - 1) * 0.055;
+    const rankMult = 1 + getRankIndex(f.student.rank) * 0.13 + (f.student.rankLevel - 1) * 0.013;
+    const kineticBonus = f.kineticCharge > 0 ? Math.min(30, f.kineticCharge * 0.65) : 0;
+
+    let baseDmg =
+      (14 + attrs.forcaFisica * 0.24 + attrs.experienciaCombate * 0.08) *
+        rankMult *
+        levelMult *
+        chosen.damageMultiplier +
+      kineticBonus;
+    if (f.power.id === 'superforca') baseDmg *= 1.18;
+    if (f.power.id === 'controle_densidade' && f.armorBuffTimer > 0) baseDmg *= 1.24;
+    if (f.kineticCharge > 0) f.kineticCharge = 0;
+
+    const isHeavy = chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
+    const isKick = chosen.clip === 'kick';
+
+    f.clip = chosen.clip;
+    f.clipTime = 0;
+    f.actionLockTimer = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
+    f.stamina = Math.max(0, f.stamina - chosen.staminaCost);
+
+    if (chosen.unlockLevel >= 2) {
+      f.activeTechniqueLabel = chosen.name;
+      f.activeTechniqueTimer = 1.15;
+    }
+
+    if (chosen.clip === 'jump' && f.airHeight === 0) {
+      f.airVelY = 5.5;
+    }
+
+    const fwd = new THREE.Vector3(Math.sin(f.facingYaw), 0, Math.cos(f.facingYaw));
+    f.velocity.copy(fwd).multiplyScalar(isHeavy ? 4.6 : 3.3);
+
+    f.meleeHitbox = {
+      active: true,
+      startTime: isHeavy ? 0.18 : 0.1,
+      endTime: isHeavy ? 0.42 : 0.28,
+      radius: isHeavy ? 0.68 : isKick ? 0.6 : 0.54,
+      damage: baseDmg,
+      knockback: chosen.knockback,
+      limb: isKick ? 'rightFoot' : 'rightHand',
+      techniqueName: chosen.name,
+      isHeavy,
+      hasHit: false,
+      colorHex: f.power.colorHex,
+    };
+
+    enemy.ai.observeOpponentAction(enemy.student, enemy.power, 'melee', dist);
+  }
+
+  private executePowerTechnique(
+    f: FighterActor,
+    enemy: FighterActor,
+    tech: PowerTechnique,
+    propId: string | null,
+  ): void {
+    const attrs = f.student.attributes;
+    const envBonus = this.computeEnvironmentBonus(f);
+    const energyEfficiency = 1 - attrs.controleEnergetico * 0.0028;
+    const actualCost = tech.energyCost * Math.max(0.6, energyEfficiency) * (envBonus < 1 ? 1.2 : 1.0);
+
+    if (f.energy < actualCost * 0.75) {
+      f.clip = 'idle';
+      return;
+    }
+
+    f.energy = Math.max(0, f.energy - actualCost);
+    f.techniqueCooldowns[tech.name] = tech.cooldown;
+    f.activeTechniqueLabel = tech.name;
+    f.activeTechniqueTimer = 1.8;
+    f.clip = tech.kind === 'melee' ? 'heavy' : tech.kind === 'dash' ? 'run' : 'cast';
+    f.clipTime = 0;
+    f.actionLockTimer = tech.kind === 'dash' ? 0.4 : 0.46;
+
+    soundSynth.playPowerCast(tech.kind);
+    this.pushLog(f.student.name, `Usou ${tech.name} (${f.power.name})!`, 'power');
+
+    const levelMult = 1 + ((f.student.level || 1) - 1) * 0.055;
+    const rankMult = 1 + getRankIndex(f.student.rank) * 0.14 + (f.student.rankLevel - 1) * 0.014;
+    const masteryMult = 0.72 + attrs.dominioPoder * 0.0065 + attrs.criatividade * 0.002;
+    const powerDamage = 19 * tech.damageMultiplier * rankMult * levelMult * masteryMult * envBonus;
+    this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.35);
+
+    const toEnemy = enemy.position.clone().sub(f.position);
+    toEnemy.y = 0;
+    const dist = Math.max(0.01, toEnemy.length());
+    const dir = toEnemy.divideScalar(dist);
+
+    // Trigger dramatic cinematic camera zoom on high-tier moves (no screen-blocking text banner)
+    if (tech.damageMultiplier >= 1.6 && this.cameraMode === 'cinematic') {
+      this.cinematicZoomTimer = 0.7;
+      this.cinematicTarget.copy(f.position).setY(1.2);
+    }
+
+    enemy.ai.observeOpponentAction(
+      enemy.student,
+      enemy.power,
+      tech.kind === 'projectile' ? 'projectile' : tech.kind === 'area' ? 'area' : 'other',
+      dist,
+    );
+
+    // =========================================================================
+    // PEDRO AZEVEDO v2.0 — 6 GOLPES OFICIAIS DE MAGNETISMO
+    // =========================================================================
+    if (f.power.id === 'magnetismo') {
+      const handPos = new THREE.Vector3();
+      f.rig.rightHand.getWorldPosition(handPos);
+      handPos.y = Math.max(0.95, handPos.y);
+      const targetCenter = new THREE.Vector3(enemy.position.x, enemy.airHeight + 1.05, enemy.position.z);
+      const dir3D = targetCenter.clone().sub(handPos).normalize();
+
+      if (tech.name === 'Escudo de Metal') {
+        f.isLevitating = true;
+        f.targetAltitude = 2.4;
+        f.metalShieldTimer = 3.4;
+        f.metalShieldHp = 115;
+        f.shieldTimer = Math.max(f.shieldTimer, 3.0);
+        // Immediate energy boost to help Pedro charge up his signature attacks safely!
+        f.energy = Math.min(f.maxEnergy, f.energy + 22);
+        f.clip = 'charge';
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.15), '#38e8ff', '#94a3b8', 1.1);
+        this.pushLog(
+          f.student.name,
+          'Voou e formou um Escudo de Metal giratório para carregar seu poder!',
+          'defense',
+        );
+        return;
+      }
+
+      if (tech.name === 'Jab Magnético') {
+        f.velocity.copy(dir).multiplyScalar(6.6);
+        this.vfx.spawnImpactBurst(handPos, '#38e8ff', false);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.06,
+          endTime: 0.34,
+          radius: 0.82,
+          damage: powerDamage,
+          knockback: 6.4,
+          limb: 'rightHand',
+          techniqueName: tech.name,
+          isHeavy: false,
+          hasHit: false,
+          colorHex: '#38e8ff',
+        };
+        return;
+      }
+
+      if (tech.name === 'Atração Magnética') {
+        const needed = Math.max(0, 6 - f.orbitingMetals.length);
+        const spawnCount = Math.min(needed, 4);
+        for (let i = 0; i < spawnCount; i++) {
+          const isBar = i % 2 === 0;
+          const geo = isBar
+            ? new THREE.BoxGeometry(0.11, 0.11, 0.56)
+            : new THREE.OctahedronGeometry(0.18, 0);
+          const mat = new THREE.MeshStandardMaterial({
+            color: '#94a3b8',
+            metalness: 0.85,
+            roughness: 0.25,
+            emissive: '#0e7490',
+            emissiveIntensity: 0.55,
+            flatShading: true,
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          const ang = Math.random() * Math.PI * 2;
+          mesh.position.set(
+            f.position.x + Math.cos(ang) * 4.5,
+            0.35 + Math.random() * 0.5,
+            f.position.z + Math.sin(ang) * 4.5,
+          );
+          this.scene.add(mesh);
+          f.orbitingMetals.push(mesh);
+        }
+
+        // Also pull nearby movable metal arena props toward Pedro!
+        for (const p of this.arena.props) {
+          if (!p.destroyed && p.movable && p.isMetal && p.position.distanceTo(f.position) < 9.0) {
+            const pull = f.position.clone().sub(p.position).setY(0.35).normalize();
+            p.velocity.addScaledVector(pull, 6.2);
+          }
+        }
+
+        this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.25), '#38e8ff', true);
+        this.pushLog(f.student.name, `Atraiu ${f.orbitingMetals.length} fragmentos metálicos para sua órbita!`, 'power');
+        return;
+      }
+
+      if (tech.name === 'Repulsão Magnética') {
+        const launchOrigins: THREE.Vector3[] = [];
+        if (f.orbitingMetals.length > 0) {
+          for (const m of f.orbitingMetals) {
+            launchOrigins.push(m.position.clone());
+          }
+          this.clearOrbitingMetals(f);
+        } else {
+          // Summon 3 iron shards if none were orbiting yet
+          for (let i = -1; i <= 1; i++) {
+            const sideVec = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(i * 0.75);
+            launchOrigins.push(handPos.clone().add(sideVec).add(new THREE.Vector3(0, 0.25, 0)));
+          }
+        }
+
+        const perShardDmg = Math.max(10, powerDamage / Math.max(1.8, launchOrigins.length * 0.45));
+        launchOrigins.forEach((orig, idx) => {
+          const aimed = targetCenter.clone().sub(orig).normalize();
+          aimed.x += (Math.random() - 0.5) * 0.08;
+          aimed.z += (Math.random() - 0.5) * 0.08;
+          aimed.normalize();
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: orig,
+            direction: aimed,
+            speed: 24 + idx * 1.1,
+            radius: 0.34,
+            damage: perShardDmg,
+            knockback: 4.8,
+            colorHex: '#38e8ff',
+            secondaryHex: '#e2e8f0',
+            maxLife: 1.5,
+            shape: 'shard',
+            effectTag: 'none',
+          });
+        });
+
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.2), '#38e8ff', '#ffc83b', 0.9);
+        this.pushLog(f.student.name, `Disparou rajada de ${launchOrigins.length} metais em alta velocidade!`, 'power');
+        return;
+      }
+
+      if (tech.name === 'Projétil Metálico') {
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: tech.name,
+          origin: handPos.clone().addScaledVector(dir3D, 0.45),
+          direction: dir3D,
+          speed: 31,
+          radius: 0.36,
+          damage: powerDamage,
+          knockback: 6.2,
+          colorHex: '#38e8ff',
+          secondaryHex: '#ffffff',
+          maxLife: 1.4,
+          shape: 'spear',
+          spearLength: 1.05,
+          effectTag: 'none',
+        });
+        this.vfx.spawnImpactBurst(handPos, '#38e8ff', false);
+        return;
+      }
+
+      if (tech.name === 'Impacto Eletromagnético') {
+        const blastCenter =
+          dist <= 4.5 ? enemy.position.clone() : f.position.clone().addScaledVector(dir, 3.6);
+        this.vfx.spawnExplosion(blastCenter.clone().setY(0.9), '#38e8ff', '#ffc83b', 1.55);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: tech.name,
+          position: blastCenter,
+          radius: 3.1,
+          damagePerTick: powerDamage * 0.48,
+          duration: 1.9,
+          colorHex: '#38e8ff',
+          secondaryHex: '#ffc83b',
+          effectTag: 'pull',
+        });
+        this.cameraShake = 0.32;
+        return;
+      }
+
+      if (tech.name === 'Lança de Ferro Condensado') {
+        const lanceDamage = Math.round(enemy.maxHp * 0.8);
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: 'Lança de Ferro Condensado',
+          origin: handPos.clone().addScaledVector(dir3D, 0.65),
+          direction: dir3D,
+          speed: 38,
+          radius: 0.44,
+          damage: lanceDamage,
+          knockback: 11.5,
+          colorHex: '#ffc83b',
+          secondaryHex: '#38e8ff',
+          maxLife: 1.5,
+          shape: 'spear',
+          spearLength: 2.0,
+          effectTag: 'none',
+        });
+        this.vfx.spawnExplosion(handPos, '#ffc83b', '#38e8ff', 1.35);
+        this.cameraShake = 0.38;
+        this.crowdExcitement = 1.0;
+        if (this.cameraMode === 'cinematic') {
+          this.cinematicZoomTimer = 0.85;
+          this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.2);
+        }
+        this.pushLog(
+          f.student.name,
+          'Disparou a LANÇA DE FERRO CONDENSADO (carga máxima — 80% HP)!',
+          'power',
+        );
+        return;
+      }
+    }
+
+    // =========================================================================
+    // LUKE (NÃO LISTADO) — MANIPULAÇÃO ESPACIAL E DE DESEJOS (5 PODERES)
+    // =========================================================================
+    if (f.power.id === 'manipulacao_espacial_desejos') {
+      const handPos = new THREE.Vector3();
+      f.rig.rightHand.getWorldPosition(handPos);
+      handPos.y = Math.max(1.0, handPos.y);
+      const targetCenter = new THREE.Vector3(enemy.position.x, enemy.airHeight + 1.05, enemy.position.z);
+      const dir3D = targetCenter.clone().sub(handPos).normalize();
+
+      if (tech.name === 'Intangibilidade') {
+        f.intangibleTimer = 2.8;
+        f.invisTimer = Math.max(f.invisTimer, 2.8);
+        f.speedBuffTimer = Math.max(f.speedBuffTimer, 2.8);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.1), '#e879f9', '#fef08a', 0.95);
+        this.pushLog(f.student.name, 'Deslocou seu corpo para fora do plano físico (Intangibilidade)!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Banimento') {
+        // Open dimensional rift at enemy, banish across arena and slam from an overhead portal!
+        const originEnemyPos = enemy.position.clone();
+        this.vfx.spawnExplosion(originEnemyPos.clone().setY(1.1), '#a855f7', '#fef08a', 1.35);
+
+        if (enemy.dodgeInvulnTimer <= 0 && enemy.intangibleTimer <= 0) {
+          const banishDest = new THREE.Vector3(
+            THREE.MathUtils.clamp(-originEnemyPos.x * 0.78 + (Math.random() - 0.5) * 3.0, this.arena.bounds.minX + 1.5, this.arena.bounds.maxX - 1.5),
+            0,
+            THREE.MathUtils.clamp(-originEnemyPos.z * 0.65 + (Math.random() - 0.5) * 2.4, this.arena.bounds.minZ + 1.2, this.arena.bounds.maxZ - 1.2),
+          );
+          enemy.position.copy(banishDest);
+          enemy.airHeight = 3.5;
+          enemy.airVelY = -5.5;
+          enemy.rig.root.position.set(enemy.position.x, 0, enemy.position.z);
+          this.vfx.spawnExplosion(banishDest.clone().setY(3.4), '#e879f9', '#38bdf8', 1.3);
+        }
+
+        this.applyHit(
+          f,
+          enemy,
+          enemy.position.clone().setY(1.2),
+          powerDamage,
+          8.5,
+          'Banimento',
+          true,
+          '#e879f9',
+          'gravity',
+        );
+        this.cameraShake = 0.36;
+        this.pushLog(f.student.name, 'Abriu uma fenda dimensional e baniu o adversário pelo espaço!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Distorção do Espaço') {
+        // Warp Luke to a flanking spatial angle while crushing the opponent in a dimensional vortex!
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.15), '#e879f9', true);
+        const sideWarp = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(Math.random() > 0.5 ? 3.8 : -3.8);
+        const warpPos = enemy.position.clone().add(sideWarp).addScaledVector(dir, -2.2);
+        this.clampToArena(warpPos);
+        f.position.copy(warpPos);
+        f.facingYaw = Math.atan2(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.15), '#fef08a', true);
+
+        this.vfx.spawnExplosion(enemy.position.clone().setY(1.0), '#c026d3', '#fef08a', 1.55);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Distorção do Espaço',
+          position: enemy.position.clone(),
+          radius: 3.4,
+          damagePerTick: powerDamage * 0.52,
+          duration: 2.3,
+          colorHex: '#e879f9',
+          secondaryHex: '#fef08a',
+          effectTag: 'pull',
+        });
+        this.cameraShake = 0.32;
+        this.pushLog(f.student.name, 'Retorceu a geometria da arena com Distorção do Espaço!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Explosão Nuclear') {
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: 'Explosão Nuclear',
+          origin: handPos.clone().addScaledVector(dir3D, 0.55),
+          direction: dir3D,
+          speed: 19.5,
+          radius: 0.56,
+          damage: powerDamage * 1.15,
+          knockback: 13.5,
+          colorHex: '#fef08a',
+          secondaryHex: '#f97316',
+          maxLife: 1.8,
+          effectTag: 'none',
+        });
+        this.vfx.spawnExplosion(handPos, '#fef08a', '#f97316', 1.15);
+        this.cameraShake = 0.28;
+        this.crowdExcitement = 1.0;
+        this.pushLog(f.student.name, 'Manifestou um desejo cataclísmico: Explosão Nuclear!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Distribuição Cerebral') {
+        const headImpact = enemy.position.clone().setY(enemy.airHeight + 1.55);
+        this.vfx.spawnExplosion(headImpact, '#e879f9', '#f43f5e', 1.15);
+        this.vfx.spawnImpactBurst(headImpact, '#fef08a', true);
+        if (enemy.dodgeInvulnTimer <= 0 && enemy.intangibleTimer <= 0) {
+          enemy.blindDebuffTimer = Math.max(enemy.blindDebuffTimer, 3.6);
+          enemy.slowDebuffTimer = Math.max(enemy.slowDebuffTimer, 3.6);
+          enemy.energy = Math.max(0, enemy.energy - 28);
+          enemy.stunTimer = Math.max(enemy.stunTimer, 1.0);
+        }
+        this.applyHit(
+          f,
+          enemy,
+          headImpact,
+          powerDamage,
+          4.2,
+          'Distribuição Cerebral',
+          true,
+          '#e879f9',
+          'blind',
+        );
+        this.cameraShake = 0.26;
+        this.pushLog(f.student.name, 'Dispersou ondas de Distribuição Cerebral na mente do oponente!', 'power');
+        return;
+      }
+    }
+
+    // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
+    if (propId) {
+      const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
+      if (prop) {
+        const throwDir = enemy.position.clone().sub(prop.position).setY(0).normalize();
+        prop.velocity.copy(throwDir).multiplyScalar(14.5);
+        prop.velocity.y = 2.6;
+        prop.thrownBySide = f.side;
+        this.vfx.spawnImpactBurst(prop.position.clone().setY(0.8), f.power.colorHex, false);
+        this.pushLog(f.student.name, `Arremessou objeto industrial com ${f.power.name}!`, 'power');
+        return;
+      }
+    }
+
+    const effectTag = inferPowerEffectTag(f.power.id);
+
+    switch (tech.kind) {
+      case 'heal': {
+        const healAmt = (28 + attrs.dominioPoder * 0.55) * rankMult;
+        f.hp = Math.min(f.maxHp, f.hp + healAmt);
+        f.stamina = Math.min(f.maxStamina, f.stamina + 25);
+        this.spawnFloatingText(f.position.clone().setY(2.0), `+${Math.round(healAmt)}`, '#34d399', false);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), '#34d399', false);
+        break;
+      }
+      case 'shield': {
+        f.shieldTimer = 2.6;
+        f.armorBuffTimer = 2.6;
+        if (f.power.id === 'absorcao_cinetica') {
+          f.counterWindowTimer = 1.6;
+        }
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), f.power.colorHex, false);
+        break;
+      }
+      case 'buff': {
+        if (f.power.id === 'invisibilidade' || f.power.id === 'manipulacao_sombras') {
+          f.invisTimer = 3.2;
+        }
+        if (f.power.id === 'adaptacao_biologica') {
+          f.adaptationStacks = Math.min(5, f.adaptationStacks + 1);
+        }
+        if (f.power.id === 'telepatia') {
+          f.ai.memory.patternScore = Math.min(100, f.ai.memory.patternScore + 28);
+          f.ai.memory.discoveredWeakness = true;
+        }
+        f.speedBuffTimer = 3.2;
+        f.armorBuffTimer = 2.8;
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), f.power.colorHex, false);
+        break;
+      }
+      case 'clone': {
+        const offset = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(1.6 * (Math.random() > 0.5 ? 1 : -1));
+        this.vfx.spawnCloneDecoy(f.side, f.position.clone().add(offset), f.power.colorHex, 5.5);
+        break;
+      }
+      case 'dash': {
+        if (f.power.id === 'teletransporte' || f.power.id === 'manipulacao_sombras') {
+          // Teleport behind/beside opponent within range!
+          this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), f.power.colorHex, false);
+          const blinkTarget = enemy.position.clone().addScaledVector(dir, 1.55);
+          this.clampToArena(blinkTarget);
+          f.position.copy(blinkTarget);
+          this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), f.power.colorHex, false);
+          f.facingYaw = Math.atan2(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
+        } else {
+          f.velocity.copy(dir).multiplyScalar(12.5);
+          f.dodgeInvulnTimer = 0.25;
+        }
+        if (tech.damageMultiplier >= 0.9) {
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.06,
+            endTime: 0.36,
+            radius: 0.78,
+            damage: powerDamage,
+            knockback: 6.8,
+            limb: 'rightHand',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: f.power.colorHex,
+          };
+        }
+        break;
+      }
+      case 'melee': {
+        f.velocity.copy(dir).multiplyScalar(5.8);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.1,
+          endTime: 0.38,
+          radius: 0.85,
+          damage: powerDamage,
+          knockback: 8.2,
+          limb: 'rightHand',
+          techniqueName: tech.name,
+          isHeavy: true,
+          hasHit: false,
+          colorHex: f.power.colorHex,
+        };
+        break;
+      }
+      case 'area':
+      case 'debuff': {
+        const targetPos = dist <= tech.range ? enemy.position.clone() : f.position.clone().addScaledVector(dir, tech.range * 0.8);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: tech.name,
+          position: targetPos,
+          radius: tech.kind === 'debuff' ? 2.4 : 2.8,
+          damagePerTick: powerDamage * 0.42,
+          duration: tech.kind === 'debuff' ? 3.2 : 2.1,
+          colorHex: f.power.colorHex,
+          secondaryHex: f.power.secondaryHex,
+          effectTag,
+        });
+        break;
+      }
+      case 'projectile':
+      default: {
+        const handPos = new THREE.Vector3();
+        f.rig.rightHand.getWorldPosition(handPos);
+        handPos.y = Math.max(0.95, handPos.y);
+        // Accuracy spread affected by blind debuff & precision attribute
+        const spread = (f.blindDebuffTimer > 0 ? 0.28 : 0.08) * (1 - attrs.precisao * 0.006);
+        const enemyTarget3D = new THREE.Vector3(enemy.position.x, enemy.airHeight + 1.05, enemy.position.z);
+        const aimedDir = enemyTarget3D.sub(handPos).normalize();
+        aimedDir.x += (Math.random() - 0.5) * spread;
+        aimedDir.z += (Math.random() - 0.5) * spread;
+        aimedDir.normalize();
+
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: tech.name,
+          origin: handPos.addScaledVector(aimedDir, 0.45),
+          direction: aimedDir,
+          speed: f.power.id === 'manipulacao_luz' ? 22 : f.power.id === 'eletrocinese' ? 18 : 13.5,
+          radius: 0.38,
+          damage: powerDamage,
+          knockback: 5.5,
+          colorHex: f.power.colorHex,
+          secondaryHex: f.power.secondaryHex,
+          maxLife: 1.8,
+          isHoming: f.power.id === 'manipulacao_probabilidades',
+          effectTag,
+        });
+        break;
+      }
+    }
+  }
+
+  private computeEnvironmentBonus(f: FighterActor): number {
+    let mult = 1.0;
+    const tag = f.power.environmentBonus;
+    for (const z of this.arena.zones) {
+      if (f.position.distanceTo(z.position) <= z.radius + 1.0) {
+        if (tag === 'water' && z.kind === 'water') mult += 0.2;
+        if (tag === 'shadow' && z.kind === 'shadow') mult += 0.2;
+        if (tag === 'shadow' && z.kind === 'light') mult -= 0.18; // Shadow weakness under bright light!
+        if (tag === 'light' && z.kind === 'light') mult += 0.18;
+        if (tag === 'plant' && z.kind === 'plant') mult += 0.2;
+      }
+    }
+    if (tag === 'metal') {
+      const nearMetal = this.arena.props.some((p) => !p.destroyed && p.isMetal && p.position.distanceTo(f.position) < 5.5);
+      if (nearMetal) mult += 0.16;
+    }
+    return mult;
+  }
+
+  /**
+   * REAL 3D HITBOX CHECK: Damage only triggers when the attacking fist/foot hitbox physically intersects
+   * the opponent's 3D hurtbox!
+   */
+  private updateMeleeHitbox(attacker: FighterActor, defender: FighterActor): void {
+    const hb = attacker.meleeHitbox;
+    if (!hb || !hb.active) {
+      attacker.hitboxWire.visible = false;
+      return;
+    }
+
+    if (attacker.clipTime > hb.endTime || attacker.actionLockTimer <= 0) {
+      hb.active = false;
+      attacker.hitboxWire.visible = false;
+      return;
+    }
+
+    if (attacker.clipTime < hb.startTime || hb.hasHit) {
+      attacker.hitboxWire.visible = false;
+      return;
+    }
+
+    // Compute world-space striking limb position
+    const hitPos = _vB;
+    if (hb.limb === 'rightFoot') attacker.rig.rightFoot.getWorldPosition(hitPos);
+    else if (hb.limb === 'leftHand') attacker.rig.leftHand.getWorldPosition(hitPos);
+    else attacker.rig.rightHand.getWorldPosition(hitPos);
+
+    // Push slightly forward along strike vector
+    hitPos.x += Math.sin(attacker.facingYaw) * 0.22;
+    hitPos.z += Math.cos(attacker.facingYaw) * 0.22;
+
+    if (this.graphics.showHitboxes) {
+      attacker.hitboxWire.visible = true;
+      attacker.hitboxWire.position.copy(hitPos);
+      attacker.hitboxWire.scale.setScalar(hb.radius / 0.42);
+    }
+
+    // Defender hurtbox center & radius
+    const hurtCenter = _vC.set(defender.position.x, defender.airHeight + defender.rig.height * 0.52, defender.position.z);
+    const hurtRadius = 0.56;
+
+    const dx = hitPos.x - hurtCenter.x;
+    const dz = hitPos.z - hurtCenter.z;
+    const horizDist = Math.hypot(dx, dz);
+    const vertDist = Math.abs(hitPos.y - hurtCenter.y);
+
+    if (horizDist <= hb.radius + hurtRadius && vertDist <= defender.rig.height * 0.62) {
+      hb.hasHit = true;
+      attacker.hitboxWire.visible = false;
+      this.applyHit(attacker, defender, hitPos.clone(), hb.damage, hb.knockback, hb.techniqueName, hb.isHeavy, hb.colorHex, 'none');
+    }
+  }
+
+  private updateProjectilesAndAreas(dt: number, f1: FighterActor, f2: FighterActor): void {
+    // Projectiles
+    for (let i = this.vfx.projectiles.length - 1; i >= 0; i--) {
+      const p = this.vfx.projectiles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.vfx.removeProjectileAt(i);
+        continue;
+      }
+
+      const attacker = p.ownerSide === 1 ? f1 : f2;
+      const target = p.ownerSide === 1 ? f2 : f1;
+
+      if (p.isHoming && !target.isKO) {
+        const toT = target.position.clone().setY(1.1).sub(p.position).normalize();
+        const spd = p.velocity.length();
+        p.velocity.lerp(toT.multiplyScalar(spd), Math.min(1, 3.2 * dt));
+      }
+
+      p.position.addScaledVector(p.velocity, dt);
+      p.mesh.position.copy(p.position);
+      p.mesh.rotation.z += dt * 10;
+
+      if (Math.random() < 0.45) {
+        this.vfx.spawnTrailParticle(p.position, p.colorHex, 0.55);
+      }
+
+      // Arena wall collision
+      const b = this.arena.bounds;
+      if (p.position.x < b.minX - 1 || p.position.x > b.maxX + 1 || p.position.z < b.minZ - 1 || p.position.z > b.maxZ + 1) {
+        this.vfx.spawnImpactBurst(p.position, p.colorHex, false);
+        this.vfx.removeProjectileAt(i);
+        continue;
+      }
+
+      // Arena prop collision!
+      let hitProp = false;
+      for (const prop of this.arena.props) {
+        if (prop.destroyed) continue;
+        const dProp = Math.hypot(p.position.x - prop.position.x, p.position.z - prop.position.z);
+        if (dProp <= p.radius + prop.radius && p.position.y <= prop.height + 0.35) {
+          prop.hp -= p.damage;
+          if (prop.movable) {
+            prop.velocity.addScaledVector(p.velocity.clone().normalize(), 4.5);
+          }
+          if (prop.hp <= 0) {
+            prop.destroyed = true;
+            prop.mesh.visible = false;
+            this.vfx.spawnExplosion(prop.position.clone().setY(0.7), '#fb923c', '#78716c', 1.2);
+            soundSynth.playHit(true);
+          } else {
+            this.vfx.spawnImpactBurst(p.position, p.colorHex, false);
+          }
+          hitProp = true;
+          break;
+        }
+      }
+      if (hitProp) {
+        this.vfx.removeProjectileAt(i);
+        continue;
+      }
+
+      // Fighter hurtbox intersection!
+      const dTarget = Math.hypot(p.position.x - target.position.x, p.position.z - target.position.z);
+      if (dTarget <= p.radius + 0.58 && !target.isKO) {
+        attacker.powerHits += 1;
+        this.applyHit(
+          attacker,
+          target,
+          p.position.clone(),
+          p.damage,
+          p.knockback,
+          p.techniqueName,
+          p.damage > 26,
+          p.colorHex,
+          p.effectTag,
+        );
+        if (p.techniqueName === 'Explosão Nuclear') {
+          // Massive multi-ring nuclear detonation shockwave + thermal crater field!
+          this.vfx.spawnExplosion(p.position, '#ffffff', '#fef08a', 2.4);
+          this.vfx.spawnExplosion(p.position.clone().add(new THREE.Vector3(0, 1.1, 0)), '#f97316', '#ef4444', 1.95);
+          this.vfx.spawnAreaField({
+            ownerSide: attacker.side,
+            techniqueName: 'Explosão Nuclear',
+            position: p.position.clone(),
+            radius: 3.6,
+            damagePerTick: 12,
+            duration: 1.8,
+            colorHex: '#f97316',
+            secondaryHex: '#fef08a',
+            effectTag: 'none',
+          });
+          this.cameraShake = 0.65;
+          this.crowdExcitement = 1.0;
+          soundSynth.playHit(true);
+        } else {
+          this.vfx.spawnExplosion(p.position, p.colorHex, attacker.power.secondaryHex, 0.85);
+        }
+        this.vfx.removeProjectileAt(i);
+      }
+    }
+
+    // Area control fields
+    for (const field of this.vfx.areaFields) {
+      field.tickTimer -= dt;
+      if (field.tickTimer <= 0) {
+        field.tickTimer = 0.55;
+        const attacker = field.ownerSide === 1 ? f1 : f2;
+        const target = field.ownerSide === 1 ? f2 : f1;
+        const d = Math.hypot(field.position.x - target.position.x, field.position.z - target.position.z);
+        if (d <= field.radius + 0.45 && !target.isKO) {
+          attacker.powerHits += 1;
+          this.applyHit(
+            attacker,
+            target,
+            target.position.clone().setY(1.0),
+            field.damagePerTick,
+            field.effectTag === 'pull' ? -4.5 : 3.2,
+            field.techniqueName,
+            !field.hitInstantDone && field.damagePerTick > 16,
+            attacker.power.colorHex,
+            field.effectTag,
+          );
+          field.hitInstantDone = true;
+        }
+      }
+    }
+
+    // Active clones chase and poke enemy
+    for (const clone of this.vfx.clones) {
+      const attacker = clone.ownerSide === 1 ? f1 : f2;
+      const target = clone.ownerSide === 1 ? f2 : f1;
+      const toT = target.position.clone().sub(clone.position).setY(0);
+      const d = toT.length();
+      if (d > 1.6) {
+        clone.position.addScaledVector(toT.normalize(), 4.2 * dt);
+      } else if (clone.attackCooldown <= 0 && !target.isKO) {
+        clone.attackCooldown = 1.4;
+        this.applyHit(
+          attacker,
+          target,
+          target.position.clone().setY(1.1),
+          10,
+          2.2,
+          'Ataque de Clone',
+          false,
+          attacker.power.colorHex,
+          'none',
+        );
+      }
+    }
+  }
+
+  private applyHit(
+    attacker: FighterActor,
+    defender: FighterActor,
+    impactPos: THREE.Vector3,
+    rawDamage: number,
+    knockback: number,
+    techniqueName: string,
+    isHeavy: boolean,
+    colorHex: string,
+    effectTag: string,
+  ): void {
+    if (defender.isKO || defender.isSurrendered) return;
+
+    // 1. Intangibility & Dodge invulnerability check
+    if (defender.intangibleTimer > 0) {
+      this.vfx.spawnImpactBurst(impactPos, '#e879f9', false);
+      soundSynth.playDodge();
+      return;
+    }
+
+    const probDodge =
+      defender.power.id === 'manipulacao_probabilidades' && defender.speedBuffTimer > 0 && Math.random() < 0.35;
+    if (defender.dodgeInvulnTimer > 0 || probDodge) {
+      this.spawnFloatingText(impactPos.clone().setY(1.75), 'ESQUIVA', '#38bdf8', false);
+      soundSynth.playDodge();
+      return;
+    }
+
+    // 2. Counter-attack window check!
+    if (defender.counterWindowTimer > 0) {
+      defender.counterWindowTimer = 0;
+      if (defender.power.id === 'absorcao_cinetica') {
+        defender.kineticCharge = Math.min(50, defender.kineticCharge + rawDamage * 0.9);
+      }
+      this.spawnFloatingText(impactPos.clone().setY(1.85), 'CONTRA-ATAQUE!', '#facc15', true);
+      soundSynth.playBlock();
+      this.vfx.spawnImpactBurst(impactPos, '#facc15', true);
+      this.startMeleeAttack(defender, attacker, defender.position.distanceTo(attacker.position));
+      this.pushLog(defender.student.name, `Aparou ${techniqueName} e contra-atacou!`, 'defense');
+      return;
+    }
+
+    // 2.5 Pedro Azevedo's 3D Rotating Metal Shield (blocks damage & protects charging without stun!)
+    if (defender.metalShieldTimer > 0 && defender.metalShieldHp > 0) {
+      const absorbed = Math.min(defender.metalShieldHp, rawDamage * 0.85);
+      defender.metalShieldHp = Math.max(0, defender.metalShieldHp - absorbed);
+      soundSynth.playBlock();
+      this.vfx.spawnImpactBurst(impactPos, '#38e8ff', true);
+      if (defender.metalShieldHp <= 0) {
+        defender.metalShieldTimer = 0;
+        this.vfx.spawnExplosion(defender.position.clone().setY(defender.airHeight + 1.1), '#94a3b8', '#38e8ff', 1.15);
+        this.pushLog(attacker.student.name, `Quebrou o Escudo de Metal de ${defender.student.name}!`, 'attack');
+      } else {
+        this.pushLog(defender.student.name, `Escudo de Metal bloqueou ${techniqueName} enquanto carregava!`, 'defense');
+      }
+      return;
+    }
+
+    // 3. Block / Shield reduction
+    const isCondensedLance = techniqueName === 'Lança de Ferro Condensado';
+    const isBlocking = defender.clip === 'block' || defender.shieldTimer > 0;
+    let dmg = rawDamage;
+    if (!isCondensedLance) {
+      const durMitigation = 1 - defender.student.attributes.durabilidade * 0.0032;
+      dmg *= Math.max(0.55, durMitigation);
+
+      if (defender.armorBuffTimer > 0) dmg *= 0.76;
+      if (defender.adaptationStacks > 0) dmg *= Math.max(0.55, 1 - defender.adaptationStacks * 0.09);
+    }
+
+    if (isBlocking) {
+      const guardRatio = defender.shieldTimer > 0 ? 0.24 : 0.38;
+      dmg *= guardRatio;
+      if (defender.power.id === 'absorcao_cinetica') {
+        defender.kineticCharge = Math.min(50, defender.kineticCharge + rawDamage * 0.55);
+        defender.energy = Math.min(defender.maxEnergy, defender.energy + 8);
+      }
+      soundSynth.playBlock();
+      this.vfx.spawnImpactBurst(impactPos, '#38bdf8', false);
+      this.spawnFloatingText(impactPos.clone().setY(1.7), `BLOQ ${Math.max(1, Math.round(dmg))}`, '#93c5fd', false);
+    } else {
+      // Critical hit calculation (Condensed Lance already delivers exact 80% max HP!)
+      const critChance =
+        0.07 +
+        attacker.student.attributes.precisao * 0.0014 +
+        (attacker.ai.memory.discoveredWeakness ? 0.1 : 0) +
+        (attacker.power.id === 'manipulacao_probabilidades' ? 0.12 : 0);
+      const isCrit = isCondensedLance || Math.random() < critChance;
+      if (isCrit && !isCondensedLance) dmg *= 1.45;
+
+      const finalDmg = Math.max(2, Math.round(dmg));
+      defender.hp = Math.max(0, defender.hp - finalDmg);
+      attacker.damageDealt += finalDmg;
+      attacker.comboCount += 1;
+      attacker.comboResetTimer = 2.6;
+
+      // Apply elemental / status debuffs
+      if (effectTag === 'freeze' || effectTag === 'slow' || effectTag === 'gravity') {
+        defender.slowDebuffTimer = 2.6;
+      } else if (effectTag === 'blind') {
+        defender.blindDebuffTimer = 2.8;
+      }
+
+      // Apply physical knockback
+      const pushDir = defender.position.clone().sub(attacker.position).setY(0).normalize();
+      if (pushDir.lengthSq() < 0.01) pushDir.set(1, 0, 0);
+      defender.velocity.addScaledVector(pushDir, knockback);
+
+      if (isHeavy || isCrit) {
+        this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.55);
+        defender.stunTimer = 0.42;
+        if (isHeavy && Math.random() < 0.38) {
+          defender.knockdownTimer = 0.85;
+          defender.airVelY = 3.2;
+        }
+        this.hitStopTimer = 0.055;
+        this.cameraShake = isCrit ? 0.42 : 0.28;
+        if (isCrit && this.cameraMode === 'cinematic') {
+          this.cinematicZoomTimer = 0.45;
+          this.cinematicTarget.copy(impactPos);
+        }
+      } else {
+        this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.2);
+        defender.stunTimer = 0.2;
+        this.cameraShake = 0.12;
+      }
+
+      soundSynth.playHit(isHeavy || isCrit);
+      this.vfx.spawnImpactBurst(impactPos, colorHex, isHeavy || isCrit);
+      this.spawnFloatingText(
+        impactPos.clone().setY(1.65),
+        isCrit ? `${finalDmg}!` : `${finalDmg}`,
+        isCrit ? '#fde047' : '#fb923c',
+        isCrit,
+      );
+
+      if (defender.hp <= 0) {
+        this.crowdExcitement = 1.0;
+        defender.isKO = true;
+        defender.clip = 'ko';
+        defender.velocity.addScaledVector(pushDir, 6.5);
+        defender.airVelY = 3.6;
+      }
+      return;
+    }
+
+    // Apply chip damage when blocking
+    const chip = Math.max(1, Math.round(dmg));
+    defender.hp = Math.max(1, defender.hp - chip);
+    attacker.damageDealt += chip;
+  }
+
+  private updateArenaProps(dt: number, f1: FighterActor, f2: FighterActor): void {
+    const b = this.arena.bounds;
+    for (const prop of this.arena.props) {
+      if (prop.destroyed || !prop.movable) continue;
+      if (prop.velocity.lengthSq() < 0.002 && prop.position.y <= 0.01) continue;
+
+      prop.velocity.y -= 15 * dt;
+      prop.position.addScaledVector(prop.velocity, dt);
+      if (prop.position.y < 0) {
+        prop.position.y = 0;
+        prop.velocity.y = 0;
+        prop.velocity.x *= Math.max(0, 1 - 5.5 * dt);
+        prop.velocity.z *= Math.max(0, 1 - 5.5 * dt);
+      }
+
+      // Clamp to arena walls
+      if (prop.position.x < b.minX) {
+        prop.position.x = b.minX;
+        prop.velocity.x *= -0.4;
+      } else if (prop.position.x > b.maxX) {
+        prop.position.x = b.maxX;
+        prop.velocity.x *= -0.4;
+      }
+      if (prop.position.z < b.minZ) {
+        prop.position.z = b.minZ;
+        prop.velocity.z *= -0.4;
+      } else if (prop.position.z > b.maxZ) {
+        prop.position.z = b.maxZ;
+        prop.velocity.z *= -0.4;
+      }
+
+      prop.mesh.position.copy(prop.position);
+      if (prop.velocity.lengthSq() > 1) {
+        prop.mesh.rotation.x += prop.velocity.z * dt * 0.8;
+        prop.mesh.rotation.z -= prop.velocity.x * dt * 0.8;
+      } else {
+        prop.mesh.rotation.x = THREE.MathUtils.damp(prop.mesh.rotation.x, 0, 8, dt);
+        prop.mesh.rotation.z = THREE.MathUtils.damp(prop.mesh.rotation.z, 0, 8, dt);
+        prop.thrownBySide = null;
+      }
+
+      // Thrown prop hitting enemy fighter!
+      if (prop.thrownBySide && prop.velocity.length() > 4.2) {
+        const attacker = prop.thrownBySide === 1 ? f1 : f2;
+        const target = prop.thrownBySide === 1 ? f2 : f1;
+        const d = Math.hypot(prop.position.x - target.position.x, prop.position.z - target.position.z);
+        if (d < prop.radius + 0.62 && !target.isKO) {
+          this.applyHit(
+            attacker,
+            target,
+            prop.position.clone().setY(1.0),
+            26,
+            7.2,
+            'Impacto de Objeto Industrial',
+            true,
+            '#f59e0b',
+            'none',
+          );
+          prop.destroyed = true;
+          prop.mesh.visible = false;
+          this.vfx.spawnExplosion(prop.position.clone().setY(0.8), '#fb923c', '#78716c', 1.15);
+          prop.thrownBySide = null;
+        }
+      }
+    }
+  }
+
+  private integratePosition(f: FighterActor, dt: number): void {
+    f.position.addScaledVector(f.velocity, dt);
+    this.clampToArena(f.position);
+
+    // Push out of arena props
+    for (const prop of this.arena.props) {
+      if (prop.destroyed) continue;
+      const dx = f.position.x - prop.position.x;
+      const dz = f.position.z - prop.position.z;
+      const minDist = prop.radius + 0.48;
+      const d = Math.hypot(dx, dz);
+      if (d < minDist && d > 0.001) {
+        const overlap = minDist - d;
+        f.position.x += (dx / d) * overlap;
+        f.position.z += (dz / d) * overlap;
+      }
+    }
+
+    f.rig.root.position.set(f.position.x, 0, f.position.z);
+    f.rig.root.rotation.y = f.facingYaw;
+  }
+
+  private clampToArena(pos: THREE.Vector3): void {
+    const b = this.arena.bounds;
+    pos.x = THREE.MathUtils.clamp(pos.x, b.minX, b.maxX);
+    pos.z = THREE.MathUtils.clamp(pos.z, b.minZ, b.maxZ);
+  }
+
+  private resolveFighterSeparation(f1: FighterActor, f2: FighterActor): void {
+    if (f1.isKO || f2.isKO) return;
+    const dx = f2.position.x - f1.position.x;
+    const dz = f2.position.z - f1.position.z;
+    const d = Math.hypot(dx, dz);
+    const minSep = 0.96;
+    if (d < minSep && d > 0.001) {
+      const push = (minSep - d) * 0.5;
+      const nx = dx / d;
+      const nz = dz / d;
+      f1.position.x -= nx * push;
+      f1.position.z -= nz * push;
+      f2.position.x += nx * push;
+      f2.position.z += nz * push;
+      f1.rig.root.position.set(f1.position.x, 0, f1.position.z);
+      f2.rig.root.position.set(f2.position.x, 0, f2.position.z);
+    }
+  }
+
+  private animateBothFighters(dt: number): void {
+    if (!this.fighters) return;
+    this.animateSingleFighter(this.fighters[0], dt);
+    this.animateSingleFighter(this.fighters[1], dt);
+  }
+
+  private animateSingleFighter(f: FighterActor, dt: number): void {
+    const aura =
+      f.isCharging || f.lanceChargeProgress > 0
+        ? 1.0
+        : f.isLevitating
+        ? 0.82
+        : f.activeTechniqueTimer > 0
+        ? 0.72
+        : f.speedBuffTimer > 0
+        ? 0.45
+        : 0;
+    const shield = f.shieldTimer > 0 ? 1.0 : f.armorBuffTimer > 0 ? 0.45 : 0;
+    const alpha = f.invisTimer > 0 ? 0.22 : 1.0;
+    const metalShieldActive = f.metalShieldTimer > 0 && f.metalShieldHp > 0;
+
+    animateCharacterRig(
+      f.rig,
+      f.clip,
+      f.clipTime,
+      this.matchElapsed + f.side * 1.7,
+      dt,
+      f.airHeight,
+      aura,
+      shield,
+      alpha,
+      f.isLevitating,
+      f.lanceChargeProgress,
+      metalShieldActive,
+    );
+  }
+
+  private updateCamera(dt: number): void {
+    if (!this.fighters) return;
+    if (this.cameraMode === 'orbit') {
+      this.orbitControls.update();
+      return;
+    }
+
+    const [f1, f2] = this.fighters;
+    const mid = _vA.copy(f1.position).add(f2.position).multiplyScalar(0.5);
+    const dist = f1.position.distanceTo(f2.position);
+
+    let desiredPos = _vB;
+    let desiredLook = _vC;
+
+    if (this.cinematicZoomTimer > 0) {
+      desiredLook.copy(this.cinematicTarget);
+      const orbitAng = this.matchElapsed * 1.3;
+      desiredPos.set(
+        this.cinematicTarget.x + Math.sin(orbitAng) * 4.4,
+        2.3,
+        this.cinematicTarget.z + Math.cos(orbitAng) * 4.4,
+      );
+    } else if (this.cameraMode === 'follow_p1') {
+      const back = new THREE.Vector3(-Math.sin(f1.facingYaw), 0, -Math.cos(f1.facingYaw));
+      desiredPos.copy(f1.position).addScaledVector(back, 4.8).setY(2.6);
+      desiredLook.copy(f2.position).lerp(f1.position, 0.35).setY(1.3);
+    } else if (this.cameraMode === 'follow_p2') {
+      const back = new THREE.Vector3(-Math.sin(f2.facingYaw), 0, -Math.cos(f2.facingYaw));
+      desiredPos.copy(f2.position).addScaledVector(back, 4.8).setY(2.6);
+      desiredLook.copy(f1.position).lerp(f2.position, 0.35).setY(1.3);
+    } else if (this.cameraMode === 'horizontal') {
+      // Classic PS1 Horizontal Side-View Fighting Camera (Toshinden / Tekken wide framing)
+      const camDist = THREE.MathUtils.clamp(dist * 0.92 + 6.4, 7.6, 14.5);
+      desiredPos.set(
+        THREE.MathUtils.clamp(mid.x * 0.88, -9.2, 9.2),
+        THREE.MathUtils.clamp(2.35 + dist * 0.09, 2.35, 3.85),
+        THREE.MathUtils.clamp(mid.z + camDist, 7.2, 13.5),
+      );
+      desiredLook.set(mid.x, 1.25, mid.z - 0.3);
+    } else {
+      // Dynamic PS1 third-person / cinematic camera
+      const camDist = THREE.MathUtils.clamp(dist * 0.85 + 5.6, 6.8, 13.8);
+      const sway = this.cameraMode === 'cinematic' ? Math.sin(this.matchElapsed * 0.45) * 2.4 : 0;
+      desiredPos.set(
+        THREE.MathUtils.clamp(mid.x * 0.72 + sway, -9.5, 9.5),
+        THREE.MathUtils.clamp(3.0 + dist * 0.14, 3.0, 5.2),
+        THREE.MathUtils.clamp(mid.z + camDist, 5.5, 11.2),
+      );
+      desiredLook.set(mid.x, 1.25, mid.z);
+    }
+
+    this.camPosCurrent.x = THREE.MathUtils.damp(this.camPosCurrent.x, desiredPos.x, 5.5, dt);
+    this.camPosCurrent.y = THREE.MathUtils.damp(this.camPosCurrent.y, desiredPos.y, 5.5, dt);
+    this.camPosCurrent.z = THREE.MathUtils.damp(this.camPosCurrent.z, desiredPos.z, 5.5, dt);
+
+    this.camLookCurrent.x = THREE.MathUtils.damp(this.camLookCurrent.x, desiredLook.x, 7.0, dt);
+    this.camLookCurrent.y = THREE.MathUtils.damp(this.camLookCurrent.y, desiredLook.y, 7.0, dt);
+    this.camLookCurrent.z = THREE.MathUtils.damp(this.camLookCurrent.z, desiredLook.z, 7.0, dt);
+
+    this.camera.position.copy(this.camPosCurrent);
+    if (this.cameraShake > 0.01) {
+      this.camera.position.x += (Math.random() - 0.5) * this.cameraShake;
+      this.camera.position.y += (Math.random() - 0.5) * this.cameraShake;
+      this.cameraShake = Math.max(0, this.cameraShake - dt * 1.9);
+    }
+    this.camera.lookAt(this.camLookCurrent);
+  }
+
+  private spawnFloatingText(worldPos: THREE.Vector3, text: string, color: string, isCrit: boolean): void {
+    _projVec.copy(worldPos).project(this.camera);
+    const sx = THREE.MathUtils.clamp((_projVec.x + 1) * 0.5, 0.1, 0.9);
+    const sy = THREE.MathUtils.clamp((-_projVec.y + 1) * 0.5, 0.15, 0.85);
+    this.floatingDamages.push({
+      id: this.nextDamageId++,
+      text,
+      x: sx,
+      y: sy,
+      color,
+      isCrit,
+      createdAt: performance.now(),
+    });
+    if (this.floatingDamages.length > 10) {
+      this.floatingDamages.shift();
+    }
+  }
+
+  private pruneFloatingDamages(): void {
+    const now = performance.now();
+    this.floatingDamages = this.floatingDamages.filter((d) => now - d.createdAt < 950);
+  }
+
+  private pushLog(actor: string, message: string, tone: CombatLogEntry['tone']): void {
+    this.combatLog.unshift({
+      id: this.nextLogId++,
+      time: Math.max(0, Math.round(99 - this.matchTimer)),
+      actor,
+      message,
+      tone,
+    });
+    if (this.combatLog.length > 14) {
+      this.combatLog.pop();
+    }
+  }
+
+  private emitHudThrottled(rawDt: number): void {
+    this.hudEmitAccum += rawDt;
+    if (this.hudEmitAccum >= 0.075) {
+      this.hudEmitAccum = 0;
+      this.emitHud();
+    }
+  }
+
+  private emitHud(): void {
+    if (!this.fighters) return;
+    const [f1, f2] = this.fighters;
+    const toSnap = (f: FighterActor) => ({
+      studentId: f.student.id,
+      name: f.student.name,
+      powerName: f.power.name,
+      rarity: f.power.rarity,
+      level: f.student.level || 1,
+      wins: f.student.wins,
+      rank: f.student.rank,
+      rankLevel: f.student.rankLevel,
+      hp: Math.round(f.hp),
+      maxHp: f.maxHp,
+      energy: Math.round(f.energy),
+      maxEnergy: f.maxEnergy,
+      stamina: Math.round(f.stamina),
+      maxStamina: f.maxStamina,
+      aiState: f.aiState,
+      aiThought: f.aiThought,
+      activeTechnique: f.activeTechniqueLabel,
+      comboCount: f.comboCount,
+      discoveredWeakness: f.ai.memory.discoveredWeakness,
+      patternMastery: Math.round(f.ai.memory.patternScore),
+      colorHex: f.power.colorHex,
+    });
+
+    this.callbacks.onHudUpdate({
+      phase: this.phase,
+      timerSeconds: Math.ceil(this.matchTimer),
+      p1: toSnap(f1),
+      p2: toSnap(f2),
+      winnerSide: this.winnerSide,
+      finishReason: this.finishReason,
+      cinematicBanner: this.cinematicBanner,
+      floatingDamages: [...this.floatingDamages],
+      recentLog: [...this.combatLog.slice(0, 6)],
+    });
+  }
+
+  public dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
+    window.removeEventListener('resize', this.handleResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.clearCutscene();
+    this.clearFighters();
+    this.vfx.dispose();
+    this.arena.dispose();
+    this.textures.dispose();
+    this.orbitControls.dispose();
+    this.renderer.dispose();
+  }
+}
+
+function inferPowerEffectTag(
+  powerId: string,
+): 'burn' | 'freeze' | 'shock' | 'slow' | 'blind' | 'pull' | 'gravity' | 'none' {
+  if (powerId === 'pirocinese') return 'burn';
+  if (powerId === 'criocinese') return 'freeze';
+  if (powerId === 'eletrocinese') return 'shock';
+  if (powerId === 'manipulacao_gravitacional') return 'gravity';
+  if (powerId === 'manipulacao_temporal' || powerId === 'manipulacao_vegetal') return 'slow';
+  if (powerId === 'manipulacao_poeira' || powerId === 'manipulacao_luz' || powerId === 'manipulacao_sonora') return 'blind';
+  if (powerId === 'magnetismo') return 'pull';
+  return 'none';
+}

@@ -1,0 +1,472 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
+import { StudentAttributes, StudentRecord } from '../types/game';
+import {
+  ATTRIBUTE_LABELS,
+  getStudentPowerRating,
+  getXpRequiredForCharacterLevel,
+  getXpRequiredForNextLevel,
+} from '../data/studentsInitial';
+import {
+  getPowerById,
+  getRarityMeta,
+  getTechniqueUnlockLevel,
+  getUnlockedMartialMoves,
+  getUnlockedTechniques,
+  MARTIAL_MOVES_LADDER,
+  RANK_TITLES,
+} from '../data/powersCatalog';
+import { StudentPreviewRenderer } from '../engine/previewRenderer';
+
+interface RosterViewProps {
+  students: StudentRecord[];
+  p1Id: string;
+  p2Id: string;
+  onClose: () => void;
+  onSelectFighter: (side: 1 | 2, studentId: string) => void;
+  onStartDuel: (id1: string, id2: string) => void;
+  onTrainStudent: (studentId: string, focus: 'fisico' | 'poder' | 'tatico') => void;
+  onRerollAllPowers: (use200: boolean) => void;
+  onRerollSinglePower: (studentId: string) => void;
+  onRestoreOriginalPowers: () => void;
+}
+
+export const RosterView: React.FC<RosterViewProps> = ({
+  students,
+  p1Id,
+  p2Id,
+  onClose,
+  onSelectFighter,
+  onStartDuel,
+  onTrainStudent,
+  onRerollAllPowers,
+  onRerollSinglePower,
+  onRestoreOriginalPowers,
+}) => {
+  const [selectedId, setSelectedId] = useState<string>(p1Id || students[0].id);
+  const [query, setQuery] = useState('');
+  const [trainNotice, setTrainNotice] = useState<string | null>(null);
+  const previewContainerRef = useRef<HTMLDivElement | null>(null);
+  const previewRendererRef = useRef<StudentPreviewRenderer | null>(null);
+
+  const selected = useMemo(
+    () => students.find((s) => s.id === selectedId) || students[0],
+    [students, selectedId],
+  );
+  const power = getPowerById(selected.powerId);
+  const rarityMeta = getRarityMeta(power.rarity);
+  const studentLevel = selected.level || 1;
+  const unlockedTechs = getUnlockedTechniques(power, selected.rank, studentLevel);
+  const unlockedMartial = getUnlockedMartialMoves(studentLevel);
+  const xpNeededRank = getXpRequiredForNextLevel(selected.rank, selected.rankLevel);
+  const xpNeededLevel = getXpRequiredForCharacterLevel(studentLevel);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter((s) => {
+      const pw = getPowerById(s.powerId);
+      return (
+        s.name.toLowerCase().includes(q) ||
+        pw.name.toLowerCase().includes(q) ||
+        pw.rarity.toLowerCase().includes(q)
+      );
+    });
+  }, [students, query]);
+
+  // Mount live 3D low-poly preview renderer (no 2D character substitutes!)
+  useEffect(() => {
+    if (!previewContainerRef.current) return;
+    const pr = new StudentPreviewRenderer(previewContainerRef.current);
+    previewRendererRef.current = pr;
+    return () => {
+      pr.dispose();
+      previewRendererRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    previewRendererRef.current?.setStudent(selected);
+  }, [selected]);
+
+  const handleTrain = (focus: 'fisico' | 'poder' | 'tatico') => {
+    onTrainStudent(selected.id, focus);
+    const label =
+      focus === 'fisico'
+        ? 'Treino físico concluído (+XP de Nível e condicionamento).'
+        : focus === 'poder'
+        ? 'Treino de despertar concluído (+XP de Nível e domínio do poder).'
+        : 'Treino tático concluído (+XP de Nível e leitura de combate).';
+    setTrainNotice(label);
+    window.setTimeout(() => setTrainNotice(null), 2600);
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-2 sm:p-3"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full max-h-full w-full max-w-6xl flex-col overflow-hidden border border-slate-700 bg-[#0d1219] text-slate-100 shadow-2xl"
+      >
+        {/* Header */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 sm:px-5 sm:py-2.5">
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-base font-bold tracking-wide text-amber-300 sm:text-lg">
+              Elenco da Academia Nexus — 30 Despertos
+            </h2>
+            <p className="hidden text-xs text-slate-400 md:block">
+              Inspecione modelos 3D, níveis de combate, golpes desbloqueáveis por vitória e sorteie novos poderes.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+            <button
+              onClick={() => onRerollAllPowers(true)}
+              className="flex items-center gap-1 border border-slate-600 bg-[#151f2d] px-2.5 py-1.5 text-xs font-medium text-slate-100 hover:border-amber-400 whitespace-nowrap"
+            >
+              <Shuffle className="h-3.5 w-3.5 text-amber-400" />
+              Sortear (200)
+            </button>
+            <button
+              onClick={onRestoreOriginalPowers}
+              className="flex items-center gap-1 border border-slate-700 bg-[#151f2d] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-500 whitespace-nowrap"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Originais
+            </button>
+            <button
+              onClick={onClose}
+              className="flex items-center gap-1 border border-rose-500/80 bg-rose-600/90 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-500 whitespace-nowrap"
+              aria-label="Fechar elenco"
+            >
+              <X className="h-3.5 w-3.5" />
+              Fechar
+            </button>
+          </div>
+        </div>
+
+        {/* Main 2-column horizontal split */}
+        <div className="grid min-h-0 flex-1 grid-cols-[260px_1fr] sm:grid-cols-[300px_1fr]">
+          {/* Left: Searchable Student List */}
+          <div className="flex min-h-0 flex-col border-r border-slate-800">
+            <div className="border-b border-slate-800 p-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 left-2.5 h-3.5 w-3.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Buscar aluno ou poder..."
+                  className="w-full border border-slate-700 bg-[#121923] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {filtered.map((s) => {
+                const pw = getPowerById(s.powerId);
+                const rMeta = getRarityMeta(pw.rarity);
+                const active = s.id === selected.id;
+                const isP1 = s.id === p1Id;
+                const isP2 = s.id === p2Id;
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => setSelectedId(s.id)}
+                    className={`flex w-full items-center justify-between gap-2 border-b border-slate-800/70 px-3 py-2 text-left transition-colors ${
+                      active ? 'bg-[#1a2535] text-white' : 'hover:bg-[#131b26] text-slate-300'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono-num text-[11px] text-slate-500">
+                          {String(s.number).padStart(2, '0')}
+                        </span>
+                        <span className="truncate text-sm font-semibold">{s.name}</span>
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                        <span className="font-mono-num font-semibold text-amber-400">
+                          Nv.{s.level || 1}
+                        </span>
+                        <span>·</span>
+                        <span className={`truncate ${rMeta.textColor}`}>{pw.name}</span>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right font-mono-num text-[11px]">
+                      {isP1 && <span className="text-amber-400">L1</span>}
+                      {isP2 && <span className="text-sky-400">L2</span>}
+                      {!isP1 && !isP2 && (
+                        <span className="text-slate-500">
+                          {s.wins}V-{s.losses}D
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right: Detailed Student Dossier + Live 3D Turntable */}
+          <div className="overflow-y-auto p-4 sm:p-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[230px_1fr]">
+              {/* Live 3D Character Preview */}
+              <div className="flex flex-col gap-3">
+                <div className="relative h-60 w-full overflow-hidden border border-slate-700 bg-[#10161e]">
+                  <div ref={previewContainerRef} className="h-full w-full" />
+                  <div className="pointer-events-none absolute right-2 bottom-2 bg-[#0b0f16]/85 px-2 py-0.5 font-mono-num text-[11px] text-slate-300">
+                    {selected.visual.height.toFixed(2)}m · {selected.age} anos
+                  </div>
+                </div>
+
+                {/* Quick Arena Assign */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => onSelectFighter(1, selected.id)}
+                    className={`border px-2 py-2 text-xs font-semibold transition-colors ${
+                      p1Id === selected.id
+                        ? 'border-amber-400 bg-amber-500/20 text-amber-300'
+                        : 'border-slate-700 bg-[#141d29] text-slate-200 hover:border-slate-500'
+                    }`}
+                  >
+                    Definir Lutador 1
+                  </button>
+                  <button
+                    onClick={() => onSelectFighter(2, selected.id)}
+                    className={`border px-2 py-2 text-xs font-semibold transition-colors ${
+                      p2Id === selected.id
+                        ? 'border-sky-400 bg-sky-500/20 text-sky-300'
+                        : 'border-slate-700 bg-[#141d29] text-slate-200 hover:border-slate-500'
+                    }`}
+                  >
+                    Definir Lutador 2
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => {
+                    const opp = selected.id === p1Id ? p2Id : p1Id;
+                    onStartDuel(
+                      selected.id,
+                      opp === selected.id ? students[selected.number % students.length].id : opp,
+                    );
+                    onClose();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400"
+                >
+                  <Swords className="h-4 w-4" />
+                  Enviar para Arena 3D
+                </button>
+              </div>
+
+              {/* Info & Progression */}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
+                  <div>
+                    <div className="text-xs text-slate-400">
+                      Aluno {String(selected.number).padStart(2, '0')} · {selected.age} anos · Índice de Combate{' '}
+                      <span className="font-mono-num text-slate-200">{getStudentPowerRating(selected)}</span>
+                    </div>
+                    <h3 className="font-display text-2xl font-bold text-white">{selected.name}</h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+                      <span className="font-semibold text-amber-300">{power.name}</span>
+                      <span className="text-slate-600">·</span>
+                      <span className={rarityMeta.textColor}>Raridade {power.rarity}</span>
+                      <span className="text-slate-600">·</span>
+                      <button
+                        onClick={() => onRerollSinglePower(selected.id)}
+                        className="text-xs text-sky-400 underline-offset-2 hover:underline"
+                      >
+                        Sortear outro poder
+                      </button>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-display text-xl font-bold text-amber-400">
+                      Nível {studentLevel} · Rank {selected.rank}-{selected.rankLevel}
+                    </div>
+                    <div className="text-xs text-slate-400">{RANK_TITLES[selected.rank]}</div>
+                    <div className="mt-1 font-mono-num text-[11px] text-slate-400">
+                      {selected.wins} Vitórias · {selected.losses} Derrotas · {selected.kos} KOs
+                    </div>
+                  </div>
+                </div>
+
+                {/* Level & Rank XP Progress + Training Actions */}
+                <div className="space-y-2.5 border border-slate-800 bg-[#111822] p-3">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-xs">
+                      <span className="font-semibold text-amber-300">
+                        Nível de Combate (Nv. {studentLevel} → Nv. {studentLevel + 1})
+                      </span>
+                      <span className="font-mono-num text-slate-300">
+                        XP {selected.levelXp || 0} / {xpNeededLevel}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-[#090d13]">
+                      <div
+                        className="h-full bg-emerald-400"
+                        style={{
+                          width: `${Math.min(100, ((selected.levelXp || 0) / xpNeededLevel) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400">
+                      Cada vitória fortalece vida, energia e atributos (+2 em 8 status por nível) e desbloqueia novos golpes.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-300">
+                        Rank da Academia ({selected.rank}-{selected.rankLevel}/10)
+                      </span>
+                      <span className="font-mono-num text-slate-400">
+                        XP {selected.xp} / {xpNeededRank}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full bg-[#090d13]">
+                      <div
+                        className="h-full bg-amber-400"
+                        style={{ width: `${Math.min(100, (selected.xp / xpNeededRank) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="flex items-center gap-1 text-xs text-slate-400">
+                      <Dumbbell className="h-3.5 w-3.5" /> Treinar:
+                    </span>
+                    <button
+                      onClick={() => handleTrain('fisico')}
+                      className="border border-slate-700 bg-[#172230] px-2.5 py-1 text-xs text-slate-200 hover:border-amber-400"
+                    >
+                      Condicionamento Físico
+                    </button>
+                    <button
+                      onClick={() => handleTrain('poder')}
+                      className="border border-slate-700 bg-[#172230] px-2.5 py-1 text-xs text-slate-200 hover:border-amber-400"
+                    >
+                      Domínio do Despertar
+                    </button>
+                    <button
+                      onClick={() => handleTrain('tatico')}
+                      className="border border-slate-700 bg-[#172230] px-2.5 py-1 text-xs text-slate-200 hover:border-amber-400"
+                    >
+                      Análise Tática
+                    </button>
+                  </div>
+                  {trainNotice && <p className="text-xs text-emerald-400">{trainNotice}</p>}
+                </div>
+
+                {/* Personality, History, Power Details */}
+                <div className="grid grid-cols-1 gap-3 text-xs leading-relaxed sm:grid-cols-2">
+                  <div>
+                    <div className="font-semibold text-slate-200">Personalidade & História</div>
+                    <p className="mt-1 text-slate-300">{selected.personality}</p>
+                    <p className="mt-1 text-slate-400">{selected.story}</p>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-slate-200">Comportamento & Fraqueza do Poder</div>
+                    <p className="mt-1 text-slate-300">{power.combatBehavior}</p>
+                    <p className="mt-1 text-rose-300/90">Fraqueza: {power.weakness}</p>
+                    <p className="mt-1 text-slate-400">{power.evolutionPotential}</p>
+                  </div>
+                </div>
+
+                {/* Power Techniques Unlocked by Level or Rank */}
+                <div>
+                  <div className="mb-1.5 text-xs font-semibold text-slate-200">
+                    Técnicas do Despertar ({unlockedTechs.length}/{power.techniques.length})
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {power.techniques.map((t) => {
+                      const isUnlocked = unlockedTechs.some((u) => u.name === t.name);
+                      const reqLvl = getTechniqueUnlockLevel(t);
+                      return (
+                        <div
+                          key={t.name}
+                          className={`border px-3 py-2 text-xs ${
+                            isUnlocked
+                              ? 'border-slate-700 bg-[#131b26] text-slate-100'
+                              : 'border-slate-800/70 bg-[#0d121a] text-slate-500'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 font-semibold">
+                            <span>{t.name}</span>
+                            <span className="font-mono-num text-[11px] text-amber-300/80">
+                              {isUnlocked ? `EN ${t.energyCost} · ${t.cooldown}s` : `Nv.${reqLvl} ou Rank ${t.unlockRank}`}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{t.description}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Martial Moves Unlocked by Level */}
+                <div>
+                  <div className="mb-1.5 text-xs font-semibold text-slate-200">
+                    Golpes Marciais por Nível ({unlockedMartial.length}/{MARTIAL_MOVES_LADDER.length})
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {MARTIAL_MOVES_LADDER.map((move) => {
+                      const unlocked = studentLevel >= move.unlockLevel;
+                      return (
+                        <div
+                          key={move.id}
+                          className={`border px-2.5 py-1.5 text-xs ${
+                            unlocked
+                              ? 'border-emerald-700/60 bg-[#11201c] text-slate-100'
+                              : 'border-slate-800/70 bg-[#0d121a] text-slate-500'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1 font-semibold">
+                            <span className="truncate">{move.name}</span>
+                            <span className="shrink-0 font-mono-num text-[10px] text-amber-300">
+                              Nv.{move.unlockLevel}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-[10px] text-slate-400">
+                            {move.description}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* All 20 Individual Attributes */}
+                <div>
+                  <div className="mb-2 text-xs font-semibold text-slate-200">
+                    Os 20 Atributos Individuais (1–100)
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-4">
+                    {ATTRIBUTE_LABELS.map(({ key, label }) => {
+                      const val = selected.attributes[key as keyof StudentAttributes];
+                      return (
+                        <div key={key} className="text-[11px]">
+                          <div className="flex justify-between text-slate-300">
+                            <span className="truncate pr-1">{label}</span>
+                            <span className="font-mono-num font-semibold text-amber-200">{val}</span>
+                          </div>
+                          <div className="mt-0.5 h-1.5 w-full bg-slate-800">
+                            <div
+                              className="h-full bg-sky-400"
+                              style={{ width: `${val}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/baixar",
+      "headers": [
+        { "key": "Content-Type", "value": "text/html; charset=utf-8" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"Academia_Nexus_Simulador.html\"" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/baixar", "destination": "/academia-nexus-offline.txt" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

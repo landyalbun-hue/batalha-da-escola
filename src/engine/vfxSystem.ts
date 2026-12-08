@@ -1,0 +1,563 @@
+import * as THREE from 'three';
+
+export interface ActiveProjectile {
+  id: number;
+  ownerSide: 1 | 2;
+  techniqueName: string;
+  mesh: THREE.Group;
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  radius: number;
+  damage: number;
+  knockback: number;
+  colorHex: string;
+  life: number;
+  maxLife: number;
+  isHoming: boolean;
+  isPiercing: boolean;
+  hitDone: boolean;
+  effectTag: 'burn' | 'freeze' | 'shock' | 'slow' | 'blind' | 'pull' | 'gravity' | 'none';
+}
+
+export interface ActiveAreaField {
+  id: number;
+  ownerSide: 1 | 2;
+  techniqueName: string;
+  mesh: THREE.Group;
+  position: THREE.Vector3;
+  radius: number;
+  damagePerTick: number;
+  tickTimer: number;
+  life: number;
+  maxLife: number;
+  effectTag: 'burn' | 'freeze' | 'shock' | 'slow' | 'blind' | 'pull' | 'gravity' | 'none';
+  hitInstantDone: boolean;
+}
+
+interface ParticleItem {
+  mesh: THREE.Mesh;
+  vel: THREE.Vector3;
+  rotSpeed: THREE.Vector3;
+  life: number;
+  maxLife: number;
+  startScale: number;
+  endScale: number;
+  gravity: number;
+}
+
+interface SlashRayBurst {
+  group: THREE.Group;
+  life: number;
+  maxLife: number;
+}
+
+export interface SummonedClone {
+  id: number;
+  ownerSide: 1 | 2;
+  mesh: THREE.Group;
+  position: THREE.Vector3;
+  life: number;
+  attackCooldown: number;
+}
+
+let nextVfxId = 1;
+
+/**
+ * PS1-inspired 3D particle, projectile, area field, and Legend-of-Legaia style impact ray system.
+ */
+export class VFXSystem {
+  public projectiles: ActiveProjectile[] = [];
+  public areaFields: ActiveAreaField[] = [];
+  public clones: SummonedClone[] = [];
+  private particles: ParticleItem[] = [];
+  private slashBursts: SlashRayBurst[] = [];
+  private scene: THREE.Scene;
+
+  private sharedBoxGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+  private sharedOctGeo = new THREE.OctahedronGeometry(0.18, 0);
+  private sharedSpikeGeo = new THREE.ConeGeometry(0.06, 0.95, 4);
+
+  constructor(scene: THREE.Scene) {
+    this.scene = scene;
+  }
+
+  /**
+   * Legend of Legaia / Toshinden style radiating PS1 impact rays + spark blocks on hit!
+   */
+  public spawnImpactBurst(pos: THREE.Vector3, colorHex: string, heavy = false): void {
+    const group = new THREE.Group();
+    group.position.copy(pos);
+
+    const rayCount = heavy ? 10 : 6;
+    const matMain = new THREE.MeshBasicMaterial({
+      color: heavy ? '#fde047' : colorHex,
+      transparent: true,
+      opacity: 0.95,
+    });
+    const matCore = new THREE.MeshBasicMaterial({
+      color: '#ffffff',
+      transparent: true,
+      opacity: 1,
+    });
+
+    const core = new THREE.Mesh(this.sharedOctGeo, matCore);
+    core.scale.setScalar(heavy ? 1.8 : 1.1);
+    group.add(core);
+
+    for (let i = 0; i < rayCount; i++) {
+      const spike = new THREE.Mesh(this.sharedSpikeGeo, matMain);
+      const theta = (i / rayCount) * Math.PI * 2 + Math.random() * 0.4;
+      const phi = (Math.random() - 0.5) * Math.PI * 0.85;
+      spike.rotation.set(phi, theta, Math.random() * Math.PI);
+      const len = heavy ? 1.25 + Math.random() * 0.9 : 0.75 + Math.random() * 0.45;
+      spike.scale.set(heavy ? 1.2 : 0.85, len, heavy ? 1.2 : 0.85);
+      group.add(spike);
+    }
+
+    this.scene.add(group);
+    this.slashBursts.push({ group, life: 0, maxLife: heavy ? 0.28 : 0.19 });
+
+    // Chunky PS1 spark blocks
+    const sparkCount = heavy ? 14 : 7;
+    for (let i = 0; i < sparkCount; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? colorHex : '#ffedd5',
+        transparent: true,
+        opacity: 0.95,
+      });
+      const m = new THREE.Mesh(this.sharedBoxGeo, mat);
+      m.position.copy(pos);
+      const speed = (heavy ? 5.5 : 3.4) + Math.random() * 3.5;
+      const ang = Math.random() * Math.PI * 2;
+      const elev = (Math.random() - 0.2) * 0.9;
+      this.scene.add(m);
+      this.particles.push({
+        mesh: m,
+        vel: new THREE.Vector3(Math.cos(ang) * speed, Math.abs(elev) * speed + 1.4, Math.sin(ang) * speed),
+        rotSpeed: new THREE.Vector3(8, 10, 6),
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.25,
+        startScale: heavy ? 1.3 : 0.85,
+        endScale: 0.05,
+        gravity: 11,
+      });
+    }
+  }
+
+  /**
+   * Toshinden-style layered PS1 fiery/energy explosion plume!
+   */
+  public spawnExplosion(pos: THREE.Vector3, colorHex: string, secondaryHex: string, scale = 1.0): void {
+    this.spawnImpactBurst(pos, colorHex, true);
+    const puffs = 12;
+    for (let i = 0; i < puffs; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? '#fef08a' : i % 2 === 0 ? colorHex : secondaryHex,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const m = new THREE.Mesh(this.sharedOctGeo, mat);
+      m.position.copy(pos).add(
+        new THREE.Vector3(
+          (Math.random() - 0.5) * 0.8 * scale,
+          Math.random() * 0.6 * scale,
+          (Math.random() - 0.5) * 0.8 * scale,
+        ),
+      );
+      this.scene.add(m);
+      this.particles.push({
+        mesh: m,
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * 4.5 * scale,
+          1.8 + Math.random() * 3.2 * scale,
+          (Math.random() - 0.5) * 4.5 * scale,
+        ),
+        rotSpeed: new THREE.Vector3(4, 5, 3),
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.3,
+        startScale: 1.4 * scale,
+        endScale: 3.1 * scale,
+        gravity: -1.5,
+      });
+    }
+  }
+
+  public spawnTrailParticle(pos: THREE.Vector3, colorHex: string, scale = 0.8): void {
+    if (this.particles.length > 140) return;
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.8,
+    });
+    const m = new THREE.Mesh(this.sharedBoxGeo, mat);
+    m.position.copy(pos);
+    this.scene.add(m);
+    this.particles.push({
+      mesh: m,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.8 + Math.random() * 0.9, (Math.random() - 0.5) * 0.9),
+      rotSpeed: new THREE.Vector3(3, 4, 2),
+      life: 0,
+      maxLife: 0.32,
+      startScale: scale,
+      endScale: 0.05,
+      gravity: 0,
+    });
+  }
+
+  public spawnProjectile(params: {
+    ownerSide: 1 | 2;
+    techniqueName: string;
+    origin: THREE.Vector3;
+    direction: THREE.Vector3;
+    speed: number;
+    radius: number;
+    damage: number;
+    knockback: number;
+    colorHex: string;
+    secondaryHex: string;
+    maxLife: number;
+    isHoming?: boolean;
+    effectTag?: ActiveProjectile['effectTag'];
+    shape?: 'orb' | 'spear' | 'shard';
+    spearLength?: number;
+  }): ActiveProjectile {
+    const group = new THREE.Group();
+    group.position.copy(params.origin);
+
+    if (params.shape === 'spear') {
+      const len = params.spearLength ?? 1.6;
+      const tipRadius = Math.max(0.08, params.radius * 0.38);
+
+      // Sharp hypersonic metallic cone pointing along +Z (direction of travel)
+      const spearBody = new THREE.Mesh(
+        new THREE.ConeGeometry(tipRadius, len, 10),
+        new THREE.MeshBasicMaterial({ color: params.colorHex }),
+      );
+      spearBody.rotation.x = Math.PI / 2;
+
+      const whiteCore = new THREE.Mesh(
+        new THREE.ConeGeometry(tipRadius * 0.55, len * 0.92, 8),
+        new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+      );
+      whiteCore.rotation.x = Math.PI / 2;
+      whiteCore.position.z = len * 0.04;
+
+      const shockRing = new THREE.Mesh(
+        new THREE.TorusGeometry(tipRadius * 1.9, tipRadius * 0.25, 6, 12),
+        new THREE.MeshBasicMaterial({
+          color: params.secondaryHex,
+          transparent: true,
+          opacity: 0.85,
+        }),
+      );
+      shockRing.position.z = -len * 0.22;
+
+      const trailCone = new THREE.Mesh(
+        new THREE.ConeGeometry(tipRadius * 1.2, len * 0.7, 8),
+        new THREE.MeshBasicMaterial({
+          color: params.secondaryHex,
+          transparent: true,
+          opacity: 0.55,
+        }),
+      );
+      trailCone.rotation.x = -Math.PI / 2;
+      trailCone.position.z = -len * 0.72;
+
+      group.add(spearBody, whiteCore, shockRing, trailCone);
+    } else if (params.shape === 'shard') {
+      const metalShard = new THREE.Mesh(
+        new THREE.BoxGeometry(params.radius * 0.55, params.radius * 0.55, params.radius * 2.4),
+        new THREE.MeshStandardMaterial({
+          color: '#64748b',
+          metalness: 0.8,
+          roughness: 0.25,
+          flatShading: true,
+        }),
+      );
+      const magAura = new THREE.Mesh(
+        new THREE.OctahedronGeometry(params.radius * 0.95, 0),
+        new THREE.MeshBasicMaterial({
+          color: params.colorHex,
+          transparent: true,
+          opacity: 0.7,
+        }),
+      );
+      group.add(metalShard, magAura);
+    } else {
+      const core = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(params.radius * 0.72, 0),
+        new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+      );
+      const shell = new THREE.Mesh(
+        new THREE.OctahedronGeometry(params.radius * 1.15, 0),
+        new THREE.MeshBasicMaterial({
+          color: params.colorHex,
+          transparent: true,
+          opacity: 0.82,
+        }),
+      );
+      const tail = new THREE.Mesh(
+        new THREE.ConeGeometry(params.radius * 0.65, params.radius * 2.4, 5),
+        new THREE.MeshBasicMaterial({
+          color: params.secondaryHex,
+          transparent: true,
+          opacity: 0.65,
+        }),
+      );
+      tail.rotation.x = Math.PI / 2;
+      tail.position.z = -params.radius * 1.2;
+
+      group.add(core, shell, tail);
+    }
+
+    group.lookAt(params.origin.clone().add(params.direction));
+    this.scene.add(group);
+
+    const proj: ActiveProjectile = {
+      id: nextVfxId++,
+      ownerSide: params.ownerSide,
+      techniqueName: params.techniqueName,
+      mesh: group,
+      position: params.origin.clone(),
+      velocity: params.direction.clone().normalize().multiplyScalar(params.speed),
+      radius: params.radius,
+      damage: params.damage,
+      knockback: params.knockback,
+      colorHex: params.colorHex,
+      life: 0,
+      maxLife: params.maxLife,
+      isHoming: !!params.isHoming,
+      isPiercing: false,
+      hitDone: false,
+      effectTag: params.effectTag || 'none',
+    };
+    this.projectiles.push(proj);
+    return proj;
+  }
+
+  public spawnAreaField(params: {
+    ownerSide: 1 | 2;
+    techniqueName: string;
+    position: THREE.Vector3;
+    radius: number;
+    damagePerTick: number;
+    duration: number;
+    colorHex: string;
+    secondaryHex: string;
+    effectTag: ActiveAreaField['effectTag'];
+  }): ActiveAreaField {
+    const group = new THREE.Group();
+    group.position.set(params.position.x, 0.05, params.position.z);
+
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(params.radius, 14),
+      new THREE.MeshBasicMaterial({
+        color: params.colorHex,
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    disc.rotation.x = -Math.PI / 2;
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(params.radius * 0.82, params.radius, 16),
+      new THREE.MeshBasicMaterial({
+        color: params.secondaryHex,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.02;
+
+    group.add(disc, ring);
+
+    // Add vertical low-poly energy pillars/spikes inside the area
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2;
+      const spire = new THREE.Mesh(
+        new THREE.ConeGeometry(0.18, 1.0, 4),
+        new THREE.MeshBasicMaterial({
+          color: params.colorHex,
+          transparent: true,
+          opacity: 0.58,
+        }),
+      );
+      spire.position.set(Math.cos(ang) * params.radius * 0.58, 0.5, Math.sin(ang) * params.radius * 0.58);
+      group.add(spire);
+    }
+
+    this.scene.add(group);
+
+    const field: ActiveAreaField = {
+      id: nextVfxId++,
+      ownerSide: params.ownerSide,
+      techniqueName: params.techniqueName,
+      mesh: group,
+      position: new THREE.Vector3(params.position.x, 0, params.position.z),
+      radius: params.radius,
+      damagePerTick: params.damagePerTick,
+      tickTimer: 0.05,
+      life: 0,
+      maxLife: params.duration,
+      effectTag: params.effectTag,
+      hitInstantDone: false,
+    };
+    this.areaFields.push(field);
+    return field;
+  }
+
+  public spawnCloneDecoy(ownerSide: 1 | 2, pos: THREE.Vector3, colorHex: string, duration: number): void {
+    const g = new THREE.Group();
+    g.position.copy(pos);
+
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.62,
+      wireframe: false,
+    });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.65, 0.25), mat);
+    torso.position.y = 1.15;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mat);
+    head.position.y = 1.62;
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.8, 0.22), mat);
+    legs.position.y = 0.42;
+    g.add(torso, head, legs);
+
+    this.scene.add(g);
+    this.clones.push({
+      id: nextVfxId++,
+      ownerSide,
+      mesh: g,
+      position: pos.clone(),
+      life: duration,
+      attackCooldown: 1.0,
+    });
+  }
+
+  public update(dt: number): void {
+    // Update particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.scene.remove(p.mesh);
+        (p.mesh.material as THREE.Material).dispose();
+        this.particles.splice(i, 1);
+        continue;
+      }
+      const t = p.life / p.maxLife;
+      p.vel.y -= p.gravity * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.x += p.rotSpeed.x * dt;
+      p.mesh.rotation.y += p.rotSpeed.y * dt;
+      const sc = THREE.MathUtils.lerp(p.startScale, p.endScale, t);
+      p.mesh.scale.setScalar(sc);
+      const mat = p.mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = (1 - t) * 0.9;
+    }
+
+    // Update impact slash bursts
+    for (let i = this.slashBursts.length - 1; i >= 0; i--) {
+      const b = this.slashBursts[i];
+      b.life += dt;
+      if (b.life >= b.maxLife) {
+        this.disposeGroup(b.group);
+        this.slashBursts.splice(i, 1);
+        continue;
+      }
+      const t = b.life / b.maxLife;
+      b.group.scale.setScalar(0.65 + t * 1.45);
+      b.group.rotation.z += dt * 4;
+      b.group.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial) {
+          child.material.opacity = 1 - t;
+        }
+      });
+    }
+
+    // Update area fields visual animation
+    for (let i = this.areaFields.length - 1; i >= 0; i--) {
+      const f = this.areaFields[i];
+      f.life += dt;
+      if (f.life >= f.maxLife) {
+        this.disposeGroup(f.mesh);
+        this.areaFields.splice(i, 1);
+        continue;
+      }
+      f.mesh.rotation.y += dt * 1.8;
+      const fade = f.life > f.maxLife - 0.5 ? (f.maxLife - f.life) / 0.5 : 1;
+      f.mesh.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial) {
+          child.material.opacity = Math.min(0.65, fade * 0.55);
+        }
+      });
+    }
+
+    // Update clones
+    for (let i = this.clones.length - 1; i >= 0; i--) {
+      const c = this.clones[i];
+      c.life -= dt;
+      c.attackCooldown -= dt;
+      c.mesh.position.copy(c.position);
+      c.mesh.position.y = Math.sin(c.life * 8) * 0.06;
+      if (c.life <= 0) {
+        this.spawnImpactBurst(c.position.clone().setY(1.0), '#93c5fd', false);
+        this.disposeGroup(c.mesh);
+        this.clones.splice(i, 1);
+      }
+    }
+  }
+
+  public removeProjectileAt(idx: number): void {
+    const p = this.projectiles[idx];
+    if (!p) return;
+    this.disposeGroup(p.mesh);
+    this.projectiles.splice(idx, 1);
+  }
+
+  public clearAll(): void {
+    for (const p of this.projectiles) this.disposeGroup(p.mesh);
+    for (const f of this.areaFields) this.disposeGroup(f.mesh);
+    for (const c of this.clones) this.disposeGroup(c.mesh);
+    for (const b of this.slashBursts) this.disposeGroup(b.group);
+    for (const pt of this.particles) {
+      this.scene.remove(pt.mesh);
+      (pt.mesh.material as THREE.Material).dispose();
+    }
+    this.projectiles = [];
+    this.areaFields = [];
+    this.clones = [];
+    this.slashBursts = [];
+    this.particles = [];
+  }
+
+  private disposeGroup(group: THREE.Group): void {
+    this.scene.remove(group);
+    group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        if (
+          obj.geometry !== this.sharedBoxGeo &&
+          obj.geometry !== this.sharedOctGeo &&
+          obj.geometry !== this.sharedSpikeGeo
+        ) {
+          obj.geometry.dispose();
+        }
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+  }
+
+  public dispose(): void {
+    this.clearAll();
+    this.sharedBoxGeo.dispose();
+    this.sharedOctGeo.dispose();
+    this.sharedSpikeGeo.dispose();
+  }
+}

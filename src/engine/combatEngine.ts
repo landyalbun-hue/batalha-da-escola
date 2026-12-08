@@ -26,7 +26,7 @@ import {
 } from './characterMesh';
 import { BeastForm } from './transformationsMesh';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
-import { VFXSystem } from './vfxSystem';
+import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
 import { soundSynth } from './soundSynth';
 
 const RESOLUTION_MAP: Record<ResolutionPreset, { w: number; h: number } | null> = {
@@ -124,6 +124,10 @@ interface FighterActor {
   beastForm: BeastForm;
   beastFormTimer: number;
   beastTransformDelay: number;
+
+  // Clone / Illusion / Summon target focus state
+  focusedCloneId: number | null;
+  cloneTargetTimer: number;
 
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
@@ -637,6 +641,8 @@ export class CombatEngine {
       beastForm: 'none',
       beastFormTimer: 0,
       beastTransformDelay: 0,
+      focusedCloneId: null,
+      cloneTargetTimer: 0,
       hurtboxWire,
       hitboxWire,
     };
@@ -1280,8 +1286,12 @@ export class CombatEngine {
       return;
     }
 
-    // Face opponent smoothly
-    const toEnemy = _vA.copy(enemy.position).sub(f.position);
+    // Check if enemy clones, illusions, or summons draw this fighter's focus!
+    const targetClone = this.updateCloneAggro(f, enemy, dt);
+    const activeTargetPos = targetClone ? targetClone.position : enemy.position;
+
+    // Face active target (real opponent OR targeted clone/illusion/summon) smoothly
+    const toEnemy = _vA.copy(activeTargetPos).sub(f.position);
     toEnemy.y = 0;
     const dist = toEnemy.length();
     if (dist > 0.05) {
@@ -1348,16 +1358,30 @@ export class CombatEngine {
       return;
     }
 
-    // AI Decision step
+    // AI Decision step (aims at targeted clone/illusion/summon when engaged or deceived!)
+    const enemyView = this.makeRuntimeView(enemy, f);
+    if (targetClone) {
+      enemyView.position = targetClone.position.clone();
+    }
     const decision = f.ai.evaluate(
       dt,
       this.makeRuntimeView(f, enemy),
-      this.makeRuntimeView(enemy, f),
+      enemyView,
       this.arena.props,
       this.arena.zones,
     );
     f.aiState = decision.state;
-    f.aiThought = decision.thought;
+    f.aiThought = targetClone &&
+      (decision.state === 'Ataque básico' ||
+        decision.state === 'Ataque especial' ||
+        decision.state === 'Aproximação' ||
+        decision.state === 'Perseguição')
+      ? targetClone.kind === 'illusion'
+        ? 'Atacando ilusão inimiga!'
+        : targetClone.kind === 'summon'
+        ? 'Focando ataque na invocação!'
+        : 'Enfrentando clone inimigo!'
+      : decision.thought;
 
     const baseMoveSpeed =
       (3.0 + f.student.attributes.velocidade * 0.036 + (f.power.id === 'supervelocidade' ? 1.15 : 0)) *
@@ -1690,7 +1714,11 @@ export class CombatEngine {
     const powerDamage = 19 * tech.damageMultiplier * rankMult * levelMult * masteryMult * envBonus;
     this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.35);
 
-    const toEnemy = enemy.position.clone().sub(f.position);
+    const activeTargetClone = this.getEnemyTargetClone(f);
+    const effectiveTargetPos = activeTargetClone ? activeTargetClone.position : enemy.position;
+    const effectiveTargetAirY = activeTargetClone ? 0 : enemy.airHeight;
+
+    const toEnemy = effectiveTargetPos.clone().sub(f.position);
     toEnemy.y = 0;
     const dist = Math.max(0.01, toEnemy.length());
     const dir = toEnemy.divideScalar(dist);
@@ -2287,19 +2315,21 @@ export class CombatEngine {
         break;
       }
       case 'clone': {
-        const offset = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(1.6 * (Math.random() > 0.5 ? 1 : -1));
-        this.vfx.spawnCloneDecoy(f.side, f.position.clone().add(offset), f.power.colorHex, 5.5);
+        this.spawnPowerDecoys(f, enemy, tech, dir);
         break;
       }
       case 'dash': {
+        if (f.power.id === 'clonagem' || f.power.id === 'ilusionismo') {
+          this.spawnPowerDecoys(f, enemy, tech, dir);
+        }
         if (f.power.id === 'teletransporte' || f.power.id === 'manipulacao_sombras') {
           // Teleport behind/beside opponent within range!
           this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), f.power.colorHex, false);
-          const blinkTarget = enemy.position.clone().addScaledVector(dir, 1.55);
+          const blinkTarget = effectiveTargetPos.clone().addScaledVector(dir, 1.55);
           this.clampToArena(blinkTarget);
           f.position.copy(blinkTarget);
           this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), f.power.colorHex, false);
-          f.facingYaw = Math.atan2(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
+          f.facingYaw = Math.atan2(effectiveTargetPos.x - f.position.x, effectiveTargetPos.z - f.position.z);
         } else {
           f.velocity.copy(dir).multiplyScalar(12.5);
           f.dodgeInvulnTimer = 0.25;
@@ -2340,7 +2370,11 @@ export class CombatEngine {
       }
       case 'area':
       case 'debuff': {
-        const targetPos = dist <= tech.range ? enemy.position.clone() : f.position.clone().addScaledVector(dir, tech.range * 0.8);
+        if (f.power.id === 'clonagem' && tech.name === 'Cerco Absoluto') {
+          this.spawnPowerDecoys(f, enemy, tech, dir);
+        }
+        const targetPos =
+          dist <= tech.range ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, tech.range * 0.8);
         this.vfx.spawnAreaField({
           ownerSide: f.side,
           techniqueName: tech.name,
@@ -2361,7 +2395,11 @@ export class CombatEngine {
         handPos.y = Math.max(0.95, handPos.y);
         // Accuracy spread affected by blind debuff & precision attribute
         const spread = (f.blindDebuffTimer > 0 ? 0.28 : 0.08) * (1 - attrs.precisao * 0.006);
-        const enemyTarget3D = new THREE.Vector3(enemy.position.x, enemy.airHeight + 1.05, enemy.position.z);
+        const enemyTarget3D = new THREE.Vector3(
+          effectiveTargetPos.x,
+          effectiveTargetAirY + 1.05,
+          effectiveTargetPos.z,
+        );
         const aimedDir = enemyTarget3D.sub(handPos).normalize();
         aimedDir.x += (Math.random() - 0.5) * spread;
         aimedDir.z += (Math.random() - 0.5) * spread;
@@ -2456,6 +2494,19 @@ export class CombatEngine {
       attacker.hitboxWire.scale.setScalar(hb.radius / 0.42);
     }
 
+    // Check collision against enemy Clones / Illusions / Summons!
+    for (let ci = this.vfx.clones.length - 1; ci >= 0; ci--) {
+      const clone = this.vfx.clones[ci];
+      if (clone.ownerSide === attacker.side || clone.hp <= 0) continue;
+      const dClone = Math.hypot(hitPos.x - clone.position.x, hitPos.z - clone.position.z);
+      if (dClone <= hb.radius + clone.radius + 0.14 && hitPos.y <= 2.15) {
+        hb.hasHit = true;
+        attacker.hitboxWire.visible = false;
+        this.damageCloneAt(attacker, defender, ci, hb.damage, hitPos.clone(), hb.colorHex);
+        return;
+      }
+    }
+
     // Defender hurtbox center & radius
     const hurtCenter = _vC.set(defender.position.x, defender.airHeight + defender.rig.height * 0.52, defender.position.z);
     const hurtRadius = 0.56;
@@ -2469,6 +2520,148 @@ export class CombatEngine {
       hb.hasHit = true;
       attacker.hitboxWire.visible = false;
       this.applyHit(attacker, defender, hitPos.clone(), hb.damage, hb.knockback, hb.techniqueName, hb.isHeavy, hb.colorHex, 'none');
+    }
+  }
+
+  private getEnemyTargetClone(f: FighterActor): SummonedClone | null {
+    if (f.focusedCloneId === null) return null;
+    const found = this.vfx.clones.find((c) => c.id === f.focusedCloneId && c.ownerSide !== f.side && c.hp > 0 && c.life > 0);
+    if (!found) {
+      f.focusedCloneId = null;
+      return null;
+    }
+    return found;
+  }
+
+  private updateCloneAggro(f: FighterActor, enemy: FighterActor, dt: number): SummonedClone | null {
+    f.cloneTargetTimer = Math.max(0, f.cloneTargetTimer - dt);
+    const enemyClones = this.vfx.clones.filter((c) => c.ownerSide !== f.side && c.hp > 0 && c.life > 0);
+    if (enemyClones.length === 0) {
+      f.focusedCloneId = null;
+      return null;
+    }
+
+    const current = this.getEnemyTargetClone(f);
+    if (current && f.cloneTargetTimer > 0) {
+      return current;
+    }
+
+    // Pick closest active enemy clone/illusion/summon
+    let nearest = enemyClones[0];
+    let nearestDist = f.position.distanceTo(nearest.position);
+    for (let i = 1; i < enemyClones.length; i++) {
+      const d = f.position.distanceTo(enemyClones[i].position);
+      if (d < nearestDist) {
+        nearest = enemyClones[i];
+        nearestDist = d;
+      }
+    }
+
+    const realDist = f.position.distanceTo(enemy.position);
+    const shouldFocusDecoy =
+      nearestDist <= realDist + 2.2 ||
+      nearest.kind === 'clone' ||
+      nearest.kind === 'summon' ||
+      nearestDist <= 7.5;
+
+    if (shouldFocusDecoy) {
+      f.focusedCloneId = nearest.id;
+      const intellectMitigation = Math.max(0, (f.student.attributes.inteligencia - 65) * 0.02);
+      f.cloneTargetTimer =
+        nearest.kind === 'illusion'
+          ? Math.max(1.4, 2.8 - intellectMitigation)
+          : 3.4 + Math.random() * 1.4;
+      return nearest;
+    }
+
+    f.focusedCloneId = null;
+    return null;
+  }
+
+  private spawnPowerDecoys(f: FighterActor, enemy: FighterActor, tech: PowerTechnique, dir: THREE.Vector3): void {
+    const existingOwn = this.vfx.clones.filter((c) => c.ownerSide === f.side).length;
+    if (existingOwn >= 3) return;
+
+    const isIllusion =
+      f.power.id === 'ilusionismo' || /ilus|miragem|imagem falsa/i.test(tech.name);
+    const isSummon =
+      !isIllusion &&
+      f.power.id !== 'clonagem' &&
+      (f.power.archetype === 'summon_clone' || /guardi|enxame|construto|invoc/i.test(tech.name));
+
+    const kind: SummonKind = isIllusion ? 'illusion' : isSummon ? 'summon' : 'clone';
+    const hp = kind === 'illusion' ? 1 : kind === 'summon' ? 62 : 44;
+    const duration = kind === 'illusion' ? 6.5 : kind === 'summon' ? 8.0 : 7.2;
+    const count = tech.name === 'Cerco Absoluto' ? Math.min(2, 3 - existingOwn) : 1;
+
+    let firstSpawned: SummonedClone | null = null;
+    for (let i = 0; i < count; i++) {
+      const sideSign = i % 2 === 0 ? (Math.random() > 0.5 ? 1 : -1) : -1;
+      const offset = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(1.65 * sideSign);
+      const spawnPos = f.position.clone().add(offset).addScaledVector(dir, 0.9);
+      this.clampToArena(spawnPos);
+      const decoy = this.vfx.spawnCloneDecoy(
+        f.side,
+        spawnPos,
+        f.power.colorHex,
+        duration,
+        kind,
+        hp,
+        kind === 'illusion' ? 'Ilusão' : kind === 'summon' ? 'Invocação' : 'Clone',
+      );
+      decoy.facingYaw = Math.atan2(enemy.position.x - spawnPos.x, enemy.position.z - spawnPos.z);
+      if (!firstSpawned) firstSpawned = decoy;
+    }
+
+    // Immediately lure the opponent to target the freshly created clone/illusion/summon!
+    if (firstSpawned && !enemy.isKO) {
+      enemy.focusedCloneId = firstSpawned.id;
+      enemy.cloneTargetTimer = kind === 'illusion' ? 2.6 : 3.6;
+    }
+  }
+
+  private damageCloneAt(
+    attacker: FighterActor,
+    owner: FighterActor,
+    cloneIdx: number,
+    dmg: number,
+    impactPos: THREE.Vector3,
+    colorHex: string,
+  ): void {
+    const clone = this.vfx.clones[cloneIdx];
+    if (!clone) return;
+    clone.hp -= Math.max(1, dmg);
+    clone.hitFlashTimer = 0.14;
+    soundSynth.playHit(clone.hp <= 0);
+    this.vfx.spawnImpactBurst(impactPos, colorHex, clone.hp <= 0);
+
+    if (clone.hp <= 0) {
+      const tag =
+        clone.kind === 'illusion'
+          ? 'ILUSÃO!'
+          : clone.kind === 'summon'
+          ? 'INVOCAÇÃO QUEBRADA!'
+          : 'CLONE DESTRUÍDO!';
+      this.spawnFloatingText(clone.position.clone().setY(1.8), tag, '#c4b5fd', true);
+      const logMsg =
+        clone.kind === 'illusion'
+          ? `Atacou e desfez a ilusão de ${owner.student.name}!`
+          : clone.kind === 'summon'
+          ? `Destruiu a invocação de ${owner.student.name}!`
+          : `Destruiu o clone de ${owner.student.name}!`;
+      this.pushLog(attacker.student.name, logMsg, 'attack');
+      if (attacker.focusedCloneId === clone.id) {
+        attacker.focusedCloneId = null;
+        attacker.cloneTargetTimer = 0;
+      }
+      this.vfx.removeCloneAt(cloneIdx, clone.colorHex);
+    } else {
+      const pushDir = clone.position.clone().sub(attacker.position).setY(0).normalize();
+      if (pushDir.lengthSq() > 0.01) {
+        clone.position.addScaledVector(pushDir, 0.55);
+        this.clampToArena(clone.position);
+      }
+      this.spawnFloatingText(clone.position.clone().setY(1.65), `${Math.round(dmg)}`, '#93c5fd', false);
     }
   }
 
@@ -2486,7 +2679,9 @@ export class CombatEngine {
       const target = p.ownerSide === 1 ? f2 : f1;
 
       if (p.isHoming && !target.isKO) {
-        const toT = target.position.clone().setY(1.1).sub(p.position).normalize();
+        const focusedClone = this.getEnemyTargetClone(attacker);
+        const homePos = focusedClone ? focusedClone.position : target.position;
+        const toT = homePos.clone().setY(1.1).sub(p.position).normalize();
         const spd = p.velocity.length();
         p.velocity.lerp(toT.multiplyScalar(spd), Math.min(1, 3.2 * dt));
       }
@@ -2530,6 +2725,24 @@ export class CombatEngine {
         }
       }
       if (hitProp) {
+        this.vfx.removeProjectileAt(i);
+        continue;
+      }
+
+      // Enemy Clone / Illusion / Summon intersection!
+      let hitClone = false;
+      for (let ci = this.vfx.clones.length - 1; ci >= 0; ci--) {
+        const clone = this.vfx.clones[ci];
+        if (clone.ownerSide === p.ownerSide || clone.hp <= 0) continue;
+        const dClone = Math.hypot(p.position.x - clone.position.x, p.position.z - clone.position.z);
+        if (dClone <= p.radius + clone.radius + 0.08) {
+          this.damageCloneAt(attacker, target, ci, p.damage, p.position.clone(), p.colorHex);
+          this.vfx.spawnExplosion(p.position, p.colorHex, attacker.power.secondaryHex, 0.75);
+          hitClone = true;
+          break;
+        }
+      }
+      if (hitClone) {
         this.vfx.removeProjectileAt(i);
         continue;
       }
@@ -2597,30 +2810,48 @@ export class CombatEngine {
           );
           field.hitInstantDone = true;
         }
+        // Area fields also damage enemy clones/illusions/summons inside the blast!
+        for (let ci = this.vfx.clones.length - 1; ci >= 0; ci--) {
+          const clone = this.vfx.clones[ci];
+          if (clone.ownerSide === field.ownerSide || clone.hp <= 0) continue;
+          const dc = Math.hypot(field.position.x - clone.position.x, field.position.z - clone.position.z);
+          if (dc <= field.radius + clone.radius) {
+            this.damageCloneAt(attacker, target, ci, field.damagePerTick, clone.position.clone().setY(1.0), attacker.power.colorHex);
+          }
+        }
       }
     }
 
-    // Active clones chase and poke enemy
+    // Active clones, illusions & summons chase, face, and harass enemy
     for (const clone of this.vfx.clones) {
       const attacker = clone.ownerSide === 1 ? f1 : f2;
       const target = clone.ownerSide === 1 ? f2 : f1;
       const toT = target.position.clone().sub(clone.position).setY(0);
       const d = toT.length();
-      if (d > 1.6) {
-        clone.position.addScaledVector(toT.normalize(), 4.2 * dt);
+      if (d > 0.05) {
+        clone.facingYaw = Math.atan2(toT.x, toT.z);
+      }
+      if (d > 1.55) {
+        clone.position.addScaledVector(toT.normalize(), (clone.kind === 'illusion' ? 4.6 : 4.2) * dt);
+        this.clampToArena(clone.position);
       } else if (clone.attackCooldown <= 0 && !target.isKO) {
-        clone.attackCooldown = 1.4;
-        this.applyHit(
-          attacker,
-          target,
-          target.position.clone().setY(1.1),
-          10,
-          2.2,
-          'Ataque de Clone',
-          false,
-          attacker.power.colorHex,
-          'none',
-        );
+        clone.attackCooldown = 1.45;
+        if (clone.kind === 'illusion') {
+          // Illusions feint visually to bait attacks without dealing direct physical damage
+          this.vfx.spawnImpactBurst(target.position.clone().setY(1.2), clone.colorHex, false);
+        } else {
+          this.applyHit(
+            attacker,
+            target,
+            target.position.clone().setY(1.1),
+            clone.kind === 'summon' ? 13 : 10,
+            2.4,
+            clone.kind === 'summon' ? 'Ataque de Invocação' : 'Ataque de Clone',
+            false,
+            attacker.power.colorHex,
+            'none',
+          );
+        }
       }
     }
   }

@@ -51,13 +51,23 @@ interface SlashRayBurst {
   maxLife: number;
 }
 
+export type SummonKind = 'clone' | 'illusion' | 'summon';
+
 export interface SummonedClone {
   id: number;
   ownerSide: 1 | 2;
+  kind: SummonKind;
+  label: string;
   mesh: THREE.Group;
   position: THREE.Vector3;
+  facingYaw: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  colorHex: string;
   life: number;
   attackCooldown: number;
+  hitFlashTimer: number;
 }
 
 let nextVfxId = 1;
@@ -421,33 +431,100 @@ export class VFXSystem {
     return field;
   }
 
-  public spawnCloneDecoy(ownerSide: 1 | 2, pos: THREE.Vector3, colorHex: string, duration: number): void {
+  public spawnCloneDecoy(
+    ownerSide: 1 | 2,
+    pos: THREE.Vector3,
+    colorHex: string,
+    duration: number,
+    kind: SummonKind = 'clone',
+    hp = 42,
+    label?: string,
+  ): SummonedClone {
     const g = new THREE.Group();
     g.position.copy(pos);
 
+    const baseOpacity = kind === 'illusion' ? 0.62 : kind === 'summon' ? 0.85 : 0.76;
     const mat = new THREE.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
-      opacity: 0.62,
+      opacity: baseOpacity,
       wireframe: false,
     });
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.65, 0.25), mat);
-    torso.position.y = 1.15;
+    const eyeMat = new THREE.MeshBasicMaterial({
+      color: '#ffffff',
+      transparent: true,
+      opacity: 0.95,
+    });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.6, 0.24), mat);
+    torso.position.y = 1.12;
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mat);
     head.position.y = 1.62;
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.8, 0.22), mat);
-    legs.position.y = 0.42;
-    g.add(torso, head, legs);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.04), eyeMat);
+    visor.position.set(0, 1.64, 0.12);
+
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.54, 0.12), mat);
+    leftArm.position.set(-0.29, 1.1, 0.06);
+    leftArm.rotation.x = -0.35;
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.54, 0.12), mat);
+    rightArm.position.set(0.29, 1.1, 0.06);
+    rightArm.rotation.x = -0.35;
+
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.16), mat);
+    leftLeg.position.set(-0.11, 0.4, 0);
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.16), mat);
+    rightLeg.position.set(0.11, 0.4, 0);
+
+    const ring = new THREE.Mesh(
+      this.sharedUnitRingGeo,
+      new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    ring.scale.setScalar(0.56);
+
+    g.add(torso, head, visor, leftArm, rightArm, leftLeg, rightLeg, ring);
+
+    if (kind === 'summon') {
+      // Guardian crest / floating shoulder crystals for invocations
+      const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), eyeMat);
+      crest.position.set(0, 1.98, 0);
+      g.add(crest);
+    }
 
     this.scene.add(g);
-    this.clones.push({
+    const clone: SummonedClone = {
       id: nextVfxId++,
       ownerSide,
+      kind,
+      label: label || (kind === 'illusion' ? 'Ilusão' : kind === 'summon' ? 'Invocação' : 'Clone'),
       mesh: g,
       position: pos.clone(),
+      facingYaw: 0,
+      radius: 0.52,
+      hp,
+      maxHp: hp,
+      colorHex,
       life: duration,
       attackCooldown: 1.0,
-    });
+      hitFlashTimer: 0,
+    };
+    this.clones.push(clone);
+    return clone;
+  }
+
+  public removeCloneAt(idx: number, burstColor?: string): void {
+    const c = this.clones[idx];
+    if (!c) return;
+    this.spawnImpactBurst(c.position.clone().setY(1.05), burstColor || c.colorHex, true);
+    this.disposeGroup(c.mesh);
+    this.clones.splice(idx, 1);
   }
 
   public update(dt: number): void {
@@ -509,17 +586,27 @@ export class VFXSystem {
       });
     }
 
-    // Update clones
+    // Update clones, illusions & summons
     for (let i = this.clones.length - 1; i >= 0; i--) {
       const c = this.clones[i];
       c.life -= dt;
       c.attackCooldown -= dt;
+      c.hitFlashTimer = Math.max(0, c.hitFlashTimer - dt);
       c.mesh.position.copy(c.position);
-      c.mesh.position.y = Math.sin(c.life * 8) * 0.06;
-      if (c.life <= 0) {
-        this.spawnImpactBurst(c.position.clone().setY(1.0), '#93c5fd', false);
-        this.disposeGroup(c.mesh);
-        this.clones.splice(i, 1);
+      c.mesh.position.y = Math.sin(c.life * 8) * (c.kind === 'summon' ? 0.12 : 0.05);
+      c.mesh.rotation.y = c.facingYaw;
+
+      const shimmer = c.kind === 'illusion' ? 0.48 + Math.sin(c.life * 16) * 0.16 : 0.78;
+      c.mesh.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial) {
+          if (child.geometry !== this.sharedUnitRingGeo) {
+            child.material.opacity = c.hitFlashTimer > 0 ? 1.0 : shimmer;
+          }
+        }
+      });
+
+      if (c.life <= 0 || c.hp <= 0) {
+        this.removeCloneAt(i, c.colorHex);
       }
     }
   }

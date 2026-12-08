@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AIState, PowerDefinition, PowerTechnique, StudentRecord } from '../types/game';
 import { ArenaProp, ArenaZone } from './arenaBuilder';
-import { getUnlockedTechniques } from '../data/powersCatalog';
+import { getTechniqueUnlockLevel, getUnlockedTechniques } from '../data/powersCatalog';
 
 export interface OpponentMemory {
   observedAttacks: number;
@@ -41,6 +41,7 @@ export interface FighterRuntimeView {
   hasMetalShield?: boolean;
   hasShadowArmor?: boolean;
   activeBeastForm?: string;
+  beastTransformDelay?: number;
 }
 
 export interface AIDecision {
@@ -158,11 +159,16 @@ export class FighterAI {
     const enemyHpRatio = enemy.hp / enemy.maxHp;
 
     const unlocked = getUnlockedTechniques(self.power, self.student.rank, self.student.level || 1);
-    const readyTechs = unlocked.filter(
-      (t) =>
-        (self.techniqueCooldowns[t.name] || 0) <= 0 &&
-        self.energy >= t.energyCost * (1 - attrs.controleEnergetico * 0.0025),
-    );
+    const billTransformLocked =
+      self.power.id === 'metamorfose_animal' &&
+      ((self.activeBeastForm && self.activeBeastForm !== 'none') || (self.beastTransformDelay ?? 0) > 0);
+    const readyTechs = billTransformLocked
+      ? []
+      : unlocked.filter(
+          (t) =>
+            (self.techniqueCooldowns[t.name] || 0) <= 0 &&
+            self.energy >= t.energyCost * (1 - attrs.controleEnergetico * 0.0025),
+        );
 
     // Reactive instant checks for incoming threats (reflexes + learned pattern)
     const patternAnticipation = this.memory.patternScore * 0.0045;
@@ -262,9 +268,21 @@ export class FighterAI {
     // 7. Special Power Attack / Technique Preparation (Ataque especial / Preparação de técnica)
     let bestTech: PowerTechnique | undefined;
     let bestTechScore = 0;
+    const maxUnlockedLevel = unlocked.reduce((acc, t) => Math.max(acc, getTechniqueUnlockLevel(t)), 1);
 
     for (const tech of readyTechs) {
       let tScore = 52 + (attrs.dominioPoder / 100) * 26 + (attrs.criatividade / 100) * 14;
+      const unlockLv = getTechniqueUnlockLevel(tech);
+
+      // Strongly prioritize newly unlocked higher-tier techniques once unlocked!
+      if (maxUnlockedLevel > 1) {
+        if (unlockLv > 1) {
+          tScore += Math.min(54, 24 + unlockLv * 3.2) + (unlockLv === maxUnlockedLevel ? 20 : 0);
+        } else {
+          tScore -= 16;
+        }
+      }
+
       if (tech.kind === 'heal') {
         tScore = hpRatio < 0.65 ? 92 + (1 - hpRatio) * 45 : 8;
       } else if (tech.kind === 'shield') {
@@ -326,21 +344,18 @@ export class FighterAI {
         tScore += !self.hasShadowArmor ? 56 : -52;
       }
 
-      // Bill — Metamorfose Animal dynamic 4-form tactical synergy (Gorila, Panda, Rinoceronte, T-Rex)
+      // Bill — Metamorfose Animal conservative, high-commitment tactical synergy
       if (self.power.id === 'metamorfose_animal') {
-        const curForm = self.activeBeastForm ?? 'none';
+        // Fight in human form first and transform strategically only when energy and timing fit
+        tScore -= 18;
         if (tech.name === 'Forma: Panda') {
-          if (curForm === 'panda') tScore -= 34;
-          else tScore += hpRatio < 0.72 || enemy.isAttacking ? 50 : 18;
+          tScore += hpRatio < 0.62 ? 28 : 4;
         } else if (tech.name === 'Forma: Rinoceronte') {
-          if (curForm === 'rhino') tScore -= 34;
-          else tScore += dist >= 3.8 ? 50 : 20;
+          tScore += dist >= 4.4 && energyRatio >= 0.68 ? 24 : 2;
         } else if (tech.name === 'Forma: Gorila') {
-          if (curForm === 'gorilla') tScore -= 34;
-          else tScore += dist <= 5.5 ? 48 : 22;
+          tScore += dist <= 5.2 && energyRatio >= 0.56 ? 24 : 4;
         } else if (tech.name === 'Forma: T-Rex') {
-          if (curForm === 'trex') tScore -= 28;
-          else tScore += energyRatio >= 0.42 || hpRatio < 0.65 ? 58 : 26;
+          tScore += energyRatio >= 0.78 || hpRatio < 0.48 ? 34 : -8;
         }
       }
 
@@ -382,7 +397,9 @@ export class FighterAI {
       }
     }
 
-    scores['Ataque especial'] = bestTech ? bestTechScore : 0;
+    // Extra preference to execute newly unlocked techniques actively during combat
+    const newlyUnlockedBonus = bestTech && getTechniqueUnlockLevel(bestTech) > 1 ? 20 : 0;
+    scores['Ataque especial'] = bestTech ? bestTechScore + newlyUnlockedBonus : 0;
     scores['Preparação de técnica'] =
       bestTech && dist > 4.2 && energyRatio > 0.48 && (attrs.disciplina + attrs.inteligencia) > 130
         ? bestTechScore * 0.72

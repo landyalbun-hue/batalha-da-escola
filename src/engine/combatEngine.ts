@@ -123,6 +123,7 @@ interface FighterActor {
   shadowArmorTimer: number;
   beastForm: BeastForm;
   beastFormTimer: number;
+  beastTransformDelay: number;
 
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
@@ -635,6 +636,7 @@ export class CombatEngine {
       shadowArmorTimer: 0,
       beastForm: 'none',
       beastFormTimer: 0,
+      beastTransformDelay: 0,
       hurtboxWire,
       hitboxWire,
     };
@@ -1025,6 +1027,7 @@ export class CombatEngine {
       hasMetalShield: f.metalShieldTimer > 0 && f.metalShieldHp > 0,
       hasShadowArmor: f.shadowArmorTimer > 0,
       activeBeastForm: f.beastForm,
+      beastTransformDelay: f.beastTransformDelay,
     };
   }
 
@@ -1044,10 +1047,12 @@ export class CombatEngine {
     f.counterWindowTimer = Math.max(0, f.counterWindowTimer - dt);
     f.intangibleTimer = Math.max(0, f.intangibleTimer - dt);
     f.shadowArmorTimer = Math.max(0, f.shadowArmorTimer - dt);
+    f.beastTransformDelay = Math.max(0, f.beastTransformDelay - dt);
     if (f.beastFormTimer > 0) {
       f.beastFormTimer = Math.max(0, f.beastFormTimer - dt);
       if (f.beastFormTimer <= 0 && f.beastForm !== 'none') {
         f.beastForm = 'none';
+        f.beastTransformDelay = Math.max(f.beastTransformDelay, 8.5);
         this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), '#22c55e', false);
       }
     }
@@ -1099,12 +1104,37 @@ export class CombatEngine {
     }
 
     // Passive stamina & energy regeneration (Pedro recharges rapidly inside his aerial Escudo de Metal!)
+    // Bill drains energy continuously while sustaining a giant animal transformation!
     const metalShieldActive = f.metalShieldTimer > 0 && f.metalShieldHp > 0;
-    const energyRegen =
-      (3.8 + f.student.attributes.controleEnergetico * 0.055) *
-        (f.aiState === 'Recuperação de energia' ? 2.6 : 1.0) +
-      (metalShieldActive ? 11.5 : 0);
+    const isTransformedBeast = f.beastForm !== 'none';
+    const energyRegen = isTransformedBeast
+      ? 0
+      : (3.8 + f.student.attributes.controleEnergetico * 0.055) *
+          (f.aiState === 'Recuperação de energia' ? 2.6 : 1.0) +
+        (metalShieldActive ? 11.5 : 0);
     f.energy = Math.min(f.maxEnergy, f.energy + energyRegen * dt);
+    if (isTransformedBeast && !f.isKO) {
+      const beastDrainPerSec =
+        f.beastForm === 'trex'
+          ? 12.5
+          : f.beastForm === 'rhino'
+          ? 8.5
+          : f.beastForm === 'gorilla'
+          ? 6.8
+          : 4.5;
+      f.energy = Math.max(0, f.energy - beastDrainPerSec * dt);
+      if (f.energy <= 1) {
+        f.beastForm = 'none';
+        f.beastFormTimer = 0;
+        f.beastTransformDelay = Math.max(f.beastTransformDelay, 9.5);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), '#94a3b8', false);
+        this.pushLog(
+          f.student.name,
+          'Ficou sem energia para manter a metamorfose e retornou à forma humana!',
+          'system',
+        );
+      }
+    }
     f.stamina = Math.min(f.maxStamina, f.stamina + (10 + f.student.attributes.resistencia * 0.09) * dt);
 
     // Regeneration power subtle passive sustain
@@ -1520,13 +1550,23 @@ export class CombatEngine {
     const candidates = unlockedMoves.filter((m) => m.id !== 'grapple' || dist < 2.1);
     const pool = candidates.length > 0 ? candidates : unlockedMoves;
 
-    // Weight slightly toward higher-level unlocked moves
-    let chosen = pool[0];
-    const roll = Math.random();
-    if (pool.length > 1 && roll > 0.35) {
-      chosen = pool[Math.floor(Math.random() * pool.length)];
-    } else if (pool.length > 2 && roll <= 0.35) {
-      chosen = pool[pool.length - 1];
+    // Strongly weight newly unlocked higher-level martial moves so leveled-up fighters showcase them!
+    const highestMoveLevel = pool.reduce((acc, m) => Math.max(acc, m.unlockLevel), 1);
+    const weights = pool.map((m) => {
+      if (highestMoveLevel <= 1) return 1;
+      if (m.unlockLevel <= 1) return 0.7;
+      const base = Math.pow(m.unlockLevel, 1.85) * 3.2;
+      return m.unlockLevel === highestMoveLevel ? base * 1.75 : base;
+    });
+    const totalWeight = weights.reduce((a, b) => a + b, 0);
+    let pick = Math.random() * totalWeight;
+    let chosen = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i++) {
+      pick -= weights[i];
+      if (pick <= 0) {
+        chosen = pool[i];
+        break;
+      }
     }
 
     const attrs = f.student.attributes;
@@ -1618,6 +1658,11 @@ export class CombatEngine {
     tech: PowerTechnique,
     propId: string | null,
   ): void {
+    if (f.power.id === 'metamorfose_animal' && (f.beastForm !== 'none' || f.beastTransformDelay > 0)) {
+      f.clip = 'idle';
+      return;
+    }
+
     const attrs = f.student.attributes;
     const envBonus = this.computeEnvironmentBonus(f);
     const energyEfficiency = 1 - attrs.controleEnergetico * 0.0028;
@@ -2036,7 +2081,8 @@ export class CombatEngine {
     if (f.power.id === 'metamorfose_animal') {
       if (tech.name === 'Forma: Gorila') {
         f.beastForm = 'gorilla';
-        f.beastFormTimer = 9.5;
+        f.beastFormTimer = 7.5;
+        f.beastTransformDelay = 17.0;
         f.armorBuffTimer = Math.max(f.armorBuffTimer, 6.0);
         f.clip = 'heavy';
         f.actionLockTimer = 0.5;
@@ -2075,9 +2121,10 @@ export class CombatEngine {
 
       if (tech.name === 'Forma: Panda') {
         f.beastForm = 'panda';
-        f.beastFormTimer = 9.5;
+        f.beastFormTimer = 7.5;
+        f.beastTransformDelay = 15.0;
         f.shieldTimer = Math.max(f.shieldTimer, 3.0);
-        f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.5);
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 7.5);
         const healAmt = Math.round(f.maxHp * 0.14);
         f.hp = Math.min(f.maxHp, f.hp + healAmt);
         f.stamina = Math.min(f.maxStamina, f.stamina + 28);
@@ -2109,8 +2156,9 @@ export class CombatEngine {
 
       if (tech.name === 'Forma: Rinoceronte') {
         f.beastForm = 'rhino';
-        f.beastFormTimer = 9.5;
-        f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.5);
+        f.beastFormTimer = 7.5;
+        f.beastTransformDelay = 19.5;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 7.5);
         f.dodgeInvulnTimer = Math.max(f.dodgeInvulnTimer, 0.38);
         f.clip = 'run';
         f.actionLockTimer = 0.48;
@@ -2140,9 +2188,10 @@ export class CombatEngine {
 
       if (tech.name === 'Forma: T-Rex') {
         f.beastForm = 'trex';
-        f.beastFormTimer = 11.0;
-        f.speedBuffTimer = Math.max(f.speedBuffTimer, 9.0);
-        f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.0);
+        f.beastFormTimer = 8.5;
+        f.beastTransformDelay = 24.5;
+        f.speedBuffTimer = Math.max(f.speedBuffTimer, 8.5);
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 8.5);
         f.clip = 'heavy';
         f.actionLockTimer = 0.54;
         f.velocity.copy(dir).multiplyScalar(8.5);

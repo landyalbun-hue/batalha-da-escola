@@ -125,6 +125,17 @@ interface FighterActor {
   beastFormTimer: number;
   beastTransformDelay: number;
 
+  // Prof. Jack (Ilimitado), Lee (8 Portões), Malakor (Mahoraga), Brutus (Hipertrofia)
+  infinityTimer: number;
+  gateStage: number;
+  gateDrainAccum: number;
+  isMahoraga: boolean;
+  dharmaWheelAngle: number;
+  dharmaWheelFlash: number;
+  mahoragaAdaptCounter: number;
+  matchAdaptedPowers: Record<string, number>;
+  muscleStage: number;
+
   // Clone / Illusion / Summon target focus state
   focusedCloneId: number | null;
   cloneTargetTimer: number;
@@ -390,6 +401,21 @@ export class CombatEngine {
     this.combatLog = [];
 
     this.pushLog('Arena Nexus', `${student1.name} (Nv.${student1.level}) vs ${student2.name} (Nv.${student2.level})!`, 'system');
+
+    // Notify if Mahoraga already carries persistent adaptations against the opponent's power!
+    for (const [maho, opp] of [[f1, f2], [f2, f1]] as const) {
+      if (maho.power.id === 'mahoraga_adaptacao') {
+        const preAdapt = maho.matchAdaptedPowers[opp.power.id] || 0;
+        if (preAdapt > 0) {
+          maho.dharmaWheelAngle = preAdapt * (Math.PI / 4);
+          this.pushLog(
+            maho.student.name,
+            `Roda do Dharma lembra de ${opp.power.name} (Adaptação Nv.${preAdapt}/4 já ativa)!`,
+            'power',
+          );
+        }
+      }
+    }
     this.emitHud();
   }
 
@@ -641,6 +667,15 @@ export class CombatEngine {
       beastForm: 'none',
       beastFormTimer: 0,
       beastTransformDelay: 0,
+      infinityTimer: 0,
+      gateStage: 0,
+      gateDrainAccum: 0,
+      isMahoraga: false,
+      dharmaWheelAngle: 0,
+      dharmaWheelFlash: 0,
+      mahoragaAdaptCounter: 0,
+      matchAdaptedPowers: { ...(student.adaptedPowers || {}) },
+      muscleStage: 0,
       focusedCloneId: null,
       cloneTargetTimer: 0,
       hurtboxWire,
@@ -967,6 +1002,23 @@ export class CombatEngine {
     const [f1, f2] = this.fighters;
     const winnerId =
       this.winnerSide === 1 ? f1.student.id : this.winnerSide === 2 ? f2.student.id : null;
+    const adaptedPowersUpdates: Record<string, Record<string, number>> = {};
+    for (const f of [f1, f2]) {
+      if (f.power.id === 'mahoraga_adaptacao' || f.student.id === 'vilao_mahoraga') {
+        const defeated = winnerId !== null && winnerId !== f.student.id;
+        if (defeated) {
+          adaptedPowersUpdates[f.student.id] = {};
+          this.pushLog(
+            f.student.name,
+            'Foi derrotado! A Roda do Dharma se desfez e todas as adaptações acumuladas foram perdidas!',
+            'system',
+          );
+        } else {
+          adaptedPowersUpdates[f.student.id] = { ...f.matchAdaptedPowers };
+        }
+      }
+    }
+
     const summary: MatchSummary = {
       id: `match_${Date.now()}`,
       timestamp: Date.now(),
@@ -980,6 +1032,8 @@ export class CombatEngine {
       p2DamageDealt: Math.round(f2.damageDealt),
       p1PowerHits: f1.powerHits,
       p2PowerHits: f2.powerHits,
+      adaptedPowersUpdates:
+        Object.keys(adaptedPowersUpdates).length > 0 ? adaptedPowersUpdates : undefined,
     };
     this.callbacks.onMatchFinish(summary, this.winnerSide || 'draw');
     this.emitHud();
@@ -1034,6 +1088,10 @@ export class CombatEngine {
       hasShadowArmor: f.shadowArmorTimer > 0,
       activeBeastForm: f.beastForm,
       beastTransformDelay: f.beastTransformDelay,
+      hasInfinity: f.infinityTimer > 0,
+      gateStage: f.gateStage,
+      isMahoraga: f.isMahoraga,
+      muscleStage: f.muscleStage,
     };
   }
 
@@ -1054,6 +1112,8 @@ export class CombatEngine {
     f.intangibleTimer = Math.max(0, f.intangibleTimer - dt);
     f.shadowArmorTimer = Math.max(0, f.shadowArmorTimer - dt);
     f.beastTransformDelay = Math.max(0, f.beastTransformDelay - dt);
+    f.infinityTimer = Math.max(0, f.infinityTimer - dt);
+    f.dharmaWheelFlash = Math.max(0, f.dharmaWheelFlash - dt * 1.4);
     if (f.beastFormTimer > 0) {
       f.beastFormTimer = Math.max(0, f.beastFormTimer - dt);
       if (f.beastFormTimer <= 0 && f.beastForm !== 'none') {
@@ -1065,6 +1125,83 @@ export class CombatEngine {
     if (f.metalShieldTimer > 0) {
       f.metalShieldTimer = Math.max(0, f.metalShieldTimer - dt);
       if (f.metalShieldTimer <= 0) f.metalShieldHp = 0;
+    }
+
+    // Ambient spatial motes when Prof. Jack's Mugen Infinity is active
+    if (f.infinityTimer > 0 && !f.isKO && Math.random() < 0.25) {
+      this.vfx.spawnTrailParticle(
+        new THREE.Vector3(
+          f.position.x + (Math.random() - 0.5) * 1.15,
+          f.airHeight + 0.5 + Math.random() * 1.3,
+          f.position.z + (Math.random() - 0.5) * 1.15,
+        ),
+        Math.random() > 0.35 ? '#38bdf8' : '#a855f7',
+        0.52,
+      );
+    }
+
+    // Lee (8 Inner Gates): intense chakra steam & continuous HP drain that escalates per Gate!
+    if (f.gateStage > 0 && !f.isKO && !f.isSurrendered) {
+      const drainRates = [0, 0.006, 0.009, 0.013, 0.018, 0.024, 0.031, 0.04, 0.056];
+      const drainPerSec = f.maxHp * (drainRates[Math.min(8, f.gateStage)] || 0.01);
+      const stepDrain = drainPerSec * dt;
+      f.hp = Math.max(0, f.hp - stepDrain);
+      f.gateDrainAccum += stepDrain;
+
+      if (f.gateDrainAccum >= Math.max(6, f.maxHp * 0.028)) {
+        const shown = Math.round(f.gateDrainAccum);
+        f.gateDrainAccum = 0;
+        this.spawnFloatingText(
+          f.position.clone().setY(1.9),
+          `-${shown}`,
+          f.gateStage >= 8 ? '#ef4444' : '#f87171',
+          false,
+        );
+      }
+
+      if (Math.random() < 0.16 + f.gateStage * 0.055) {
+        const gateColor =
+          f.gateStage >= 8
+            ? Math.random() > 0.35
+              ? '#ef4444'
+              : '#f97316'
+            : f.gateStage >= 6
+            ? '#38bdf8'
+            : '#22c55e';
+        this.vfx.spawnTrailParticle(
+          new THREE.Vector3(
+            f.position.x + (Math.random() - 0.5) * 0.72,
+            f.airHeight + 0.35 + Math.random() * 1.35,
+            f.position.z + (Math.random() - 0.5) * 0.72,
+          ),
+          gateColor,
+          0.5 + f.gateStage * 0.04,
+        );
+      }
+
+      if (f.hp <= 0) {
+        f.isKO = true;
+        f.clip = 'ko';
+        f.gateStage = 0;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.0), '#ef4444', '#f97316', 1.3);
+        this.pushLog(
+          f.student.name,
+          'O corpo chegou ao limite dos Oito Portões Internos e entrou em colapso!',
+          'system',
+        );
+      }
+    }
+
+    // Malakor (Mahoraga): steady combat analysis slowly turns the Golden Dharma Wheel while fighting!
+    if (f.power.id === 'mahoraga_adaptacao' && f.isMahoraga && !f.isKO && !enemy.isKO) {
+      const currentAdapt = f.matchAdaptedPowers[enemy.power.id] || 0;
+      if (currentAdapt < 4) {
+        f.mahoragaAdaptCounter += dt * 0.16;
+        if (f.mahoragaAdaptCounter >= 1.0) {
+          f.mahoragaAdaptCounter -= 1.0;
+          this.advanceMahoragaAdaptation(f, enemy);
+        }
+      }
     }
 
     // Ambient shadow wisps while William wears Armadura de Sombras
@@ -1113,11 +1250,13 @@ export class CombatEngine {
     // Bill drains energy continuously while sustaining a giant animal transformation!
     const metalShieldActive = f.metalShieldTimer > 0 && f.metalShieldHp > 0;
     const isTransformedBeast = f.beastForm !== 'none';
+    const sixEyesRegenBonus = f.power.id === 'ilimitado_seis_olhos' ? 1.55 : 1.0;
     const energyRegen = isTransformedBeast
       ? 0
-      : (3.8 + f.student.attributes.controleEnergetico * 0.055) *
-          (f.aiState === 'Recuperação de energia' ? 2.6 : 1.0) +
-        (metalShieldActive ? 11.5 : 0);
+      : ((3.8 + f.student.attributes.controleEnergetico * 0.055) *
+          (f.aiState === 'Recuperação de energia' ? 2.6 : 1.0) *
+          sixEyesRegenBonus +
+        (metalShieldActive ? 11.5 : 0));
     f.energy = Math.min(f.maxEnergy, f.energy + energyRegen * dt);
     if (isTransformedBeast && !f.isKO) {
       const beastDrainPerSec =
@@ -1244,6 +1383,8 @@ export class CombatEngine {
       f.shadowArmorTimer = 0;
       f.beastForm = 'none';
       f.beastFormTimer = 0;
+      f.infinityTimer = 0;
+      f.gateStage = 0;
       f.clip = 'ko';
       f.velocity.multiplyScalar(Math.max(0, 1 - 6 * dt));
       this.integratePosition(f, dt);
@@ -1258,6 +1399,8 @@ export class CombatEngine {
       f.shadowArmorTimer = 0;
       f.beastForm = 'none';
       f.beastFormTimer = 0;
+      f.infinityTimer = 0;
+      f.gateStage = 0;
       f.clip = 'surrender';
       f.velocity.set(0, 0, 0);
       this.animateSingleFighter(f, dt);
@@ -1387,7 +1530,10 @@ export class CombatEngine {
       (3.0 + f.student.attributes.velocidade * 0.036 + (f.power.id === 'supervelocidade' ? 1.15 : 0)) *
       (f.speedBuffTimer > 0 ? 1.45 : 1.0) *
       (f.slowDebuffTimer > 0 ? 0.55 : 1.0) *
-      (f.power.id === 'endurecimento_corporal' && f.armorBuffTimer > 0 ? 0.78 : 1.0);
+      (f.power.id === 'endurecimento_corporal' && f.armorBuffTimer > 0 ? 0.78 : 1.0) *
+      (f.gateStage > 0 ? 1 + f.gateStage * 0.12 : 1.0) *
+      (f.muscleStage > 0 ? Math.max(0.54, 1 - f.muscleStage * 0.11) : 1.0) *
+      (f.isMahoraga ? 1.12 : 1.0);
 
     const dirToEnemy = dist > 0.01 ? toEnemy.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
     const sideDir = new THREE.Vector3(-dirToEnemy.z, 0, dirToEnemy.x).multiplyScalar(decision.strafeDir);
@@ -1611,6 +1757,9 @@ export class CombatEngine {
     else if (f.beastForm === 'panda') baseDmg *= 1.14;
     else if (f.beastForm === 'rhino') baseDmg *= 1.24;
     else if (f.beastForm === 'trex') baseDmg *= 1.42;
+    if (f.gateStage > 0) baseDmg *= 1 + f.gateStage * 0.14;
+    if (f.muscleStage > 0) baseDmg *= 1 + f.muscleStage * 0.22;
+    if (f.isMahoraga) baseDmg *= 1.24;
     if (f.kineticCharge > 0) f.kineticCharge = 0;
 
     const isHeavy = chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
@@ -1618,7 +1767,10 @@ export class CombatEngine {
 
     f.clip = chosen.clip;
     f.clipTime = 0;
-    f.actionLockTimer = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
+    const baseLock = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
+    const gateLockMult = f.gateStage > 0 ? Math.max(0.54, 1 - f.gateStage * 0.055) : 1.0;
+    const muscleLockAdd = f.muscleStage * 0.04;
+    f.actionLockTimer = baseLock * gateLockMult + muscleLockAdd;
     f.stamina = Math.max(0, f.stamina - chosen.staminaCost);
 
     const beastMoveName =
@@ -1630,9 +1782,15 @@ export class CombatEngine {
         ? 'Chifrada de Rinoceronte'
         : f.beastForm === 'trex'
         ? 'Mordida de T-Rex'
+        : f.isMahoraga
+        ? 'Corte da Exterminação'
+        : f.muscleStage >= 2
+        ? 'Golpe Colossal'
+        : f.gateStage >= 6
+        ? 'Rajada dos Oito Portões'
         : chosen.name;
 
-    if (chosen.unlockLevel >= 2 || f.beastForm !== 'none') {
+    if (chosen.unlockLevel >= 2 || f.beastForm !== 'none' || f.isMahoraga || f.muscleStage >= 2 || f.gateStage >= 4) {
       f.activeTechniqueLabel = beastMoveName;
       f.activeTechniqueTimer = 1.15;
     }
@@ -1642,7 +1800,11 @@ export class CombatEngine {
     }
 
     const fwd = new THREE.Vector3(Math.sin(f.facingYaw), 0, Math.cos(f.facingYaw));
-    f.velocity.copy(fwd).multiplyScalar(isHeavy ? 4.6 : 3.3);
+    const lungeMult =
+      (isHeavy ? 4.6 : 3.3) *
+      (f.gateStage > 0 ? 1 + f.gateStage * 0.08 : 1.0) *
+      (f.muscleStage > 0 ? Math.max(0.68, 1 - f.muscleStage * 0.07) : 1.0);
+    f.velocity.copy(fwd).multiplyScalar(lungeMult);
 
     const beastRadius =
       f.beastForm === 'trex'
@@ -1653,11 +1815,9 @@ export class CombatEngine {
         ? 1.06
         : f.beastForm === 'panda'
         ? 0.98
-        : isHeavy
-        ? 0.68
-        : isKick
-        ? 0.6
-        : 0.54;
+        : f.isMahoraga
+        ? 1.14
+        : (isHeavy ? 0.68 : isKick ? 0.6 : 0.54) + f.muscleStage * 0.17;
 
     f.meleeHitbox = {
       active: true,
@@ -1665,12 +1825,24 @@ export class CombatEngine {
       endTime: isHeavy ? 0.42 : 0.28,
       radius: beastRadius,
       damage: baseDmg,
-      knockback: chosen.knockback + (f.beastForm === 'trex' ? 3.5 : f.beastForm !== 'none' ? 1.8 : 0),
-      limb: f.beastForm !== 'none' ? 'body' : isKick ? 'rightFoot' : 'rightHand',
+      knockback:
+        chosen.knockback +
+        (f.beastForm === 'trex' ? 3.5 : f.beastForm !== 'none' ? 1.8 : 0) +
+        f.muscleStage * 2.1 +
+        (f.isMahoraga ? 2.4 : 0) +
+        f.gateStage * 0.55,
+      limb: f.beastForm !== 'none' || f.isMahoraga ? 'body' : isKick ? 'rightFoot' : 'rightHand',
       techniqueName: beastMoveName,
-      isHeavy: isHeavy || f.beastForm === 'trex' || f.beastForm === 'gorilla',
+      isHeavy: isHeavy || f.beastForm === 'trex' || f.beastForm === 'gorilla' || f.muscleStage >= 2 || f.isMahoraga,
       hasHit: false,
-      colorHex: f.shadowArmorTimer > 0 ? '#9333ea' : f.power.colorHex,
+      colorHex:
+        f.shadowArmorTimer > 0
+          ? '#9333ea'
+          : f.gateStage >= 8
+          ? '#ef4444'
+          : f.gateStage >= 6
+          ? '#38bdf8'
+          : f.power.colorHex,
     };
 
     enemy.ai.observeOpponentAction(enemy.student, enemy.power, 'melee', dist);
@@ -1690,7 +1862,9 @@ export class CombatEngine {
     const attrs = f.student.attributes;
     const envBonus = this.computeEnvironmentBonus(f);
     const energyEfficiency = 1 - attrs.controleEnergetico * 0.0028;
-    const actualCost = tech.energyCost * Math.max(0.6, energyEfficiency) * (envBonus < 1 ? 1.2 : 1.0);
+    const sixEyesCostMult = f.power.id === 'ilimitado_seis_olhos' ? 0.55 : 1.0;
+    const actualCost =
+      tech.energyCost * Math.max(0.6, energyEfficiency) * (envBonus < 1 ? 1.2 : 1.0) * sixEyesCostMult;
 
     if (f.energy < actualCost * 0.75) {
       f.clip = 'idle';
@@ -2264,6 +2438,395 @@ export class CombatEngine {
       }
     }
 
+    // =========================================================================
+    // PROF. JACK — ILIMITADO E SEIS OLHOS (MUGEN, AZUL, VERMELHO, VAZIO ROXO, DOMÍNIO)
+    // =========================================================================
+    if (f.power.id === 'ilimitado_seis_olhos') {
+      const origin = f.position.clone().setY(f.airHeight + 1.35).addScaledVector(dir, 0.8);
+      const targetPos = new THREE.Vector3(effectiveTargetPos.x, effectiveTargetAirY + 1.15, effectiveTargetPos.z);
+      const dir3D = targetPos.clone().sub(origin).normalize();
+
+      if (tech.name === 'Mugen: Infinito') {
+        f.infinityTimer = 5.6;
+        f.shieldTimer = Math.max(f.shieldTimer, 1.4);
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.1), '#38bdf8', '#a855f7', 1.15);
+        this.spawnFloatingText(f.position.clone().setY(2.2), 'INFINITO', '#7dd3fc', true);
+        this.pushLog(f.student.name, 'Ativou Mugen: Infinito — espaço infinito isola ataques!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Lapso: Azul') {
+        const bluePos = effectiveTargetPos.clone().setY(0.1);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Lapso: Azul',
+          position: bluePos,
+          radius: 3.6,
+          damagePerTick: powerDamage * 0.56,
+          duration: 2.8,
+          colorHex: '#2563eb',
+          secondaryHex: '#38bdf8',
+          effectTag: 'pull',
+        });
+        this.vfx.spawnExplosion(bluePos.clone().setY(1.1), '#38bdf8', '#1d4ed8', 1.35);
+        this.cameraShake = 0.25;
+        this.pushLog(f.student.name, 'Lançou Lapso: Azul — vórtice atrativo puxando o adversário!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Reversão: Vermelho') {
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: 'Reversão: Vermelho',
+          origin,
+          direction: dir3D,
+          speed: 19.5,
+          radius: 0.42,
+          damage: powerDamage * 1.15,
+          knockback: 14.5,
+          colorHex: '#ef4444',
+          secondaryHex: '#fca5a5',
+          maxLife: 1.5,
+          effectTag: 'none',
+          isHoming: false,
+        });
+        this.vfx.spawnImpactBurst(origin, '#ef4444', true);
+        this.cameraShake = 0.28;
+        this.pushLog(f.student.name, 'Disparou Reversão: Vermelho — onda espacial repulsiva!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Vazio Roxo') {
+        this.vfx.spawnExplosion(origin, '#38bdf8', '#ef4444', 1.2);
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: 'Vazio Roxo',
+          origin,
+          direction: dir3D,
+          speed: 16.5,
+          radius: 0.85,
+          damage: powerDamage * 1.35,
+          knockback: 16.5,
+          colorHex: '#9333ea',
+          secondaryHex: '#e879f9',
+          maxLife: 1.8,
+          effectTag: 'none',
+          isHoming: false,
+        });
+        this.cameraShake = 0.52;
+        this.crowdExcitement = 1.0;
+        soundSynth.playPowerCast('area');
+        this.pushLog(f.student.name, 'Fundiu Azul e Vermelho: VAZIO ROXO atravessou a arena!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Vazio Ilimitado') {
+        const domainPos = effectiveTargetPos.clone().setY(0.1);
+        this.vfx.spawnExplosion(domainPos.clone().setY(1.4), '#f8fafc', '#38bdf8', 2.2);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Vazio Ilimitado',
+          position: domainPos,
+          radius: 5.0,
+          damagePerTick: powerDamage * 0.52,
+          duration: 3.4,
+          colorHex: '#e0f2fe',
+          secondaryHex: '#6366f1',
+          effectTag: 'blind',
+        });
+        if (!activeTargetClone && !enemy.isKO && enemy.intangibleTimer <= 0) {
+          const mahoAdapt =
+            enemy.power.id === 'mahoraga_adaptacao' ? enemy.matchAdaptedPowers[f.power.id] || 0 : 0;
+          if (mahoAdapt < 4) {
+            enemy.stunTimer = Math.max(enemy.stunTimer, 1.85);
+            enemy.blindDebuffTimer = Math.max(enemy.blindDebuffTimer, 3.0);
+            this.spawnFloatingText(enemy.position.clone().setY(2.15), 'VAZIO ILIMITADO!', '#e0f2fe', true);
+          } else {
+            this.spawnFloatingText(enemy.position.clone().setY(2.15), 'ADAPTADO AO DOMÍNIO!', '#facc15', true);
+          }
+        }
+        this.cameraShake = 0.56;
+        this.crowdExcitement = 1.0;
+        this.pushLog(f.student.name, 'Expandiu Domínio: VAZIO ILIMITADO!', 'power');
+        return;
+      }
+    }
+
+    // =========================================================================
+    // LEE — OITO PORTÕES INTERNOS (PROGRESSIVE GATES 1..8 + HP DRAIN + TAIJUTSU)
+    // =========================================================================
+    if (f.power.id === 'oito_portoes') {
+      const gateNames = [
+        '',
+        '1º Portão: Abertura',
+        '2º Portão: Cura',
+        '3º Portão: Vida',
+        '4º Portão: Dor',
+        '5º Portão: Limite',
+        '6º Portão: Visão',
+        '7º Portão: Choque',
+        '8º PORTÃO DA MORTE!',
+      ];
+
+      if (tech.name === 'Abrir Portão Interno') {
+        const nextGate = Math.min(8, f.gateStage + (f.hp / f.maxHp < 0.42 && f.gateStage < 7 ? 2 : 1));
+        f.gateStage = nextGate;
+        f.speedBuffTimer = Math.max(f.speedBuffTimer, 5.5);
+        const burstColor = nextGate >= 8 ? '#ef4444' : nextGate >= 6 ? '#38bdf8' : '#22c55e';
+        const secColor = nextGate >= 8 ? '#f97316' : nextGate >= 6 ? '#e0f2fe' : '#86efac';
+        this.vfx.spawnExplosion(f.position.clone().setY(1.1), burstColor, secColor, 1.05 + nextGate * 0.12);
+        this.spawnFloatingText(f.position.clone().setY(2.25), `${nextGate}º PORTÃO!`, burstColor, true);
+        this.cameraShake = 0.22 + nextGate * 0.04;
+        this.pushLog(f.student.name, `Liberou o ${gateNames[nextGate]} (Velocidade e Força extremas, drenando vida)!`, 'power');
+        return;
+      }
+
+      if (tech.name === 'Lótus Primária') {
+        if (f.gateStage < 1) f.gateStage = 1;
+        f.clip = 'kick';
+        f.actionLockTimer = 0.38;
+        f.velocity.copy(dir).multiplyScalar(14.5 + f.gateStage * 1.1);
+        f.airVelY = 4.2;
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.0), f.gateStage >= 6 ? '#38bdf8' : '#22c55e', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.06,
+          endTime: 0.34,
+          radius: 1.05,
+          damage: powerDamage * (1 + f.gateStage * 0.14),
+          knockback: 9.5 + f.gateStage * 0.7,
+          limb: 'rightFoot',
+          techniqueName: 'Lótus Primária',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: f.gateStage >= 8 ? '#ef4444' : f.gateStage >= 6 ? '#38bdf8' : '#22c55e',
+        };
+        this.pushLog(f.student.name, `Disparou Lótus Primária (${f.gateStage}º Portão)!`, 'power');
+        return;
+      }
+
+      if (tech.name === 'Tigre Diurno') {
+        if (f.gateStage < 7) f.gateStage = 7;
+        const origin = f.position.clone().setY(1.25).addScaledVector(dir, 0.8);
+        const targetPos = new THREE.Vector3(effectiveTargetPos.x, effectiveTargetAirY + 1.1, effectiveTargetPos.z);
+        const dir3D = targetPos.clone().sub(origin).normalize();
+        this.vfx.spawnExplosion(origin, '#38bdf8', '#f8fafc', 1.5);
+        this.vfx.spawnProjectile({
+          ownerSide: f.side,
+          techniqueName: 'Tigre Diurno',
+          origin,
+          direction: dir3D,
+          speed: 19.0,
+          radius: 0.72,
+          damage: powerDamage * 1.25,
+          knockback: 14.0,
+          colorHex: '#38bdf8',
+          secondaryHex: '#f8fafc',
+          maxLife: 1.5,
+          effectTag: 'none',
+          isHoming: false,
+        });
+        this.cameraShake = 0.42;
+        this.pushLog(f.student.name, '7º Portão: Choque! Disparou TIGRE DIURNO (Hirudora)!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Gai Noturno') {
+        f.gateStage = 8;
+        f.hp = Math.max(1, f.hp - Math.round(f.maxHp * 0.08));
+        f.clip = 'kick';
+        f.actionLockTimer = 0.44;
+        f.velocity.copy(dir).multiplyScalar(21.5);
+        f.airVelY = 4.6;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.2), '#ef4444', '#f97316', 1.9);
+        this.spawnFloatingText(f.position.clone().setY(2.3), '8º PORTÃO: GAI NOTURNO!', '#ef4444', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.05,
+          endTime: 0.4,
+          radius: 1.45,
+          damage: powerDamage * 1.55,
+          knockback: 17.5,
+          limb: 'body',
+          techniqueName: 'Gai Noturno',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#ef4444',
+        };
+        this.cameraShake = 0.58;
+        this.crowdExcitement = 1.0;
+        this.pushLog(f.student.name, '8º PORTÃO DA MORTE! Investida carmesim do GAI NOTURNO!', 'power');
+        return;
+      }
+    }
+
+    // =========================================================================
+    // MALAKOR (VILÃO) — GENERAL MAHORAGA & RODA DO DHARMA ADAPTATIVA
+    // =========================================================================
+    if (f.power.id === 'mahoraga_adaptacao') {
+      if (tech.name === 'Invocar Forma: Mahoraga') {
+        f.isMahoraga = true;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 8.0);
+        f.dharmaWheelFlash = 1.0;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.5), '#facc15', '#f8fafc', 1.85);
+        this.spawnFloatingText(f.position.clone().setY(2.6), 'GENERAL MAHORAGA!', '#facc15', true);
+        this.cameraShake = 0.46;
+        this.crowdExcitement = 1.0;
+        const existingAdapt = f.matchAdaptedPowers[enemy.power.id] || 0;
+        this.pushLog(
+          f.student.name,
+          existingAdapt > 0
+            ? `Transformou-se no General Mahoraga! (Já adaptado Nv.${existingAdapt}/4 contra ${enemy.power.name}!)`
+            : 'Invocou o ritual proibido e transformou-se no General Divino MAHORAGA!',
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Giro da Roda do Dharma') {
+        if (!f.isMahoraga) f.isMahoraga = true;
+        const healAmt = (30 + attrs.dominioPoder * 0.45) * rankMult;
+        f.hp = Math.min(f.maxHp, f.hp + healAmt);
+        this.spawnFloatingText(f.position.clone().setY(2.2), `+${Math.round(healAmt)}`, '#34d399', false);
+        this.advanceMahoragaAdaptation(f, enemy);
+        return;
+      }
+
+      if (tech.name === 'Espada da Exterminação') {
+        if (!f.isMahoraga) f.isMahoraga = true;
+        const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.46;
+        f.velocity.copy(dir).multiplyScalar(9.5);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.5).addScaledVector(dir, 0.9), '#fef08a', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.4,
+          radius: 1.48,
+          damage: powerDamage * (1.1 + adaptLvl * 0.14),
+          knockback: 12.2,
+          limb: 'body',
+          techniqueName: 'Espada da Exterminação',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#facc15',
+        };
+        this.cameraShake = 0.34;
+        this.pushLog(f.student.name, 'Desferiu um corte colossal com a Espada da Exterminação!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Contra-Adaptação Absoluta') {
+        if (!f.isMahoraga) f.isMahoraga = true;
+        const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
+        const blastCenter = dist <= 5.5 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 3.2);
+        this.vfx.spawnExplosion(blastCenter.clone().setY(1.2), '#facc15', '#ffffff', 1.75);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Contra-Adaptação Absoluta',
+          position: blastCenter,
+          radius: 3.8,
+          damagePerTick: powerDamage * (0.55 + adaptLvl * 0.14),
+          duration: 2.2,
+          colorHex: '#facc15',
+          secondaryHex: '#f8fafc',
+          effectTag: 'none',
+        });
+        this.advanceMahoragaAdaptation(f, enemy);
+        this.cameraShake = 0.45;
+        this.pushLog(
+          f.student.name,
+          `Executou Contra-Adaptação Absoluta calibrada contra ${enemy.power.name}!`,
+          'power',
+        );
+        return;
+      }
+    }
+
+    // =========================================================================
+    // BRUTUS — HIPERTROFIA COLOSSAL (CRESCE MÚSCULOS E TAMANHO 3D, +FORÇA/RES, -VELOCIDADE)
+    // =========================================================================
+    if (f.power.id === 'hipertrofia_colossal') {
+      if (tech.name === 'Expansão Muscular') {
+        const nextStage = Math.min(4, f.muscleStage + 1);
+        f.muscleStage = nextStage;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 6.0);
+        const bonusHeal = Math.round(f.maxHp * 0.06);
+        f.hp = Math.min(f.maxHp, f.hp + bonusHeal);
+        this.vfx.spawnExplosion(
+          f.position.clone().setY(1.0 + nextStage * 0.2),
+          nextStage >= 3 ? '#dc2626' : '#f97316',
+          '#fbbf24',
+          1.1 + nextStage * 0.22,
+        );
+        this.spawnFloatingText(
+          f.position.clone().setY(2.2 + nextStage * 0.25),
+          `MÚSCULOS Nv.${nextStage}!`,
+          '#fb923c',
+          true,
+        );
+        this.cameraShake = 0.26 + nextStage * 0.06;
+        this.pushLog(
+          f.student.name,
+          `Expandiu os músculos para Estágio ${nextStage}/4! (+Força e +Resistência, porém mais lento!)`,
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Esmagamento Titânico') {
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.56 + f.muscleStage * 0.05;
+        f.velocity.copy(dir).multiplyScalar(Math.max(4.5, 7.6 - f.muscleStage * 0.65));
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.14,
+          endTime: 0.48,
+          radius: 1.05 + f.muscleStage * 0.22,
+          damage: powerDamage * (1.05 + f.muscleStage * 0.24),
+          knockback: 10.5 + f.muscleStage * 2.4,
+          limb: 'body',
+          techniqueName: 'Esmagamento Titânico',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#f97316',
+        };
+        this.cameraShake = 0.32 + f.muscleStage * 0.05;
+        this.pushLog(f.student.name, `Desferiu Esmagamento Titânico (Massa Estágio ${f.muscleStage})!`, 'power');
+        return;
+      }
+
+      if (tech.name === 'Muralha de Músculos') {
+        f.shieldTimer = 3.2;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 5.0);
+        f.counterWindowTimer = 1.4;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.2), '#f97316', '#9a3412', 1.15);
+        this.pushLog(f.student.name, 'Tensionou sua Muralha de Músculos para absorver impactos!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Impacto Colossal') {
+        const slamPos = dist <= 5.2 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 2.8);
+        f.airVelY = 4.5;
+        this.vfx.spawnExplosion(slamPos.clone().setY(0.9), '#f97316', '#dc2626', 1.6 + f.muscleStage * 0.22);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Impacto Colossal',
+          position: slamPos,
+          radius: 3.2 + f.muscleStage * 0.45,
+          damagePerTick: powerDamage * (0.52 + f.muscleStage * 0.14),
+          duration: 2.0,
+          colorHex: '#f97316',
+          secondaryHex: '#b91c1c',
+          effectTag: 'slow',
+        });
+        this.cameraShake = 0.5 + f.muscleStage * 0.06;
+        this.pushLog(f.student.name, 'Abalou o chão com um IMPACTO COLOSSAL!', 'power');
+        return;
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -2749,7 +3312,22 @@ export class CombatEngine {
 
       // Fighter hurtbox intersection!
       const dTarget = Math.hypot(p.position.x - target.position.x, p.position.z - target.position.z);
-      if (dTarget <= p.radius + 0.58 && !target.isKO) {
+
+      // Prof. Jack's Mugen Infinity stops incoming projectiles in mid-air before they can touch him!
+      if (target.infinityTimer > 0 && dTarget <= p.radius + 1.45 && !target.isKO) {
+        const attackerMahoBypass =
+          attacker.power.id === 'mahoraga_adaptacao' &&
+          (attacker.matchAdaptedPowers[target.power.id] || 0) >= 4;
+        if (!attackerMahoBypass) {
+          this.vfx.spawnImpactBurst(p.position.clone(), '#38bdf8', false);
+          this.spawnFloatingText(target.position.clone().setY(2.05), 'INFINITO!', '#7dd3fc', false);
+          soundSynth.playBlock();
+          this.vfx.removeProjectileAt(i);
+          continue;
+        }
+      }
+
+      if (dTarget <= p.radius + 0.58 + target.muscleStage * 0.12 && !target.isKO) {
         attacker.powerHits += 1;
         this.applyHit(
           attacker,
@@ -2869,11 +3447,37 @@ export class CombatEngine {
   ): void {
     if (defender.isKO || defender.isSurrendered) return;
 
-    // 1. Intangibility & Dodge invulnerability check
+    // 1. Intangibility, Mugen Infinity & Dodge invulnerability check
     if (defender.intangibleTimer > 0) {
       this.vfx.spawnImpactBurst(impactPos, '#e879f9', false);
       soundSynth.playDodge();
       return;
+    }
+
+    // Prof. Jack's Mugen Infinity halts incoming attacks unless Mahoraga has reached Lv.4 full adaptation!
+    if (defender.infinityTimer > 0) {
+      const attackerMahoBypass =
+        attacker.power.id === 'mahoraga_adaptacao' &&
+        (attacker.matchAdaptedPowers[defender.power.id] || 0) >= 4;
+      if (!attackerMahoBypass) {
+        this.vfx.spawnImpactBurst(impactPos, '#38bdf8', false);
+        this.spawnFloatingText(impactPos.clone().setY(1.9), 'MUGEN: INFINITO', '#7dd3fc', false);
+        soundSynth.playBlock();
+        // Gently repel close melee attacker while Infinity is up
+        const repel = attacker.position.clone().sub(defender.position).setY(0);
+        if (repel.lengthSq() > 0.01) {
+          attacker.velocity.addScaledVector(repel.normalize(), 4.5);
+        }
+        // Even blocked attacks let Mahoraga study Infinity!
+        if (attacker.power.id === 'mahoraga_adaptacao') {
+          attacker.mahoragaAdaptCounter += 0.48;
+          if (attacker.mahoragaAdaptCounter >= 1.0) {
+            attacker.mahoragaAdaptCounter -= 1.0;
+            this.advanceMahoragaAdaptation(attacker, defender);
+          }
+        }
+        return;
+      }
     }
 
     const probDodge =
@@ -2918,8 +3522,20 @@ export class CombatEngine {
     const isCondensedLance = techniqueName === 'Lança de Ferro Condensado';
     const isBlocking = defender.clip === 'block' || defender.shieldTimer > 0;
     let dmg = rawDamage;
+    const defenderMahoAdapt =
+      defender.power.id === 'mahoraga_adaptacao'
+        ? defender.matchAdaptedPowers[attacker.power.id] || 0
+        : 0;
+    const attackerMahoAdapt =
+      attacker.power.id === 'mahoraga_adaptacao'
+        ? attacker.matchAdaptedPowers[defender.power.id] || 0
+        : 0;
+
     if (!isCondensedLance) {
       if (attacker.shadowArmorTimer > 0) dmg *= 1.18;
+      if (attacker.gateStage > 0) dmg *= 1 + attacker.gateStage * 0.08;
+      if (attackerMahoAdapt > 0) dmg *= 1 + attackerMahoAdapt * 0.11;
+
       const durMitigation = 1 - defender.student.attributes.durabilidade * 0.0032;
       dmg *= Math.max(0.55, durMitigation);
 
@@ -2927,7 +3543,29 @@ export class CombatEngine {
       if (defender.shadowArmorTimer > 0) dmg *= 0.68;
       if (defender.beastForm === 'panda' || defender.beastForm === 'rhino') dmg *= 0.72;
       else if (defender.beastForm === 'gorilla' || defender.beastForm === 'trex') dmg *= 0.84;
+      if (defender.muscleStage > 0) dmg *= Math.max(0.48, 1 - defender.muscleStage * 0.13);
       if (defender.adaptationStacks > 0) dmg *= Math.max(0.55, 1 - defender.adaptationStacks * 0.09);
+
+      // Mahoraga persistent power adaptation cuts damage drastically against adapted powers!
+      if (defenderMahoAdapt > 0) {
+        const mahoMit = [1.0, 0.78, 0.58, 0.4, 0.24][Math.min(4, defenderMahoAdapt)];
+        dmg *= mahoMit;
+      }
+    }
+
+    // Mahoraga learns & spins his Golden Dharma Wheel whenever hit by an opponent's power!
+    if (defender.power.id === 'mahoraga_adaptacao' && !defender.isKO) {
+      if (!defender.isMahoraga && defender.hp / defender.maxHp < 0.78) {
+        defender.isMahoraga = true;
+        this.vfx.spawnExplosion(defender.position.clone().setY(1.4), '#facc15', '#ffffff', 1.6);
+      }
+      if (defenderMahoAdapt < 4) {
+        defender.mahoragaAdaptCounter += isHeavy ? 0.58 : 0.38;
+        if (defender.mahoragaAdaptCounter >= 1.0) {
+          defender.mahoragaAdaptCounter -= 1.0;
+          this.advanceMahoragaAdaptation(defender, attacker);
+        }
+      }
     }
 
     if (isBlocking) {
@@ -2956,24 +3594,32 @@ export class CombatEngine {
       attacker.comboCount += 1;
       attacker.comboResetTimer = 2.6;
 
-      // Apply elemental / status debuffs
-      if (effectTag === 'freeze' || effectTag === 'slow' || effectTag === 'gravity') {
-        defender.slowDebuffTimer = 2.6;
-      } else if (effectTag === 'blind') {
-        defender.blindDebuffTimer = 2.8;
+      // Apply elemental / status debuffs (resisted by adapted Mahoraga!)
+      if (defenderMahoAdapt < 2) {
+        if (effectTag === 'freeze' || effectTag === 'slow' || effectTag === 'gravity') {
+          defender.slowDebuffTimer = 2.6;
+        } else if (effectTag === 'blind') {
+          defender.blindDebuffTimer = 2.8;
+        }
       }
 
-      // Apply physical knockback
+      // Apply physical knockback (heavier muscle mass & adapted Mahoraga resist being thrown!)
       const pushDir = defender.position.clone().sub(attacker.position).setY(0).normalize();
       if (pushDir.lengthSq() < 0.01) pushDir.set(1, 0, 0);
-      defender.velocity.addScaledVector(pushDir, knockback);
+      const kbResist =
+        (defender.muscleStage > 0 ? Math.max(0.35, 1 - defender.muscleStage * 0.15) : 1.0) *
+        (defenderMahoAdapt >= 3 ? 0.55 : 1.0);
+      defender.velocity.addScaledVector(pushDir, knockback * kbResist);
 
+      const resistsStun = defenderMahoAdapt >= 4 || defender.muscleStage >= 4;
       if (isHeavy || isCrit) {
         this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.55);
-        defender.stunTimer = 0.42;
-        if (isHeavy && Math.random() < 0.38) {
-          defender.knockdownTimer = 0.85;
-          defender.airVelY = 3.2;
+        if (!resistsStun) {
+          defender.stunTimer = 0.42;
+          if (isHeavy && Math.random() < 0.38) {
+            defender.knockdownTimer = 0.85;
+            defender.airVelY = 3.2;
+          }
         }
         this.hitStopTimer = 0.055;
         this.cameraShake = isCrit ? 0.42 : 0.28;
@@ -2983,7 +3629,9 @@ export class CombatEngine {
         }
       } else {
         this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.2);
-        defender.stunTimer = 0.2;
+        if (!resistsStun) {
+          defender.stunTimer = 0.2;
+        }
         this.cameraShake = 0.12;
       }
 
@@ -3126,6 +3774,34 @@ export class CombatEngine {
     }
   }
 
+  private advanceMahoragaAdaptation(maho: FighterActor, opponent: FighterActor): void {
+    const pid = opponent.power.id;
+    const prev = maho.matchAdaptedPowers[pid] || 0;
+    if (prev >= 4) return;
+    const next = Math.min(4, prev + 1);
+    maho.matchAdaptedPowers[pid] = next;
+    maho.dharmaWheelAngle += Math.PI / 4; // 45-degree iconic click of the 8-handled wheel!
+    maho.dharmaWheelFlash = 1.0;
+
+    // Slight regeneration burst as Mahoraga adapts to the opponent's power
+    const adaptHeal = Math.round(maho.maxHp * 0.055);
+    maho.hp = Math.min(maho.maxHp, maho.hp + adaptHeal);
+
+    soundSynth.playWishGranted();
+    this.vfx.spawnImpactBurst(maho.position.clone().setY(2.55), '#facc15', true);
+    this.spawnFloatingText(
+      maho.position.clone().setY(2.75),
+      next === 4 ? 'ADAPTAÇÃO COMPLETA!' : `RODA GIROU: ADAPTAÇÃO Nv.${next}!`,
+      '#fde047',
+      true,
+    );
+    this.pushLog(
+      maho.student.name,
+      `Roda do Dharma girou! Adaptação Nv.${next}/4 contra ${opponent.power.name}!`,
+      'power',
+    );
+  }
+
   private animateBothFighters(dt: number): void {
     if (!this.fighters) return;
     this.animateSingleFighter(this.fighters[0], dt);
@@ -3136,7 +3812,13 @@ export class CombatEngine {
     const aura =
       f.isCharging || f.lanceChargeProgress > 0
         ? 1.0
-        : f.isLevitating || f.shadowArmorTimer > 0 || f.beastForm !== 'none'
+        : f.isLevitating ||
+          f.shadowArmorTimer > 0 ||
+          f.beastForm !== 'none' ||
+          f.infinityTimer > 0 ||
+          f.gateStage > 0 ||
+          f.isMahoraga ||
+          f.muscleStage > 0
         ? 0.82
         : f.activeTechniqueTimer > 0
         ? 0.72
@@ -3162,6 +3844,14 @@ export class CombatEngine {
       metalShieldActive,
       f.shadowArmorTimer > 0,
       f.beastForm,
+      {
+        infinityActive: f.infinityTimer > 0,
+        gateStage: f.gateStage,
+        mahoragaActive: f.isMahoraga,
+        dharmaWheelTargetAngle: f.dharmaWheelAngle,
+        dharmaWheelFlash: f.dharmaWheelFlash,
+        muscleStage: f.muscleStage,
+      },
     );
   }
 

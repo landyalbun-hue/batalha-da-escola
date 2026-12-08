@@ -186,6 +186,10 @@ export default function App() {
               updated.surrenders + (!isWinner && !isDraw && summary.reason === 'Rendição' ? 1 : 0),
             tournamentsWon:
               crownedNewChampionId === s.id ? updated.tournamentsWon + 1 : updated.tournamentsWon,
+            adaptedPowers:
+              summary.adaptedPowersUpdates?.[s.id] !== undefined
+                ? { ...summary.adaptedPowersUpdates[s.id] }
+                : updated.adaptedPowers,
           };
           if (crownedNewChampionId === s.id) {
             updatedChampionCandidate = finalRecord;
@@ -411,23 +415,37 @@ export default function App() {
         nextT.championId && !tournament.championId ? nextT.championId : null;
       let crownedStudent: StudentRecord | null = null;
 
+      const loserPowerId = res.loserId === s1.id ? s1.powerId : s2.powerId;
       setTournament(nextT);
       setStudents((prev) =>
         prev.map((st) => {
+          const isMahoragaUser =
+            st.powerId === 'mahoraga_adaptacao' || st.id === 'vilao_mahoraga';
           if (st.id === res.winnerId) {
             const { updated } = applyProgression(st, 70, 26, 'experienciaCombate');
+            const nextAdapted = isMahoragaUser
+              ? {
+                  ...(updated.adaptedPowers || {}),
+                  [loserPowerId]: Math.min(4, ((updated.adaptedPowers || {})[loserPowerId] || 0) + 1),
+                }
+              : updated.adaptedPowers;
             const finalWinner: StudentRecord = {
               ...updated,
               wins: updated.wins + 1,
               tournamentsWon:
                 newlyCrownedId === st.id ? updated.tournamentsWon + 1 : updated.tournamentsWon,
+              adaptedPowers: nextAdapted,
             };
             if (newlyCrownedId === st.id) crownedStudent = finalWinner;
             return finalWinner;
           }
           if (st.id === res.loserId) {
             const { updated } = applyProgression(st, 28, 12, 'adaptacao');
-            return { ...updated, losses: updated.losses + 1 };
+            return {
+              ...updated,
+              losses: updated.losses + 1,
+              adaptedPowers: isMahoragaUser ? {} : updated.adaptedPowers,
+            };
           }
           return st;
         }),
@@ -640,7 +658,19 @@ export default function App() {
                             }`}
                           >
                             <div className="min-w-0">
-                              <div className="truncate font-semibold">{s.name}</div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate font-semibold">{s.name}</span>
+                                {s.role === 'Professor' && (
+                                  <span className="shrink-0 border border-sky-500/60 bg-sky-500/15 px-1 text-[9px] font-bold tracking-wider text-sky-300 uppercase">
+                                    Prof.
+                                  </span>
+                                )}
+                                {s.role === 'Vilão' && (
+                                  <span className="shrink-0 border border-rose-500/60 bg-rose-500/15 px-1 text-[9px] font-bold tracking-wider text-rose-300 uppercase">
+                                    Vilão
+                                  </span>
+                                )}
+                              </div>
                               <div className={`truncate text-[11px] ${getRarityMeta(pw.rarity).textColor}`}>
                                 {pw.name}
                               </div>

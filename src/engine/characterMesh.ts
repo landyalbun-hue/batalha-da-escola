@@ -10,6 +10,21 @@ import {
   buildAllBeastForms,
   ShadowArmorRig,
 } from './transformationsMesh';
+import {
+  animateEightGatesRig,
+  animateInfinityRig,
+  animateMahoragaRig,
+  animateMuscleGrowthRig,
+  attachInfinityRig,
+  attachMuscleGrowthRig,
+  attachRockLeeDetailsAndGates,
+  buildMahoragaRig,
+  EightGatesRig,
+  InfinityRig,
+  MahoragaRig,
+  MuscleGrowthRig,
+  SpecialRigState,
+} from './specialRigs';
 
 export type AnimClip =
   | 'idle'
@@ -61,6 +76,10 @@ export interface ArticulatedCharacterRig {
   metalShield?: THREE.Group;
   shadowArmor?: ShadowArmorRig;
   beastForms?: BeastFormsMap;
+  infinityRig?: InfinityRig;
+  eightGatesRig?: EightGatesRig;
+  mahoragaRig?: MahoragaRig;
+  muscleGrowthRig?: MuscleGrowthRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -172,6 +191,24 @@ function buildHairMesh(
     case 'buzz': {
       backCap.scale.y = 0.65;
       cap.scale.y = 0.65;
+      break;
+    }
+    case 'bowl_cut': {
+      // Iconic glossy rounded Rock Lee bowl cut with crisp straight bangs & white specular sheen band
+      cap.scale.set(1.08, 1.15, 1.08);
+      cap.position.set(0, 0.12, 0);
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.165, 0.11, 10), hairMat);
+      dome.position.set(0, 0.125, -0.005);
+      const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.068, 0.055), hairMat);
+      bangs.position.set(0, 0.095, 0.112);
+      const shineBand = new THREE.Mesh(
+        new THREE.TorusGeometry(0.142, 0.011, 5, 12, Math.PI * 1.1),
+        new THREE.MeshBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.6 }),
+      );
+      shineBand.rotation.x = Math.PI / 2;
+      shineBand.rotation.z = -Math.PI * 0.05;
+      shineBand.position.set(0, 0.145, 0.01);
+      g.add(dome, bangs, shineBand);
       break;
     }
     default: {
@@ -990,6 +1027,40 @@ export function buildArticulatedCharacter(
   const beastForms =
     studentId === 'bill' || powerId === 'metamorfose_animal' ? buildAllBeastForms(root) : undefined;
 
+  // Prof. Jack: Blindfold, Six Eyes glint & Mugen Infinity Spatial Barrier
+  const infinityRig =
+    studentId === 'prof_jack' || powerId === 'ilimitado_seis_olhos'
+      ? attachInfinityRig({ root, head, hScale })
+      : undefined;
+
+  // Lee: Authentic Rock Lee visual outfit details + 8 Inner Gates Dynamic Steam Aura
+  const eightGatesRig =
+    studentId === 'lee_oito_portoes' || powerId === 'oito_portoes'
+      ? attachRockLeeDetailsAndGates({
+          root,
+          head,
+          pelvis,
+          leftElbow: leftArm.elbow,
+          rightElbow: rightArm.elbow,
+          leftKnee: leftLeg.knee,
+          rightKnee: rightLeg.knee,
+          hScale,
+          bulk,
+        })
+      : undefined;
+
+  // Malakor (Vilão): Full 3D Divine General Mahoraga + Rotating Golden Dharma Wheel
+  const mahoragaRig =
+    studentId === 'vilao_mahoraga' || powerId === 'mahoraga_adaptacao'
+      ? buildMahoragaRig(root)
+      : undefined;
+
+  // Brutus: Real-Time 3D Muscle Growth & Hypertrophy Scaling Aura
+  const muscleGrowthRig =
+    studentId === 'brutus_colosso' || powerId === 'hipertrofia_colossal'
+      ? attachMuscleGrowthRig(root)
+      : undefined;
+
   return {
     root,
     pelvis,
@@ -1013,6 +1084,10 @@ export function buildArticulatedCharacter(
     contactShadow,
     shadowArmor,
     beastForms,
+    infinityRig,
+    eightGatesRig,
+    mahoragaRig,
+    muscleGrowthRig,
     bodyMaterials,
     basePelvisY,
     height: visual.height,
@@ -1053,6 +1128,7 @@ export function animateCharacterRig(
   metalShieldActive = false,
   shadowArmorActive = false,
   beastForm: BeastForm = 'none',
+  specialState?: SpecialRigState,
 ): void {
   const speed = 15;
   let pelvisY = rig.basePelvisY;
@@ -1458,9 +1534,10 @@ export function animateCharacterRig(
 
   // Bill: 4 3D Animal Metamorphosis Forms swap & animation
   let beastShadowMult = 1.0;
+  let hideHumanBody = false;
   if (rig.beastForms) {
     const isBeast = beastForm !== 'none';
-    rig.pelvis.visible = !isBeast;
+    if (isBeast) hideHumanBody = true;
     const keys: Exclude<BeastForm, 'none'>[] = ['gorilla', 'panda', 'rhino', 'trex'];
     for (const k of keys) {
       rig.beastForms[k].root.visible = beastForm === k;
@@ -1472,7 +1549,54 @@ export function animateCharacterRig(
     }
   }
 
-  // Contact shadow shrinks slightly while airborne and scales up for massive beast forms
+  // Prof. Jack: Mugen Infinity spatial barrier & Six Eyes glow
+  if (rig.infinityRig) {
+    animateInfinityRig(rig.infinityRig, Boolean(specialState?.infinityActive), elapsed, dt, airHeight);
+  }
+
+  // Lee: 8 Inner Gates chakra steam aura & crimson heat progression
+  if (rig.eightGatesRig) {
+    animateEightGatesRig(
+      rig.eightGatesRig,
+      rig.bodyMaterials,
+      specialState?.gateStage ?? 0,
+      elapsed,
+      dt,
+      airHeight,
+    );
+  }
+
+  // Malakor (Vilão): Divine General Mahoraga transformation + rotating golden Dharma Wheel
+  if (rig.mahoragaRig) {
+    const isMaho = Boolean(specialState?.mahoragaActive);
+    rig.mahoragaRig.root.visible = isMaho;
+    if (isMaho) {
+      hideHumanBody = true;
+      animateMahoragaRig(
+        rig.mahoragaRig,
+        clip,
+        clipTime,
+        elapsed,
+        dt,
+        airHeight,
+        specialState?.dharmaWheelTargetAngle ?? 0,
+        specialState?.dharmaWheelFlash ?? 0,
+      );
+      beastShadowMult = Math.max(beastShadowMult, 1.55);
+    }
+  }
+
+  // Brutus: Real-Time 3D Muscle Growth scaling
+  if (rig.muscleGrowthRig) {
+    const stage = specialState?.muscleStage ?? 0;
+    animateMuscleGrowthRig(rig, rig.muscleGrowthRig, stage, elapsed, dt);
+  }
+
+  if (rig.beastForms || rig.mahoragaRig) {
+    rig.pelvis.visible = !hideHumanBody;
+  }
+
+  // Contact shadow shrinks slightly while airborne and scales up for massive forms
   const shadowScale = Math.max(0.55, 1 - airHeight * 0.25) * beastShadowMult;
   rig.contactShadow.scale.set(shadowScale, shadowScale, 1);
 

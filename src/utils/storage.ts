@@ -48,6 +48,8 @@ export function loadGameState(): SavePayload {
       return {
         ...def,
         ...saved,
+        role: def.role,
+        adaptedPowers: saved.adaptedPowers ? { ...saved.adaptedPowers } : {},
         level: typeof saved.level === 'number' && saved.level >= 1 ? saved.level : 1,
         levelXp: typeof saved.levelXp === 'number' ? saved.levelXp : 0,
         attributes: { ...def.attributes, ...(saved.attributes || {}) },

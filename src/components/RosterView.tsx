@@ -70,6 +70,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
       const pw = getPowerById(s.powerId);
       return (
         s.name.toLowerCase().includes(q) ||
+        (s.role || 'aluno').toLowerCase().includes(q) ||
         pw.name.toLowerCase().includes(q) ||
         pw.rarity.toLowerCase().includes(q)
       );
@@ -170,7 +171,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar aluno ou poder..."
+                  placeholder="Buscar nome, cargo ou poder..."
                   className="w-full border border-slate-700 bg-[#121923] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                 />
               </div>
@@ -196,6 +197,16 @@ export const RosterView: React.FC<RosterViewProps> = ({
                           {String(s.number).padStart(2, '0')}
                         </span>
                         <span className="truncate text-sm font-semibold">{s.name}</span>
+                        {s.role === 'Professor' && (
+                          <span className="shrink-0 border border-sky-500/60 bg-sky-500/15 px-1 text-[9px] font-bold tracking-wider text-sky-300 uppercase">
+                            Prof
+                          </span>
+                        )}
+                        {s.role === 'Vilão' && (
+                          <span className="shrink-0 border border-rose-500/60 bg-rose-500/15 px-1 text-[9px] font-bold tracking-wider text-rose-300 uppercase">
+                            Vilão
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
                         <span className="font-mono-num font-semibold text-amber-400">
@@ -276,9 +287,25 @@ export const RosterView: React.FC<RosterViewProps> = ({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
                   <div>
-                    <div className="text-xs text-slate-400">
-                      Aluno {String(selected.number).padStart(2, '0')} · {selected.age} anos · Índice de Combate{' '}
-                      <span className="font-mono-num text-slate-200">{getStudentPowerRating(selected)}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+                      <span
+                        className={
+                          selected.role === 'Professor'
+                            ? 'font-semibold text-sky-300'
+                            : selected.role === 'Vilão'
+                            ? 'font-semibold text-rose-400'
+                            : ''
+                        }
+                      >
+                        {selected.role || 'Aluno'} {String(selected.number).padStart(2, '0')}
+                      </span>
+                      <span>·</span>
+                      <span>{selected.age} anos</span>
+                      <span>·</span>
+                      <span>
+                        Índice de Combate{' '}
+                        <span className="font-mono-num text-slate-200">{getStudentPowerRating(selected)}</span>
+                      </span>
                     </div>
                     <h3 className="font-display text-2xl font-bold text-white">{selected.name}</h3>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
@@ -401,6 +428,56 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   </div>
                   {trainNotice && <p className="text-xs font-medium text-emerald-400">{trainNotice}</p>}
                 </div>
+
+                {/* Mahoraga Persistent Dharma Wheel Adaptations */}
+                {(selected.powerId === 'mahoraga_adaptacao' || selected.id === 'vilao_mahoraga') && (
+                  <div className="border border-amber-500/50 bg-[#18130d] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display text-xs font-bold tracking-wider text-amber-300 uppercase">
+                        Roda do Dharma — Adaptações Ativas
+                      </span>
+                      <span className="text-[11px] text-rose-300/90">
+                        Perde todas as adaptações se for derrotado
+                      </span>
+                    </div>
+                    {Object.entries(selected.adaptedPowers || {}).filter(([, lvl]) => lvl > 0).length === 0 ? (
+                      <p className="mt-1.5 text-[11px] text-slate-400">
+                        Nenhuma adaptação registrada no momento. Ao enfrentar outros despertos, a Roda gira e acumula resistência permanente (até Nv.4) contra os poderes deles até ser derrotado.
+                      </p>
+                    ) : (
+                      <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {Object.entries(selected.adaptedPowers || {})
+                          .filter(([, lvl]) => lvl > 0)
+                          .sort((a, b) => b[1] - a[1])
+                          .map(([pid, lvl]) => {
+                            const adaptedPw = getPowerById(pid);
+                            const pct = Math.min(100, (lvl / 4) * 100);
+                            return (
+                              <div
+                                key={pid}
+                                className="border border-amber-500/30 bg-[#120e09] px-2.5 py-1.5 text-[11px]"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="truncate font-semibold text-amber-100">
+                                    {adaptedPw.name}
+                                  </span>
+                                  <span className="shrink-0 font-mono-num font-bold text-amber-400">
+                                    Nv.{lvl}/4
+                                  </span>
+                                </div>
+                                <div className="mt-1 h-1.5 w-full bg-slate-800">
+                                  <div
+                                    className="h-full bg-amber-400"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Personality, History, Power Details */}
                 <div className="grid grid-cols-1 gap-3 text-xs leading-relaxed sm:grid-cols-2">

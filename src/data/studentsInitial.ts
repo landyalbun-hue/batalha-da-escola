@@ -50,6 +50,7 @@ function makeStudent(
   traits: PersonalityTraits,
   attributes: StudentAttributes,
   visual: CharacterVisualProfile,
+  role: 'Aluno' | 'Professor' | 'Vilão' = 'Aluno',
 ): StudentRecord {
   return {
     id,
@@ -74,6 +75,8 @@ function makeStudent(
     kos: 0,
     surrenders: 0,
     tournamentsWon: 0,
+    role,
+    adaptedPowers: {},
   };
 }
 
@@ -366,6 +369,46 @@ export function createInitialStudents(): StudentRecord[] {
       { arrogance: 0.25, caution: 0.32, honor: 0.78, creativityBias: 0.82, patience: 0.48, recklessness: 0.58 },
       { forcaFisica: 82, velocidade: 66, agilidade: 68, resistencia: 84, durabilidade: 86, inteligencia: 62, inteligenciaCombate: 76, reflexos: 72, precisao: 66, energia: 78, controleEnergetico: 70, dominioPoder: 84, criatividade: 78, coragem: 90, disciplina: 64, agressividade: 74, autocontrole: 62, adaptacao: 92, experienciaCombate: 68, determinacao: 88 },
       { height: 1.85, shoulderWidth: 1.14, buildBulk: 1.12, skinHex: '#d49a6a', hairStyle: 'messy', hairHex: '#3f2718', outfitStyle: 'combat_vest', primaryHex: '#166534', secondaryHex: '#1c1917', accentHex: '#22c55e', stance: 'brawler', genderFrame: 'masculine' },
+    ),
+    makeStudent(
+      33, 'prof_jack', 'Prof. Jack', 28,
+      'Descontraído, provocador, genial e absolutamente confiante em batalha.',
+      'Professor lendário da Academia Nexus. Nascido com a combinação impossível do Ilimitado e dos Seis Olhos, usa uma venda escura para conter a sobrecarga sensorial enquanto manipula o espaço infinito com facilidade.',
+      'ilimitado_seis_olhos',
+      { arrogance: 0.78, caution: 0.35, honor: 0.72, creativityBias: 0.95, patience: 0.76, recklessness: 0.32 },
+      { forcaFisica: 76, velocidade: 88, agilidade: 90, resistencia: 82, durabilidade: 78, inteligencia: 96, inteligenciaCombate: 96, reflexos: 95, precisao: 96, energia: 96, controleEnergetico: 99, dominioPoder: 95, criatividade: 92, coragem: 92, disciplina: 82, agressividade: 62, autocontrole: 94, adaptacao: 90, experienciaCombate: 94, determinacao: 90 },
+      { height: 1.9, shoulderWidth: 1.04, buildBulk: 0.94, skinHex: '#f1d3be', hairStyle: 'spiky', hairHex: '#f8fafc', outfitStyle: 'tactical_coat', primaryHex: '#0f172a', secondaryHex: '#090d16', accentHex: '#38bdf8', stance: 'poised', genderFrame: 'masculine' },
+      'Professor',
+    ),
+    makeStudent(
+      34, 'lee_oito_portoes', 'Lee', 19,
+      'Esforçado, ardente, honrado e incansável até o último batimento.',
+      'Um prodígio do esforço puro com cabelo tigela brilhante, sobrancelhas grossas e macacão verde de treino. Sem depender de truques à distância, abre os Oito Portões Internos em plena luta para atingir velocidade e poder sobre-humanos ao custo da própria vida.',
+      'oito_portoes',
+      { arrogance: 0.08, caution: 0.22, honor: 0.98, creativityBias: 0.56, patience: 0.45, recklessness: 0.82 },
+      { forcaFisica: 84, velocidade: 88, agilidade: 92, resistencia: 86, durabilidade: 74, inteligencia: 62, inteligenciaCombate: 84, reflexos: 88, precisao: 82, energia: 72, controleEnergetico: 70, dominioPoder: 84, criatividade: 60, coragem: 98, disciplina: 96, agressividade: 80, autocontrole: 74, adaptacao: 76, experienciaCombate: 78, determinacao: 99 },
+      { height: 1.72, shoulderWidth: 0.98, buildBulk: 0.95, skinHex: '#e6b894', hairStyle: 'bowl_cut', hairHex: '#0b0d12', outfitStyle: 'tracksuit', primaryHex: '#15803d', secondaryHex: '#15803d', accentHex: '#dc2626', stance: 'martial', genderFrame: 'masculine' },
+      'Aluno',
+    ),
+    makeStudent(
+      35, 'vilao_mahoraga', 'Malakor (Vilão)', 26,
+      'Frio, implacável, ameaçador e obcecado por superar qualquer poder existente.',
+      'Vilão clandestino que invadiu a Academia Nexus portando o ritual proibido do General Divino Mahoraga. Ao transformar seu corpo no colosso de Roda do Dharma dourada, adapta-se progressivamente a todo poder que enfrenta — perdendo suas adaptações apenas se for derrotado.',
+      'mahoraga_adaptacao',
+      { arrogance: 0.68, caution: 0.44, honor: 0.12, creativityBias: 0.74, patience: 0.78, recklessness: 0.54 },
+      { forcaFisica: 86, velocidade: 76, agilidade: 74, resistencia: 90, durabilidade: 90, inteligencia: 82, inteligenciaCombate: 88, reflexos: 82, precisao: 78, energia: 88, controleEnergetico: 80, dominioPoder: 88, criatividade: 76, coragem: 88, disciplina: 72, agressividade: 84, autocontrole: 70, adaptacao: 98, experienciaCombate: 86, determinacao: 92 },
+      { height: 1.88, shoulderWidth: 1.12, buildBulk: 1.08, skinHex: '#d9d5d0', hairStyle: 'slick_back', hairHex: '#18181b', outfitStyle: 'tunic_layered', primaryHex: '#1e1b2e', secondaryHex: '#09090b', accentHex: '#facc15', stance: 'brawler', genderFrame: 'masculine' },
+      'Vilão',
+    ),
+    makeStudent(
+      36, 'brutus_colosso', 'Brutus', 21,
+      'Imponente, teimoso, protetor e orgulhoso da própria força física.',
+      'Nascido com fibras musculares hiper-reativas, Brutus consegue expandir os músculos e o próprio corpo continuamente no calor da luta, ficando gigantesco, muito mais forte e resistente, ainda que cada vez mais lento.',
+      'hipertrofia_colossal',
+      { arrogance: 0.44, caution: 0.24, honor: 0.74, creativityBias: 0.42, patience: 0.46, recklessness: 0.72 },
+      { forcaFisica: 88, velocidade: 52, agilidade: 48, resistencia: 88, durabilidade: 90, inteligencia: 58, inteligenciaCombate: 72, reflexos: 58, precisao: 64, energia: 74, controleEnergetico: 64, dominioPoder: 80, criatividade: 52, coragem: 92, disciplina: 72, agressividade: 82, autocontrole: 60, adaptacao: 66, experienciaCombate: 70, determinacao: 90 },
+      { height: 1.88, shoulderWidth: 1.22, buildBulk: 1.24, skinHex: '#c88d65', hairStyle: 'buzz', hairHex: '#271c15', outfitStyle: 'combat_vest', primaryHex: '#9a3412', secondaryHex: '#1c1917', accentHex: '#f97316', stance: 'brawler', genderFrame: 'masculine' },
+      'Aluno',
     ),
   ];
 }

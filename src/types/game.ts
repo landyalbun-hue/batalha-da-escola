@@ -147,7 +147,8 @@ export type HairStyle =
   | 'undercut'
   | 'shoulder_wave'
   | 'buzz'
-  | 'curly_top';
+  | 'curly_top'
+  | 'bowl_cut';
 
 export type OutfitStyle =
   | 'blazer'
@@ -213,6 +214,8 @@ export interface StudentRecord {
   kos: number;
   surrenders: number;
   tournamentsWon: number;
+  role?: 'Aluno' | 'Professor' | 'Vilão';
+  adaptedPowers?: Record<string, number>;
 }
 
 export interface LevelUpReport {
@@ -307,6 +310,7 @@ export interface MatchSummary {
   p2DamageDealt: number;
   p1PowerHits: number;
   p2PowerHits: number;
+  adaptedPowersUpdates?: Record<string, Record<string, number>>;
 }
 
 export type TournamentWishId =

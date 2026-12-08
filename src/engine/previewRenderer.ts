@@ -182,11 +182,46 @@ export class StudentPreviewRenderer {
           previewBeast = cycle[Math.floor(this.previewTimer / 2.6) % cycle.length];
         }
 
-        const targetZ = previewBeast === 'trex' ? 5.6 : previewBeast === 'rhino' ? 4.9 : previewBeast !== 'none' ? 4.35 : 3.65;
-        const targetY = previewBeast === 'trex' ? 1.85 : 1.38;
+        const showInfinity =
+          (this.currentStudentId === 'prof_jack' || this.currentPowerId === 'ilimitado_seis_olhos') &&
+          this.previewTimer % 6.0 >= 1.4;
+
+        let previewGateStage = 0;
+        if (this.currentStudentId === 'lee_oito_portoes' || this.currentPowerId === 'oito_portoes') {
+          const gateCycle = [0, 2, 5, 7, 8];
+          previewGateStage = gateCycle[Math.floor(this.previewTimer / 2.2) % gateCycle.length];
+        }
+
+        const showMahoraga =
+          (this.currentStudentId === 'vilao_mahoraga' || this.currentPowerId === 'mahoraga_adaptacao') &&
+          this.previewTimer % 8.0 >= 1.8;
+
+        let previewMuscleStage = 0;
+        if (this.currentStudentId === 'brutus_colosso' || this.currentPowerId === 'hipertrofia_colossal') {
+          previewMuscleStage = Math.floor(this.previewTimer / 1.8) % 5;
+        }
+
+        const targetZ =
+          previewBeast === 'trex'
+            ? 5.6
+            : showMahoraga
+            ? 5.35
+            : previewMuscleStage >= 3
+            ? 5.2
+            : previewBeast === 'rhino'
+            ? 4.9
+            : previewBeast !== 'none' || previewMuscleStage >= 1
+            ? 4.35
+            : 3.65;
+        const targetY =
+          previewBeast === 'trex' || showMahoraga
+            ? 1.95
+            : previewMuscleStage >= 3
+            ? 1.78
+            : 1.38;
         this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, targetZ, 5, dt);
         this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, targetY, 5, dt);
-        this.camera.lookAt(0, previewBeast === 'trex' ? 1.15 : 0.95, 0);
+        this.camera.lookAt(0, previewBeast === 'trex' || showMahoraga ? 1.25 : 0.98, 0);
 
         animateCharacterRig(
           this.rig,
@@ -195,7 +230,9 @@ export class StudentPreviewRenderer {
           this.elapsed,
           dt,
           0,
-          showShadowArmor || previewBeast !== 'none' ? 0.78 : 0.38,
+          showShadowArmor || previewBeast !== 'none' || showInfinity || previewGateStage > 0 || showMahoraga
+            ? 0.78
+            : 0.38,
           0,
           1.0,
           false,
@@ -203,6 +240,14 @@ export class StudentPreviewRenderer {
           false,
           showShadowArmor,
           previewBeast,
+          {
+            infinityActive: showInfinity,
+            gateStage: previewGateStage,
+            mahoragaActive: showMahoraga,
+            dharmaWheelTargetAngle: Math.floor(this.previewTimer / 1.8) * (Math.PI / 4),
+            dharmaWheelFlash: (this.previewTimer % 1.8) < 0.35 ? 1 : 0,
+            muscleStage: previewMuscleStage,
+          },
         );
       }
 

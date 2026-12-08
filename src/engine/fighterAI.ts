@@ -42,6 +42,10 @@ export interface FighterRuntimeView {
   hasShadowArmor?: boolean;
   activeBeastForm?: string;
   beastTransformDelay?: number;
+  hasInfinity?: boolean;
+  gateStage?: number;
+  isMahoraga?: boolean;
+  muscleStage?: number;
 }
 
 export interface AIDecision {
@@ -109,8 +113,9 @@ export class FighterAI {
     }
     this.memory.lastEnemyAction = actionKind;
 
-    // Intelligent / experienced / telepathic students learn enemy patterns much faster
-    const telepathyBonus = selfPower.id === 'telepatia' ? 1.85 : 1.0;
+    // Intelligent / experienced / telepathic / Six Eyes fighters learn enemy patterns much faster
+    const telepathyBonus =
+      selfPower.id === 'ilimitado_seis_olhos' ? 2.15 : selfPower.id === 'telepatia' ? 1.85 : 1.0;
     const learnGain =
       ((self.attributes.inteligencia + self.attributes.inteligenciaCombate + self.attributes.adaptacao) / 30) *
       telepathyBonus;
@@ -356,6 +361,62 @@ export class FighterAI {
           tScore += dist <= 5.2 && energyRatio >= 0.56 ? 24 : 4;
         } else if (tech.name === 'Forma: T-Rex') {
           tScore += energyRatio >= 0.78 || hpRatio < 0.48 ? 34 : -8;
+        }
+      }
+
+      // Prof. Jack — Ilimitado e Seis Olhos tactical synergy
+      if (self.power.id === 'ilimitado_seis_olhos') {
+        if (tech.name === 'Mugen: Infinito') {
+          tScore += !self.hasInfinity ? (enemy.isAttacking || self.incomingThreat ? 74 : 56) : -60;
+        } else if (tech.name === 'Vazio Roxo') {
+          tScore += dist >= 3.2 ? 46 : 24;
+        } else if (tech.name === 'Vazio Ilimitado') {
+          tScore += !enemy.isStunned ? 48 : 14;
+        } else if (tech.name === 'Lapso: Azul' || tech.name === 'Reversão: Vermelho') {
+          tScore += 30;
+        }
+      }
+
+      // Lee — Oito Portões Internos progressive gate opening during battle
+      if (self.power.id === 'oito_portoes') {
+        const gStage = self.gateStage ?? 0;
+        if (tech.name === 'Abrir Portão Interno') {
+          if (gStage >= 8) {
+            tScore -= 120;
+          } else {
+            // Escalates steadily as the fight intensifies, faster when hurt!
+            tScore += 44 + (hpRatio < 0.72 ? 16 : 0) + (gStage < 3 ? 14 : 0);
+          }
+        } else if (tech.name === 'Gai Noturno') {
+          tScore += gStage >= 5 || hpRatio < 0.55 ? 54 : 18;
+        } else if (tech.name === 'Tigre Diurno') {
+          tScore += dist >= 3.2 ? 40 : 22;
+        } else if (tech.name === 'Lótus Primária') {
+          tScore += dist <= 6.2 ? 32 : 8;
+        }
+      }
+
+      // Malakor (Vilão) — Adaptação de Mahoraga tactical synergy
+      if (self.power.id === 'mahoraga_adaptacao') {
+        const isMaho = Boolean(self.isMahoraga);
+        if (tech.name === 'Invocar Forma: Mahoraga') {
+          tScore += !isMaho ? 78 : -95;
+        } else if (tech.name === 'Giro da Roda do Dharma') {
+          tScore += isMaho ? (hpRatio < 0.8 ? 46 : 28) : -12;
+        } else if (tech.name === 'Espada da Exterminação' || tech.name === 'Contra-Adaptação Absoluta') {
+          tScore += isMaho ? 38 : 10;
+        }
+      }
+
+      // Brutus — Hipertrofia Colossal progressive muscle growth
+      if (self.power.id === 'hipertrofia_colossal') {
+        const mStage = self.muscleStage ?? 0;
+        if (tech.name === 'Expansão Muscular') {
+          tScore += mStage < 4 ? 54 - mStage * 5 : -110;
+        } else if (tech.name === 'Esmagamento Titânico' || tech.name === 'Impacto Colossal') {
+          tScore += 18 + mStage * 9;
+        } else if (tech.name === 'Muralha de Músculos') {
+          tScore += enemy.isAttacking || hpRatio < 0.65 ? 36 : 10;
         }
       }
 

@@ -39,6 +39,8 @@ export interface FighterRuntimeView {
   incomingThreatDist: number;
   orbitingMetalCount?: number;
   hasMetalShield?: boolean;
+  hasShadowArmor?: boolean;
+  activeBeastForm?: string;
 }
 
 export interface AIDecision {
@@ -316,6 +318,29 @@ export class FighterAI {
           tScore += dist <= 11.5 ? 32 : 8;
         } else if (tech.name === 'Distribuição Cerebral') {
           tScore += !enemy.isStunned && dist <= 10.5 ? 36 : 10;
+        }
+      }
+
+      // William Duarte — Armadura de Sombras tactical synergy
+      if (self.power.id === 'manipulacao_sombras' && tech.name === 'Armadura de Sombras') {
+        tScore += !self.hasShadowArmor ? 56 : -52;
+      }
+
+      // Bill — Metamorfose Animal dynamic 4-form tactical synergy (Gorila, Panda, Rinoceronte, T-Rex)
+      if (self.power.id === 'metamorfose_animal') {
+        const curForm = self.activeBeastForm ?? 'none';
+        if (tech.name === 'Forma: Panda') {
+          if (curForm === 'panda') tScore -= 34;
+          else tScore += hpRatio < 0.72 || enemy.isAttacking ? 50 : 18;
+        } else if (tech.name === 'Forma: Rinoceronte') {
+          if (curForm === 'rhino') tScore -= 34;
+          else tScore += dist >= 3.8 ? 50 : 20;
+        } else if (tech.name === 'Forma: Gorila') {
+          if (curForm === 'gorilla') tScore -= 34;
+          else tScore += dist <= 5.5 ? 48 : 22;
+        } else if (tech.name === 'Forma: T-Rex') {
+          if (curForm === 'trex') tScore -= 28;
+          else tScore += energyRatio >= 0.42 || hpRatio < 0.65 ? 58 : 26;
         }
       }
 

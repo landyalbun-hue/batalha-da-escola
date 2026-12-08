@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { CharacterVisualProfile } from '../types/game';
 import { applyPS1Material, createClothTexture, createFaceTexture } from './ps1Textures';
+import {
+  animateBeastForm,
+  animateShadowArmor,
+  attachShadowArmor,
+  BeastForm,
+  BeastFormsMap,
+  buildAllBeastForms,
+  ShadowArmorRig,
+} from './transformationsMesh';
 
 export type AnimClip =
   | 'idle'
@@ -50,6 +59,8 @@ export interface ArticulatedCharacterRig {
   flightRingInner?: THREE.Mesh;
   liquidMetalDrop?: THREE.Mesh;
   metalShield?: THREE.Group;
+  shadowArmor?: ShadowArmorRig;
+  beastForms?: BeastFormsMap;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -623,6 +634,7 @@ export function buildArticulatedCharacter(
   powerColorHex: string,
   contactShadowTex: THREE.Texture,
   studentId?: string,
+  powerId?: string,
 ): ArticulatedCharacterRig {
   if (studentId === 'pedro_azevedo') {
     return buildPedroAzevedoRig(powerColorHex, contactShadowTex);
@@ -958,6 +970,26 @@ export function buildArticulatedCharacter(
   shieldDome.visible = false;
   root.add(shieldDome);
 
+  // William Duarte: Articulated 3D Armadura de Sombras attached to skeleton
+  const shadowArmor =
+    studentId === 'william_duarte' || powerId === 'manipulacao_sombras'
+      ? attachShadowArmor({
+          root,
+          torso,
+          head,
+          leftShoulder: leftArm.shoulder,
+          rightShoulder: rightArm.shoulder,
+          leftElbow: leftArm.elbow,
+          rightElbow: rightArm.elbow,
+          hScale,
+          bulk,
+        })
+      : undefined;
+
+  // Bill: 4 Full 3D Animal Metamorphosis Forms (Gorila, Panda, Rinoceronte, T-Rex)
+  const beastForms =
+    studentId === 'bill' || powerId === 'metamorfose_animal' ? buildAllBeastForms(root) : undefined;
+
   return {
     root,
     pelvis,
@@ -979,6 +1011,8 @@ export function buildArticulatedCharacter(
     auraRing,
     shieldDome,
     contactShadow,
+    shadowArmor,
+    beastForms,
     bodyMaterials,
     basePelvisY,
     height: visual.height,
@@ -1017,6 +1051,8 @@ export function animateCharacterRig(
   isLevitating = false,
   lanceCharge = 0,
   metalShieldActive = false,
+  shadowArmorActive = false,
+  beastForm: BeastForm = 'none',
 ): void {
   const speed = 15;
   let pelvisY = rig.basePelvisY;
@@ -1415,22 +1451,45 @@ export function animateCharacterRig(
     }
   }
 
-  // Contact shadow shrinks slightly while airborne
-  const shadowScale = Math.max(0.55, 1 - airHeight * 0.25);
+  // William Duarte: Armadura de Sombras animation
+  if (rig.shadowArmor) {
+    animateShadowArmor(rig.shadowArmor, shadowArmorActive, elapsed, dt, airHeight);
+  }
+
+  // Bill: 4 3D Animal Metamorphosis Forms swap & animation
+  let beastShadowMult = 1.0;
+  if (rig.beastForms) {
+    const isBeast = beastForm !== 'none';
+    rig.pelvis.visible = !isBeast;
+    const keys: Exclude<BeastForm, 'none'>[] = ['gorilla', 'panda', 'rhino', 'trex'];
+    for (const k of keys) {
+      rig.beastForms[k].root.visible = beastForm === k;
+    }
+    if (isBeast) {
+      animateBeastForm(rig.beastForms[beastForm], beastForm, clip, clipTime, elapsed, dt, airHeight);
+      beastShadowMult =
+        beastForm === 'trex' ? 1.85 : beastForm === 'rhino' ? 1.72 : beastForm === 'gorilla' ? 1.42 : 1.36;
+    }
+  }
+
+  // Contact shadow shrinks slightly while airborne and scales up for massive beast forms
+  const shadowScale = Math.max(0.55, 1 - airHeight * 0.25) * beastShadowMult;
   rig.contactShadow.scale.set(shadowScale, shadowScale, 1);
 
   // Power Aura Ring
   const auraMat = rig.auraRing.material as THREE.MeshBasicMaterial;
   auraMat.opacity = dampAngle(auraMat.opacity, auraStrength * 0.72, 10, dt);
   rig.auraRing.rotation.z += dt * (1.8 + auraStrength * 4);
-  const aScale = 1 + Math.sin(elapsed * 8) * 0.08 + auraStrength * 0.28;
+  const aScale = (1 + Math.sin(elapsed * 8) * 0.08 + auraStrength * 0.28) * Math.max(1, beastShadowMult * 0.85);
   rig.auraRing.scale.set(aScale, aScale, 1);
 
   // Shield Dome
   const shieldMat = rig.shieldDome.material as THREE.MeshBasicMaterial;
   if (shieldStrength > 0.02 && !metalShieldActive) {
     rig.shieldDome.visible = true;
-    rig.shieldDome.position.y = airHeight + 1.05;
+    rig.shieldDome.position.y = airHeight + (beastForm === 'trex' ? 1.45 : 1.05);
+    const sDome = beastForm === 'trex' ? 1.65 : beastForm === 'rhino' ? 1.48 : beastForm !== 'none' ? 1.32 : 1.0;
+    rig.shieldDome.scale.setScalar(sDome);
     shieldMat.opacity = dampAngle(shieldMat.opacity, shieldStrength * 0.34, 12, dt);
     rig.shieldDome.rotation.y += dt * 1.4;
   } else {

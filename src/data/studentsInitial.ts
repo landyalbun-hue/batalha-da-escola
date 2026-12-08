@@ -358,6 +358,15 @@ export function createInitialStudents(): StudentRecord[] {
       { forcaFisica: 78, velocidade: 88, agilidade: 90, resistencia: 86, durabilidade: 84, inteligencia: 96, inteligenciaCombate: 94, reflexos: 92, precisao: 94, energia: 98, controleEnergetico: 95, dominioPoder: 96, criatividade: 98, coragem: 90, disciplina: 88, agressividade: 62, autocontrole: 94, adaptacao: 95, experienciaCombate: 82, determinacao: 94 },
       { height: 1.82, shoulderWidth: 1.04, buildBulk: 0.96, skinHex: '#f0cbb0', hairStyle: 'spiky', hairHex: '#f1f5f9', outfitStyle: 'tactical_coat', primaryHex: '#f8fafc', secondaryHex: '#130b24', accentHex: '#e879f9', stance: 'poised', genderFrame: 'masculine' },
     ),
+    makeStudent(
+      32, 'bill', 'Bill', 20,
+      'Destemido, instintivo, leal e extremamente adaptável em combate.',
+      'Cresceu em reservas selvagens e despertou a capacidade rara de reestruturar toda a sua biologia para assumir a forma física de grandes feras — do Gorila e Panda ao Rinoceronte e ao lendário T-Rex.',
+      'metamorfose_animal',
+      { arrogance: 0.25, caution: 0.32, honor: 0.78, creativityBias: 0.82, patience: 0.48, recklessness: 0.58 },
+      { forcaFisica: 82, velocidade: 66, agilidade: 68, resistencia: 84, durabilidade: 86, inteligencia: 62, inteligenciaCombate: 76, reflexos: 72, precisao: 66, energia: 78, controleEnergetico: 70, dominioPoder: 84, criatividade: 78, coragem: 90, disciplina: 64, agressividade: 74, autocontrole: 62, adaptacao: 92, experienciaCombate: 68, determinacao: 88 },
+      { height: 1.85, shoulderWidth: 1.14, buildBulk: 1.12, skinHex: '#d49a6a', hairStyle: 'messy', hairHex: '#3f2718', outfitStyle: 'combat_vest', primaryHex: '#166534', secondaryHex: '#1c1917', accentHex: '#22c55e', stance: 'brawler', genderFrame: 'masculine' },
+    ),
   ];
 }
 
@@ -507,6 +516,40 @@ export function applyProgression(
       unlockedMoves,
       statBonusSummary,
     },
+  };
+}
+
+/**
+ * Manually levels up a chosen student by `levelsToGain` (1..100), granting full stat growth,
+ * rank XP, and reporting all newly unlocked martial moves and awakening techniques.
+ */
+export function levelUpStudent(
+  student: StudentRecord,
+  levelsToGain = 1,
+): { updated: StudentRecord; unlockedMoves: string[]; oldLevel: number; newLevel: number } {
+  const safeLevels = Math.max(1, Math.min(50, Math.floor(levelsToGain)));
+  const oldLevel = student.level || 1;
+  let current = student;
+  const unlockedSet = new Set<string>();
+
+  for (let i = 0; i < safeLevels; i++) {
+    if ((current.level || 1) >= 100) break;
+    const needed = Math.max(
+      1,
+      getXpRequiredForCharacterLevel(current.level || 1) - (current.levelXp || 0),
+    );
+    const { updated, report } = applyProgression(current, needed, 35, 'dominioPoder');
+    current = updated;
+    for (const move of report.unlockedMoves) {
+      unlockedSet.add(move);
+    }
+  }
+
+  return {
+    updated: current,
+    unlockedMoves: Array.from(unlockedSet),
+    oldLevel,
+    newLevel: current.level || 1,
   };
 }
 

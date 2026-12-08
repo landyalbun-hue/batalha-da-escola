@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
+import { ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
 import { StudentAttributes, StudentRecord } from '../types/game';
 import {
   ATTRIBUTE_LABELS,
@@ -26,6 +26,7 @@ interface RosterViewProps {
   onSelectFighter: (side: 1 | 2, studentId: string) => void;
   onStartDuel: (id1: string, id2: string) => void;
   onTrainStudent: (studentId: string, focus: 'fisico' | 'poder' | 'tatico') => void;
+  onLevelUpStudent: (studentId: string, levels: number) => { newLevel: number; unlockedMoves: string[] };
   onRerollAllPowers: (use200: boolean) => void;
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
@@ -39,6 +40,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onSelectFighter,
   onStartDuel,
   onTrainStudent,
+  onLevelUpStudent,
   onRerollAllPowers,
   onRerollSinglePower,
   onRestoreOriginalPowers,
@@ -101,6 +103,17 @@ export const RosterView: React.FC<RosterViewProps> = ({
     window.setTimeout(() => setTrainNotice(null), 2600);
   };
 
+  const handleManualLevelUp = (levels: number) => {
+    if (studentLevel >= 100) return;
+    const { newLevel, unlockedMoves } = onLevelUpStudent(selected.id, levels);
+    const extra =
+      unlockedMoves.length > 0
+        ? ` Novos golpes liberados: ${unlockedMoves.join(', ')}.`
+        : '';
+    setTrainNotice(`${selected.name} subiu para o Nível ${newLevel}!${extra}`);
+    window.setTimeout(() => setTrainNotice(null), 3800);
+  };
+
   return (
     <div
       onClick={onClose}
@@ -114,7 +127,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 sm:px-5 sm:py-2.5">
           <div className="min-w-0">
             <h2 className="truncate font-display text-base font-bold tracking-wide text-amber-300 sm:text-lg">
-              Elenco da Academia Nexus — 30 Despertos
+              Elenco da Academia Nexus — {students.length} Despertos
             </h2>
             <p className="hidden text-xs text-slate-400 md:block">
               Inspecione modelos 3D, níveis de combate, golpes desbloqueáveis por vitória e sorteie novos poderes.
@@ -333,7 +346,37 @@ export const RosterView: React.FC<RosterViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-2">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-emerald-300">
+                      <ArrowUpCircle className="h-3.5 w-3.5" /> Subir Nível:
+                    </span>
+                    <button
+                      onClick={() => handleManualLevelUp(1)}
+                      disabled={studentLevel >= 100}
+                      className="bg-emerald-500 px-2.5 py-1 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      +1 Nível
+                    </button>
+                    <button
+                      onClick={() => handleManualLevelUp(5)}
+                      disabled={studentLevel >= 100}
+                      className="border border-emerald-500/70 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      +5 Níveis
+                    </button>
+                    <button
+                      onClick={() => handleManualLevelUp(10)}
+                      disabled={studentLevel >= 100}
+                      className="border border-amber-400/70 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      +10 Níveis
+                    </button>
+                    {studentLevel >= 100 && (
+                      <span className="text-[11px] font-semibold text-amber-300">Nível Máximo (100)</span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <span className="flex items-center gap-1 text-xs text-slate-400">
                       <Dumbbell className="h-3.5 w-3.5" /> Treinar:
                     </span>
@@ -356,7 +399,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                       Análise Tática
                     </button>
                   </div>
-                  {trainNotice && <p className="text-xs text-emerald-400">{trainNotice}</p>}
+                  {trainNotice && <p className="text-xs font-medium text-emerald-400">{trainNotice}</p>}
                 </div>
 
                 {/* Personality, History, Power Details */}

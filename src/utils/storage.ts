@@ -100,16 +100,43 @@ export function createTournament(
   students: StudentRecord[],
   size: 8 | 16,
   name: string,
+  selectedIds?: string[],
+  keepOrder = false,
 ): TournamentState {
-  const shuffled = [...students].sort(() => Math.random() - 0.5).slice(0, size);
+  const byId = new Map(students.map((s) => [s.id, s]));
+  let roster: StudentRecord[] = [];
+
+  if (selectedIds && selectedIds.length > 0) {
+    const seen = new Set<string>();
+    for (const id of selectedIds) {
+      const st = byId.get(id);
+      if (st && !seen.has(st.id)) {
+        seen.add(st.id);
+        roster.push(st);
+      }
+      if (roster.length >= size) break;
+    }
+    if (roster.length < size) {
+      const remaining = students
+        .filter((s) => !seen.has(s.id))
+        .sort(() => Math.random() - 0.5);
+      roster = [...roster, ...remaining.slice(0, size - roster.length)];
+    }
+    if (!keepOrder) {
+      roster = [...roster].sort(() => Math.random() - 0.5);
+    }
+  } else {
+    roster = [...students].sort(() => Math.random() - 0.5).slice(0, size);
+  }
+
   const totalRounds = size === 8 ? 3 : 4;
   const matches: TournamentMatch[] = [];
 
   for (let round = 0; round < totalRounds; round++) {
     const count = size / Math.pow(2, round + 1);
     for (let slot = 0; slot < count; slot++) {
-      const p1Id = round === 0 ? shuffled[slot * 2].id : null;
-      const p2Id = round === 0 ? shuffled[slot * 2 + 1].id : null;
+      const p1Id = round === 0 ? roster[slot * 2]?.id ?? null : null;
+      const p2Id = round === 0 ? roster[slot * 2 + 1]?.id ?? null : null;
       matches.push({
         id: `r${round}_s${slot}`,
         round,

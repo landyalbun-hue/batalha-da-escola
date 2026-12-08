@@ -24,6 +24,7 @@ import {
   ArticulatedCharacterRig,
   buildArticulatedCharacter,
 } from './characterMesh';
+import { BeastForm } from './transformationsMesh';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { VFXSystem } from './vfxSystem';
 import { soundSynth } from './soundSynth';
@@ -117,6 +118,11 @@ interface FighterActor {
 
   // Luke (Não Listado) spatial intangibility state
   intangibleTimer: number;
+
+  // William Duarte (Armadura de Sombras) & Bill (Metamorfose Animal) state
+  shadowArmorTimer: number;
+  beastForm: BeastForm;
+  beastFormTimer: number;
 
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
@@ -457,7 +463,13 @@ export class CombatEngine {
     this.cutsceneStudentId = champion.id;
 
     // Build Champion 3D Rig standing proudly at center stage
-    const rig = buildArticulatedCharacter(champion.visual, power.colorHex, this.textures.contactShadow, champion.id);
+    const rig = buildArticulatedCharacter(
+      champion.visual,
+      power.colorHex,
+      this.textures.contactShadow,
+      champion.id,
+      champion.powerId,
+    );
     rig.root.position.set(0, 0.31, 0);
     rig.root.rotation.y = 0;
     this.scene.add(rig.root);
@@ -525,7 +537,13 @@ export class CombatEngine {
     yaw: number,
   ): FighterActor {
     const power = getPowerById(student.powerId);
-    const rig = buildArticulatedCharacter(student.visual, power.colorHex, this.textures.contactShadow, student.id);
+    const rig = buildArticulatedCharacter(
+      student.visual,
+      power.colorHex,
+      this.textures.contactShadow,
+      student.id,
+      student.powerId,
+    );
     rig.root.position.copy(spawnPos);
     rig.root.rotation.y = yaw;
     this.scene.add(rig.root);
@@ -614,6 +632,9 @@ export class CombatEngine {
       metalShieldHp: 0,
       orbitingMetals: [],
       intangibleTimer: 0,
+      shadowArmorTimer: 0,
+      beastForm: 'none',
+      beastFormTimer: 0,
       hurtboxWire,
       hitboxWire,
     };
@@ -741,6 +762,8 @@ export class CombatEngine {
       this.arena.update(rawDt, this.cutsceneElapsed, 1.0);
 
       const isPedroChampion = this.cutsceneStudentId === 'pedro_azevedo';
+      const isWilliamChampion = this.cutsceneStudentId === 'william_duarte';
+      const champBeastForm: BeastForm = this.cutsceneStudentId === 'bill' ? 'trex' : 'none';
       const champAirHeight = isPedroChampion ? 0.52 + Math.sin(this.cutsceneElapsed * 3.0) * 0.12 : 0;
 
       animateCharacterRig(
@@ -755,6 +778,9 @@ export class CombatEngine {
         1.0,
         isPedroChampion,
         0,
+        false,
+        isWilliamChampion,
+        champBeastForm,
       );
 
       if (this.cutsceneStageGroup) {
@@ -997,6 +1023,8 @@ export class CombatEngine {
       incomingThreatDist,
       orbitingMetalCount: f.orbitingMetals.length,
       hasMetalShield: f.metalShieldTimer > 0 && f.metalShieldHp > 0,
+      hasShadowArmor: f.shadowArmorTimer > 0,
+      activeBeastForm: f.beastForm,
     };
   }
 
@@ -1015,9 +1043,43 @@ export class CombatEngine {
     f.armorBuffTimer = Math.max(0, f.armorBuffTimer - dt);
     f.counterWindowTimer = Math.max(0, f.counterWindowTimer - dt);
     f.intangibleTimer = Math.max(0, f.intangibleTimer - dt);
+    f.shadowArmorTimer = Math.max(0, f.shadowArmorTimer - dt);
+    if (f.beastFormTimer > 0) {
+      f.beastFormTimer = Math.max(0, f.beastFormTimer - dt);
+      if (f.beastFormTimer <= 0 && f.beastForm !== 'none') {
+        f.beastForm = 'none';
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), '#22c55e', false);
+      }
+    }
     if (f.metalShieldTimer > 0) {
       f.metalShieldTimer = Math.max(0, f.metalShieldTimer - dt);
       if (f.metalShieldTimer <= 0) f.metalShieldHp = 0;
+    }
+
+    // Ambient shadow wisps while William wears Armadura de Sombras
+    if (f.shadowArmorTimer > 0 && !f.isKO && Math.random() < 0.24) {
+      this.vfx.spawnTrailParticle(
+        new THREE.Vector3(
+          f.position.x + (Math.random() - 0.5) * 0.75,
+          f.airHeight + 0.5 + Math.random() * 1.15,
+          f.position.z + (Math.random() - 0.5) * 0.75,
+        ),
+        Math.random() > 0.35 ? '#9333ea' : '#1e1b4b',
+        0.58,
+      );
+    }
+
+    // Ambient primal morph aura while Bill is transformed into a beast
+    if (f.beastForm !== 'none' && !f.isKO && Math.random() < 0.2) {
+      this.vfx.spawnTrailParticle(
+        new THREE.Vector3(
+          f.position.x + (Math.random() - 0.5) * 1.1,
+          f.airHeight + 0.4 + Math.random() * 1.25,
+          f.position.z + (Math.random() - 0.5) * 1.1,
+        ),
+        f.beastForm === 'trex' ? '#f59e0b' : '#22c55e',
+        0.62,
+      );
     }
 
     if (f.activeTechniqueTimer > 0) {
@@ -1143,6 +1205,9 @@ export class CombatEngine {
       f.isCharging = false;
       f.lanceChargeProgress = 0;
       f.pendingTech = null;
+      f.shadowArmorTimer = 0;
+      f.beastForm = 'none';
+      f.beastFormTimer = 0;
       f.clip = 'ko';
       f.velocity.multiplyScalar(Math.max(0, 1 - 6 * dt));
       this.integratePosition(f, dt);
@@ -1154,6 +1219,9 @@ export class CombatEngine {
       f.isCharging = false;
       f.lanceChargeProgress = 0;
       f.pendingTech = null;
+      f.shadowArmorTimer = 0;
+      f.beastForm = 'none';
+      f.beastFormTimer = 0;
       f.clip = 'surrender';
       f.velocity.set(0, 0, 0);
       this.animateSingleFighter(f, dt);
@@ -1474,6 +1542,11 @@ export class CombatEngine {
       kineticBonus;
     if (f.power.id === 'superforca') baseDmg *= 1.18;
     if (f.power.id === 'controle_densidade' && f.armorBuffTimer > 0) baseDmg *= 1.24;
+    if (f.shadowArmorTimer > 0) baseDmg *= 1.28;
+    if (f.beastForm === 'gorilla') baseDmg *= 1.26;
+    else if (f.beastForm === 'panda') baseDmg *= 1.14;
+    else if (f.beastForm === 'rhino') baseDmg *= 1.24;
+    else if (f.beastForm === 'trex') baseDmg *= 1.42;
     if (f.kineticCharge > 0) f.kineticCharge = 0;
 
     const isHeavy = chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
@@ -1484,8 +1557,19 @@ export class CombatEngine {
     f.actionLockTimer = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
     f.stamina = Math.max(0, f.stamina - chosen.staminaCost);
 
-    if (chosen.unlockLevel >= 2) {
-      f.activeTechniqueLabel = chosen.name;
+    const beastMoveName =
+      f.beastForm === 'gorilla'
+        ? 'Pancada de Gorila'
+        : f.beastForm === 'panda'
+        ? 'Golpe de Panda'
+        : f.beastForm === 'rhino'
+        ? 'Chifrada de Rinoceronte'
+        : f.beastForm === 'trex'
+        ? 'Mordida de T-Rex'
+        : chosen.name;
+
+    if (chosen.unlockLevel >= 2 || f.beastForm !== 'none') {
+      f.activeTechniqueLabel = beastMoveName;
       f.activeTechniqueTimer = 1.15;
     }
 
@@ -1496,18 +1580,33 @@ export class CombatEngine {
     const fwd = new THREE.Vector3(Math.sin(f.facingYaw), 0, Math.cos(f.facingYaw));
     f.velocity.copy(fwd).multiplyScalar(isHeavy ? 4.6 : 3.3);
 
+    const beastRadius =
+      f.beastForm === 'trex'
+        ? 1.38
+        : f.beastForm === 'rhino'
+        ? 1.18
+        : f.beastForm === 'gorilla'
+        ? 1.06
+        : f.beastForm === 'panda'
+        ? 0.98
+        : isHeavy
+        ? 0.68
+        : isKick
+        ? 0.6
+        : 0.54;
+
     f.meleeHitbox = {
       active: true,
       startTime: isHeavy ? 0.18 : 0.1,
       endTime: isHeavy ? 0.42 : 0.28,
-      radius: isHeavy ? 0.68 : isKick ? 0.6 : 0.54,
+      radius: beastRadius,
       damage: baseDmg,
-      knockback: chosen.knockback,
-      limb: isKick ? 'rightFoot' : 'rightHand',
-      techniqueName: chosen.name,
-      isHeavy,
+      knockback: chosen.knockback + (f.beastForm === 'trex' ? 3.5 : f.beastForm !== 'none' ? 1.8 : 0),
+      limb: f.beastForm !== 'none' ? 'body' : isKick ? 'rightFoot' : 'rightHand',
+      techniqueName: beastMoveName,
+      isHeavy: isHeavy || f.beastForm === 'trex' || f.beastForm === 'gorilla',
       hasHit: false,
-      colorHex: f.power.colorHex,
+      colorHex: f.shadowArmorTimer > 0 ? '#9333ea' : f.power.colorHex,
     };
 
     enemy.ai.observeOpponentAction(enemy.student, enemy.power, 'melee', dist);
@@ -1897,6 +1996,197 @@ export class CombatEngine {
       }
     }
 
+    // =========================================================================
+    // WILLIAM DUARTE — TRANSFORMAÇÃO: ARMADURA DE SOMBRAS
+    // =========================================================================
+    if (f.power.id === 'manipulacao_sombras' && tech.name === 'Armadura de Sombras') {
+      f.shadowArmorTimer = 9.5;
+      f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.5);
+      f.speedBuffTimer = Math.max(f.speedBuffTimer, 9.5);
+      f.shieldTimer = Math.max(f.shieldTimer, 2.2);
+      f.clip = 'charge';
+      f.actionLockTimer = 0.42;
+      this.vfx.spawnExplosion(f.position.clone().setY(1.1), '#9333ea', '#1e1b4b', 1.45);
+      this.vfx.spawnImpactBurst(f.position.clone().setY(1.4), '#c084fc', true);
+      this.cameraShake = 0.28;
+      if (dist <= 4.4 && !enemy.isKO) {
+        this.applyHit(
+          f,
+          enemy,
+          enemy.position.clone().setY(1.1),
+          powerDamage * 0.72,
+          7.6,
+          'Onda da Armadura de Sombras',
+          true,
+          '#9333ea',
+          'blind',
+        );
+      }
+      this.pushLog(
+        f.student.name,
+        'Revestiu seu corpo com a Armadura de Sombras (ataque e defesa amplificados)!',
+        'power',
+      );
+      return;
+    }
+
+    // =========================================================================
+    // BILL — METAMORFOSE ANIMAL (GORILA, PANDA, RINOCERONTE E T-REX)
+    // =========================================================================
+    if (f.power.id === 'metamorfose_animal') {
+      if (tech.name === 'Forma: Gorila') {
+        f.beastForm = 'gorilla';
+        f.beastFormTimer = 9.5;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 6.0);
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.5;
+        if (f.airHeight === 0) f.airVelY = 4.6;
+        f.velocity.copy(dir).multiplyScalar(7.6);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.0), '#22c55e', '#9ca3af', 1.3);
+        const slamCenter = dist <= 4.4 ? enemy.position.clone() : f.position.clone().addScaledVector(dir, 2.6);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Forma: Gorila',
+          position: slamCenter,
+          radius: 2.7,
+          damagePerTick: powerDamage * 0.42,
+          duration: 1.6,
+          colorHex: '#22c55e',
+          secondaryHex: '#9ca3af',
+          effectTag: 'none',
+        });
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.44,
+          radius: 1.28,
+          damage: powerDamage,
+          knockback: 9.8,
+          limb: 'body',
+          techniqueName: 'Forma: Gorila',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#22c55e',
+        };
+        this.cameraShake = 0.34;
+        this.pushLog(f.student.name, 'Sofreu metamorfose em GORILA e desferiu um impacto sísmico!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Forma: Panda') {
+        f.beastForm = 'panda';
+        f.beastFormTimer = 9.5;
+        f.shieldTimer = Math.max(f.shieldTimer, 3.0);
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.5);
+        const healAmt = Math.round(f.maxHp * 0.14);
+        f.hp = Math.min(f.maxHp, f.hp + healAmt);
+        f.stamina = Math.min(f.maxStamina, f.stamina + 28);
+        this.spawnFloatingText(f.position.clone().setY(2.0), `+${healAmt}`, '#34d399', false);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.0), '#34d399', '#f8fafc', 1.25);
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.46;
+        f.velocity.copy(dir).multiplyScalar(5.8);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.4,
+          radius: 1.22,
+          damage: powerDamage * 0.9,
+          knockback: 10.6,
+          limb: 'body',
+          techniqueName: 'Forma: Panda',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#34d399',
+        };
+        this.pushLog(
+          f.student.name,
+          'Transformou-se em PANDA, recuperando vigor com guarda impenetrável!',
+          'defense',
+        );
+        return;
+      }
+
+      if (tech.name === 'Forma: Rinoceronte') {
+        f.beastForm = 'rhino';
+        f.beastFormTimer = 9.5;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.5);
+        f.dodgeInvulnTimer = Math.max(f.dodgeInvulnTimer, 0.38);
+        f.clip = 'run';
+        f.actionLockTimer = 0.48;
+        f.velocity.copy(dir).multiplyScalar(14.5);
+        this.vfx.spawnExplosion(f.position.clone().setY(0.95), '#94a3b8', '#f59e0b', 1.35);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.05,
+          endTime: 0.45,
+          radius: 1.4,
+          damage: powerDamage * 1.12,
+          knockback: 12.2,
+          limb: 'body',
+          techniqueName: 'Forma: Rinoceronte',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#f59e0b',
+        };
+        this.cameraShake = 0.36;
+        this.pushLog(
+          f.student.name,
+          'Assumiu a forma de RINOCERONTE blindado em uma investida imparável!',
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Forma: T-Rex') {
+        f.beastForm = 'trex';
+        f.beastFormTimer = 11.0;
+        f.speedBuffTimer = Math.max(f.speedBuffTimer, 9.0);
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 9.0);
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.54;
+        f.velocity.copy(dir).multiplyScalar(8.5);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.4), '#22c55e', '#f59e0b', 1.85);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(2.0), '#fbbf24', true);
+        if (dist <= 5.6 && !enemy.isKO && enemy.dodgeInvulnTimer <= 0 && enemy.intangibleTimer <= 0) {
+          enemy.stunTimer = Math.max(enemy.stunTimer, 0.65);
+        }
+        const roarCenter = dist <= 5.2 ? enemy.position.clone() : f.position.clone().addScaledVector(dir, 3.0);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Rugido de T-Rex',
+          position: roarCenter,
+          radius: 3.4,
+          damagePerTick: powerDamage * 0.45,
+          duration: 1.9,
+          colorHex: '#f59e0b',
+          secondaryHex: '#22c55e',
+          effectTag: 'slow',
+        });
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.48,
+          radius: 1.62,
+          damage: powerDamage * 1.24,
+          knockback: 13.2,
+          limb: 'body',
+          techniqueName: 'Forma: T-Rex',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#f59e0b',
+        };
+        this.cameraShake = 0.48;
+        this.crowdExcitement = 1.0;
+        this.pushLog(
+          f.student.name,
+          'Liberou a metamorfose suprema: T-REX pré-histórico abalou a arena!',
+          'power',
+        );
+        return;
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -2091,13 +2381,25 @@ export class CombatEngine {
 
     // Compute world-space striking limb position
     const hitPos = _vB;
-    if (hb.limb === 'rightFoot') attacker.rig.rightFoot.getWorldPosition(hitPos);
-    else if (hb.limb === 'leftHand') attacker.rig.leftHand.getWorldPosition(hitPos);
-    else attacker.rig.rightHand.getWorldPosition(hitPos);
-
-    // Push slightly forward along strike vector
-    hitPos.x += Math.sin(attacker.facingYaw) * 0.22;
-    hitPos.z += Math.cos(attacker.facingYaw) * 0.22;
+    if (hb.limb === 'body') {
+      hitPos.set(
+        attacker.position.x + Math.sin(attacker.facingYaw) * 0.72,
+        attacker.airHeight + (attacker.beastForm === 'trex' ? 1.3 : 1.05),
+        attacker.position.z + Math.cos(attacker.facingYaw) * 0.72,
+      );
+    } else if (hb.limb === 'rightFoot') {
+      attacker.rig.rightFoot.getWorldPosition(hitPos);
+      hitPos.x += Math.sin(attacker.facingYaw) * 0.22;
+      hitPos.z += Math.cos(attacker.facingYaw) * 0.22;
+    } else if (hb.limb === 'leftHand') {
+      attacker.rig.leftHand.getWorldPosition(hitPos);
+      hitPos.x += Math.sin(attacker.facingYaw) * 0.22;
+      hitPos.z += Math.cos(attacker.facingYaw) * 0.22;
+    } else {
+      attacker.rig.rightHand.getWorldPosition(hitPos);
+      hitPos.x += Math.sin(attacker.facingYaw) * 0.22;
+      hitPos.z += Math.cos(attacker.facingYaw) * 0.22;
+    }
 
     if (this.graphics.showHitboxes) {
       attacker.hitboxWire.visible = true;
@@ -2337,10 +2639,14 @@ export class CombatEngine {
     const isBlocking = defender.clip === 'block' || defender.shieldTimer > 0;
     let dmg = rawDamage;
     if (!isCondensedLance) {
+      if (attacker.shadowArmorTimer > 0) dmg *= 1.18;
       const durMitigation = 1 - defender.student.attributes.durabilidade * 0.0032;
       dmg *= Math.max(0.55, durMitigation);
 
       if (defender.armorBuffTimer > 0) dmg *= 0.76;
+      if (defender.shadowArmorTimer > 0) dmg *= 0.68;
+      if (defender.beastForm === 'panda' || defender.beastForm === 'rhino') dmg *= 0.72;
+      else if (defender.beastForm === 'gorilla' || defender.beastForm === 'trex') dmg *= 0.84;
       if (defender.adaptationStacks > 0) dmg *= Math.max(0.55, 1 - defender.adaptationStacks * 0.09);
     }
 
@@ -2550,7 +2856,7 @@ export class CombatEngine {
     const aura =
       f.isCharging || f.lanceChargeProgress > 0
         ? 1.0
-        : f.isLevitating
+        : f.isLevitating || f.shadowArmorTimer > 0 || f.beastForm !== 'none'
         ? 0.82
         : f.activeTechniqueTimer > 0
         ? 0.72
@@ -2574,6 +2880,8 @@ export class CombatEngine {
       f.isLevitating,
       f.lanceChargeProgress,
       metalShieldActive,
+      f.shadowArmorTimer > 0,
+      f.beastForm,
     );
   }
 

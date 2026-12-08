@@ -16,6 +16,7 @@ import {
 import {
   applyProgression,
   applyTournamentWish,
+  levelUpStudent,
   rerollAllStudentPowers,
   restoreOriginalPowers,
 } from './data/studentsInitial';
@@ -344,6 +345,18 @@ export default function App() {
     [],
   );
 
+  const handleLevelUpStudent = useCallback(
+    (studentId: string, levels: number): { newLevel: number; unlockedMoves: string[] } => {
+      const target = studentsRef.current.find((s) => s.id === studentId);
+      if (!target) return { newLevel: 1, unlockedMoves: [] };
+      const { updated, newLevel, unlockedMoves } = levelUpStudent(target, levels);
+      setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
+      soundSynth.playClick();
+      return { newLevel, unlockedMoves };
+    },
+    [],
+  );
+
   const handleRerollAllPowers = useCallback((use200: boolean) => {
     setStudents((prev) => rerollAllStudentPowers(prev, use200));
     soundSynth.playClick();
@@ -363,8 +376,14 @@ export default function App() {
   }, []);
 
   const handleCreateTournament = useCallback(
-    (size: 8 | 16) => {
-      const nextT = createTournament(students, size, `Grande Torneio Nexus (${size} Despertos)`);
+    (size: 8 | 16, selectedIds?: string[], keepOrder = false) => {
+      const nextT = createTournament(
+        students,
+        size,
+        `Grande Torneio Nexus (${size} Despertos)`,
+        selectedIds,
+        keepOrder,
+      );
       setTournament(nextT);
       soundSynth.playClick();
     },
@@ -688,6 +707,7 @@ export default function App() {
           }}
           onStartDuel={(id1, id2) => startDuel(id1, id2, null, selectedArenaId)}
           onTrainStudent={handleTrainStudent}
+          onLevelUpStudent={handleLevelUpStudent}
           onRerollAllPowers={handleRerollAllPowers}
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}

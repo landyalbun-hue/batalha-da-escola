@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { StudentRecord } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
 import { animateCharacterRig, ArticulatedCharacterRig, buildArticulatedCharacter } from './characterMesh';
+import { BeastForm } from './transformationsMesh';
 
 /**
  * Dedicated low-poly 3D turntable preview renderer for the Student Dossier / Roster.
@@ -14,6 +15,9 @@ export class StudentPreviewRenderer {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private rig: ArticulatedCharacterRig | null = null;
+  private currentStudentId: string | null = null;
+  private currentPowerId: string | null = null;
+  private previewTimer = 0;
   private contactShadowTex: THREE.CanvasTexture;
   private frameId = 0;
   private elapsed = 0;
@@ -104,8 +108,17 @@ export class StudentPreviewRenderer {
       this.rig.dispose();
       this.rig = null;
     }
+    this.currentStudentId = student.id;
+    this.currentPowerId = student.powerId;
+    this.previewTimer = 0;
     const power = getPowerById(student.powerId);
-    this.rig = buildArticulatedCharacter(student.visual, power.colorHex, this.contactShadowTex, student.id);
+    this.rig = buildArticulatedCharacter(
+      student.visual,
+      power.colorHex,
+      this.contactShadowTex,
+      student.id,
+      student.powerId,
+    );
     this.scene.add(this.rig.root);
   }
 
@@ -155,10 +168,42 @@ export class StudentPreviewRenderer {
       const dt = Math.min(0.08, (now - this.lastNow) / 1000);
       this.lastNow = now;
       this.elapsed += dt;
+      this.previewTimer += dt;
 
       if (this.rig) {
         this.rig.root.rotation.y += dt * 0.72;
-        animateCharacterRig(this.rig, 'idle', this.elapsed, this.elapsed, dt, 0, 0.38, 0, 1.0);
+        const showShadowArmor =
+          (this.currentStudentId === 'william_duarte' || this.currentPowerId === 'manipulacao_sombras') &&
+          this.previewTimer % 7.5 >= 2.2;
+
+        let previewBeast: BeastForm = 'none';
+        if (this.currentStudentId === 'bill' || this.currentPowerId === 'metamorfose_animal') {
+          const cycle: BeastForm[] = ['none', 'gorilla', 'panda', 'rhino', 'trex'];
+          previewBeast = cycle[Math.floor(this.previewTimer / 2.6) % cycle.length];
+        }
+
+        const targetZ = previewBeast === 'trex' ? 5.6 : previewBeast === 'rhino' ? 4.9 : previewBeast !== 'none' ? 4.35 : 3.65;
+        const targetY = previewBeast === 'trex' ? 1.85 : 1.38;
+        this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, targetZ, 5, dt);
+        this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, targetY, 5, dt);
+        this.camera.lookAt(0, previewBeast === 'trex' ? 1.15 : 0.95, 0);
+
+        animateCharacterRig(
+          this.rig,
+          'idle',
+          this.elapsed,
+          this.elapsed,
+          dt,
+          0,
+          showShadowArmor || previewBeast !== 'none' ? 0.78 : 0.38,
+          0,
+          1.0,
+          false,
+          0,
+          false,
+          showShadowArmor,
+          previewBeast,
+        );
       }
 
       this.renderer.render(this.scene, this.camera);

@@ -46,6 +46,8 @@ export interface FighterRuntimeView {
   gateStage?: number;
   isMahoraga?: boolean;
   muscleStage?: number;
+  hasActiveKaiju?: boolean;
+  kaijuIsMega?: boolean;
 }
 
 export interface AIDecision {
@@ -445,6 +447,25 @@ export class FighterAI {
           tScore += dist >= 2.8 ? 40 : 20;
         } else if (tech.name === 'Tempestade de Presas') {
           tScore += dist <= 5.8 ? 48 : 16;
+        }
+      }
+
+      // Morkai — Vínculo Kaiju (Summon evolving purple/blue/black Kaiju, melee + lightning + Lv.90 Mega Evolution!)
+      if (self.power.id === 'vinculo_kaiju') {
+        const hasKaiju = Boolean(self.hasActiveKaiju);
+        const isMega = Boolean(self.kaijuIsMega);
+        if (tech.name === 'Invocar Kaiju') {
+          tScore += !hasKaiju ? 88 : -110;
+        } else if (tech.name === 'Mega Evolução: Kaiju Cataclisma') {
+          tScore += !isMega ? 92 : -110;
+        } else if (tech.name === 'Tempestade Dorsal') {
+          tScore += hasKaiju ? 42 : 18;
+        } else if (tech.name === 'Sopro Trovão Apex') {
+          tScore += hasKaiju && dist >= 3.2 ? 48 : 20;
+        } else if (tech.name === 'Raio Kaiju') {
+          tScore += hasKaiju && dist >= 2.8 ? 36 : 16;
+        } else if (tech.name === 'Investida do Kaiju') {
+          tScore += hasKaiju ? 38 : 18;
         }
       }
 

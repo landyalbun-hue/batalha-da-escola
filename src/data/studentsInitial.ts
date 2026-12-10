@@ -420,6 +420,16 @@ export function createInitialStudents(): StudentRecord[] {
       { height: 1.74, shoulderWidth: 0.94, buildBulk: 0.9, skinHex: '#e6c5b0', hairStyle: 'spiky', hairHex: '#18101c', outfitStyle: 'hoodie_tech', primaryHex: '#991b1b', secondaryHex: '#111827', accentHex: '#facc15', stance: 'agile', genderFrame: 'masculine' },
       'Aluno',
     ),
+    makeStudent(
+      38, 'morkai', 'Morkai', 18,
+      'Determinado, misterioso, protetor de seu parceiro e estratégico em batalha.',
+      'Domador raro da Academia Nexus conectado a um Mini Kaiju roxo, azul e preto que luta corpo a corpo e dispara raios. O Kaiju evolui junto com Morkai em 5 estágios (1ª evolução no Nv.5 até ficar duas vezes maior que um aluno no Nv.80) e libera a Mega Evolução em batalha no Nv.90.',
+      'vinculo_kaiju',
+      { arrogance: 0.28, caution: 0.42, honor: 0.82, creativityBias: 0.78, patience: 0.62, recklessness: 0.46 },
+      { forcaFisica: 68, velocidade: 74, agilidade: 76, resistencia: 80, durabilidade: 76, inteligencia: 82, inteligenciaCombate: 84, reflexos: 78, precisao: 80, energia: 88, controleEnergetico: 84, dominioPoder: 88, criatividade: 80, coragem: 88, disciplina: 78, agressividade: 74, autocontrole: 76, adaptacao: 82, experienciaCombate: 72, determinacao: 92 },
+      { height: 1.78, shoulderWidth: 1.0, buildBulk: 0.96, skinHex: '#dcb89e', hairStyle: 'spiky', hairHex: '#1e1b4b', outfitStyle: 'tactical_coat', primaryHex: '#3b0764', secondaryHex: '#0f172a', accentHex: '#38bdf8', stance: 'poised', genderFrame: 'masculine' },
+      'Aluno',
+    ),
   ];
 }
 

@@ -884,6 +884,30 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
       { name: 'Tempestade de Presas', unlockRank: 'B', unlockLevel: 5, energyCost: 28, cooldown: 6.2, range: 6.4, damageMultiplier: 2.15, kind: 'area', description: 'Turbilhão descontrolado de cortes rápidos e abocanhadas ferozes que destroem tudo ao redor.' },
     ],
   },
+  {
+    id: 'vinculo_kaiju',
+    name: 'Vínculo Kaiju',
+    rarity: 'Lendário',
+    archetype: 'summon_clone',
+    environmentBonus: 'none',
+    colorHex: '#9333ea',
+    secondaryHex: '#38bdf8',
+    baseEnergyCost: 16,
+    baseRange: 12.0,
+    baseCooldown: 2.8,
+    weakness: 'O Kaiju exige energia para ser invocado e a Mega Evolução só é liberada no Nível 90 com duração limitada.',
+    combatBehavior: 'Invoca um Mini Kaiju roxo, azul e preto que ataca corpo a corpo e dispara raios elétricos, passando por 5 evoluções até atingir o dobro de um aluno no Nv.80 e Mega Evolução em batalha no Nv.90.',
+    evolutionPotential: 'Base (Nv.1) → 1ª (Nv.5) → 2ª (Nv.20) → 3ª (Nv.40) → 4ª (Nv.60) → 5ª Evolução 2x maior que um aluno (Nv.80) → Mega Evolução em batalha (Nv.90+).',
+    isInitial30: true,
+    techniques: [
+      { name: 'Invocar Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 5.0, range: 6.0, damageMultiplier: 0.85, kind: 'clone', description: 'Invoca o Kaiju roxo, azul e preto na evolução correspondente ao nível atual de Morkai.' },
+      { name: 'Investida do Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 3.0, range: 8.5, damageMultiplier: 1.48, kind: 'melee', description: 'Ordena ao Kaiju um avanço corpo a corpo feroz com garras, mordida e golpe de cauda.' },
+      { name: 'Raio Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 18, cooldown: 3.2, range: 12.5, damageMultiplier: 1.54, kind: 'projectile', description: 'As placas dorsais azuis brilham e o Kaiju dispara um raio elétrico roxo-azul de alta voltagem.' },
+      { name: 'Tempestade Dorsal', unlockRank: 'D', unlockLevel: 5, energyCost: 24, cooldown: 5.0, range: 11.5, damageMultiplier: 1.85, kind: 'area', description: 'Liberado na 1ª Evolução (Nv.5): o Kaiju invoca uma chuva de raios elétricos ao redor do adversário.' },
+      { name: 'Sopro Trovão Apex', unlockRank: 'B', unlockLevel: 20, energyCost: 30, cooldown: 6.0, range: 13.5, damageMultiplier: 2.18, kind: 'projectile', description: 'Liberado na 2ª Evolução (Nv.20): feixe relâmpago concentrado disparado pela mandíbula do Kaiju.' },
+      { name: 'Mega Evolução: Kaiju Cataclisma', unlockRank: 'EX', unlockLevel: 90, energyCost: 36, cooldown: 15.0, range: 12.5, damageMultiplier: 2.7, kind: 'buff', description: 'Liberado no Nível 90: ativa a Mega Evolução do Kaiju no meio da batalha com asas elétricas, coroa de trovão e poder extremo.' },
+    ],
+  },
 ];
 
 // 170 distinct expandable catalog powers (no duplicate power concepts, total = 200 unique powers)
@@ -1323,9 +1347,13 @@ export function getUnlockedTechniques(
   level = 1,
 ): PowerTechnique[] {
   const rankIdx = getRankIndex(rank);
-  const unlocked = power.techniques.filter(
-    (t) => getRankIndex(t.unlockRank) <= rankIdx || level >= getTechniqueUnlockLevel(t),
-  );
+  const unlocked = power.techniques.filter((t) => {
+    const reqLevel = getTechniqueUnlockLevel(t);
+    if (typeof t.unlockLevel === 'number' && t.unlockLevel >= 20) {
+      return level >= t.unlockLevel;
+    }
+    return getRankIndex(t.unlockRank) <= rankIdx || level >= reqLevel;
+  });
   return unlocked.length > 0 ? unlocked : [power.techniques[0]];
 }
 

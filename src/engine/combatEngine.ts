@@ -27,6 +27,12 @@ import {
 import { BeastForm } from './transformationsMesh';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
+import {
+  canKaijuMegaEvolve,
+  getKaijuEvolutionInfo,
+  getKaijuEvolutionStage,
+  KAIJU_EVOLUTION_STAGES,
+} from './kaijuMesh';
 import { soundSynth } from './soundSynth';
 
 const RESOLUTION_MAP: Record<ResolutionPreset, { w: number; h: number } | null> = {
@@ -1094,6 +1100,10 @@ export class CombatEngine {
       gateStage: f.gateStage,
       isMahoraga: f.isMahoraga,
       muscleStage: f.muscleStage,
+      hasActiveKaiju: this.vfx.clones.some((c) => c.ownerSide === f.side && Boolean(c.kaijuRig) && c.hp > 0),
+      kaijuIsMega: this.vfx.clones.some(
+        (c) => c.ownerSide === f.side && Boolean(c.kaijuRig) && Boolean(c.kaijuMega) && c.hp > 0,
+      ),
     };
   }
 
@@ -3039,6 +3049,218 @@ export class CombatEngine {
       }
     }
 
+    // =========================================================================
+    // MORKAI — VÍNCULO KAIJU (MINI KAIJU EVOLUTIVO 5 ESTÁGIOS + MEGA EVOLUÇÃO Nv.90)
+    // =========================================================================
+    if (f.power.id === 'vinculo_kaiju') {
+      const stage = getKaijuEvolutionStage(f.student.level || 1);
+      const stageInfo = getKaijuEvolutionInfo(f.student.level || 1);
+      const canMega = canKaijuMegaEvolve(f.student.level || 1);
+
+      const ensureKaiju = (): SummonedClone => {
+        const existing = this.vfx.clones.find(
+          (c) => c.ownerSide === f.side && Boolean(c.kaijuRig) && c.hp > 0 && c.life > 0,
+        );
+        if (existing) {
+          existing.life = Math.max(existing.life, 14.0);
+          return existing;
+        }
+        const sideSign = Math.random() > 0.5 ? 1 : -1;
+        const flank = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(1.55 * sideSign);
+        const spawnPos = f.position.clone().add(flank).addScaledVector(dir, 1.45);
+        this.clampToArena(spawnPos);
+        const kaijuHp = Math.round(stageInfo.baseHp + f.student.attributes.dominioPoder * 1.15);
+        const label = stage === 0 ? 'Mini Kaiju' : stageInfo.name;
+        const kaiju = this.vfx.spawnKaijuSummon({
+          ownerSide: f.side,
+          pos: spawnPos,
+          stage,
+          maxHp: kaijuHp,
+          duration: 24.0,
+          label,
+        });
+        kaiju.facingYaw = Math.atan2(effectiveTargetPos.x - spawnPos.x, effectiveTargetPos.z - spawnPos.z);
+        this.vfx.spawnExplosion(spawnPos.clone().setY(0.8 + stage * 0.2), '#9333ea', '#38bdf8', 1.1 + stage * 0.14);
+        soundSynth.playPowerCast('clone');
+        if (!enemy.isKO) {
+          enemy.focusedCloneId = kaiju.id;
+          enemy.cloneTargetTimer = 3.8;
+        }
+        return kaiju;
+      };
+
+      if (tech.name === 'Invocar Kaiju') {
+        const kaiju = ensureKaiju();
+        const callout =
+          stage === 0
+            ? 'MINI KAIJU INVOCADO!'
+            : stage === 5
+            ? '5ª EVOLUÇÃO: KAIJU SOBERANO (2×)!'
+            : `${stage}ª EVOLUÇÃO: ${stageInfo.name.toUpperCase()}!`;
+        this.spawnFloatingText(kaiju.position.clone().setY(1.6 + stage * 0.35), callout, '#c084fc', true);
+        this.cameraShake = 0.22 + stage * 0.06;
+        this.pushLog(
+          f.student.name,
+          `Invocou seu ${stageInfo.name} (${stageInfo.shortLabel}) com descargas elétricas roxo-azuis!`,
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Mega Evolução: Kaiju Cataclisma' && canMega) {
+        const kaiju = ensureKaiju();
+        kaiju.kaijuMega = true;
+        kaiju.kaijuMegaTimer = 15.0;
+        kaiju.life = Math.max(kaiju.life, 20.0);
+        kaiju.radius = 1.32;
+        kaiju.label = 'Mega Kaiju Cataclisma';
+        const megaBonusHp = Math.round(kaiju.maxHp * 0.45);
+        kaiju.maxHp += megaBonusHp;
+        kaiju.hp = Math.min(kaiju.maxHp, kaiju.hp + Math.round(kaiju.maxHp * 0.55));
+        kaiju.kaijuCastAnimTimer = 0.85;
+
+        this.vfx.spawnExplosion(kaiju.position.clone().setY(2.2), '#9333ea', '#38bdf8', 2.45);
+        this.vfx.spawnExplosion(kaiju.position.clone().setY(1.2), '#38bdf8', '#ffffff', 1.85);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Mega Evolução: Kaiju Cataclisma',
+          position: kaiju.position.clone(),
+          radius: 4.8,
+          damagePerTick: powerDamage * 0.62,
+          duration: 3.0,
+          colorHex: '#38bdf8',
+          secondaryHex: '#9333ea',
+          effectTag: 'shock',
+        });
+        this.spawnFloatingText(kaiju.position.clone().setY(4.2), 'MEGA EVOLUÇÃO KAIJU!', '#38bdf8', true);
+        this.cameraShake = 0.65;
+        this.crowdExcitement = 1.0;
+        soundSynth.playHit(true);
+        this.pushLog(
+          f.student.name,
+          'ATIVOU MEGA EVOLUÇÃO NO MEIO DA BATALHA: Mega Kaiju Cataclisma despertou com asas de trovão!',
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Investida do Kaiju') {
+        const kaiju = ensureKaiju();
+        const isMega = Boolean(kaiju.kaijuMega);
+        const kDir = effectiveTargetPos.clone().sub(kaiju.position).setY(0);
+        const kDist = kDir.length();
+        if (kDist > 0.1) kDir.normalize();
+        else kDir.copy(dir);
+        kaiju.facingYaw = Math.atan2(kDir.x, kDir.z);
+        const lungeStep = Math.min(Math.max(0, kDist - (kaiju.radius + 0.85)), 4.6);
+        kaiju.position.addScaledVector(kDir, lungeStep);
+        this.clampToArena(kaiju.position);
+        kaiju.kaijuAttackAnimTimer = 0.58;
+        kaiju.kaijuMoving = true;
+
+        const slamDmg = (stageInfo.meleeDmg * 1.38 + powerDamage * 0.45) * (isMega ? 1.5 : 1.0);
+        const postDist = kaiju.position.distanceTo(effectiveTargetPos);
+        this.vfx.spawnImpactBurst(
+          kaiju.position.clone().addScaledVector(kDir, kaiju.radius + 0.45).setY(0.95 + stage * 0.2),
+          '#a855f7',
+          true,
+        );
+        if (activeTargetClone && activeTargetClone.hp > 0 && postDist <= kaiju.radius + activeTargetClone.radius + 1.6) {
+          const ci = this.vfx.clones.findIndex((c) => c.id === activeTargetClone.id);
+          if (ci >= 0) {
+            this.damageCloneAt(f, enemy, ci, slamDmg, activeTargetClone.position.clone().setY(1.1), '#9333ea');
+          }
+        } else if (postDist <= kaiju.radius + 2.15 && !enemy.isKO) {
+          f.powerHits += 1;
+          this.applyHit(
+            f,
+            enemy,
+            enemy.position.clone().setY(1.1),
+            slamDmg,
+            isMega ? 11.5 : 7.5 + stage * 0.7,
+            isMega ? 'Mega Investida Kaiju' : 'Investida do Kaiju',
+            true,
+            '#9333ea',
+            'none',
+          );
+        }
+        this.cameraShake = isMega ? 0.42 : 0.2 + stage * 0.035;
+        this.pushLog(
+          f.student.name,
+          `Ordenou ${isMega ? 'MEGA INVESTIDA' : 'Investida'} corpo a corpo de seu ${kaiju.label}!`,
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Raio Kaiju' || tech.name === 'Sopro Trovão Apex') {
+        const kaiju = ensureKaiju();
+        const isMega = Boolean(kaiju.kaijuMega);
+        const isApex = tech.name === 'Sopro Trovão Apex';
+        const mouthY = Math.max(0.65, (isMega ? 2.36 : stageInfo.scale) * 1.18);
+        const origin = kaiju.position.clone().setY(mouthY);
+        const shotDir = effectiveTargetPos.clone().setY(1.05).sub(origin).normalize();
+        kaiju.facingYaw = Math.atan2(shotDir.x, shotDir.z);
+        kaiju.kaijuCastAnimTimer = isApex ? 0.72 : 0.52;
+        origin.addScaledVector(shotDir, kaiju.radius * 0.85);
+
+        const bolts = isApex || isMega ? 2 : 1;
+        for (let b = 0; b < bolts; b++) {
+          const spread = bolts > 1 ? (b === 0 ? -0.07 : 0.07) : 0;
+          const bDir = shotDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: isMega ? 'Mega Raio Cataclisma' : tech.name,
+            origin: origin.clone(),
+            direction: bDir,
+            speed: isApex ? 18.5 : 16.5,
+            radius: isApex || isMega ? 0.58 : 0.42,
+            damage: (stageInfo.lightningDmg * (isApex ? 1.25 : 1.0) + powerDamage * 0.35) * (isMega ? 1.45 : 1.0),
+            knockback: isApex || isMega ? 10.2 : 6.8,
+            colorHex: '#38bdf8',
+            secondaryHex: '#9333ea',
+            maxLife: 1.85,
+            effectTag: 'shock',
+            shape: 'spear',
+            spearLength: isApex || isMega ? 2.6 : 1.9,
+          });
+        }
+        this.vfx.spawnImpactBurst(origin, '#38bdf8', isApex || isMega);
+        this.cameraShake = isApex || isMega ? 0.32 : 0.16;
+        this.pushLog(
+          f.student.name,
+          `${kaiju.label} disparou ${isMega ? 'MEGA RAIO CATACLISMA' : tech.name} com carga elétrica!`,
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Tempestade Dorsal') {
+        const kaiju = ensureKaiju();
+        const isMega = Boolean(kaiju.kaijuMega);
+        kaiju.kaijuCastAnimTimer = 0.68;
+        this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(1.3), '#38bdf8', '#9333ea', isMega ? 2.0 : 1.45);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: isMega ? 'Mega Tempestade Dorsal' : 'Tempestade Dorsal',
+          position: effectiveTargetPos.clone(),
+          radius: isMega ? 4.4 : 3.5,
+          damagePerTick: (stageInfo.lightningDmg * 0.55 + powerDamage * 0.35) * (isMega ? 1.45 : 1.0),
+          duration: 3.1,
+          colorHex: '#38bdf8',
+          secondaryHex: '#9333ea',
+          effectTag: 'shock',
+        });
+        this.cameraShake = isMega ? 0.45 : 0.28;
+        this.pushLog(
+          f.student.name,
+          `${kaiju.label} energizou as placas dorsais azuis e invocou TEMPESTADE DORSAL!`,
+          'power',
+        );
+        return;
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -3414,19 +3636,26 @@ export class CombatEngine {
     this.vfx.spawnImpactBurst(impactPos, colorHex, clone.hp <= 0);
 
     if (clone.hp <= 0) {
-      const tag =
-        clone.kind === 'illusion'
-          ? 'ILUSÃO!'
-          : clone.kind === 'summon'
-          ? 'INVOCAÇÃO QUEBRADA!'
-          : 'CLONE DESTRUÍDO!';
-      this.spawnFloatingText(clone.position.clone().setY(1.8), tag, '#c4b5fd', true);
-      const logMsg =
-        clone.kind === 'illusion'
-          ? `Atacou e desfez a ilusão de ${owner.student.name}!`
-          : clone.kind === 'summon'
-          ? `Destruiu a invocação de ${owner.student.name}!`
-          : `Destruiu o clone de ${owner.student.name}!`;
+      const tag = clone.kaijuRig
+        ? 'KAIJU DERROTADO!'
+        : clone.kind === 'illusion'
+        ? 'ILUSÃO!'
+        : clone.kind === 'summon'
+        ? 'INVOCAÇÃO QUEBRADA!'
+        : 'CLONE DESTRUÍDO!';
+      this.spawnFloatingText(
+        clone.position.clone().setY(clone.kaijuRig ? 2.2 : 1.8),
+        tag,
+        clone.kaijuRig ? '#38bdf8' : '#c4b5fd',
+        true,
+      );
+      const logMsg = clone.kaijuRig
+        ? `Derrotou o ${clone.label} de ${owner.student.name}!`
+        : clone.kind === 'illusion'
+        ? `Atacou e desfez a ilusão de ${owner.student.name}!`
+        : clone.kind === 'summon'
+        ? `Destruiu a invocação de ${owner.student.name}!`
+        : `Destruiu o clone de ${owner.student.name}!`;
       this.pushLog(attacker.student.name, logMsg, 'attack');
       if (attacker.focusedCloneId === clone.id) {
         attacker.focusedCloneId = null;
@@ -3436,10 +3665,16 @@ export class CombatEngine {
     } else {
       const pushDir = clone.position.clone().sub(attacker.position).setY(0).normalize();
       if (pushDir.lengthSq() > 0.01) {
-        clone.position.addScaledVector(pushDir, 0.55);
+        const pushAmt = clone.kaijuRig ? Math.max(0.14, 0.45 - (clone.kaijuStage || 0) * 0.06) : 0.55;
+        clone.position.addScaledVector(pushDir, pushAmt);
         this.clampToArena(clone.position);
       }
-      this.spawnFloatingText(clone.position.clone().setY(1.65), `${Math.round(dmg)}`, '#93c5fd', false);
+      this.spawnFloatingText(
+        clone.position.clone().setY(clone.kaijuRig ? 1.45 + (clone.kaijuStage || 0) * 0.25 : 1.65),
+        `${Math.round(dmg)}`,
+        '#93c5fd',
+        false,
+      );
     }
   }
 
@@ -3645,21 +3880,63 @@ export class CombatEngine {
         if (dR > 0.05) {
           clone.facingYaw = Math.atan2(toRival.x, toRival.z);
         }
-        const moveSpd = clone.kind === 'illusion' ? 5.2 : clone.kind === 'summon' ? 4.8 : 4.9;
-        if (dR > 1.32) {
+        const isKaiju = Boolean(clone.kaijuRig);
+        const kStage = clone.kaijuStage || 0;
+        const kInfo = KAIJU_EVOLUTION_STAGES[kStage];
+        const kMega = Boolean(clone.kaijuMega);
+        const duelReach = isKaiju ? clone.radius + rival.radius + 0.72 : 1.32;
+        const moveSpd = isKaiju
+          ? (kMega ? 5.6 : 4.7 + (5 - kStage) * 0.14)
+          : clone.kind === 'illusion'
+          ? 5.2
+          : clone.kind === 'summon'
+          ? 4.8
+          : 4.9;
+
+        if (isKaiju && dR > duelReach + 1.8 && dR < 11.5 && (clone.kaijuLightningCooldown || 0) <= 0) {
+          // Kaiju zaps rival summon/clone/illusion with an electric-blue lightning bolt!
+          clone.kaijuLightningCooldown = kMega ? 2.2 : 3.2;
+          clone.kaijuCastAnimTimer = 0.45;
+          const mouthY = Math.max(0.65, (kMega ? 2.36 : kInfo.scale) * 1.15);
+          const origin = clone.position.clone().setY(mouthY);
+          const boltDir = rival.position.clone().setY(1.0).sub(origin).normalize();
+          this.vfx.spawnProjectile({
+            ownerSide: clone.ownerSide,
+            techniqueName: kMega ? 'Mega Raio Kaiju' : 'Raio do Kaiju',
+            origin: origin.addScaledVector(boltDir, clone.radius * 0.75),
+            direction: boltDir,
+            speed: 16.5,
+            radius: kMega ? 0.52 : 0.36,
+            damage: kInfo.lightningDmg * (kMega ? 1.45 : 1.0),
+            knockback: 5.5,
+            colorHex: '#38bdf8',
+            secondaryHex: '#9333ea',
+            maxLife: 1.5,
+            effectTag: 'shock',
+            shape: 'spear',
+            spearLength: kMega ? 2.2 : 1.65,
+          });
+        } else if (dR > duelReach) {
           clone.position.addScaledVector(toRival.normalize(), moveSpd * dt);
           this.clampToArena(clone.position);
+          if (isKaiju) clone.kaijuMoving = true;
         } else if (clone.attackCooldown <= 0) {
-          clone.attackCooldown = clone.kind === 'illusion' ? 0.95 : 1.05;
-          const duelDmg = clone.kind === 'summon' ? 20 : clone.kind === 'clone' ? 16 : 13;
-          const clashPos = rival.position.clone().lerp(clone.position, 0.35).setY(1.1);
-          // Slight knockback between clashing summons/clones/illusions
+          clone.attackCooldown = isKaiju ? (kMega ? 0.85 : 1.0) : clone.kind === 'illusion' ? 0.95 : 1.05;
+          if (isKaiju) clone.kaijuAttackAnimTimer = 0.46;
+          const duelDmg = isKaiju
+            ? kInfo.meleeDmg * (kMega ? 1.5 : 1.05)
+            : clone.kind === 'summon'
+            ? 20
+            : clone.kind === 'clone'
+            ? 16
+            : 13;
+          const clashPos = rival.position.clone().lerp(clone.position, 0.35).setY(isKaiju ? 1.25 : 1.1);
           if (dR > 0.05) {
-            rival.position.addScaledVector(toRival.normalize(), 0.42);
+            rival.position.addScaledVector(toRival.normalize(), isKaiju ? 0.65 : 0.42);
             this.clampToArena(rival.position);
           }
-          this.damageCloneAt(attacker, target, rivalIdx, duelDmg, clashPos, clone.colorHex);
-          this.vfx.spawnImpactBurst(clashPos, clone.colorHex, false);
+          this.damageCloneAt(attacker, target, rivalIdx, duelDmg, clashPos, isKaiju ? '#38bdf8' : clone.colorHex);
+          this.vfx.spawnImpactBurst(clashPos, clone.colorHex, isKaiju);
           if (ci >= this.vfx.clones.length) continue;
         }
         continue;
@@ -3671,6 +3948,69 @@ export class CombatEngine {
       if (d > 0.05) {
         clone.facingYaw = Math.atan2(toT.x, toT.z);
       }
+
+      if (clone.kaijuRig) {
+        const kStage = clone.kaijuStage || 0;
+        const kInfo = KAIJU_EVOLUTION_STAGES[kStage];
+        const kMega = Boolean(clone.kaijuMega);
+        const meleeReach = 1.25 + clone.radius * 0.85;
+        const kMoveSpd = kMega ? 5.6 : 4.65 + (5 - kStage) * 0.14;
+
+        // Kaiju uses BOTH melee claw/tail strikes AND lightning bolts autonomously!
+        if (d >= meleeReach + 1.6 && d <= 12.5 && (clone.kaijuLightningCooldown || 0) <= 0 && !target.isKO) {
+          clone.kaijuLightningCooldown = kMega ? 2.1 : 3.25;
+          clone.kaijuCastAnimTimer = 0.48;
+          const mouthY = Math.max(0.65, (kMega ? 2.36 : kInfo.scale) * 1.15);
+          const origin = clone.position.clone().setY(mouthY);
+          const boltDir = target.position.clone().setY(1.05).sub(origin).normalize();
+          this.vfx.spawnProjectile({
+            ownerSide: clone.ownerSide,
+            techniqueName: kMega ? 'Mega Raio Cataclisma' : 'Raio do Kaiju',
+            origin: origin.addScaledVector(boltDir, clone.radius * 0.78),
+            direction: boltDir,
+            speed: kMega ? 18.0 : 15.8,
+            radius: kMega ? 0.54 : 0.36 + kStage * 0.03,
+            damage: kInfo.lightningDmg * (kMega ? 1.4 : 0.95),
+            knockback: kMega ? 8.2 : 5.2 + kStage * 0.5,
+            colorHex: '#38bdf8',
+            secondaryHex: '#9333ea',
+            maxLife: 1.65,
+            effectTag: 'shock',
+            shape: 'spear',
+            spearLength: kMega ? 2.3 : 1.65 + kStage * 0.1,
+          });
+          this.vfx.spawnImpactBurst(origin, '#38bdf8', false);
+        } else if (d > meleeReach) {
+          clone.position.addScaledVector(toT.normalize(), kMoveSpd * dt);
+          this.clampToArena(clone.position);
+          clone.kaijuMoving = true;
+        } else if (clone.attackCooldown <= 0 && !target.isKO) {
+          clone.attackCooldown = kMega ? 0.95 : 1.2;
+          clone.kaijuAttackAnimTimer = 0.5;
+          const meleeDmg = kInfo.meleeDmg * (kMega ? 1.42 : 0.96);
+          const moveLabel = kMega
+            ? 'Mega Garra Trovão'
+            : kStage >= 4
+            ? 'Cauda Sísmica Kaiju'
+            : 'Garra do Kaiju';
+          this.applyHit(
+            attacker,
+            target,
+            target.position.clone().setY(1.1),
+            meleeDmg,
+            kMega ? 8.8 : 4.2 + kStage * 0.65,
+            moveLabel,
+            kMega || kStage >= 3,
+            kMega ? '#38bdf8' : '#9333ea',
+            kMega ? 'shock' : 'none',
+          );
+          if (kMega || kStage >= 4) {
+            this.cameraShake = Math.max(this.cameraShake, kMega ? 0.28 : 0.16);
+          }
+        }
+        continue;
+      }
+
       if (d > 1.55) {
         clone.position.addScaledVector(toT.normalize(), (clone.kind === 'illusion' ? 4.6 : 4.2) * dt);
         this.clampToArena(clone.position);

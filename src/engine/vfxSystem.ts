@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { animateKaijuRig, buildKaijuRig, KAIJU_EVOLUTION_STAGES, KaijuRig } from './kaijuMesh';
 
 export interface ActiveProjectile {
   id: number;
@@ -68,6 +69,16 @@ export interface SummonedClone {
   life: number;
   attackCooldown: number;
   hitFlashTimer: number;
+  // Optional articulated 3D Kaiju companion fields (Morkai)
+  kaijuRig?: KaijuRig;
+  kaijuStage?: number; // 0..5
+  kaijuMega?: boolean;
+  kaijuMegaTimer?: number;
+  kaijuLightningCooldown?: number;
+  kaijuAttackAnimTimer?: number;
+  kaijuCastAnimTimer?: number;
+  kaijuMoving?: boolean;
+  kaijuElapsed?: number;
 }
 
 let nextVfxId = 1;
@@ -519,11 +530,63 @@ export class VFXSystem {
     return clone;
   }
 
+  public spawnKaijuSummon(params: {
+    ownerSide: 1 | 2;
+    pos: THREE.Vector3;
+    stage: number;
+    maxHp: number;
+    duration: number;
+    label: string;
+    isMega?: boolean;
+  }): SummonedClone {
+    const clampedStage = Math.max(0, Math.min(5, params.stage));
+    const isMega = Boolean(params.isMega);
+    const rig = buildKaijuRig(clampedStage, isMega);
+    rig.root.position.copy(params.pos);
+    rig.root.position.y = 0;
+    this.scene.add(rig.root);
+
+    const stageInfo = KAIJU_EVOLUTION_STAGES[clampedStage];
+    const clone: SummonedClone = {
+      id: nextVfxId++,
+      ownerSide: params.ownerSide,
+      kind: 'summon',
+      label: params.label,
+      mesh: rig.root,
+      position: params.pos.clone().setY(0),
+      facingYaw: 0,
+      radius: isMega ? 1.32 : stageInfo.radius,
+      hp: params.maxHp,
+      maxHp: params.maxHp,
+      colorHex: '#9333ea',
+      life: params.duration,
+      attackCooldown: 0.75,
+      hitFlashTimer: 0,
+      kaijuRig: rig,
+      kaijuStage: clampedStage,
+      kaijuMega: isMega,
+      kaijuMegaTimer: isMega ? 14.0 : 0,
+      kaijuLightningCooldown: 1.6,
+      kaijuAttackAnimTimer: 0,
+      kaijuCastAnimTimer: 0,
+      kaijuMoving: false,
+      kaijuElapsed: 0,
+    };
+    this.clones.push(clone);
+    return clone;
+  }
+
   public removeCloneAt(idx: number, burstColor?: string): void {
     const c = this.clones[idx];
     if (!c) return;
-    this.spawnImpactBurst(c.position.clone().setY(1.05), burstColor || c.colorHex, true);
-    this.disposeGroup(c.mesh);
+    const burstHeight = c.kaijuRig ? (c.kaijuMega ? 2.1 : 0.7 + (c.kaijuStage || 0) * 0.25) : 1.05;
+    this.spawnImpactBurst(c.position.clone().setY(burstHeight), burstColor || c.colorHex, true);
+    if (c.kaijuRig) {
+      this.scene.remove(c.kaijuRig.root);
+      c.kaijuRig.dispose();
+    } else {
+      this.disposeGroup(c.mesh);
+    }
     this.clones.splice(idx, 1);
   }
 
@@ -593,17 +656,45 @@ export class VFXSystem {
       c.attackCooldown -= dt;
       c.hitFlashTimer = Math.max(0, c.hitFlashTimer - dt);
       c.mesh.position.copy(c.position);
-      c.mesh.position.y = Math.sin(c.life * 8) * (c.kind === 'summon' ? 0.12 : 0.05);
       c.mesh.rotation.y = c.facingYaw;
 
-      const shimmer = c.kind === 'illusion' ? 0.48 + Math.sin(c.life * 16) * 0.16 : 0.78;
-      c.mesh.traverse((child) => {
-        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial) {
-          if (child.geometry !== this.sharedUnitRingGeo) {
-            child.material.opacity = c.hitFlashTimer > 0 ? 1.0 : shimmer;
+      if (c.kaijuRig) {
+        c.mesh.position.y = 0;
+        c.kaijuElapsed = (c.kaijuElapsed || 0) + dt;
+        c.kaijuLightningCooldown = Math.max(0, (c.kaijuLightningCooldown || 0) - dt);
+        c.kaijuAttackAnimTimer = Math.max(0, (c.kaijuAttackAnimTimer || 0) - dt);
+        c.kaijuCastAnimTimer = Math.max(0, (c.kaijuCastAnimTimer || 0) - dt);
+        if (c.kaijuMega && (c.kaijuMegaTimer || 0) > 0) {
+          c.kaijuMegaTimer = Math.max(0, (c.kaijuMegaTimer || 0) - dt);
+          if (c.kaijuMegaTimer <= 0) {
+            c.kaijuMega = false;
+            const stageInfo = KAIJU_EVOLUTION_STAGES[c.kaijuStage || 0];
+            c.radius = stageInfo.radius;
+            this.spawnImpactBurst(c.position.clone().setY(1.6), '#38bdf8', false);
           }
         }
-      });
+        animateKaijuRig(c.kaijuRig, {
+          stage: c.kaijuStage || 0,
+          isMega: Boolean(c.kaijuMega),
+          isMoving: Boolean(c.kaijuMoving),
+          isAttacking: (c.kaijuAttackAnimTimer || 0) > 0,
+          isCastingLightning: (c.kaijuCastAnimTimer || 0) > 0,
+          hitFlash: c.hitFlashTimer > 0,
+          elapsed: c.kaijuElapsed,
+          dt,
+        });
+        c.kaijuMoving = false;
+      } else {
+        c.mesh.position.y = Math.sin(c.life * 8) * (c.kind === 'summon' ? 0.12 : 0.05);
+        const shimmer = c.kind === 'illusion' ? 0.48 + Math.sin(c.life * 16) * 0.16 : 0.78;
+        c.mesh.traverse((child) => {
+          if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial) {
+            if (child.geometry !== this.sharedUnitRingGeo) {
+              child.material.opacity = c.hitFlashTimer > 0 ? 1.0 : shimmer;
+            }
+          }
+        });
+      }
 
       if (c.life <= 0 || c.hp <= 0) {
         this.removeCloneAt(i, c.colorHex);
@@ -621,7 +712,14 @@ export class VFXSystem {
   public clearAll(): void {
     for (const p of this.projectiles) this.disposeGroup(p.mesh);
     for (const f of this.areaFields) this.disposeGroup(f.mesh);
-    for (const c of this.clones) this.disposeGroup(c.mesh);
+    for (const c of this.clones) {
+      if (c.kaijuRig) {
+        this.scene.remove(c.kaijuRig.root);
+        c.kaijuRig.dispose();
+      } else {
+        this.disposeGroup(c.mesh);
+      }
+    }
     for (const b of this.slashBursts) this.disposeGroup(b.group);
     for (const pt of this.particles) {
       this.scene.remove(pt.mesh);

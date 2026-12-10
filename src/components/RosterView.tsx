@@ -17,6 +17,13 @@ import {
   RANK_TITLES,
 } from '../data/powersCatalog';
 import { StudentPreviewRenderer } from '../engine/previewRenderer';
+import {
+  canKaijuMegaEvolve,
+  getKaijuEvolutionInfo,
+  getKaijuEvolutionStage,
+  KAIJU_EVOLUTION_STAGES,
+  KAIJU_MEGA_MIN_LEVEL,
+} from '../engine/kaijuMesh';
 
 interface RosterViewProps {
   students: StudentRecord[];
@@ -519,6 +526,58 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   </div>
                 )}
 
+                {/* Morkai Evolving Kaiju Companion Progression Panel */}
+                {(selected.powerId === 'vinculo_kaiju' || selected.id === 'morkai') && (() => {
+                  const kStage = getKaijuEvolutionStage(studentLevel);
+                  const kInfo = getKaijuEvolutionInfo(studentLevel);
+                  const megaUnlocked = canKaijuMegaEvolve(studentLevel);
+                  return (
+                    <div className="border border-purple-500/55 bg-[#120e1e] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-display text-xs font-bold tracking-wider text-purple-300 uppercase">
+                          Evolução do Kaiju (Roxo · Azul · Preto)
+                        </span>
+                        <span className="font-mono-num text-[11px] font-semibold text-sky-300">
+                          Atual: {kInfo.name} ({kInfo.scale.toFixed(2)}×)
+                        </span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
+                        {KAIJU_EVOLUTION_STAGES.map((st) => {
+                          const reached = kStage >= st.stage;
+                          const isCurrent = kStage === st.stage;
+                          return (
+                            <div
+                              key={st.stage}
+                              className={`border px-2 py-1.5 text-[10px] ${
+                                isCurrent
+                                  ? 'border-sky-400 bg-purple-950/80 text-white'
+                                  : reached
+                                  ? 'border-purple-500/50 bg-[#1a1330] text-purple-200'
+                                  : 'border-slate-800 bg-[#0d0c16] text-slate-500'
+                              }`}
+                            >
+                              <div className="font-bold truncate">{st.shortLabel}</div>
+                              <div className="truncate text-[10px] opacity-85">{st.name}</div>
+                            </div>
+                          );
+                        })}
+                        <div
+                          className={`border px-2 py-1.5 text-[10px] ${
+                            megaUnlocked
+                              ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                              : 'border-slate-800 bg-[#0d0c16] text-slate-500'
+                          }`}
+                        >
+                          <div className="font-bold truncate">Mega (Nv.{KAIJU_MEGA_MIN_LEVEL})</div>
+                          <div className="truncate text-[10px]">
+                            {megaUnlocked ? 'Ativável em luta!' : 'Bloqueada'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Personality, History, Power Details */}
                 <div className="grid grid-cols-1 gap-3 text-xs leading-relaxed sm:grid-cols-2">
                   <div>
@@ -555,7 +614,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
                           <div className="flex items-center justify-between gap-2 font-semibold">
                             <span>{t.name}</span>
                             <span className="font-mono-num text-[11px] text-amber-300/80">
-                              {isUnlocked ? `EN ${t.energyCost} · ${t.cooldown}s` : `Nv.${reqLvl} ou Rank ${t.unlockRank}`}
+                              {isUnlocked
+                                ? `EN ${t.energyCost} · ${t.cooldown}s`
+                                : reqLvl >= 20
+                                ? `Requer Nv.${reqLvl}`
+                                : `Nv.${reqLvl} ou Rank ${t.unlockRank}`}
                             </span>
                           </div>
                           <p className="mt-0.5 text-[11px] text-slate-400">{t.description}</p>

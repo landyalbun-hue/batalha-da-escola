@@ -4,6 +4,14 @@ import { StudentRecord } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
 import { animateCharacterRig, ArticulatedCharacterRig, buildArticulatedCharacter } from './characterMesh';
 import { BeastForm } from './transformationsMesh';
+import {
+  animateKaijuRig,
+  buildKaijuRig,
+  canKaijuMegaEvolve,
+  getKaijuEvolutionStage,
+  KAIJU_EVOLUTION_STAGES,
+  KaijuRig,
+} from './kaijuMesh';
 
 /**
  * Dedicated low-poly 3D turntable preview renderer for the Student Dossier / Roster.
@@ -15,8 +23,11 @@ export class StudentPreviewRenderer {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private rig: ArticulatedCharacterRig | null = null;
+  private kaijuRig: KaijuRig | null = null;
+  private turntableGroup: THREE.Group;
   private currentStudentId: string | null = null;
   private currentPowerId: string | null = null;
+  private currentStudentLevel = 1;
   private previewTimer = 0;
   private contactShadowTex: THREE.CanvasTexture;
   private frameId = 0;
@@ -44,8 +55,10 @@ export class StudentPreviewRenderer {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#10161e');
+    this.turntableGroup = new THREE.Group();
+    this.scene.add(this.turntableGroup);
 
-    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 30);
+    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 45);
     this.camera.position.set(0, 1.38, 3.65);
     this.camera.lookAt(0, 0.95, 0);
 
@@ -104,13 +117,20 @@ export class StudentPreviewRenderer {
 
   public setStudent(student: StudentRecord): void {
     if (this.rig) {
-      this.scene.remove(this.rig.root);
+      this.turntableGroup.remove(this.rig.root);
       this.rig.dispose();
       this.rig = null;
     }
+    if (this.kaijuRig) {
+      this.turntableGroup.remove(this.kaijuRig.root);
+      this.kaijuRig.dispose();
+      this.kaijuRig = null;
+    }
     this.currentStudentId = student.id;
     this.currentPowerId = student.powerId;
+    this.currentStudentLevel = student.level || 1;
     this.previewTimer = 0;
+    this.turntableGroup.rotation.y = 0;
     const power = getPowerById(student.powerId);
     this.rig = buildArticulatedCharacter(
       student.visual,
@@ -119,7 +139,18 @@ export class StudentPreviewRenderer {
       student.id,
       student.powerId,
     );
-    this.scene.add(this.rig.root);
+
+    const isKaijuTamer = student.id === 'morkai' || student.powerId === 'vinculo_kaiju';
+    if (isKaijuTamer) {
+      const stage = getKaijuEvolutionStage(this.currentStudentLevel);
+      const scale = KAIJU_EVOLUTION_STAGES[stage].scale;
+      this.rig.root.position.set(-0.55 - scale * 0.28, 0, 0.25);
+      this.kaijuRig = buildKaijuRig(stage, false);
+      this.kaijuRig.root.position.set(0.42 + scale * 0.36, 0, -0.1);
+      this.turntableGroup.add(this.kaijuRig.root);
+    }
+
+    this.turntableGroup.add(this.rig.root);
   }
 
   public resize(): void {
@@ -171,7 +202,7 @@ export class StudentPreviewRenderer {
       this.previewTimer += dt;
 
       if (this.rig) {
-        this.rig.root.rotation.y += dt * 0.72;
+        this.turntableGroup.rotation.y += dt * 0.68;
         const showShadowArmor =
           (this.currentStudentId === 'william_duarte' || this.currentPowerId === 'manipulacao_sombras') &&
           this.previewTimer % 7.5 >= 2.2;
@@ -205,8 +236,27 @@ export class StudentPreviewRenderer {
           (this.currentStudentId === 'lucio_jonatham' || this.currentPowerId === 'frenesi_presas') &&
           this.previewTimer % 5.0 >= 1.5;
 
+        let kaijuPreviewScale = 0;
+        if (this.kaijuRig) {
+          const stage = getKaijuEvolutionStage(this.currentStudentLevel);
+          const showMega = canKaijuMegaEvolve(this.currentStudentLevel) && this.previewTimer % 6.8 >= 2.2;
+          kaijuPreviewScale = showMega ? 2.36 : KAIJU_EVOLUTION_STAGES[stage].scale;
+          animateKaijuRig(this.kaijuRig, {
+            stage,
+            isMega: showMega,
+            isMoving: false,
+            isAttacking: false,
+            isCastingLightning: this.previewTimer % 4.5 >= 3.2,
+            hitFlash: false,
+            elapsed: this.elapsed,
+            dt,
+          });
+        }
+
         const targetZ =
-          previewBeast === 'trex'
+          kaijuPreviewScale > 0
+            ? Math.max(4.1, 3.6 + kaijuPreviewScale * 2.15)
+            : previewBeast === 'trex'
             ? 5.6
             : showMahoraga
             ? 5.35
@@ -218,14 +268,22 @@ export class StudentPreviewRenderer {
             ? 4.35
             : 3.65;
         const targetY =
-          previewBeast === 'trex' || showMahoraga
+          kaijuPreviewScale > 0
+            ? Math.max(1.38, 1.15 + kaijuPreviewScale * 0.72)
+            : previewBeast === 'trex' || showMahoraga
             ? 1.95
             : previewMuscleStage >= 3
             ? 1.78
             : 1.38;
+        const lookY =
+          kaijuPreviewScale > 0
+            ? Math.max(0.95, 0.72 + kaijuPreviewScale * 0.52)
+            : previewBeast === 'trex' || showMahoraga
+            ? 1.25
+            : 0.98;
         this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, targetZ, 5, dt);
         this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, targetY, 5, dt);
-        this.camera.lookAt(0, previewBeast === 'trex' || showMahoraga ? 1.25 : 0.98, 0);
+        this.camera.lookAt(0, lookY, 0);
 
         animateCharacterRig(
           this.rig,
@@ -234,7 +292,7 @@ export class StudentPreviewRenderer {
           this.elapsed,
           dt,
           0,
-          showShadowArmor || previewBeast !== 'none' || showInfinity || previewGateStage > 0 || showMahoraga || showLucioFrenzy
+          showShadowArmor || previewBeast !== 'none' || showInfinity || previewGateStage > 0 || showMahoraga || showLucioFrenzy || Boolean(this.kaijuRig)
             ? 0.78
             : 0.38,
           0,
@@ -276,8 +334,12 @@ export class StudentPreviewRenderer {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     if (this.rig) {
-      this.scene.remove(this.rig.root);
+      this.turntableGroup.remove(this.rig.root);
       this.rig.dispose();
+    }
+    if (this.kaijuRig) {
+      this.turntableGroup.remove(this.kaijuRig.root);
+      this.kaijuRig.dispose();
     }
     this.contactShadowTex.dispose();
     this.renderer.dispose();

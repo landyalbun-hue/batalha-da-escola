@@ -61,7 +61,10 @@ export type ArenaId =
   | 'rooftop_academy'
   | 'subterranean_ruins'
   | 'cidade_clandestina'
-  | 'campus_externo';
+  | 'campus_externo'
+  | 'cidade_metropole'
+  | 'cidade_destruida'
+  | 'super_torneio';
 
 export interface ArenaMetadata {
   id: ArenaId;
@@ -341,7 +344,7 @@ export interface TournamentMatch {
 export interface TournamentState {
   id: string;
   name: string;
-  size: 8 | 16;
+  size: 8 | 16 | 30;
   matches: TournamentMatch[];
   championId: string | null;
   wishGranted?: boolean;

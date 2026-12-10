@@ -86,6 +86,27 @@ export const ARENA_LIST: ArenaMetadata[] = [
     environmentSummary: 'Luz solar aberta · Fonte d’água · Jardins e pilares de pedra',
     accentHex: '#4ade80',
   },
+  {
+    id: 'cidade_metropole',
+    name: 'Cidade — Avenida Central',
+    subtitle: 'Grande cruzamento urbano à luz do dia cercado por arranha-céus, semáforos e carros',
+    environmentSummary: 'Avenida ampla · Metais urbanos · Luz solar intensa e jardineiras',
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'cidade_destruida',
+    name: 'Cidade Destruída',
+    subtitle: 'Metrópole devastada em chamas com prédios desabados, crateras, destroços e fumaça',
+    environmentSummary: 'Crateras incandescentes · Pilares caídos · Barris e escombros de pedra',
+    accentHex: '#f97316',
+  },
+  {
+    id: 'super_torneio',
+    name: 'Arena do Super Torneio',
+    subtitle: 'Coliseu monumental dourado com obeliscos de energia, arquibancadas gigantes e multidão',
+    environmentSummary: 'Mega-ringue octogonal · Holofotes épicos · Plateia lotada em delírio',
+    accentHex: '#facc15',
+  },
 ];
 
 function createPropHelper(
@@ -1457,6 +1478,708 @@ function buildCampusExternoArena(textures: ArenaTextureSet): BuiltArena {
   };
 }
 
+/**
+ * ============================================================================
+ * ARENA 7: CIDADE — AVENIDA CENTRAL (Daytime Downtown Metropolis Intersection)
+ * ============================================================================
+ */
+function buildCidadeMetropoleArena(textures: ArenaTextureSet): BuiltArena {
+  const group = new THREE.Group();
+  const props: ArenaProp[] = [];
+  const zones: ArenaZone[] = [];
+  const lampLights: THREE.PointLight[] = [];
+  const bounds = { minX: -11.4, maxX: 11.4, minZ: -7.5, maxZ: 7.5 };
+
+  const asphaltMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#2c3340',
+      map: textures.concreteFloor,
+      roughness: 0.88,
+      metalness: 0.08,
+      flatShading: true,
+    }),
+  );
+  const sidewalkMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.9, metalness: 0.05, flatShading: true }),
+  );
+  const steelMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.45, metalness: 0.72, flatShading: true }),
+  );
+  const whitePaintMat = new THREE.MeshBasicMaterial({
+    color: '#f8fafc',
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+  const yellowPaintMat = new THREE.MeshBasicMaterial({
+    color: '#facc15',
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+
+  // Vast city asphalt ground extending to horizon
+  const roadFloor = new THREE.Mesh(new THREE.PlaneGeometry(90, 80, 14, 12), asphaltMat);
+  roadFloor.rotation.x = -Math.PI / 2;
+  roadFloor.receiveShadow = true;
+  group.add(roadFloor);
+
+  // Raised concrete sidewalks flanking the battle intersection (back, left, right)
+  const backSidewalk = new THREE.Mesh(new THREE.BoxGeometry(44, 0.24, 12), sidewalkMat);
+  backSidewalk.position.set(0, 0.12, -14.8);
+  backSidewalk.receiveShadow = true;
+  const leftSidewalk = new THREE.Mesh(new THREE.BoxGeometry(10, 0.24, 34), sidewalkMat);
+  leftSidewalk.position.set(-17.8, 0.12, 0);
+  const rightSidewalk = leftSidewalk.clone();
+  rightSidewalk.position.x = 17.8;
+  group.add(backSidewalk, leftSidewalk, rightSidewalk);
+
+  // Crosswalk stripes on east/west & north edges of the avenue intersection
+  for (let i = -5; i <= 5; i++) {
+    const stripeL = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.55), whitePaintMat);
+    stripeL.rotation.x = -Math.PI / 2;
+    stripeL.position.set(-10.8, 0.018, i * 1.15);
+    const stripeR = stripeL.clone();
+    stripeR.position.x = 10.8;
+    group.add(stripeL, stripeR);
+  }
+  // Dashed yellow avenue divider line
+  for (let x = -8.5; x <= 8.5; x += 2.8) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.2), yellowPaintMat);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(x, 0.018, 0);
+    group.add(dash);
+  }
+
+  // Composite Skyscrapers with glass facades, rooftops, and colorful city billboards
+  const towerColors = ['#64748b', '#475569', '#526074', '#3f4f63', '#6b7280'];
+  const glassMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#38bdf8',
+      roughness: 0.2,
+      metalness: 0.78,
+      emissive: '#0284c7',
+      emissiveIntensity: 0.18,
+      flatShading: true,
+    }),
+  );
+  const billboardColors = ['#0ea5e9', '#f59e0b', '#ec4899', '#10b981', '#6366f1'];
+  const towers: [number, number, number, number, number][] = [
+    [-21, -18, 8, 24, 7],
+    [-11, -20, 9, 30, 8],
+    [0, -21, 10, 34, 8],
+    [11, -20, 9, 27, 8],
+    [21, -18, 8, 22, 7],
+    [-22, -4, 7, 18, 9],
+    [22, -4, 7, 20, 9],
+    [-22, 9, 7, 16, 8],
+    [22, 9, 7, 17, 8],
+  ];
+  towers.forEach(([bx, bz, bw, bh, bd], idx) => {
+    const bGroup = new THREE.Group();
+    bGroup.position.set(bx, 0, bz);
+    const wallMat = applyPS1Material(
+      new THREE.MeshStandardMaterial({ color: towerColors[idx % towerColors.length], roughness: 0.8, flatShading: true }),
+    );
+    const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), wallMat);
+    body.position.y = bh * 0.5;
+    bGroup.add(body);
+
+    const glassBand = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.08, bh * 0.78, bd * 0.86), glassMat);
+    glassBand.position.y = bh * 0.52;
+    bGroup.add(glassBand);
+
+    // Rooftop mechanical unit + billboard sign
+    const roofUnit = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.45, 1.8, bd * 0.45), steelMat);
+    roofUnit.position.set(0, bh + 0.9, 0);
+    bGroup.add(roofUnit);
+
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(bw * 0.65, 1.35, 0.28),
+      new THREE.MeshBasicMaterial({ color: billboardColors[idx % billboardColors.length] }),
+    );
+    sign.position.set(0, 5.4 + (idx % 3) * 2.2, bd * 0.5 + 0.16);
+    bGroup.add(sign);
+
+    group.add(bGroup);
+  });
+
+  // Composite Daytime City Cars parked along the avenue curb
+  const buildCityCar = (x: number, z: number, rotY: number, colorHex: string) => {
+    const car = new THREE.Group();
+    car.position.set(x, 0, z);
+    car.rotation.y = rotY;
+    const paintMat = applyPS1Material(
+      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.55, flatShading: true }),
+    );
+    const cabinMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.25, metalness: 0.6, flatShading: true });
+    const tireMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.92, flatShading: true });
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.65, 4.0), paintMat);
+    chassis.position.y = 0.62;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.55, 2.0), cabinMat);
+    cabin.position.set(0, 1.18, -0.15);
+    car.add(chassis, cabin);
+    for (const [wx, wz] of [[-0.92, 1.2], [0.92, 1.2], [-0.92, -1.2], [0.92, -1.2]] as [number, number][]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.26, 8), tireMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.35, wz);
+      car.add(wheel);
+    }
+    group.add(car);
+  };
+  buildCityCar(-13.8, -6.2, Math.PI / 2, '#facc15'); // City taxi!
+  buildCityCar(13.8, -6.2, -Math.PI / 2, '#2563eb');
+  buildCityCar(-7.4, -10.8, 0.08, '#e11d48');
+  buildCityCar(7.8, -10.8, -0.06, '#f8fafc');
+
+  // Animated Traffic Lights at intersection corners
+  const trafficGreenMeshes: THREE.Mesh[] = [];
+  const trafficRedMeshes: THREE.Mesh[] = [];
+  const signalCoords: [number, number, number][] = [
+    [-12.2, -8.8, 0.35],
+    [12.2, -8.8, -0.35],
+  ];
+  signalCoords.forEach(([sx, sz, ry]) => {
+    const post = new THREE.Group();
+    post.position.set(sx, 0, sz);
+    post.rotation.y = ry;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 6.0, 6), steelMat);
+    pole.position.y = 3.0;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.14), steelMat);
+    arm.position.set(sx < 0 ? 1.1 : -1.1, 5.7, 0);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.1, 0.36), steelMat);
+    box.position.set(sx < 0 ? 1.8 : -1.8, 5.15, 0);
+    const redLight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.08), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
+    redLight.position.set(sx < 0 ? 1.8 : -1.8, 5.45, 0.19);
+    const greenLight = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.08), new THREE.MeshBasicMaterial({ color: '#22c55e' }));
+    greenLight.position.set(sx < 0 ? 1.8 : -1.8, 4.85, 0.19);
+    trafficRedMeshes.push(redLight);
+    trafficGreenMeshes.push(greenLight);
+    post.add(pole, arm, box, redLight, greenLight);
+    group.add(post);
+  });
+
+  const sunFill = new THREE.PointLight('#fffbeb', 28, 46, 1.2);
+  sunFill.position.set(0, 15, 6);
+  group.add(sunFill);
+  lampLights.push(sunFill);
+
+  zones.push({ id: 'metro_light', kind: 'light', position: new THREE.Vector3(0, 0, 0), radius: 7.2 });
+  zones.push({ id: 'metro_metal', kind: 'metal', position: new THREE.Vector3(0, 0, -4), radius: 9.5 });
+
+  createPropHelper(group, props, zones, textures, 'mc_barrel_1', 'metal_barrel', -7.2, -5.0);
+  createPropHelper(group, props, zones, textures, 'mc_barrel_2', 'metal_barrel', 7.2, -5.0);
+  createPropHelper(group, props, zones, textures, 'mc_crate_1', 'crate', -7.8, 4.8);
+  createPropHelper(group, props, zones, textures, 'mc_crate_2', 'crate', 7.8, 4.8);
+  createPropHelper(group, props, zones, textures, 'mc_planter_1', 'planter', -9.8, 0.0);
+  createPropHelper(group, props, zones, textures, 'mc_planter_2', 'planter', 9.8, 0.0);
+
+  return {
+    id: 'cidade_metropole',
+    group,
+    bounds,
+    props,
+    zones,
+    lampLights,
+    skyColorHex: '#7bb5e8',
+    fogDensity: 0.0085,
+    update: (_dt, elapsed) => {
+      const greenPhase = Math.floor(elapsed / 4.5) % 2 === 0;
+      for (let i = 0; i < trafficGreenMeshes.length; i++) {
+        trafficGreenMeshes[i].visible = greenPhase;
+        trafficRedMeshes[i].visible = !greenPhase;
+      }
+    },
+    dispose: () => disposeArenaGroup(group),
+  };
+}
+
+/**
+ * ============================================================================
+ * ARENA 8: CIDADE DESTRUÍDA (Apocalyptic Ruined Downtown with Fire & Rubble)
+ * ============================================================================
+ */
+function buildCidadeDestruidaArena(textures: ArenaTextureSet): BuiltArena {
+  const group = new THREE.Group();
+  const props: ArenaProp[] = [];
+  const zones: ArenaZone[] = [];
+  const lampLights: THREE.PointLight[] = [];
+  const bounds = { minX: -11.2, maxX: 11.2, minZ: -7.4, maxZ: 7.4 };
+
+  const scorchedMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#252024',
+      map: textures.ruinsStone,
+      roughness: 0.94,
+      metalness: 0.08,
+      flatShading: true,
+    }),
+  );
+  const rubbleMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#4b4448',
+      map: textures.stainedBrick,
+      roughness: 0.95,
+      metalness: 0.06,
+      flatShading: true,
+    }),
+  );
+  const rebarMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#3b2420', roughness: 0.6, metalness: 0.72, flatShading: true }),
+  );
+  const emberMat = new THREE.MeshBasicMaterial({ color: '#f97316' });
+  const fireCoreMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+
+  // Scorched cracked urban wasteland ground
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(86, 76, 16, 12), scorchedMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  group.add(floor);
+
+  // Glowing impact craters on the shattered street
+  const craterCoords: [number, number, number][] = [
+    [-3.6, -2.4, 2.2],
+    [4.4, 2.1, 1.9],
+    [0.2, -5.4, 1.6],
+  ];
+  for (const [cx, cz, cr] of craterCoords) {
+    const craterRim = new THREE.Mesh(
+      new THREE.RingGeometry(cr * 0.62, cr, 10),
+      new THREE.MeshBasicMaterial({
+        color: '#3f3538',
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+    );
+    craterRim.rotation.x = -Math.PI / 2;
+    craterRim.position.set(cx, 0.018, cz);
+    const fissure = new THREE.Mesh(
+      new THREE.CircleGeometry(cr * 0.42, 8),
+      new THREE.MeshBasicMaterial({
+        color: '#ea580c',
+        transparent: true,
+        opacity: 0.58,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }),
+    );
+    fissure.rotation.x = -Math.PI / 2;
+    fissure.position.set(cx, 0.022, cz);
+    group.add(craterRim, fissure);
+  }
+
+  // Collapsed & shattered low-poly skyscrapers with jagged roofs and exposed rebar!
+  const ruinedTowers: [number, number, number, number, number, number][] = [
+    [-19, -16, 8, 17, 7, 0.14],
+    [-9, -18, 9, 21, 7, -0.09],
+    [2, -19, 9, 14, 7, 0.18],
+    [12, -17, 8, 22, 7, -0.15],
+    [20, -14, 7, 15, 7, 0.11],
+    [-19, -2, 6, 12, 9, -0.12],
+    [19, -2, 6, 13, 9, 0.13],
+  ];
+  ruinedTowers.forEach(([bx, bz, bw, bh, bd, tilt], idx) => {
+    const ruin = new THREE.Group();
+    ruin.position.set(bx, 0, bz);
+    ruin.rotation.z = tilt;
+
+    const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), rubbleMat);
+    mainSlab.position.y = bh * 0.45;
+    ruin.add(mainSlab);
+
+    // Jagged broken top peak & steel rebar spikes
+    const jag = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.55, bh * 0.25, bd * 0.6), scorchedMat);
+    jag.position.set(idx % 2 === 0 ? -bw * 0.2 : bw * 0.2, bh * 0.96, 0);
+    jag.rotation.z = idx % 2 === 0 ? 0.22 : -0.22;
+    ruin.add(jag);
+
+    for (let r = -2; r <= 2; r++) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 4), rebarMat);
+      bar.position.set(r * 1.1, bh * 0.98, 0.4);
+      bar.rotation.z = (r % 2 === 0 ? 0.28 : -0.25);
+      ruin.add(bar);
+    }
+    group.add(ruin);
+  });
+
+  // Overturned burning car wreck & flickering flame plumes around perimeter
+  const wreck = new THREE.Group();
+  wreck.position.set(-10.6, 0.48, -9.2);
+  wreck.rotation.set(0.18, 0.55, 2.72);
+  const wreckBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.68, 4.0), rebarMat);
+  const wreckCab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 1.9), scorchedMat);
+  wreckCab.position.set(0, 0.52, -0.2);
+  wreck.add(wreckBody, wreckCab);
+  group.add(wreck);
+
+  // Toppled streetlight pole across rear rubble
+  const fallenPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 6.5, 6), rebarMat);
+  fallenPole.position.set(9.2, 0.35, -9.0);
+  fallenPole.rotation.set(0.1, 0.4, Math.PI / 2 - 0.14);
+  group.add(fallenPole);
+
+  // Rubble boulders & flickering fire cones
+  const fireFlames: THREE.Mesh[] = [];
+  const firePositions: [number, number][] = [
+    [-10.2, -8.8],
+    [10.4, -8.6],
+    [0.0, -10.8],
+    [-13.5, 2.8],
+    [13.5, 2.4],
+  ];
+  firePositions.forEach(([fx, fz], idx) => {
+    const mound = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1, 0), rubbleMat);
+    mound.scale.set(1.4, 0.55, 1.2);
+    mound.position.set(fx, 0.3, fz);
+    group.add(mound);
+
+    const outerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.85, 5), emberMat);
+    outerFlame.position.set(fx, 1.25, fz);
+    const innerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.15, 5), fireCoreMat);
+    innerFlame.position.set(fx, 1.0, fz);
+    group.add(outerFlame, innerFlame);
+    fireFlames.push(outerFlame, innerFlame);
+
+    if (idx < 2) {
+      const fLight = new THREE.PointLight('#fb923c', 30, 32, 1.35);
+      fLight.position.set(fx * 0.72, 4.4, fz * 0.72);
+      group.add(fLight);
+      lampLights.push(fLight);
+    }
+  });
+
+  zones.push({ id: 'ruin_shadow_1', kind: 'shadow', position: new THREE.Vector3(-8.2, 0, -4.5), radius: 3.6 });
+  zones.push({ id: 'ruin_shadow_2', kind: 'shadow', position: new THREE.Vector3(8.2, 0, -4.5), radius: 3.6 });
+  zones.push({ id: 'ruin_metal', kind: 'metal', position: new THREE.Vector3(0, 0, 0), radius: 9.5 });
+
+  createPropHelper(group, props, zones, textures, 'cd_pillar_1', 'stone_pillar', -7.2, -4.2);
+  createPropHelper(group, props, zones, textures, 'cd_pillar_2', 'stone_pillar', 7.2, 4.0);
+  createPropHelper(group, props, zones, textures, 'cd_barrel_1', 'metal_barrel', -5.4, 4.6);
+  createPropHelper(group, props, zones, textures, 'cd_barrel_2', 'metal_barrel', 5.8, -4.6);
+  createPropHelper(group, props, zones, textures, 'cd_crate_1', 'crate', 0.2, 5.4);
+
+  return {
+    id: 'cidade_destruida',
+    group,
+    bounds,
+    props,
+    zones,
+    lampLights,
+    skyColorHex: '#2b1518',
+    fogDensity: 0.017,
+    update: (_dt, elapsed) => {
+      for (let i = 0; i < lampLights.length; i++) {
+        lampLights[i].intensity = 24 + Math.sin(elapsed * 9.5 + i * 2.4) * 5.2;
+      }
+      for (let i = 0; i < fireFlames.length; i++) {
+        const fl = fireFlames[i];
+        const flicker = 0.85 + Math.sin(elapsed * 14 + i * 1.9) * 0.25;
+        fl.scale.set(0.92 + Math.cos(elapsed * 11 + i) * 0.1, flicker, 0.92);
+        fl.rotation.y = elapsed * (i % 2 === 0 ? 2.4 : -2.8);
+      }
+    },
+    dispose: () => disposeArenaGroup(group),
+  };
+}
+
+/**
+ * ============================================================================
+ * ARENA 9: ARENA DO SUPER TORNEIO (Colossal Golden Championship Mega-Coliseum)
+ * ============================================================================
+ */
+function buildSuperTorneioArena(textures: ArenaTextureSet): BuiltArena {
+  const group = new THREE.Group();
+  const bounds = { minX: -11.5, maxX: 11.5, minZ: -7.2, maxZ: 7.2 };
+  const props: ArenaProp[] = [];
+  const zones: ArenaZone[] = [];
+  const lampLights: THREE.PointLight[] = [];
+
+  const obsidianMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6, metalness: 0.35, flatShading: true }),
+  );
+  const deckMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#cbd5e1',
+      map: textures.tournamentFloor,
+      roughness: 0.55,
+      metalness: 0.22,
+      flatShading: true,
+    }),
+  );
+  const royalGoldMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#facc15',
+      emissive: '#854d0e',
+      emissiveIntensity: 0.28,
+      roughness: 0.28,
+      metalness: 0.85,
+      flatShading: true,
+    }),
+  );
+  const royalBlueMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.52, metalness: 0.35, flatShading: true }),
+  );
+  const bleacherMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ map: textures.bleacherConcrete, color: '#273244', roughness: 0.88, flatShading: true }),
+  );
+  const energyCyanMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+  const energyGoldMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+
+  // Outer colossal coliseum pit
+  const pitFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(130, 130),
+    new THREE.MeshStandardMaterial({ color: '#090d1a', roughness: 0.94, metalness: 0.06 }),
+  );
+  pitFloor.rotation.x = -Math.PI / 2;
+  pitFloor.position.y = -1.25;
+  group.add(pitFloor);
+
+  // Grand tiered plinth & wide championship stage slab (zero coplanar flicker!)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(26.2, 1.15, 17.6), obsidianMat);
+  plinth.position.y = -0.675;
+  group.add(plinth);
+
+  const combatDeck = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.1, 16.0), deckMat);
+  combatDeck.position.y = -0.05;
+  combatDeck.receiveShadow = true;
+  group.add(combatDeck);
+
+  // Golden & royal-blue perimeter curbs around the Super Tournament stage
+  const curbN = new THREE.Mesh(new THREE.BoxGeometry(25.6, 0.2, 0.5), royalGoldMat);
+  curbN.position.set(0, 0.0, -8.25);
+  const curbS = curbN.clone();
+  curbS.position.z = 8.25;
+  const curbW = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 16.0), royalGoldMat);
+  curbW.position.set(-12.55, 0.0, 0);
+  const curbE = curbW.clone();
+  curbE.position.x = 12.55;
+  group.add(curbN, curbS, curbW, curbE);
+
+  // Radiant Multi-Ring Super Championship Center Emblem
+  const superRingOuter = new THREE.Mesh(
+    new THREE.RingGeometry(3.8, 4.3, 32),
+    new THREE.MeshBasicMaterial({
+      color: '#facc15',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.82,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  superRingOuter.rotation.x = -Math.PI / 2;
+  superRingOuter.position.y = 0.016;
+  const superRingMid = new THREE.Mesh(
+    new THREE.RingGeometry(2.1, 2.45, 8),
+    new THREE.MeshBasicMaterial({
+      color: '#38bdf8',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    }),
+  );
+  superRingMid.rotation.x = -Math.PI / 2;
+  superRingMid.position.y = 0.02;
+  group.add(superRingOuter, superRingMid);
+
+  // 4 Monumental Super Tournament Obelisk Pylons with Spinning Energy Rings!
+  const spinningRings: THREE.Mesh[] = [];
+  const obeliskCoords: [number, number, boolean][] = [
+    [-12.8, -8.4, true],
+    [12.8, -8.4, true],
+    [-12.8, 8.4, false],
+    [12.8, 8.4, false],
+  ];
+  obeliskCoords.forEach(([ox, oz, isBack]) => {
+    const h = isBack ? 5.6 : 1.5;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, h, 1.15), obsidianMat);
+    base.position.set(ox, h * 0.5, oz);
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.35, 1.28), royalGoldMat);
+    goldBand.position.set(ox, h - 0.3, oz);
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(isBack ? 0.68 : 0.36, 0), energyGoldMat);
+    crystal.position.set(ox, h + (isBack ? 0.9 : 0.45), oz);
+    group.add(base, goldBand, crystal);
+
+    if (isBack) {
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 6, 18), energyCyanMat);
+      halo.position.set(ox, h + 0.9, oz);
+      group.add(halo);
+      spinningRings.push(halo);
+    }
+  });
+
+  // Colossal Overhead Super-Tournament Crown Arch & Giant Golden Scoreboard
+  const archL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 15.0, 1.1), royalGoldMat);
+  archL.position.set(-12.5, 6.5, -21.2);
+  const archR = archL.clone();
+  archR.position.x = 12.5;
+  const archHeader = new THREE.Mesh(new THREE.BoxGeometry(26.6, 2.8, 1.2), royalBlueMat);
+  archHeader.position.set(0, 13.8, -21.2);
+  const crownTop = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), royalGoldMat);
+  crownTop.position.set(0, 16.2, -21.2);
+  const megaScreen = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 1.8), energyGoldMat);
+  megaScreen.position.set(0, 13.8, -20.52);
+  group.add(archL, archR, archHeader, crownTop, megaScreen);
+
+  // Massive 6-Tier Coliseum Grandstands + Packed Animated Cheering Crowd!
+  interface SuperSeat {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    phase: number;
+    scale: number;
+  }
+  const seats: SuperSeat[] = [];
+  let seed = 9001;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let row = 0; row < 6; row++) {
+    const ty = 0.35 + row * 1.15;
+    const tz = -11.6 - row * 1.5;
+    const step = new THREE.Mesh(new THREE.BoxGeometry(33.0, 1.15, 1.46), bleacherMat);
+    step.position.set(0, ty - 0.575, tz);
+    group.add(step);
+
+    for (let x = -14.8; x <= 14.8; x += 1.25) {
+      if (rand() < 0.06) continue;
+      seats.push({
+        x: x + (rand() - 0.5) * 0.2,
+        y: ty,
+        z: tz + (rand() - 0.5) * 0.2,
+        yaw: 0,
+        phase: rand() * Math.PI * 2,
+        scale: 0.9 + rand() * 0.2,
+      });
+    }
+  }
+
+  for (const side of [-1, 1] as const) {
+    for (let row = 0; row < 5; row++) {
+      const ty = 0.35 + row * 1.15;
+      const tx = side * (16.0 + row * 1.5);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.15, 20.0), bleacherMat);
+      step.position.set(tx, ty - 0.575, -1.2);
+      group.add(step);
+
+      for (let z = -9.8; z <= 7.6; z += 1.32) {
+        if (rand() < 0.08) continue;
+        seats.push({
+          x: tx + (rand() - 0.5) * 0.2,
+          y: ty,
+          z: z + (rand() - 0.5) * 0.2,
+          yaw: side === -1 ? Math.PI / 2 : -Math.PI / 2,
+          phase: rand() * Math.PI * 2,
+          scale: 0.9 + rand() * 0.2,
+        });
+      }
+    }
+  }
+
+  const crowdCount = seats.length;
+  const cTorso = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.46, 0.58, 0.28),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, flatShading: true }),
+    crowdCount,
+  );
+  const cHead = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.24, 0.25, 0.24),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, flatShading: true }),
+    crowdCount,
+  );
+  cTorso.frustumCulled = false;
+  cHead.frustumCulled = false;
+
+  const palette = ['#facc15', '#38bdf8', '#ef4444', '#a855f7', '#10b981', '#f97316', '#f8fafc', '#ec4899'];
+  const skinPal = ['#f2d2bc', '#d9a480', '#b87d56', '#8d5638'];
+  const tmpCol = new THREE.Color();
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < crowdCount; i++) {
+    tmpCol.set(palette[i % palette.length]);
+    cTorso.setColorAt(i, tmpCol);
+    tmpCol.set(skinPal[i % skinPal.length]);
+    cHead.setColorAt(i, tmpCol);
+  }
+  if (cTorso.instanceColor) cTorso.instanceColor.needsUpdate = true;
+  if (cHead.instanceColor) cHead.instanceColor.needsUpdate = true;
+
+  let crowdPhase = 0;
+  let smoothExc = 0.35;
+  const updateSuperCrowd = (dt: number, exc: number) => {
+    const safeDt = Math.min(0.05, Math.max(0, dt));
+    smoothExc += (exc - smoothExc) * Math.min(1, safeDt * 5);
+    crowdPhase += safeDt * (4.2 + smoothExc * 5.8);
+    const amp = 0.08 + smoothExc * 0.28;
+    for (let i = 0; i < crowdCount; i++) {
+      const s = seats[i];
+      const bounce = Math.abs(Math.sin(crowdPhase + s.phase)) * amp;
+      dummy.position.set(s.x, s.y + 0.34 * s.scale + bounce, s.z);
+      dummy.rotation.set(0, s.yaw, 0);
+      dummy.scale.setScalar(s.scale);
+      dummy.updateMatrix();
+      cTorso.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(s.x, s.y + 0.78 * s.scale + bounce, s.z);
+      dummy.updateMatrix();
+      cHead.setMatrixAt(i, dummy.matrix);
+    }
+    cTorso.instanceMatrix.needsUpdate = true;
+    cHead.instanceMatrix.needsUpdate = true;
+  };
+  updateSuperCrowd(0.016, 0.35);
+  group.add(cTorso, cHead);
+
+  // Stadium spotlight lighting
+  const goldSpot1 = new THREE.PointLight('#fde68a', 26, 46, 1.25);
+  goldSpot1.position.set(-8, 12, -6);
+  const cyanSpot2 = new THREE.PointLight('#bae6fd', 22, 46, 1.25);
+  cyanSpot2.position.set(8, 12, 4);
+  group.add(goldSpot1, cyanSpot2);
+  lampLights.push(goldSpot1, cyanSpot2);
+
+  zones.push({ id: 'super_light', kind: 'light', position: new THREE.Vector3(0, 0, 0), radius: 7.5 });
+  createPropHelper(group, props, zones, textures, 'st_crystal_1', 'crystal_pylon', -9.6, -5.8);
+  createPropHelper(group, props, zones, textures, 'st_crystal_2', 'crystal_pylon', 9.6, -5.8);
+  createPropHelper(group, props, zones, textures, 'st_barrel_1', 'metal_barrel', -9.4, 5.4);
+  createPropHelper(group, props, zones, textures, 'st_barrel_2', 'metal_barrel', 9.4, 5.4);
+
+  return {
+    id: 'super_torneio',
+    group,
+    bounds,
+    props,
+    zones,
+    lampLights,
+    skyColorHex: '#0b1026',
+    fogDensity: 0.0105,
+    update: (dt, elapsed, excitement) => {
+      updateSuperCrowd(dt, excitement);
+      superRingMid.rotation.z = elapsed * 0.55;
+      crownTop.rotation.y = elapsed * 1.4;
+      for (let i = 0; i < spinningRings.length; i++) {
+        spinningRings[i].rotation.y = elapsed * (i % 2 === 0 ? 2.1 : -2.1);
+        spinningRings[i].rotation.x = Math.sin(elapsed * 1.5 + i) * 0.5;
+      }
+      for (let i = 0; i < lampLights.length; i++) {
+        lampLights[i].intensity = 20 + smoothExc * 8 + Math.sin(elapsed * 3.8 + i) * 1.5;
+      }
+    },
+    dispose: () => disposeArenaGroup(group),
+  };
+}
+
 export function buildArenaById(arenaId: ArenaId, textures: ArenaTextureSet): BuiltArena {
   switch (arenaId) {
     case 'grand_tournament':
@@ -1469,6 +2192,12 @@ export function buildArenaById(arenaId: ArenaId, textures: ArenaTextureSet): Bui
       return buildClandestineCityArena(textures);
     case 'campus_externo':
       return buildCampusExternoArena(textures);
+    case 'cidade_metropole':
+      return buildCidadeMetropoleArena(textures);
+    case 'cidade_destruida':
+      return buildCidadeDestruidaArena(textures);
+    case 'super_torneio':
+      return buildSuperTorneioArena(textures);
     case 'industrial':
     default:
       return buildIndustrialWarehouse(textures);

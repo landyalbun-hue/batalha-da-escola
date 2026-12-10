@@ -100,7 +100,7 @@ export function resetGameState(): SavePayload {
 
 export function createTournament(
   students: StudentRecord[],
-  size: 8 | 16,
+  size: 8 | 16 | 30,
   name: string,
   selectedIds?: string[],
   keepOrder = false,
@@ -131,22 +131,58 @@ export function createTournament(
     roster = [...students].sort(() => Math.random() - 0.5).slice(0, size);
   }
 
-  const totalRounds = size === 8 ? 3 : 4;
+  const bracketCapacity = size === 8 ? 8 : size === 16 ? 16 : 32;
+  const totalRounds = size === 8 ? 3 : size === 16 ? 4 : 5;
   const matches: TournamentMatch[] = [];
 
+  // For 30-fighter Super Tournament: place 2 top seeds into BYE slots (slot 0 & slot 15 of Round 0)
+  // and pair the remaining 28 fighters across the other 14 Round-0 matches -> 16 fighters in Round 1!
+  const byeSlots = size === 30 ? new Set([0, 15]) : new Set<number>();
+  let rosterCursor = 0;
+
   for (let round = 0; round < totalRounds; round++) {
-    const count = size / Math.pow(2, round + 1);
+    const count = bracketCapacity / Math.pow(2, round + 1);
     for (let slot = 0; slot < count; slot++) {
-      const p1Id = round === 0 ? roster[slot * 2]?.id ?? null : null;
-      const p2Id = round === 0 ? roster[slot * 2 + 1]?.id ?? null : null;
+      let p1Id: string | null = null;
+      let p2Id: string | null = null;
+      let winnerId: string | null = null;
+      let reason: string | undefined;
+
+      if (round === 0) {
+        if (byeSlots.has(slot)) {
+          p1Id = roster[rosterCursor++]?.id ?? null;
+          p2Id = null;
+          winnerId = p1Id;
+          reason = 'Avanço Direto (Bye)';
+        } else {
+          p1Id = roster[rosterCursor++]?.id ?? null;
+          p2Id = roster[rosterCursor++]?.id ?? null;
+        }
+      }
+
       matches.push({
         id: `r${round}_s${slot}`,
         round,
         slot,
         p1Id,
         p2Id,
-        winnerId: null,
+        winnerId,
+        reason,
       });
+    }
+  }
+
+  // Propagate Round-0 BYE winners immediately into Round 1
+  if (byeSlots.size > 0) {
+    for (const m of matches) {
+      if (m.round === 0 && m.winnerId) {
+        const nextSlot = Math.floor(m.slot / 2);
+        const nextMatch = matches.find((nm) => nm.round === 1 && nm.slot === nextSlot);
+        if (nextMatch) {
+          if (m.slot % 2 === 0) nextMatch.p1Id = m.winnerId;
+          else nextMatch.p2Id = m.winnerId;
+        }
+      }
     }
   }
 

@@ -16,6 +16,7 @@ import {
 import {
   applyProgression,
   applyTournamentWish,
+  levelDownStudent,
   levelUpStudent,
   rerollAllStudentPowers,
   restoreOriginalPowers,
@@ -361,6 +362,18 @@ export default function App() {
     [],
   );
 
+  const handleLevelDownStudent = useCallback(
+    (studentId: string, levels: number, resetToOne = false): { newLevel: number } => {
+      const target = studentsRef.current.find((s) => s.id === studentId);
+      if (!target) return { newLevel: 1 };
+      const { updated, newLevel } = levelDownStudent(target, levels, resetToOne);
+      setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
+      soundSynth.playClick();
+      return { newLevel };
+    },
+    [],
+  );
+
   const handleRerollAllPowers = useCallback((use200: boolean) => {
     setStudents((prev) => rerollAllStudentPowers(prev, use200));
     soundSynth.playClick();
@@ -380,14 +393,12 @@ export default function App() {
   }, []);
 
   const handleCreateTournament = useCallback(
-    (size: 8 | 16, selectedIds?: string[], keepOrder = false) => {
-      const nextT = createTournament(
-        students,
-        size,
-        `Grande Torneio Nexus (${size} Despertos)`,
-        selectedIds,
-        keepOrder,
-      );
+    (size: 8 | 16 | 30, selectedIds?: string[], keepOrder = false) => {
+      const title =
+        size === 30
+          ? 'Super Torneio Nexus (30 Alunos)'
+          : `Grande Torneio Nexus (${size} Despertos)`;
+      const nextT = createTournament(students, size, title, selectedIds, keepOrder);
       setTournament(nextT);
       soundSynth.playClick();
     },
@@ -397,8 +408,9 @@ export default function App() {
   const handleWatchTournamentMatch = useCallback(
     (match: TournamentMatch) => {
       if (!match.p1Id || !match.p2Id) return;
-      // Tournament matches automatically take place in the Grand Tournament Stadium with animated crowd!
-      startDuel(match.p1Id, match.p2Id, match.id, 'grand_tournament');
+      const arenaTarget: ArenaId =
+        tournamentRef.current?.size === 30 ? 'super_torneio' : 'grand_tournament';
+      startDuel(match.p1Id, match.p2Id, match.id, arenaTarget);
     },
     [startDuel],
   );
@@ -608,7 +620,7 @@ export default function App() {
               <div>
                 <div className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-amber-300">
                   <MapPin className="h-3.5 w-3.5" />
-                  ARENA DE COMBATE (6 CENÁRIOS 3D)
+                  ARENA DE COMBATE ({ARENA_LIST.length} CENÁRIOS 3D)
                 </div>
                 <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                   {ARENA_LIST.map((arena) => {
@@ -738,6 +750,7 @@ export default function App() {
           onStartDuel={(id1, id2) => startDuel(id1, id2, null, selectedArenaId)}
           onTrainStudent={handleTrainStudent}
           onLevelUpStudent={handleLevelUpStudent}
+          onLevelDownStudent={handleLevelDownStudent}
           onRerollAllPowers={handleRerollAllPowers}
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}

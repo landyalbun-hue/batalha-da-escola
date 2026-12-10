@@ -420,6 +420,34 @@ export class FighterAI {
         }
       }
 
+      // Alice Moura — Ilusionismo Expandido (cards, mirrors, mirage troupe, puppet theater, kaleidoscope)
+      if (self.power.id === 'ilusionismo') {
+        if (tech.name === 'Troupe de Miragens' || tech.name === 'Imagem Falsa') {
+          tScore += 34;
+        } else if (tech.name === 'Cartas Prismáticas') {
+          tScore += dist >= 3.0 ? 32 : 16;
+        } else if (tech.name === 'Espelho Fantasma') {
+          tScore += enemy.isAttacking || hpRatio < 0.68 ? 42 : 14;
+        } else if (tech.name === 'Teatro de Marionetes' || tech.name === 'Caleidoscópio Mental') {
+          tScore += 36;
+        }
+      }
+
+      // Lucio Jonatham — Frenesi das Presas manic ultra-fast rushdown & razor bites
+      if (self.power.id === 'frenesi_presas') {
+        if (tech.name === 'Frenesi Sanguíneo') {
+          tScore += hpRatio < 0.85 ? 46 : 32;
+        } else if (tech.name === 'Mordida Serra-Aço') {
+          tScore += dist <= 4.8 ? 44 : 18;
+        } else if (tech.name === 'Rajada Maníaca') {
+          tScore += dist <= 4.2 ? 38 : 12;
+        } else if (tech.name === 'Zigue-Zague Alucinado') {
+          tScore += dist >= 2.8 ? 40 : 20;
+        } else if (tech.name === 'Tempestade de Presas') {
+          tScore += dist <= 5.8 ? 48 : 16;
+        }
+      }
+
       // Disciplined / Akira-like cautious students conserve big moves until decisive moments
       if (self.power.id === 'manipulacao_temporal' && energyRatio < 0.6 && hpRatio > 0.5 && enemyHpRatio > 0.45) {
         tScore -= 28;

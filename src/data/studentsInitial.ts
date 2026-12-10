@@ -410,6 +410,16 @@ export function createInitialStudents(): StudentRecord[] {
       { height: 1.88, shoulderWidth: 1.22, buildBulk: 1.24, skinHex: '#c88d65', hairStyle: 'buzz', hairHex: '#271c15', outfitStyle: 'combat_vest', primaryHex: '#9a3412', secondaryHex: '#1c1917', accentHex: '#f97316', stance: 'brawler', genderFrame: 'masculine' },
       'Aluno',
     ),
+    makeStudent(
+      37, 'lucio_jonatham', 'Lucio Jonatham', 18,
+      'Maluco, hiperativo, risonho, caótico e obcecado por lutas em alta velocidade.',
+      'Aluno completamente imprevisível da Academia Nexus, conhecido por seu sorriso insano repleto de dentes hiper afiados como lâminas de tubarão e por disparar rajadas de golpes tão rápidos que confundem até veteranos.',
+      'frenesi_presas',
+      { arrogance: 0.62, caution: 0.08, honor: 0.22, creativityBias: 0.82, patience: 0.08, recklessness: 0.94 },
+      { forcaFisica: 72, velocidade: 94, agilidade: 92, resistencia: 68, durabilidade: 66, inteligencia: 64, inteligenciaCombate: 78, reflexos: 90, precisao: 82, energia: 76, controleEnergetico: 72, dominioPoder: 82, criatividade: 84, coragem: 94, disciplina: 28, agressividade: 96, autocontrole: 20, adaptacao: 80, experienciaCombate: 68, determinacao: 88 },
+      { height: 1.74, shoulderWidth: 0.94, buildBulk: 0.9, skinHex: '#e6c5b0', hairStyle: 'spiky', hairHex: '#18101c', outfitStyle: 'hoodie_tech', primaryHex: '#991b1b', secondaryHex: '#111827', accentHex: '#facc15', stance: 'agile', genderFrame: 'masculine' },
+      'Aluno',
+    ),
   ];
 }
 
@@ -593,6 +603,91 @@ export function levelUpStudent(
     unlockedMoves: Array.from(unlockedSet),
     oldLevel,
     newLevel: current.level || 1,
+  };
+}
+
+let cachedInitialById: Map<string, StudentRecord> | null = null;
+function getInitialStudentBaseline(studentId: string): StudentRecord | undefined {
+  if (!cachedInitialById) {
+    cachedInitialById = new Map(createInitialStudents().map((s) => [s.id, s]));
+  }
+  return cachedInitialById.get(studentId);
+}
+
+/**
+ * Manually lowers a student's level by `levelsToRemove` (or resets to Lv.1 if `resetToOne` is true),
+ * cleanly reversing level-up stat bonuses down to the student's original baseline attributes and rank.
+ */
+export function levelDownStudent(
+  student: StudentRecord,
+  levelsToRemove = 1,
+  resetToOne = false,
+): { updated: StudentRecord; oldLevel: number; newLevel: number } {
+  const oldLevel = student.level || 1;
+  const targetLevel = resetToOne ? 1 : Math.max(1, oldLevel - Math.max(1, Math.floor(levelsToRemove)));
+  const baseline = getInitialStudentBaseline(student.id);
+
+  if (targetLevel <= 1) {
+    return {
+      updated: {
+        ...student,
+        level: 1,
+        levelXp: 0,
+        xp: 0,
+        powerXp: 0,
+        rank: 'F',
+        rankLevel: 1,
+        attributes: baseline ? { ...baseline.attributes } : { ...student.attributes },
+      },
+      oldLevel,
+      newLevel: 1,
+    };
+  }
+
+  // Rebuild cleanly from baseline + (targetLevel - 1) level-ups so stats & rank stay perfectly proportional!
+  if (baseline) {
+    const baseClone: StudentRecord = {
+      ...student,
+      level: 1,
+      levelXp: 0,
+      xp: 0,
+      powerXp: 0,
+      rank: 'F',
+      rankLevel: 1,
+      attributes: { ...baseline.attributes },
+    };
+    const { updated } = levelUpStudent(baseClone, targetLevel - 1);
+    return {
+      updated,
+      oldLevel,
+      newLevel: updated.level || targetLevel,
+    };
+  }
+
+  const removed = Math.max(0, oldLevel - targetLevel);
+  const attrs: StudentAttributes = { ...student.attributes };
+  const levelBoostKeys: (keyof StudentAttributes)[] = [
+    'forcaFisica',
+    'velocidade',
+    'durabilidade',
+    'energia',
+    'dominioPoder',
+    'inteligenciaCombate',
+    'reflexos',
+    'determinacao',
+  ];
+  for (const k of levelBoostKeys) {
+    attrs[k] = Math.max(20, attrs[k] - removed * 2);
+  }
+  return {
+    updated: {
+      ...student,
+      level: targetLevel,
+      levelXp: 0,
+      attributes: attrs,
+    },
+    oldLevel,
+    newLevel: targetLevel,
   };
 }
 

@@ -47,6 +47,15 @@ export interface MuscleGrowthRig {
   currentScale: number;
 }
 
+export interface LucioFrenzyRig {
+  grinGroup: THREE.Group;
+  eyeGlows: THREE.Mesh[];
+  frenzyAura: THREE.Group;
+  speedRing: THREE.Mesh;
+  blades: THREE.Mesh[];
+  auraMat: THREE.MeshBasicMaterial;
+}
+
 export interface SpecialRigState {
   infinityActive?: boolean;
   gateStage?: number; // 0..8
@@ -54,6 +63,7 @@ export interface SpecialRigState {
   dharmaWheelTargetAngle?: number;
   dharmaWheelFlash?: number;
   muscleStage?: number; // 0..4
+  frenzyActive?: boolean;
 }
 
 function damp(cur: number, target: number, lambda: number, dt: number): number {
@@ -798,5 +808,128 @@ export function animateMuscleGrowthRig(
     muscleRig.ring.rotation.z += dt * (1.8 + muscleStage * 0.6);
     muscleRig.ringMat.color.setHex(muscleStage >= 3 ? 0xdc2626 : 0xf97316);
     muscleRig.ringMat.opacity = 0.35 + muscleStage * 0.1 + Math.sin(elapsed * 8) * 0.08;
+  }
+}
+
+// ============================================================================
+// 5. LUCIO JONATHAM — MANIC WIDE GRIN WITH RAZOR-SHARP TEETH & FRENZY AURA
+// ============================================================================
+
+export function attachLucioRig(params: {
+  root: THREE.Group;
+  head: THREE.Group;
+  hScale: number;
+}): LucioFrenzyRig {
+  const { root, head, hScale } = params;
+
+  const grinGroup = new THREE.Group();
+
+  // Dark gaping manic mouth cavity stretched wide across lower face
+  const mouthBackMat = new THREE.MeshBasicMaterial({ color: '#1a060a' });
+  const mouthBack = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.058, 0.018), mouthBackMat);
+  mouthBack.position.set(0, -0.044, 0.114);
+  grinGroup.add(mouthBack);
+
+  // Gleaming razor-sharp serrated shark/fang teeth (upper & lower rows!)
+  const fangMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const fangPositions = [-0.064, -0.042, -0.021, 0, 0.021, 0.042, 0.064];
+  for (let i = 0; i < fangPositions.length; i++) {
+    const fx = fangPositions[i];
+    const isCanine = i === 1 || i === 5;
+    const upperLen = isCanine ? 0.036 : 0.026;
+    const upperFang = new THREE.Mesh(new THREE.ConeGeometry(0.011, upperLen, 4), fangMat);
+    upperFang.rotation.x = Math.PI;
+    upperFang.position.set(fx, -0.025, 0.124);
+    grinGroup.add(upperFang);
+
+    const lowerLen = isCanine ? 0.03 : 0.023;
+    const lowerFang = new THREE.Mesh(new THREE.ConeGeometry(0.01, lowerLen, 4), fangMat);
+    lowerFang.position.set(fx + (i % 2 === 0 ? 0.005 : -0.005), -0.063, 0.123);
+    grinGroup.add(lowerFang);
+  }
+
+  // Wide unhinged glowing manic golden-crimson eyes with tiny pinprick pupils
+  const eyeGlowMat = new THREE.MeshBasicMaterial({ color: '#facc15' });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: '#09090b' });
+  const eyeGlows: THREE.Mesh[] = [];
+  ([-0.048, 0.048] as const).forEach((ex, idx) => {
+    const sclera = new THREE.Mesh(
+      new THREE.BoxGeometry(0.044, idx === 0 ? 0.038 : 0.03, 0.014),
+      eyeGlowMat,
+    );
+    sclera.position.set(ex, 0.03, 0.116);
+    grinGroup.add(sclera);
+    eyeGlows.push(sclera);
+
+    const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.016), pupilMat);
+    pupil.position.set(ex + (idx === 0 ? 0.005 : -0.005), 0.031, 0.119);
+    grinGroup.add(pupil);
+  });
+
+  head.add(grinGroup);
+
+  // Chaotic razor-speed crimson/gold frenzy aura
+  const frenzyAura = new THREE.Group();
+  frenzyAura.visible = false;
+
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: '#ef4444',
+    transparent: true,
+    opacity: 0.65,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const boltMat = new THREE.MeshBasicMaterial({
+    color: '#facc15',
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  const speedRing = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.038, 6, 18), auraMat);
+  speedRing.rotation.x = Math.PI / 2;
+  speedRing.position.y = 0.08;
+  frenzyAura.add(speedRing);
+
+  const blades: THREE.Mesh[] = [];
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const shard = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.95 * hScale, 4), i % 2 === 0 ? auraMat : boltMat);
+    shard.position.set(Math.cos(ang) * 0.54, 0.65 * hScale, Math.sin(ang) * 0.54);
+    shard.rotation.z = Math.cos(ang) * 0.25;
+    frenzyAura.add(shard);
+    blades.push(shard);
+  }
+
+  root.add(frenzyAura);
+  return { grinGroup, eyeGlows, frenzyAura, speedRing, blades, auraMat };
+}
+
+export function animateLucioRig(
+  rig: ArticulatedCharacterRig,
+  lucio: LucioFrenzyRig,
+  frenzyActive: boolean,
+  elapsed: number,
+  dt: number,
+  airHeight: number,
+): void {
+  // Subtle unhinged manic head twitch!
+  const twitch = Math.sin(elapsed * 11.5) * 0.09 + Math.sin(elapsed * 23.0) * (frenzyActive ? 0.07 : 0.025);
+  rig.head.rotation.z = THREE.MathUtils.damp(rig.head.rotation.z, twitch, 14, dt);
+
+  // Subtle chomping / grinning mouth pulse
+  const jawPulse = 1.0 + Math.abs(Math.sin(elapsed * (frenzyActive ? 14 : 6))) * (frenzyActive ? 0.26 : 0.1);
+  lucio.grinGroup.scale.set(1.0, jawPulse, 1.0);
+
+  lucio.frenzyAura.visible = frenzyActive;
+  if (!frenzyActive) return;
+
+  lucio.frenzyAura.position.y = airHeight;
+  lucio.frenzyAura.rotation.y += dt * 7.8;
+  lucio.speedRing.rotation.z -= dt * 9.0;
+  lucio.auraMat.opacity = 0.45 + Math.sin(elapsed * 20) * 0.18;
+  for (let i = 0; i < lucio.blades.length; i++) {
+    lucio.blades[i].scale.y = 0.8 + Math.sin(elapsed * 22 + i * 1.4) * 0.35;
   }
 }

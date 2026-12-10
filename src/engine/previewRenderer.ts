@@ -201,6 +201,10 @@ export class StudentPreviewRenderer {
           previewMuscleStage = Math.floor(this.previewTimer / 1.8) % 5;
         }
 
+        const showLucioFrenzy =
+          (this.currentStudentId === 'lucio_jonatham' || this.currentPowerId === 'frenesi_presas') &&
+          this.previewTimer % 5.0 >= 1.5;
+
         const targetZ =
           previewBeast === 'trex'
             ? 5.6
@@ -230,7 +234,7 @@ export class StudentPreviewRenderer {
           this.elapsed,
           dt,
           0,
-          showShadowArmor || previewBeast !== 'none' || showInfinity || previewGateStage > 0 || showMahoraga
+          showShadowArmor || previewBeast !== 'none' || showInfinity || previewGateStage > 0 || showMahoraga || showLucioFrenzy
             ? 0.78
             : 0.38,
           0,
@@ -247,6 +251,7 @@ export class StudentPreviewRenderer {
             dharmaWheelTargetAngle: Math.floor(this.previewTimer / 1.8) * (Math.PI / 4),
             dharmaWheelFlash: (this.previewTimer % 1.8) < 0.35 ? 1 : 0,
             muscleStage: previewMuscleStage,
+            frenzyActive: showLucioFrenzy,
           },
         );
       }

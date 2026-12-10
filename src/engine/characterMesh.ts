@@ -13,14 +13,17 @@ import {
 import {
   animateEightGatesRig,
   animateInfinityRig,
+  animateLucioRig,
   animateMahoragaRig,
   animateMuscleGrowthRig,
   attachInfinityRig,
+  attachLucioRig,
   attachMuscleGrowthRig,
   attachRockLeeDetailsAndGates,
   buildMahoragaRig,
   EightGatesRig,
   InfinityRig,
+  LucioFrenzyRig,
   MahoragaRig,
   MuscleGrowthRig,
   SpecialRigState,
@@ -80,6 +83,7 @@ export interface ArticulatedCharacterRig {
   eightGatesRig?: EightGatesRig;
   mahoragaRig?: MahoragaRig;
   muscleGrowthRig?: MuscleGrowthRig;
+  lucioRig?: LucioFrenzyRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -1061,6 +1065,12 @@ export function buildArticulatedCharacter(
       ? attachMuscleGrowthRig(root)
       : undefined;
 
+  // Lucio Jonatham: Manic Razor-Sharp Fangs Grin, Crazed Eyes & Frenzy Aura
+  const lucioRig =
+    studentId === 'lucio_jonatham' || powerId === 'frenesi_presas'
+      ? attachLucioRig({ root, head, hScale })
+      : undefined;
+
   return {
     root,
     pelvis,
@@ -1088,6 +1098,7 @@ export function buildArticulatedCharacter(
     eightGatesRig,
     mahoragaRig,
     muscleGrowthRig,
+    lucioRig,
     bodyMaterials,
     basePelvisY,
     height: visual.height,
@@ -1590,6 +1601,11 @@ export function animateCharacterRig(
   if (rig.muscleGrowthRig) {
     const stage = specialState?.muscleStage ?? 0;
     animateMuscleGrowthRig(rig, rig.muscleGrowthRig, stage, elapsed, dt);
+  }
+
+  // Lucio Jonatham: Manic wide fanged grin twitch & high-speed frenzy aura
+  if (rig.lucioRig) {
+    animateLucioRig(rig, rig.lucioRig, Boolean(specialState?.frenzyActive), elapsed, dt, airHeight);
   }
 
   if (rig.beastForms || rig.mahoragaRig) {

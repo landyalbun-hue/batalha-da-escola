@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
 import { StudentAttributes, StudentRecord } from '../types/game';
 import {
   ATTRIBUTE_LABELS,
@@ -27,6 +27,7 @@ interface RosterViewProps {
   onStartDuel: (id1: string, id2: string) => void;
   onTrainStudent: (studentId: string, focus: 'fisico' | 'poder' | 'tatico') => void;
   onLevelUpStudent: (studentId: string, levels: number) => { newLevel: number; unlockedMoves: string[] };
+  onLevelDownStudent: (studentId: string, levels: number, resetToOne?: boolean) => { newLevel: number };
   onRerollAllPowers: (use200: boolean) => void;
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
@@ -41,6 +42,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onStartDuel,
   onTrainStudent,
   onLevelUpStudent,
+  onLevelDownStudent,
   onRerollAllPowers,
   onRerollSinglePower,
   onRestoreOriginalPowers,
@@ -113,6 +115,17 @@ export const RosterView: React.FC<RosterViewProps> = ({
         : '';
     setTrainNotice(`${selected.name} subiu para o Nível ${newLevel}!${extra}`);
     window.setTimeout(() => setTrainNotice(null), 3800);
+  };
+
+  const handleManualLevelDown = (levels: number, resetToOne = false) => {
+    if (studentLevel <= 1) return;
+    const { newLevel } = onLevelDownStudent(selected.id, levels, resetToOne);
+    setTrainNotice(
+      resetToOne
+        ? `${selected.name} voltou ao Nível 1 e atributos iniciais.`
+        : `${selected.name} reduziu para o Nível ${newLevel}.`,
+    );
+    window.setTimeout(() => setTrainNotice(null), 3000);
   };
 
   return (
@@ -401,6 +414,33 @@ export const RosterView: React.FC<RosterViewProps> = ({
                     {studentLevel >= 100 && (
                       <span className="text-[11px] font-semibold text-amber-300">Nível Máximo (100)</span>
                     )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-rose-300">
+                      <ArrowDownCircle className="h-3.5 w-3.5" /> Tirar Nível:
+                    </span>
+                    <button
+                      onClick={() => handleManualLevelDown(1)}
+                      disabled={studentLevel <= 1}
+                      className="border border-rose-500/70 bg-rose-500/15 px-2.5 py-1 text-xs font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      -1 Nível
+                    </button>
+                    <button
+                      onClick={() => handleManualLevelDown(5)}
+                      disabled={studentLevel <= 1}
+                      className="border border-rose-500/60 bg-rose-950/40 px-2.5 py-1 text-xs font-semibold text-rose-300 transition-colors hover:bg-rose-950/70 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      -5 Níveis
+                    </button>
+                    <button
+                      onClick={() => handleManualLevelDown(100, true)}
+                      disabled={studentLevel <= 1}
+                      className="border border-slate-600 bg-[#172230] px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-rose-400 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Resetar Nv.1
+                    </button>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">

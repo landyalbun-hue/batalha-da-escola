@@ -20,7 +20,7 @@ interface TournamentViewProps {
   tournament: TournamentState | null;
   history: MatchSummary[];
   onClose: () => void;
-  onCreateTournament: (size: 8 | 16, selectedIds?: string[], keepOrder?: boolean) => void;
+  onCreateTournament: (size: 8 | 16 | 30, selectedIds?: string[], keepOrder?: boolean) => void;
   onWatchMatch: (match: TournamentMatch) => void;
   onSimulateMatch: (match: TournamentMatch) => void;
   onOpenChampionCutscene: () => void;
@@ -37,7 +37,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
   onOpenChampionCutscene,
 }) => {
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [builderSize, setBuilderSize] = useState<8 | 16>(8);
+  const [builderSize, setBuilderSize] = useState<8 | 16 | 30>(8);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [keepOrder, setKeepOrder] = useState(false);
   const [search, setSearch] = useState('');
@@ -60,23 +60,29 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
     });
   }, [students, search]);
 
-  const roundNames = (size: 8 | 16, round: number): string => {
+  const roundNames = (size: 8 | 16 | 30, round: number): string => {
     if (size === 8) {
       return ['Quartas de Final', 'Semifinal', 'Final'][round] || `Fase ${round + 1}`;
     }
-    return ['Oitavas de Final', 'Quartas de Final', 'Semifinal', 'Final'][round] || `Fase ${round + 1}`;
+    if (size === 16) {
+      return ['Oitavas de Final', 'Quartas de Final', 'Semifinal', 'Final'][round] || `Fase ${round + 1}`;
+    }
+    return (
+      ['Preliminar (30)', 'Oitavas de Final', 'Quartas de Final', 'Semifinal', 'Grande Final'][round] ||
+      `Fase ${round + 1}`
+    );
   };
 
-  const totalRounds = tournament ? (tournament.size === 8 ? 3 : 4) : 0;
+  const totalRounds = tournament ? (tournament.size === 8 ? 3 : tournament.size === 16 ? 4 : 5) : 0;
 
-  const openBuilder = (size: 8 | 16) => {
+  const openBuilder = (size: 8 | 16 | 30) => {
     setBuilderSize(size);
     setSelectedIds((prev) => prev.slice(0, size));
     setSearch('');
     setBuilderOpen(true);
   };
 
-  const handleSizeChange = (size: 8 | 16) => {
+  const handleSizeChange = (size: 8 | 16 | 30) => {
     setBuilderSize(size);
     setSelectedIds((prev) => prev.slice(0, size));
   };
@@ -163,6 +169,17 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
               Aleatório (16)
             </button>
             <button
+              onClick={() => {
+                setBuilderOpen(false);
+                onCreateTournament(30);
+              }}
+              className="flex items-center gap-1 border border-amber-400/70 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 whitespace-nowrap"
+              title="Criar Super Torneio aleatório de 30 alunos"
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              Super Torneio (30)
+            </button>
+            <button
               onClick={onClose}
               className="flex items-center gap-1 border border-rose-500/80 bg-rose-600/90 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-500 whitespace-nowrap"
               aria-label="Fechar torneio"
@@ -202,6 +219,16 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                     }`}
                   >
                     16 Lutadores
+                  </button>
+                  <button
+                    onClick={() => handleSizeChange(30)}
+                    className={`border px-3 py-1 text-xs font-bold transition-colors ${
+                      builderSize === 30
+                        ? 'border-amber-400 bg-amber-500 text-slate-950'
+                        : 'border-slate-700 bg-[#151f2d] text-slate-300 hover:border-slate-500'
+                    }`}
+                  >
+                    30 Alunos (Super Torneio)
                   </button>
                   <span className="ml-1 font-mono-num text-xs font-bold text-emerald-300">
                     {selectedIds.length} / {builderSize} escolhidos
@@ -373,7 +400,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                   Nenhum Torneio em Andamento
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-400">
-                  Escolha exatamente quais alunos despertos entram na chave (8 ou 16) ou gere um sorteio automático para coroar um campeão.
+                  Escolha exatamente quais alunos despertos entram na chave (8, 16 ou Super Torneio de 30 alunos) ou gere um sorteio automático.
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                   <button
@@ -381,20 +408,27 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                     className="flex items-center gap-1.5 bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400"
                   >
                     <Users className="h-4 w-4" />
-                    Escolher Lutadores (8)
+                    Escolher (8)
                   </button>
                   <button
                     onClick={() => openBuilder(16)}
                     className="flex items-center gap-1.5 border border-amber-400/70 bg-amber-500/15 px-4 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-500/25"
                   >
                     <Users className="h-4 w-4" />
-                    Escolher Lutadores (16)
+                    Escolher (16)
                   </button>
                   <button
-                    onClick={() => onCreateTournament(8)}
+                    onClick={() => openBuilder(30)}
+                    className="flex items-center gap-1.5 border border-amber-400 bg-amber-500/20 px-4 py-2 text-sm font-bold text-amber-100 hover:bg-amber-500/30"
+                  >
+                    <Trophy className="h-4 w-4" />
+                    Super Torneio (30)
+                  </button>
+                  <button
+                    onClick={() => onCreateTournament(30)}
                     className="border border-slate-600 bg-[#16202e] px-4 py-2 text-sm font-medium text-slate-100 hover:border-amber-400"
                   >
-                    Sortear 8
+                    Sortear 30
                   </button>
                 </div>
               </div>
@@ -435,7 +469,13 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
+                <div
+                  className={`grid grid-cols-1 gap-4 ${
+                    totalRounds >= 5
+                      ? 'md:grid-cols-3 lg:grid-cols-5'
+                      : 'md:grid-cols-3 lg:grid-cols-4'
+                  }`}
+                >
                   {Array.from({ length: totalRounds }).map((_, round) => {
                     const roundMatches = tournament.matches.filter((m) => m.round === round);
                     return (
@@ -446,6 +486,7 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                         {roundMatches.map((m) => {
                           const s1 = m.p1Id ? byId[m.p1Id] : null;
                           const s2 = m.p2Id ? byId[m.p2Id] : null;
+                          const isBye = Boolean(m.round === 0 && s1 && !s2 && m.winnerId === s1.id);
                           const playable = Boolean(s1 && s2 && !m.winnerId);
                           return (
                             <div
@@ -466,7 +507,9 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                                   m.winnerId && m.winnerId === s2?.id ? 'font-bold text-amber-300' : 'text-slate-200'
                                 }`}
                               >
-                                <span className="truncate">{s2 ? s2.name : 'Aguardando...'}</span>
+                                <span className="truncate">
+                                  {s2 ? s2.name : isBye ? 'BYE (Cabeça de Chave)' : 'Aguardando...'}
+                                </span>
                                 {s2 && <span className="font-mono-num text-[10px] text-slate-400">{s2.rank}-{s2.rankLevel}</span>}
                               </div>
 

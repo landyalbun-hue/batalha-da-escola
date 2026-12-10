@@ -135,6 +135,7 @@ interface FighterActor {
   mahoragaAdaptCounter: number;
   matchAdaptedPowers: Record<string, number>;
   muscleStage: number;
+  frenzyTimer: number;
 
   // Clone / Illusion / Summon target focus state
   focusedCloneId: number | null;
@@ -676,6 +677,7 @@ export class CombatEngine {
       mahoragaAdaptCounter: 0,
       matchAdaptedPowers: { ...(student.adaptedPowers || {}) },
       muscleStage: 0,
+      frenzyTimer: 0,
       focusedCloneId: null,
       cloneTargetTimer: 0,
       hurtboxWire,
@@ -1114,6 +1116,7 @@ export class CombatEngine {
     f.beastTransformDelay = Math.max(0, f.beastTransformDelay - dt);
     f.infinityTimer = Math.max(0, f.infinityTimer - dt);
     f.dharmaWheelFlash = Math.max(0, f.dharmaWheelFlash - dt * 1.4);
+    f.frenzyTimer = Math.max(0, f.frenzyTimer - dt);
     if (f.beastFormTimer > 0) {
       f.beastFormTimer = Math.max(0, f.beastFormTimer - dt);
       if (f.beastFormTimer <= 0 && f.beastForm !== 'none') {
@@ -1533,7 +1536,8 @@ export class CombatEngine {
       (f.power.id === 'endurecimento_corporal' && f.armorBuffTimer > 0 ? 0.78 : 1.0) *
       (f.gateStage > 0 ? 1 + f.gateStage * 0.12 : 1.0) *
       (f.muscleStage > 0 ? Math.max(0.54, 1 - f.muscleStage * 0.11) : 1.0) *
-      (f.isMahoraga ? 1.12 : 1.0);
+      (f.isMahoraga ? 1.12 : 1.0) *
+      (f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 1.24 : 1.14) : 1.0);
 
     const dirToEnemy = dist > 0.01 ? toEnemy.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
     const sideDir = new THREE.Vector3(-dirToEnemy.z, 0, dirToEnemy.x).multiplyScalar(decision.strafeDir);
@@ -1769,8 +1773,10 @@ export class CombatEngine {
     f.clipTime = 0;
     const baseLock = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
     const gateLockMult = f.gateStage > 0 ? Math.max(0.54, 1 - f.gateStage * 0.055) : 1.0;
+    const frenzyLockMult =
+      f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 0.52 : 0.68) : 1.0;
     const muscleLockAdd = f.muscleStage * 0.04;
-    f.actionLockTimer = baseLock * gateLockMult + muscleLockAdd;
+    f.actionLockTimer = baseLock * gateLockMult * frenzyLockMult + muscleLockAdd;
     f.stamina = Math.max(0, f.stamina - chosen.staminaCost);
 
     const beastMoveName =
@@ -2827,6 +2833,212 @@ export class CombatEngine {
       }
     }
 
+    // =========================================================================
+    // ALICE MOURA — ILUSIONISMO EXPANDIDO (8 PODERES TEATRAIS E PRISMÁTICOS)
+    // =========================================================================
+    if (f.power.id === 'ilusionismo') {
+      if (tech.name === 'Cartas Prismáticas') {
+        const origin = f.position.clone().setY(1.28).addScaledVector(dir, 0.72);
+        const targetPos = new THREE.Vector3(effectiveTargetPos.x, effectiveTargetAirY + 1.1, effectiveTargetPos.z);
+        const baseDir = targetPos.clone().sub(origin).normalize();
+        const angles = [-0.22, 0, 0.22];
+        for (const a of angles) {
+          const cardDir = baseDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).normalize();
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: 'Cartas Prismáticas',
+            origin: origin.clone(),
+            direction: cardDir,
+            speed: 17.8,
+            radius: 0.34,
+            damage: powerDamage * 0.52,
+            knockback: 4.2,
+            colorHex: '#f472b6',
+            secondaryHex: '#a855f7',
+            maxLife: 1.5,
+            effectTag: 'blind',
+            shape: 'shard',
+          });
+        }
+        this.vfx.spawnImpactBurst(origin, '#f472b6', false);
+        this.pushLog(f.student.name, 'Disparou um leque de Cartas Prismáticas luminosas!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Espelho Fantasma') {
+        f.shieldTimer = 2.9;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 3.2);
+        f.counterWindowTimer = 1.45;
+        this.spawnPowerDecoys(f, enemy, tech, dir);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.2), '#f472b6', '#c084fc', 1.0);
+        this.pushLog(f.student.name, 'Ergueu Espelho Fantasma e projetou uma miragem de contra-ataque!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Troupe de Miragens') {
+        this.spawnPowerDecoys(f, enemy, tech, dir);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.1), '#f472b6', '#a855f7', 1.25);
+        this.pushLog(f.student.name, 'Conjurou a Troupe de Miragens para cercar a arena!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Teatro de Marionetes') {
+        const stagePos = dist <= 7.5 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 4.5);
+        this.vfx.spawnExplosion(stagePos.clone().setY(1.1), '#ec4899', '#a855f7', 1.55);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Teatro de Marionetes',
+          position: stagePos,
+          radius: 3.6,
+          damagePerTick: powerDamage * 0.48,
+          duration: 2.8,
+          colorHex: '#f472b6',
+          secondaryHex: '#9333ea',
+          effectTag: 'slow',
+        });
+        this.cameraShake = 0.28;
+        this.pushLog(f.student.name, 'Abriu o Teatro de Marionetes prendendo a percepção inimiga!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Caleidoscópio Mental') {
+        const center = dist <= 8.5 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 4.8);
+        this.vfx.spawnExplosion(center.clone().setY(1.3), '#f472b6', '#6366f1', 1.85);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Caleidoscópio Mental',
+          position: center,
+          radius: 4.3,
+          damagePerTick: powerDamage * 0.56,
+          duration: 3.2,
+          colorHex: '#f472b6',
+          secondaryHex: '#a855f7',
+          effectTag: 'blind',
+        });
+        this.spawnPowerDecoys(f, enemy, tech, dir);
+        this.cameraShake = 0.36;
+        this.pushLog(f.student.name, 'Desencadeou CALEIDOSCÓPIO MENTAL saturando todos os sentidos!', 'power');
+        return;
+      }
+    }
+
+    // =========================================================================
+    // LUCIO JONATHAM — FRENESI DAS PRESAS (GOLPES HIPER RÁPIDOS + DENTES AFIADOS)
+    // =========================================================================
+    if (f.power.id === 'frenesi_presas') {
+      const frenzyMult = f.frenzyTimer > 0 ? 1.24 : 1.0;
+
+      if (tech.name === 'Rajada Maníaca') {
+        f.clip = 'punch';
+        f.actionLockTimer = f.frenzyTimer > 0 ? 0.22 : 0.28;
+        f.velocity.copy(dir).multiplyScalar(14.0);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.15).addScaledVector(dir, 0.7), '#ef4444', false);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.25).addScaledVector(dir, 1.0), '#facc15', false);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.03,
+          endTime: 0.24,
+          radius: 0.92,
+          damage: powerDamage * 1.08 * frenzyMult,
+          knockback: 5.5,
+          limb: 'rightHand',
+          techniqueName: 'Rajada Maníaca',
+          isHeavy: false,
+          hasHit: false,
+          colorHex: '#ef4444',
+        };
+        this.pushLog(f.student.name, 'Disparou uma Rajada Maníaca em velocidade insana!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Mordida Serra-Aço') {
+        f.clip = 'heavy';
+        f.actionLockTimer = f.frenzyTimer > 0 ? 0.28 : 0.36;
+        f.velocity.copy(dir).multiplyScalar(16.5);
+        f.airVelY = 3.4;
+        const vigorHeal = Math.round(f.maxHp * 0.055);
+        f.hp = Math.min(f.maxHp, f.hp + vigorHeal);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.3).addScaledVector(dir, 0.8), '#ffffff', true);
+        this.spawnFloatingText(f.position.clone().setY(2.15), 'MORDIDA SERRA-AÇO!', '#facc15', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.05,
+          endTime: 0.31,
+          radius: 1.02,
+          damage: powerDamage * 1.24 * frenzyMult,
+          knockback: 9.2,
+          limb: 'body',
+          techniqueName: 'Mordida Serra-Aço',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#ef4444',
+        };
+        this.cameraShake = 0.28;
+        this.pushLog(f.student.name, 'Saltou com os dentes hiper afiados: MORDIDA SERRA-AÇO!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Zigue-Zague Alucinado') {
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), '#facc15', false);
+        const sideSign = Math.random() > 0.5 ? 1 : -1;
+        const flank = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(1.4 * sideSign);
+        const blinkPos = effectiveTargetPos.clone().add(flank).addScaledVector(dir, 0.6);
+        this.clampToArena(blinkPos);
+        f.position.copy(blinkPos);
+        f.facingYaw = Math.atan2(effectiveTargetPos.x - f.position.x, effectiveTargetPos.z - f.position.z);
+        f.dodgeInvulnTimer = 0.3;
+        f.clip = 'kick';
+        f.actionLockTimer = 0.25;
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), '#ef4444', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.03,
+          endTime: 0.24,
+          radius: 0.96,
+          damage: powerDamage * 1.12 * frenzyMult,
+          knockback: 7.4,
+          limb: 'rightFoot',
+          techniqueName: 'Zigue-Zague Alucinado',
+          isHeavy: false,
+          hasHit: false,
+          colorHex: '#facc15',
+        };
+        this.pushLog(f.student.name, 'Riu e cortou a arena num Zigue-Zague Alucinado!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Frenesi Sanguíneo') {
+        f.frenzyTimer = 6.8;
+        f.speedBuffTimer = Math.max(f.speedBuffTimer, 6.8);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.15), '#ef4444', '#facc15', 1.35);
+        this.spawnFloatingText(f.position.clone().setY(2.25), 'FRENESI MANÍACO!', '#ef4444', true);
+        this.cameraShake = 0.26;
+        this.pushLog(f.student.name, 'Perdeu o controle em FRENESI SANGUÍNEO (+Velocidade e golpes relâmpago)!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Tempestade de Presas') {
+        f.frenzyTimer = Math.max(f.frenzyTimer, 4.2);
+        const center = dist <= 4.6 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 2.4);
+        f.velocity.copy(dir).multiplyScalar(14.5);
+        this.vfx.spawnExplosion(center.clone().setY(1.1), '#ef4444', '#facc15', 1.65);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Tempestade de Presas',
+          position: center,
+          radius: 3.4,
+          damagePerTick: powerDamage * 0.58 * frenzyMult,
+          duration: 2.2,
+          colorHex: '#ef4444',
+          secondaryHex: '#facc15',
+          effectTag: 'none',
+        });
+        this.cameraShake = 0.42;
+        this.pushLog(f.student.name, 'Desencadeou TEMPESTADE DE PRESAS dilacerando tudo ao redor!', 'power');
+        return;
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -3153,9 +3365,12 @@ export class CombatEngine {
       (f.power.archetype === 'summon_clone' || /guardi|enxame|construto|invoc/i.test(tech.name));
 
     const kind: SummonKind = isIllusion ? 'illusion' : isSummon ? 'summon' : 'clone';
-    const hp = kind === 'illusion' ? 1 : kind === 'summon' ? 62 : 44;
-    const duration = kind === 'illusion' ? 6.5 : kind === 'summon' ? 8.0 : 7.2;
-    const count = tech.name === 'Cerco Absoluto' ? Math.min(2, 3 - existingOwn) : 1;
+    const hp = kind === 'illusion' ? 24 : kind === 'summon' ? 62 : 44;
+    const duration = kind === 'illusion' ? 7.2 : kind === 'summon' ? 8.2 : 7.4;
+    const count =
+      tech.name === 'Cerco Absoluto' || tech.name === 'Troupe de Miragens'
+        ? Math.min(2, 3 - existingOwn)
+        : 1;
 
     let firstSpawned: SummonedClone | null = null;
     for (let i = 0; i < count; i++) {
@@ -3400,10 +3615,57 @@ export class CombatEngine {
       }
     }
 
-    // Active clones, illusions & summons chase, face, and harass enemy
-    for (const clone of this.vfx.clones) {
+    // Active clones, illusions & summons:
+    // 1) If enemy clones, illusions or summons exist, duel EACH OTHER directly!
+    // 2) Otherwise chase, face, and harass the opposing fighter.
+    for (let ci = this.vfx.clones.length - 1; ci >= 0; ci--) {
+      const clone = this.vfx.clones[ci];
+      if (!clone || clone.hp <= 0 || clone.life <= 0) continue;
+
       const attacker = clone.ownerSide === 1 ? f1 : f2;
       const target = clone.ownerSide === 1 ? f2 : f1;
+
+      // Search for nearest opposing clone, illusion, or summon to duel!
+      let rivalIdx = -1;
+      let bestRivalDist = Infinity;
+      for (let oi = 0; oi < this.vfx.clones.length; oi++) {
+        const other = this.vfx.clones[oi];
+        if (!other || other.ownerSide === clone.ownerSide || other.hp <= 0 || other.life <= 0) continue;
+        const dr = Math.hypot(other.position.x - clone.position.x, other.position.z - clone.position.z);
+        if (dr < bestRivalDist) {
+          bestRivalDist = dr;
+          rivalIdx = oi;
+        }
+      }
+
+      if (rivalIdx !== -1) {
+        const rival = this.vfx.clones[rivalIdx];
+        const toRival = rival.position.clone().sub(clone.position).setY(0);
+        const dR = toRival.length();
+        if (dR > 0.05) {
+          clone.facingYaw = Math.atan2(toRival.x, toRival.z);
+        }
+        const moveSpd = clone.kind === 'illusion' ? 5.2 : clone.kind === 'summon' ? 4.8 : 4.9;
+        if (dR > 1.32) {
+          clone.position.addScaledVector(toRival.normalize(), moveSpd * dt);
+          this.clampToArena(clone.position);
+        } else if (clone.attackCooldown <= 0) {
+          clone.attackCooldown = clone.kind === 'illusion' ? 0.95 : 1.05;
+          const duelDmg = clone.kind === 'summon' ? 20 : clone.kind === 'clone' ? 16 : 13;
+          const clashPos = rival.position.clone().lerp(clone.position, 0.35).setY(1.1);
+          // Slight knockback between clashing summons/clones/illusions
+          if (dR > 0.05) {
+            rival.position.addScaledVector(toRival.normalize(), 0.42);
+            this.clampToArena(rival.position);
+          }
+          this.damageCloneAt(attacker, target, rivalIdx, duelDmg, clashPos, clone.colorHex);
+          this.vfx.spawnImpactBurst(clashPos, clone.colorHex, false);
+          if (ci >= this.vfx.clones.length) continue;
+        }
+        continue;
+      }
+
+      // No rival summons/clones/illusions — engage opposing main fighter!
       const toT = target.position.clone().sub(clone.position).setY(0);
       const d = toT.length();
       if (d > 0.05) {
@@ -3415,7 +3677,7 @@ export class CombatEngine {
       } else if (clone.attackCooldown <= 0 && !target.isKO) {
         clone.attackCooldown = 1.45;
         if (clone.kind === 'illusion') {
-          // Illusions feint visually to bait attacks without dealing direct physical damage
+          // Illusions feint visually to bait attacks and disorient the target
           this.vfx.spawnImpactBurst(target.position.clone().setY(1.2), clone.colorHex, false);
         } else {
           this.applyHit(
@@ -3818,7 +4080,8 @@ export class CombatEngine {
           f.infinityTimer > 0 ||
           f.gateStage > 0 ||
           f.isMahoraga ||
-          f.muscleStage > 0
+          f.muscleStage > 0 ||
+          f.frenzyTimer > 0
         ? 0.82
         : f.activeTechniqueTimer > 0
         ? 0.72
@@ -3851,6 +4114,7 @@ export class CombatEngine {
         dharmaWheelTargetAngle: f.dharmaWheelAngle,
         dharmaWheelFlash: f.dharmaWheelFlash,
         muscleStage: f.muscleStage,
+        frenzyActive: f.frenzyTimer > 0,
       },
     );
   }

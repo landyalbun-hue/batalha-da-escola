@@ -52,7 +52,7 @@ export function loadGameState(): SavePayload {
           ? { ...def, pactChargesRemaining: 4, pactChargesDay: gameDay }
           : def;
       }
-      const isUpdatedVisual = def.id === 'morkai' || def.id === 'mistushi';
+      const isUpdatedVisual = def.id === 'morkai' || def.id === 'mistushi' || def.id === 'maike';
       const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;
       const pactChargesRemaining =
         def.powerId === 'vinculo_pactual' || saved.powerId === 'vinculo_pactual'
@@ -62,6 +62,14 @@ export function loadGameState(): SavePayload {
               ? Math.max(0, Math.min(4, Math.floor(saved.pactChargesRemaining)))
               : 4
           : saved.pactChargesRemaining;
+      const maikeInventory =
+        def.id === 'maike' || saved.powerId === 'dominio_dimensional'
+          ? Array.isArray(saved.maikeInventory) && saved.maikeInventory.length > 0
+            ? Array.from(new Set(saved.maikeInventory))
+            : def.maikeInventory
+              ? [...def.maikeInventory]
+              : undefined
+          : saved.maikeInventory;
       return {
         ...def,
         ...saved,
@@ -71,6 +79,7 @@ export function loadGameState(): SavePayload {
         adaptedPowers: saved.adaptedPowers ? { ...saved.adaptedPowers } : {},
         pactChargesRemaining,
         pactChargesDay: gameDay,
+        maikeInventory,
         level: typeof saved.level === 'number' && saved.level >= 1 ? saved.level : 1,
         levelXp: typeof saved.levelXp === 'number' ? saved.levelXp : 0,
         attributes: { ...def.attributes, ...(saved.attributes || {}) },

@@ -56,6 +56,12 @@ export interface FighterRuntimeView {
   mistushiSwitchCooldown?: number;
   mistushiFuryActive?: boolean;
   mistushiRegenActive?: boolean;
+  maikeForm?: 'human' | 'titan';
+  maikeIntangible?: boolean;
+  maikeTransforming?: boolean;
+  maikeHasWeapon?: boolean;
+  maikeOpponentInVoid?: boolean;
+  maikeHasPrison?: boolean;
 }
 
 export interface AIDecision {
@@ -190,6 +196,26 @@ export class FighterAI {
     const dangerAwareness = (attrs.reflexos / 100) * 0.65 + patternAnticipation - traits.arrogance * 0.22;
 
     if (self.incomingThreat && !self.isAttacking && !self.isStunned && !self.isKnockedDown) {
+      // Maike (Lv.10+): Reactive Kamui-style true Intangibility when attacked!
+      if (self.power.id === 'dominio_dimensional' && (self.student.level || 1) >= 10 && !self.maikeIntangible && !self.maikeTransforming) {
+        const phaseSkillName = self.maikeForm === 'titan' ? 'Intangibilidade Titânica' : 'Intangibilidade Dimensional';
+        const phaseTech = readyTechs.find((t) => t.name === phaseSkillName);
+        const phaseChance = (self.student.level || 1) >= 80 || self.maikeForm === 'titan' ? 0.88 : (self.student.level || 1) >= 35 ? 0.72 : 0.56;
+        if (phaseTech && Math.random() < phaseChance) {
+          this.currentState = 'Ataque especial';
+          this.currentThought =
+            self.maikeForm === 'titan'
+              ? 'Nhar\'Zul deslocou seu corpo colossal para o Vazio!'
+              : 'E-espera! Ativando Intangibilidade Dimensional!';
+          return {
+            state: 'Ataque especial',
+            thought: this.currentThought,
+            chosenTechnique: phaseTech,
+            strafeDir: this.strafeDir,
+          };
+        }
+      }
+
       const dodgeBias = (attrs.agilidade + attrs.velocidade) / 200;
       const guardBias = (attrs.durabilidade + attrs.disciplina) / 200;
 
@@ -225,8 +251,22 @@ export class FighterAI {
 
     this.decisionCooldown = 0.26 + Math.random() * 0.22;
 
+    // Maike (Human Form): Shy, nervous hesitation — completely vanishes under Nhar'Zul Titan Possession!
+    if (self.power.id === 'dominio_dimensional' && self.maikeForm !== 'titan' && !self.maikeTransforming) {
+      const shyChance = (self.student.level || 1) < 10 ? 0.34 : (self.student.level || 1) < 50 ? 0.2 : 0.1;
+      if (dist < 4.2 && Math.random() < shyChance) {
+        this.hesitationTimer = 0.45;
+        this.currentState = 'Recuo';
+        this.currentThought =
+          (self.student.level || 1) < 10
+            ? 'D-desculpa! Ainda não tenho poder, preciso recuar...'
+            : 'N-nervoso demais! Recuando para respirar...';
+        return { state: 'Recuo', thought: this.currentThought, strafeDir: this.strafeDir };
+      }
+    }
+
     // Timid / low courage students can briefly hesitate under pressure
-    if (attrs.coragem < 48 && hpRatio < 0.55 && dist < 5.0 && Math.random() < 0.24) {
+    if (attrs.coragem < 48 && hpRatio < 0.55 && dist < 5.0 && Math.random() < 0.24 && self.maikeForm !== 'titan') {
       this.hesitationTimer = 0.45;
       this.currentState = 'Recuo';
       this.currentThought = 'Hesitou diante da pressão e recuou.';
@@ -581,6 +621,62 @@ export class FighterAI {
         }
       }
 
+      // Maike — Domínio Dimensional (Strict Lv.10-100 progression + 5m Nhar'Zul Titan Exclusive Skills!)
+      if (self.power.id === 'dominio_dimensional') {
+        const isTitan = self.maikeForm === 'titan';
+        const isTitanOnly =
+          tech.name === 'Punho do Vazio' ||
+          tech.name === 'Esmagamento Dimensional' ||
+          tech.name === 'Garras da Ruptura' ||
+          tech.name === 'Agarrão Dimensional' ||
+          tech.name === 'Arsenal Colossal' ||
+          tech.name === 'Prisão do Abismo' ||
+          tech.name === 'Intangibilidade Titânica' ||
+          tech.name === 'Rugido do Vazio' ||
+          tech.name === 'Colapso Dimensional';
+
+        if (self.maikeTransforming) {
+          tScore = -999;
+        } else if (isTitanOnly) {
+          if (!isTitan) {
+            tScore = -999;
+          } else if (tech.name === 'Intangibilidade Titânica') {
+            tScore += enemy.isAttacking || self.incomingThreat ? 78 : -40;
+          } else if (tech.name === 'Colapso Dimensional') {
+            tScore += dist <= 12.5 && energyRatio >= 0.42 ? 84 : 18;
+          } else if (tech.name === 'Prisão do Abismo') {
+            tScore += !self.maikeHasPrison ? 64 : -50;
+          } else {
+            tScore += dist <= tech.range + 1.2 ? 72 : 24;
+          }
+        } else if (tech.name === "Possessão Suprema: Nhar'Zul") {
+          if (isTitan || (self.student.level || 1) < 100) {
+            tScore = -999;
+          } else {
+            // At Lv.100, unleash Nhar'Zul dramatically in combat!
+            tScore += hpRatio < 0.9 || enemyHpRatio < 0.88 ? 130 : 92;
+          }
+        } else if (isTitan) {
+          // Once transformed into Nhar'Zul, prioritize exclusive Titan abilities
+          tScore = -999;
+        } else {
+          // Human Maike Dimensional Skills (Lv.10..99)
+          if (tech.name === 'Intangibilidade Dimensional') {
+            tScore += !self.maikeIntangible && (enemy.isAttacking || dist < 4.0) ? 74 : -35;
+          } else if (tech.name === 'Arsenal Dimensional') {
+            tScore += !self.maikeHasWeapon ? 66 : 16;
+          } else if (tech.name === 'Absorção Dimensional') {
+            tScore += !self.maikeOpponentInVoid && dist <= 4.4 ? 64 : -30;
+          } else if (tech.name === 'Prisão Dimensional') {
+            tScore += !self.maikeHasPrison ? 62 : -45;
+          } else if (tech.name === 'Portais Espaciais') {
+            tScore += dist >= 3.2 ? 60 : 28;
+          } else if (tech.name === 'Ruptura do Domínio') {
+            tScore += 66;
+          }
+        }
+      }
+
       // Disciplined / Akira-like cautious students conserve big moves until decisive moments
       if (self.power.id === 'manipulacao_temporal' && energyRatio < 0.6 && hpRatio > 0.5 && enemyHpRatio > 0.45) {
         tScore -= 28;
@@ -680,6 +776,28 @@ export class FighterAI {
         if (scores['Recuo']) scores['Recuo'] += hpRatio < 0.55 ? 24 : 10;
         if (scores['Observação']) scores['Observação'] += 10;
         if (hpRatio < 0.45 && scores['Ataque básico']) scores['Ataque básico'] -= 12;
+      }
+    }
+
+    // Maike — Radical personality shift between shy/clumsy Human vs ruthless 5m Titan Nhar'Zul!
+    if (self.power.id === 'dominio_dimensional') {
+      if (self.maikeForm === 'titan') {
+        // Nhar'Zul (aggression 95, confidence 100, shyness 0): relentless, dominant, never surrenders/flees!
+        scores['Rendição'] = 0;
+        scores['Fuga'] = 0;
+        if (scores['Recuo']) scores['Recuo'] -= 45;
+        if (scores['Observação']) scores['Observação'] -= 24;
+        if (scores['Ataque básico']) scores['Ataque básico'] += 38;
+        if (scores['Aproximação']) scores['Aproximação'] += 36;
+        if (scores['Perseguição']) scores['Perseguição'] += 42;
+      } else {
+        // Shy, clumsy, cautious Human Maike (shyness 95, clumsiness 90, aggression 10)
+        if (scores['Recuo']) scores['Recuo'] += 18;
+        if (scores['Defesa']) scores['Defesa'] += 14;
+        if ((self.student.level || 1) < 10) {
+          if (scores['Ataque básico']) scores['Ataque básico'] -= 12;
+          if (scores['Observação']) scores['Observação'] += 16;
+        }
       }
     }
 

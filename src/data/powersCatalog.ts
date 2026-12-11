@@ -26,6 +26,7 @@ export const RARITY_TABLE: RarityMeta[] = [
   { rarity: 'Transcendental', probability: 0.019, color: '#2dd4bf', textColor: 'text-teal-300' },
   { rarity: 'Absoluto', probability: 0.001, color: '#f8fafc', textColor: 'text-white' },
   { rarity: 'Não Listado', probability: 0, color: '#e879f9', textColor: 'text-fuchsia-300' },
+  { rarity: 'Desconhecida', probability: 0, color: '#e040ff', textColor: 'text-fuchsia-300' },
 ];
 
 export const RANK_ORDER: RankLetter[] = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'EX'];
@@ -966,6 +967,47 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
       { name: 'Pacto Angelical', unlockRank: 'F', unlockLevel: 1, energyCost: 8, cooldown: 3.2, range: 12.0, damageMultiplier: 0.6, kind: 'buff', description: 'Consome 1 carga diária para assumir a Forma Angelical (+60% Resistência, 1%/s Regen, Voo +25%).' },
     ],
   },
+  {
+    id: 'dominio_dimensional',
+    name: 'Domínio Dimensional',
+    rarity: 'Desconhecida',
+    archetype: 'time_prob',
+    environmentBonus: 'none',
+    colorHex: '#a000ff',
+    secondaryHex: '#e040ff',
+    baseEnergyCost: 14,
+    baseRange: 10.5,
+    baseCooldown: 2.5,
+    weakness: 'Nível 1–9: sem nenhum poder (apenas combate físico). Para atacar, Maike precisa se materializar, ficando vulnerável a contra-ataques; oponentes na Dimensão Particular podem atingir partes deslocadas.',
+    combatBehavior: 'Desperta no Nv.10 a Intangibilidade real (ataques atravessam o corpo sem colisão), Arsenal Dimensional sem duplicação (Nv.20), Absorção (Nv.35), Prisões destrutíveis (Nv.50), Portais (Nv.65), Presença de Nhar\'Zul (Nv.90) e Possessão Suprema no Nv.100 (Titã do Vazio de 5,00 m).',
+    evolutionPotential: 'Nv.1–9 Sem poderes → Nv.10 Despertar Dimensional → Nv.20 Arsenal → Nv.35 Absorção → Nv.50 Prisão → Nv.65 Portais → Nv.80 Domínio Avançado → Nv.90 Presença do Titã → Nv.100 Possessão Suprema (Nhar\'Zul 5m: 10× Força, 3× Resistência, 1,5× Velocidade).',
+    isInitial30: true,
+    techniques: [
+      // Nv.10 — Despertar Dimensional
+      { name: 'Intangibilidade Dimensional', unlockRank: 'E', unlockLevel: 10, energyCost: 12, cooldown: 3.2, range: 9.0, damageMultiplier: 0.0, kind: 'shield', description: 'Nv.10: Desloca partes do corpo para a dimensão particular — ataques convencionais atravessam Maike sem colisão nem dano.' },
+      // Nv.20 — Arsenal Dimensional
+      { name: 'Arsenal Dimensional', unlockRank: 'D', unlockLevel: 20, energyCost: 14, cooldown: 3.5, range: 7.5, damageMultiplier: 1.32, kind: 'buff', description: 'Nv.20: Abre um portal roxo para sacar ou guardar equipamentos únicos armazenados na dimensão (sem duplicação).' },
+      // Nv.35 — Absorção Dimensional
+      { name: 'Absorção Dimensional', unlockRank: 'C', unlockLevel: 35, energyCost: 22, cooldown: 5.8, range: 4.5, damageMultiplier: 1.45, kind: 'debuff', description: 'Nv.35: Materializa, toca o alvo e canaliza vórtice espacial (interrompível) transportando-o para a dimensão particular.' },
+      // Nv.50 — Prisão Dimensional
+      { name: 'Prisão Dimensional', unlockRank: 'B', unlockLevel: 50, energyCost: 24, cooldown: 6.2, range: 9.5, damageMultiplier: 1.38, kind: 'area', description: 'Nv.50: Constrói celas, grades ou correntes destrutíveis com vida própria para conter o adversário.' },
+      // Nv.65 — Portais Espaciais
+      { name: 'Portais Espaciais', unlockRank: 'A', unlockLevel: 65, energyCost: 18, cooldown: 3.6, range: 11.5, damageMultiplier: 1.62, kind: 'dash', description: 'Nv.65: Teleporte de curto alcance e ataque surpresa surgindo de fendas espaciais roxas.' },
+      // Nv.80 — Domínio Dimensional Avançado
+      { name: 'Ruptura do Domínio', unlockRank: 'S', unlockLevel: 80, energyCost: 26, cooldown: 4.8, range: 12.0, damageMultiplier: 1.95, kind: 'projectile', description: 'Nv.80: Dispara múltiplos cortes dimensionais coordenados com troca rápida de armas e intangibilidade precisa.' },
+      // Nv.100 — Possessão Suprema & 9 Habilidades Exclusivas do Titã do Vazio (Nhar'Zul 5,00 m)
+      { name: 'Possessão Suprema: Nhar\'Zul', unlockRank: 'EX', unlockLevel: 100, energyCost: 30, cooldown: 60.0, range: 14.0, damageMultiplier: 2.5, kind: 'buff', description: 'Nv.100: Transformação cinematográfica de 5s em Titã do Vazio (5,00 m): 10× Força, 3× Resistência, 1,5× Velocidade.' },
+      { name: 'Punho do Vazio', unlockRank: 'EX', unlockLevel: 100, energyCost: 14, cooldown: 2.2, range: 6.8, damageMultiplier: 2.25, kind: 'melee', description: 'Titã 5m: Golpe físico colossal de Nhar\'Zul com onda de impacto dimensional.' },
+      { name: 'Esmagamento Dimensional', unlockRank: 'EX', unlockLevel: 100, energyCost: 22, cooldown: 3.6, range: 8.5, damageMultiplier: 2.48, kind: 'area', description: 'Titã 5m: Salto e esmagamento duplo no solo que abre fissuras roxas explosivas.' },
+      { name: 'Garras da Ruptura', unlockRank: 'EX', unlockLevel: 100, energyCost: 18, cooldown: 2.8, range: 7.4, damageMultiplier: 2.32, kind: 'melee', description: 'Titã 5m: Sequência brutal de cortes com garras cristalinas gigantes que rasgam o espaço.' },
+      { name: 'Agarrão Dimensional', unlockRank: 'EX', unlockLevel: 100, energyCost: 20, cooldown: 4.0, range: 6.5, damageMultiplier: 2.38, kind: 'melee', description: 'Titã 5m: Captura o inimigo com mãos colossais e o arremessa contra uma fenda espacial.' },
+      { name: 'Arsenal Colossal', unlockRank: 'EX', unlockLevel: 100, energyCost: 18, cooldown: 3.4, range: 11.0, damageMultiplier: 2.3, kind: 'projectile', description: 'Titã 5m: Arremessa armas e correntes gigantescas diretamente do Vazio.' },
+      { name: 'Prisão do Abismo', unlockRank: 'EX', unlockLevel: 100, energyCost: 26, cooldown: 5.5, range: 10.5, damageMultiplier: 2.1, kind: 'area', description: 'Titã 5m: Conjura uma prisão dimensional reforçada de energia abissal.' },
+      { name: 'Intangibilidade Titânica', unlockRank: 'EX', unlockLevel: 100, energyCost: 16, cooldown: 4.2, range: 10.0, damageMultiplier: 0.0, kind: 'shield', description: 'Titã 5m: O corpo de 5 metros atravessa golpes inimigos deslocando-se para o Vazio.' },
+      { name: 'Rugido do Vazio', unlockRank: 'EX', unlockLevel: 100, energyCost: 24, cooldown: 5.0, range: 13.0, damageMultiplier: 2.2, kind: 'debuff', description: 'Titã 5m: Rugido monstruoso de mandíbula articulada que repele e abala toda a arena.' },
+      { name: 'Colapso Dimensional', unlockRank: 'EX', unlockLevel: 100, energyCost: 42, cooldown: 8.5, range: 14.5, damageMultiplier: 3.15, kind: 'area', description: 'Titã 5m (Suprema): Vórtice de sucção e colapso espacial com preparação interrompível.' },
+    ],
+  },
 ];
 
 // 170 distinct expandable catalog powers (no duplicate power concepts, total = 200 unique powers)
@@ -1404,6 +1446,10 @@ export function getUnlockedTechniques(
   rank: RankLetter,
   level = 1,
 ): PowerTechnique[] {
+  // Maike (Domínio Dimensional): STRICT level-only progression — ZERO powers before Level 10, Possessão Suprema strictly at Lv.100!
+  if (power.id === 'dominio_dimensional') {
+    return power.techniques.filter((t) => level >= (t.unlockLevel ?? 10));
+  }
   const rankIdx = getRankIndex(rank);
   const unlocked = power.techniques.filter((t) => {
     const reqLevel = getTechniqueUnlockLevel(t);

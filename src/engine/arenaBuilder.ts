@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ArenaId, ArenaMetadata } from '../types/game';
 import { applyPS1Material, ArenaTextureSet } from './ps1Textures';
+import { buildVoidDimensionSceneGroup } from './maikeRig';
 
 export type PropKind = 'metal_barrel' | 'crate' | 'stone_pillar' | 'planter' | 'crystal_pylon';
 
@@ -106,6 +107,13 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Coliseu monumental dourado com obeliscos de energia, arquibancadas gigantes e multidão',
     environmentSummary: 'Mega-ringue octogonal · Holofotes épicos · Plateia lotada em delírio',
     accentHex: '#facc15',
+  },
+  {
+    id: 'dimensao_vazio',
+    name: 'Dimensão Particular — Vazio de Nhar\'Zul',
+    subtitle: 'Dimensão misteriosa de Maike com monólitos flutuantes, portais, prisões e Nhar\'Zul adormecido',
+    environmentSummary: 'Plataformas de obsidiana · Portais roxos · Prisão dimensional · Abismo do Titã',
+    accentHex: '#e040ff',
   },
 ];
 
@@ -2180,6 +2188,47 @@ function buildSuperTorneioArena(textures: ArenaTextureSet): BuiltArena {
   };
 }
 
+/**
+ * ARENA 10: DIMENSÃO PARTICULAR — VAZIO DE NHAR'ZUL (Maike's Pocket Dimension)
+ */
+function buildVoidDimensionArena(textures: ArenaTextureSet): BuiltArena {
+  const bounds = { minX: -11.0, maxX: 11.0, minZ: -7.2, maxZ: 7.2 };
+  const props: ArenaProp[] = [];
+  const zones: ArenaZone[] = [];
+  const lampLights: THREE.PointLight[] = [];
+
+  const voidScene = buildVoidDimensionSceneGroup(true);
+  const group = voidScene.group;
+
+  // Mystical purple & magenta dimensional lighting
+  const voidKey = new THREE.PointLight('#c026d3', 32, 48, 1.25);
+  voidKey.position.set(0, 11, -5);
+  const voidRim = new THREE.PointLight('#a855f7', 24, 42, 1.3);
+  voidRim.position.set(0, 8, 8);
+  group.add(voidKey, voidRim);
+  lampLights.push(voidKey, voidRim);
+
+  zones.push({ id: 'void_shadow_center', kind: 'shadow', position: new THREE.Vector3(0, 0, 0), radius: 8.5 });
+  createPropHelper(group, props, zones, textures, 'void_crystal_1', 'crystal_pylon', -7.8, 4.6);
+  createPropHelper(group, props, zones, textures, 'void_crystal_2', 'crystal_pylon', 7.8, 4.6);
+
+  return {
+    id: 'dimensao_vazio',
+    group,
+    bounds,
+    props,
+    zones,
+    lampLights,
+    skyColorHex: '#0a0414',
+    fogDensity: 0.015,
+    update: (dt, elapsed, excitement) => {
+      voidScene.update(dt, elapsed);
+      voidKey.intensity = 28 + Math.sin(elapsed * 2.8) * 5 + excitement * 6;
+    },
+    dispose: () => disposeArenaGroup(group),
+  };
+}
+
 export function buildArenaById(arenaId: ArenaId, textures: ArenaTextureSet): BuiltArena {
   switch (arenaId) {
     case 'grand_tournament':
@@ -2198,6 +2247,8 @@ export function buildArenaById(arenaId: ArenaId, textures: ArenaTextureSet): Bui
       return buildCidadeDestruidaArena(textures);
     case 'super_torneio':
       return buildSuperTorneioArena(textures);
+    case 'dimensao_vazio':
+      return buildVoidDimensionArena(textures);
     case 'industrial':
     default:
       return buildIndustrialWarehouse(textures);

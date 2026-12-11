@@ -69,6 +69,30 @@ export interface SpecialRigState {
   mistushiTransformTarget?: 'human' | 'demon' | 'angel';
   mistushiFuryActive?: boolean;
   mistushiRegenActive?: boolean;
+  maikeForm?: 'human' | 'titan';
+  maikeIntangible?: boolean;
+  maikeTransforming?: boolean;
+  maikeTransformProgress?: number;
+  maikeEquippedWeapon?: 'sword' | 'staff' | 'shield' | 'chains' | 'gauntlet' | 'spear' | null;
+  maikePortalActive?: boolean;
+  maikePortalPurpose?: 'none' | 'arsenal' | 'teleport' | 'absorb' | 'titan';
+  maikePresencePulse?: number;
+  maikeHumanExpression?:
+    | 'timido'
+    | 'vergonha'
+    | 'medo'
+    | 'nervoso'
+    | 'surpresa'
+    | 'determinacao'
+    | 'dor'
+    | 'felicidade';
+  maikeTitanExpression?:
+    | 'raiva'
+    | 'ameacador'
+    | 'rugido'
+    | 'sorriso_monstruoso'
+    | 'dominante'
+    | 'dano';
 }
 
 function damp(cur: number, target: number, lambda: number, dt: number): number {

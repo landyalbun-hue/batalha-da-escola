@@ -243,6 +243,24 @@ export class StudentPreviewRenderer {
           previewMistushiPact = pactCycle[Math.floor(this.previewTimer / 3.0) % pactCycle.length];
         }
 
+        const isMaikePreview =
+          this.currentStudentId === 'maike' || this.currentPowerId === 'dominio_dimensional';
+        const previewMaikeForm: 'human' | 'titan' =
+          isMaikePreview && this.currentStudentLevel >= 100 && this.previewTimer % 8.4 >= 3.6
+            ? 'titan'
+            : 'human';
+        const previewMaikeIntangible =
+          isMaikePreview &&
+          this.currentStudentLevel >= 10 &&
+          previewMaikeForm === 'human' &&
+          this.previewTimer % 5.2 >= 3.0;
+        const previewMaikeWeapon =
+          isMaikePreview && this.currentStudentLevel >= 20 && previewMaikeForm === 'human'
+            ? ('sword' as const)
+            : null;
+        const previewMaikePresence =
+          isMaikePreview && this.currentStudentLevel >= 90 && previewMaikeForm === 'human' ? 0.5 : 0;
+
         let kaijuPreviewHeight = 0;
         if (this.kaijuRig) {
           const form = getKaijuForm(this.currentStudentLevel);
@@ -262,7 +280,9 @@ export class StudentPreviewRenderer {
         }
 
         const targetZ =
-          kaijuPreviewHeight > 0
+          previewMaikeForm === 'titan'
+            ? 9.6
+            : kaijuPreviewHeight > 0
             ? Math.max(4.1, 2.75 + kaijuPreviewHeight * 1.48)
             : previewBeast === 'trex'
             ? 5.6
@@ -280,7 +300,9 @@ export class StudentPreviewRenderer {
             ? 3.85
             : 3.65;
         const targetY =
-          kaijuPreviewHeight > 0
+          previewMaikeForm === 'titan'
+            ? 3.1
+            : kaijuPreviewHeight > 0
             ? Math.max(1.38, 0.85 + kaijuPreviewHeight * 0.48)
             : previewBeast === 'trex' || showMahoraga
             ? 1.95
@@ -288,7 +310,9 @@ export class StudentPreviewRenderer {
             ? 1.78
             : 1.38;
         const lookY =
-          kaijuPreviewHeight > 0
+          previewMaikeForm === 'titan'
+            ? 2.45
+            : kaijuPreviewHeight > 0
             ? Math.max(0.95, Math.max(1.7, kaijuPreviewHeight) * 0.5)
             : previewBeast === 'trex' || showMahoraga
             ? 1.25
@@ -311,6 +335,8 @@ export class StudentPreviewRenderer {
             showMahoraga ||
             showLucioFrenzy ||
             previewMistushiPact !== 'human' ||
+            previewMaikeForm === 'titan' ||
+            previewMaikeIntangible ||
             Boolean(this.kaijuRig)
             ? 0.78
             : 0.38,
@@ -334,6 +360,16 @@ export class StudentPreviewRenderer {
             mistushiTransformTarget: previewMistushiPact,
             mistushiFuryActive: previewMistushiPact === 'demon',
             mistushiRegenActive: previewMistushiPact === 'angel',
+            maikeForm: previewMaikeForm,
+            maikeIntangible: previewMaikeIntangible,
+            maikeTransforming: false,
+            maikeTransformProgress: 0,
+            maikeEquippedWeapon: previewMaikeWeapon,
+            maikePortalActive: previewMaikePresence > 0,
+            maikePortalPurpose: previewMaikePresence > 0 ? 'absorb' : 'none',
+            maikePresencePulse: previewMaikePresence,
+            maikeHumanExpression: 'timido',
+            maikeTitanExpression: 'ameacador',
           },
         );
       }

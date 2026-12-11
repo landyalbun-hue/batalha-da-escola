@@ -23,6 +23,11 @@ import {
   KAIJU_FORMS,
   MEGA_FORM,
 } from '../engine/kaijuMesh';
+import {
+  DEFAULT_MAIKE_INVENTORY_IDS,
+  getEquipmentById,
+  MAIKE_PROGRESSION_LADDER,
+} from '../engine/maikeSystem';
 
 interface RosterViewProps {
   students: StudentRecord[];
@@ -38,6 +43,7 @@ interface RosterViewProps {
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
   onOpenMorkaiViewer: () => void;
+  onOpenMaikeViewer: () => void;
   gameDay: number;
   onAdvanceGameDay: () => void;
 }
@@ -56,6 +62,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRerollSinglePower,
   onRestoreOriginalPowers,
   onOpenMorkaiViewer,
+  onOpenMaikeViewer,
   gameDay,
   onAdvanceGameDay,
 }) => {
@@ -336,7 +343,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
                       <span className="font-semibold text-amber-300">{power.name}</span>
                       <span className="text-slate-600">·</span>
-                      <span className={rarityMeta.textColor}>Raridade {power.rarity}</span>
+                      <span className={rarityMeta.textColor}>
+                        {power.rarity === 'Desconhecida' ? 'Raridade Desconhecida (???)' : `Raridade ${power.rarity}`}
+                      </span>
                       <span className="text-slate-600">·</span>
                       <button
                         onClick={() => onRerollSinglePower(selected.id)}
@@ -685,6 +694,79 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   );
                 })()}
 
+                {/* Maike — Domínio Dimensional & Titã do Vazio (Nhar'Zul) */}
+                {(selected.powerId === 'dominio_dimensional' || selected.id === 'maike') && (() => {
+                  const invIds =
+                    selected.maikeInventory && selected.maikeInventory.length > 0
+                      ? selected.maikeInventory
+                      : DEFAULT_MAIKE_INVENTORY_IDS;
+                  const titanUnlocked = studentLevel >= 100;
+                  return (
+                    <div className="border border-purple-500/60 bg-[#120d1d] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-display text-xs font-bold tracking-wider text-fuchsia-300 uppercase">
+                            Domínio Dimensional (???) — Entidade: Nhar&apos;Zul
+                          </span>
+                          <div className="mt-0.5 font-mono-num text-[11px] font-semibold text-emerald-300">
+                            Humano: 1,75 m · Titã do Vazio (Nv.100): 5,00 m · 10× Vida · 10× Força · 3× Resistência · 1,5× Vel.
+                          </div>
+                        </div>
+                        <button
+                          onClick={onOpenMaikeViewer}
+                          className="border border-emerald-400/80 bg-purple-700/85 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-purple-600 whitespace-nowrap"
+                        >
+                          Visualizador 3D & Testes
+                        </button>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
+                        {MAIKE_PROGRESSION_LADDER.map((m) => {
+                          const reached = studentLevel >= m.level;
+                          return (
+                            <div
+                              key={m.level}
+                              className={`border px-2 py-1 text-[10px] ${
+                                m.level === 100 && titanUnlocked
+                                  ? 'border-fuchsia-400 bg-fuchsia-950/60 text-fuchsia-100'
+                                  : reached
+                                  ? 'border-purple-500/55 bg-[#1b1330] text-purple-100'
+                                  : 'border-slate-800 bg-[#0d0c16] text-slate-500'
+                              }`}
+                            >
+                              <div className="font-mono-num font-bold">
+                                Nv.{m.level} {reached ? '✓' : '· Bloq.'}
+                              </div>
+                              <div className="truncate opacity-90">{m.title}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-purple-900/60 pt-2 text-[10px]">
+                        <span className="font-semibold text-emerald-300">
+                          Arsenal no Vazio ({invIds.length} itens persistentes, sem duplicação):
+                        </span>
+                        {invIds.map((id) => {
+                          const eq = getEquipmentById(id);
+                          if (!eq) return null;
+                          return (
+                            <span
+                              key={id}
+                              className="border border-purple-700/70 bg-purple-950/45 px-1.5 py-0.5 text-purple-200"
+                            >
+                              {eq.name}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-1.5 text-[10px] text-slate-400">
+                        Nv.1–9: combate 100% físico (sem poderes). Nv.10: Intangibilidade real (ataques atravessam sem colisão; precisa materializar para atacar). Nv.90: Presença de Nhar&apos;Zul. Nv.100: Possessão Suprema (5s em tempo real, preserva % de vida, retorna à forma humana no fim da luta).
+                      </p>
+                    </div>
+                  );
+                })()}
+
                 {/* Personality, History, Power Details */}
                 <div className="grid grid-cols-1 gap-3 text-xs leading-relaxed sm:grid-cols-2">
                   <div>
@@ -723,7 +805,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                             <span className="font-mono-num text-[11px] text-amber-300/80">
                               {isUnlocked
                                 ? `EN ${t.energyCost} · ${t.cooldown}s`
-                                : power.id === 'vinculo_kaiju' || reqLvl >= 20
+                                : power.id === 'vinculo_kaiju' || power.id === 'dominio_dimensional' || reqLvl >= 20
                                 ? `Requer Nv.${reqLvl}`
                                 : `Nv.${reqLvl} ou Rank ${t.unlockRank}`}
                             </span>

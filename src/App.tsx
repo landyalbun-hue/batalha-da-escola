@@ -39,9 +39,19 @@ import { RosterView } from './components/RosterView';
 import { TournamentView } from './components/TournamentView';
 import { PowersCatalogView } from './components/PowersCatalogView';
 import { MorkaiViewerModal } from './components/MorkaiViewerModal';
+import { MaikeViewerModal } from './components/MaikeViewerModal';
+import { IslandCampusModal } from './components/IslandCampusModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
-type ActiveModal = null | 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer';
+type ActiveModal =
+  | null
+  | 'matchmaker'
+  | 'roster'
+  | 'tournament'
+  | 'catalog'
+  | 'morkai_viewer'
+  | 'maike_viewer'
+  | 'island_campus';
 
 export default function App() {
   const initialSave = useMemo(() => loadGameState(), []);
@@ -197,6 +207,10 @@ export default function App() {
               summary.pactChargesUpdates?.[s.id] !== undefined
                 ? summary.pactChargesUpdates[s.id]
                 : updated.pactChargesRemaining,
+            maikeInventory:
+              summary.maikeInventoryUpdates?.[s.id] !== undefined
+                ? [...summary.maikeInventoryUpdates[s.id]]
+                : updated.maikeInventory,
           };
           if (crownedNewChampionId === s.id) {
             updatedChampionCandidate = finalRecord;
@@ -256,6 +270,18 @@ export default function App() {
 
   const handleToggleMistushiManual = useCallback((side: 1 | 2, manual: boolean) => {
     engineRef.current?.setMistushiManualMode(side, manual);
+  }, []);
+
+  const handleCommandMaikePossession = useCallback((side: 1 | 2) => {
+    engineRef.current?.commandMaikePossession(side);
+  }, []);
+
+  const handleCommandMaikeIntangibility = useCallback((side: 1 | 2) => {
+    engineRef.current?.commandMaikeIntangibility(side);
+  }, []);
+
+  const handleSkipPossessionCutscene = useCallback(() => {
+    engineRef.current?.skipMaikePossessionCutscene();
   }, []);
 
   // Initialize Three.js Combat Engine ONCE in isolated canvas mount ref
@@ -364,9 +390,42 @@ export default function App() {
     });
   }, []);
 
-  const handleOpenModal = useCallback((tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer') => {
-    setActiveModal(tab);
-  }, []);
+  const handleOpenModal = useCallback(
+    (
+      tab:
+        | 'matchmaker'
+        | 'roster'
+        | 'tournament'
+        | 'catalog'
+        | 'morkai_viewer'
+        | 'maike_viewer'
+        | 'island_campus',
+    ) => {
+      setActiveModal(tab);
+    },
+    [],
+  );
+
+  const handleStartCampusDuel = useCallback(
+    (opponentId: string, arenaId: ArenaId) => {
+      setActiveModal(null);
+      startDuel('pedro_azevedo', opponentId, null, arenaId);
+    },
+    [startDuel],
+  );
+
+  const handleRewardPedroFromCampus = useCallback(
+    (xp: number, powerXp: number, focusStat: keyof StudentAttributes) => {
+      setStudents((prev) =>
+        prev.map((s) => {
+          if (s.id !== 'pedro_azevedo') return s;
+          const { updated } = applyProgression(s, xp, powerXp, focusStat);
+          return updated;
+        }),
+      );
+    },
+    [],
+  );
 
   const handleTrainStudent = useCallback(
     (studentId: string, focus: 'fisico' | 'poder' | 'tatico') => {
@@ -625,6 +684,9 @@ export default function App() {
           onOpenModal={handleOpenModal}
           onCommandMistushiPact={handleCommandMistushiPact}
           onToggleMistushiManual={handleToggleMistushiManual}
+          onCommandMaikePossession={handleCommandMaikePossession}
+          onCommandMaikeIntangibility={handleCommandMaikeIntangibility}
+          onSkipPossessionCutscene={handleSkipPossessionCutscene}
           onAdvanceGameDay={handleAdvanceGameDay}
         />
       )}
@@ -798,6 +860,7 @@ export default function App() {
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
           onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
+          onOpenMaikeViewer={() => setActiveModal('maike_viewer')}
           gameDay={gameDay}
           onAdvanceGameDay={handleAdvanceGameDay}
         />
@@ -825,6 +888,28 @@ export default function App() {
         <MorkaiViewerModal
           morkaiLevel={students.find((s) => s.id === 'morkai')?.level || 1}
           onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {/* 360-DEGREE 3D MAIKE & TITÃ DO VAZIO (NHAR'ZUL) INTERACTIVE VIEWER & TEST ARENA */}
+      {activeModal === 'maike_viewer' && (
+        <MaikeViewerModal
+          maikeLevel={students.find((s) => s.id === 'maike')?.level || 1}
+          initialInventory={students.find((s) => s.id === 'maike')?.maikeInventory}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {/* YU-GI-OH GX TAG FORCE STYLE ISLAND MAP + 3D CLASSROOM & CAMPUS EXPLORATION WITH PEDRO */}
+      {activeModal === 'island_campus' && (
+        <IslandCampusModal
+          students={students}
+          gameDay={gameDay}
+          isLandscapeForced={isLandscapeForced}
+          onClose={() => setActiveModal(null)}
+          onAdvanceGameDay={handleAdvanceGameDay}
+          onStartCampusDuel={handleStartCampusDuel}
+          onRewardPedro={handleRewardPedroFromCampus}
         />
       )}
 

@@ -30,6 +30,7 @@ import {
 } from './specialRigs';
 import { buildMorkaiRig } from './morkaiRig';
 import { animateMistushiRig, buildMistushiRig, MistushiPactRig } from './mistushiRig';
+import { animateMaikeRig, buildMaikeRig, MaikeDimensionalRig } from './maikeRig';
 
 export type AnimClip =
   | 'idle'
@@ -54,7 +55,12 @@ export type AnimClip =
   | 'victory'
   | 'summon_kaiju'
   | 'command_attack'
-  | 'mega_command';
+  | 'mega_command'
+  | 'stumble'
+  | 'scratch_head'
+  | 'titan_smash'
+  | 'titan_roar'
+  | 'titan_collapse';
 
 export interface ArticulatedCharacterRig {
   root: THREE.Group;
@@ -90,6 +96,7 @@ export interface ArticulatedCharacterRig {
   muscleGrowthRig?: MuscleGrowthRig;
   lucioRig?: LucioFrenzyRig;
   mistushiRig?: MistushiPactRig;
+  maikeRig?: MaikeDimensionalRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -691,6 +698,9 @@ export function buildArticulatedCharacter(
   }
   if (studentId === 'mistushi' || powerId === 'vinculo_pactual') {
     return buildMistushiRig(powerColorHex, contactShadowTex);
+  }
+  if (studentId === 'maike' || powerId === 'dominio_dimensional') {
+    return buildMaikeRig(powerColorHex, contactShadowTex);
   }
   const root = new THREE.Group();
   const hScale = visual.height / 1.76;
@@ -1704,6 +1714,32 @@ export function animateCharacterRig(
     );
   }
 
+  // Maike: Domínio Dimensional (1.75m Human + Intangibility + 5s Transformation + 5.00m Titã do Vazio)
+  if (rig.maikeRig) {
+    const maikeOut = animateMaikeRig(
+      rig,
+      rig.maikeRig,
+      {
+        form: specialState?.maikeForm ?? 'human',
+        intangible: Boolean(specialState?.maikeIntangible),
+        isTransforming: Boolean(specialState?.maikeTransforming),
+        transformProgress: specialState?.maikeTransformProgress ?? 0,
+        equippedWeapon: specialState?.maikeEquippedWeapon ?? null,
+        portalActive: Boolean(specialState?.maikePortalActive),
+        portalPurpose: specialState?.maikePortalPurpose ?? 'none',
+        presencePulse: specialState?.maikePresencePulse ?? 0,
+        humanExpression: specialState?.maikeHumanExpression ?? 'timido',
+        titanExpression: specialState?.maikeTitanExpression ?? 'ameacador',
+      },
+      clip,
+      clipTime,
+      elapsed,
+      dt,
+      airHeight,
+    );
+    beastShadowMult = Math.max(beastShadowMult, maikeOut.shadowMult);
+  }
+
   if (rig.beastForms || rig.mahoragaRig) {
     rig.pelvis.visible = !hideHumanBody;
   }
@@ -1733,14 +1769,16 @@ export function animateCharacterRig(
     shieldMat.opacity = 0;
   }
 
-  // Invisibility / stealth translucency
-  const targetAlpha = THREE.MathUtils.clamp(invisibilityAlpha, 0.14, 1.0);
-  const isTransparent = targetAlpha < 0.96;
-  for (const m of rig.bodyMaterials) {
-    if (m.transparent !== isTransparent) {
-      m.transparent = isTransparent;
-      m.needsUpdate = true;
+  // Invisibility / stealth translucency (Maike manages intangibility opacity inside animateMaikeRig)
+  if (!rig.maikeRig) {
+    const targetAlpha = THREE.MathUtils.clamp(invisibilityAlpha, 0.14, 1.0);
+    const isTransparent = targetAlpha < 0.96;
+    for (const m of rig.bodyMaterials) {
+      if (m.transparent !== isTransparent) {
+        m.transparent = isTransparent;
+        m.needsUpdate = true;
+      }
+      m.opacity = dampAngle(m.opacity, targetAlpha, 10, dt);
     }
-    m.opacity = dampAngle(m.opacity, targetAlpha, 10, dt);
   }
 }

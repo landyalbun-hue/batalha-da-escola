@@ -9,7 +9,8 @@ export type Rarity =
   | 'Divino'
   | 'Transcendental'
   | 'Absoluto'
-  | 'Não Listado';
+  | 'Não Listado'
+  | 'Desconhecida';
 
 export type RankLetter = 'F' | 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS' | 'EX';
 
@@ -64,7 +65,8 @@ export type ArenaId =
   | 'campus_externo'
   | 'cidade_metropole'
   | 'cidade_destruida'
-  | 'super_torneio';
+  | 'super_torneio'
+  | 'dimensao_vazio';
 
 export interface ArenaMetadata {
   id: ArenaId;
@@ -221,6 +223,7 @@ export interface StudentRecord {
   adaptedPowers?: Record<string, number>;
   pactChargesRemaining?: number;
   pactChargesDay?: number;
+  maikeInventory?: string[];
 }
 
 export interface LevelUpReport {
@@ -293,6 +296,16 @@ export interface FighterHudSnapshot {
   mistushiMaxCharges?: number;
   mistushiManualPact?: boolean;
   mistushiTransforming?: boolean;
+  maikeForm?: 'human' | 'titan';
+  maikeIntangible?: boolean;
+  maikeDimension?: 'arena' | 'void';
+  maikeTransforming?: boolean;
+  maikeTransformProgress?: number;
+  maikeEquippedItem?: string | null;
+  maikeStoredCount?: number;
+  maikeOpponentInVoid?: boolean;
+  maikePrisonHp?: number;
+  maikePrisonMaxHp?: number;
 }
 
 export interface BattleHudSnapshot {
@@ -303,6 +316,11 @@ export interface BattleHudSnapshot {
   winnerSide: 1 | 2 | 'draw' | null;
   finishReason: 'Nocaute' | 'Rendição' | 'Decisão por Tempo' | null;
   cinematicBanner: string | null;
+  possessionCutscene?: {
+    title: string;
+    subtitle: string;
+    progress: number;
+  } | null;
   floatingDamages: FloatingDamageEvent[];
   recentLog: CombatLogEntry[];
 }
@@ -322,6 +340,7 @@ export interface MatchSummary {
   p2PowerHits: number;
   adaptedPowersUpdates?: Record<string, Record<string, number>>;
   pactChargesUpdates?: Record<string, number>;
+  maikeInventoryUpdates?: Record<string, string[]>;
 }
 
 export type TournamentWishId =

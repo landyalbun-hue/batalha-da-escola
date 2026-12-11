@@ -15,6 +15,7 @@ import {
   RANK_ORDER,
   rollRandomPower,
 } from './powersCatalog';
+import { DEFAULT_MAIKE_INVENTORY_IDS } from '../engine/maikeSystem';
 
 export const ATTRIBUTE_LABELS: { key: keyof StudentAttributes; label: string; short: string }[] = [
   { key: 'forcaFisica', label: 'Força Física', short: 'FOR' },
@@ -444,6 +445,19 @@ export function createInitialStudents(): StudentRecord[] {
       pactChargesRemaining: 4,
       pactChargesDay: 1,
     },
+    {
+      ...makeStudent(
+        40, 'maike', 'Maike', 17,
+        'Extremamente tímido, atrapalhado, inseguro e gentil — mas hospeda a entidade ancestral Nhar\'Zul.',
+        'Ingressou na Academia Nexus sem apresentar nenhum poder, dependendo apenas de suas capacidades físicas básicas enquanto tropeçava nos treinos. Ao atingir o Nível 10, desperta o Domínio Dimensional (raridade ???), uma ligação misteriosa com uma dimensão particular habitada pela entidade ancestral Nhar\'Zul. No Nível 100, liberta a Possessão Suprema e transforma seu próprio corpo no Titã do Vazio de 5 metros.',
+        'dominio_dimensional',
+        { arrogance: 0.04, caution: 0.92, honor: 0.9, creativityBias: 0.72, patience: 0.78, recklessness: 0.08 },
+        { forcaFisica: 54, velocidade: 62, agilidade: 66, resistencia: 64, durabilidade: 62, inteligencia: 76, inteligenciaCombate: 64, reflexos: 72, precisao: 62, energia: 84, controleEnergetico: 72, dominioPoder: 86, criatividade: 80, coragem: 48, disciplina: 66, agressividade: 24, autocontrole: 70, adaptacao: 82, experienciaCombate: 44, determinacao: 88 },
+        { height: 1.75, shoulderWidth: 0.96, buildBulk: 0.92, skinHex: '#e6b89c', hairStyle: 'shoulder_wave', hairHex: '#17141e', outfitStyle: 'tracksuit', primaryHex: '#245b32', secondaryHex: '#12351f', accentHex: '#a000ff', stance: 'defensive', genderFrame: 'masculine' },
+        'Aluno',
+      ),
+      maikeInventory: [...DEFAULT_MAIKE_INVENTORY_IDS],
+    },
   ];
 }
 
@@ -604,7 +618,7 @@ export function levelUpStudent(
   student: StudentRecord,
   levelsToGain = 1,
 ): { updated: StudentRecord; unlockedMoves: string[]; oldLevel: number; newLevel: number } {
-  const safeLevels = Math.max(1, Math.min(50, Math.floor(levelsToGain)));
+  const safeLevels = Math.max(1, Math.min(99, Math.floor(levelsToGain)));
   const oldLevel = student.level || 1;
   let current = student;
   const unlockedSet = new Set<string>();

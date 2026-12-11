@@ -25,6 +25,32 @@ import {
   buildArticulatedCharacter,
 } from './characterMesh';
 import type { MistushiPactForm } from './mistushiRig';
+import {
+  absorbTarget,
+  activateIntangibility,
+  beginAttack,
+  beginPossession,
+  canDealDamage,
+  canReceiveHit,
+  createDimensionalPrison,
+  createMaike,
+  damageDimensionalPrison,
+  endPossession,
+  exportPersistentInventory,
+  finishAttack,
+  getEquipmentById,
+  hasAbility,
+  MAIKE_CONFIG,
+  MaikeRuntimeState,
+  materialize,
+  updateTransformation,
+  withdrawEquipment,
+} from './maikeSystem';
+import {
+  animateVoidTitanSkeleton,
+  buildVoidTitanRig,
+  VoidTitanSkeleton,
+} from './maikeRig';
 import { BeastForm } from './transformationsMesh';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
@@ -164,6 +190,10 @@ interface FighterActor {
   mistushiSwitchCooldown: number;
   mistushiManualPact: boolean;
 
+  // Maike — Domínio Dimensional & Titã do Vazio (Nhar'Zul)
+  maikeState: MaikeRuntimeState | null;
+  maikePrisonMesh?: THREE.Group;
+
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
   hitboxWire: THREE.Mesh;
@@ -226,6 +256,29 @@ export class CombatEngine {
   private cinematicZoomTimer = 0;
   private cinematicTarget = new THREE.Vector3();
   private cinematicBanner: string | null = null;
+  private cinematicBannerTimer = 0;
+  private possessionCutscene: {
+    fighterSide: 1 | 2;
+    elapsed: number;
+    duration: number;
+    stageGroup: THREE.Group;
+    riftGroup: THREE.Group;
+    riftOuter: THREE.Mesh;
+    riftInner: THREE.Mesh;
+    riftEyesGroup: THREE.Group;
+    riftShards: { mesh: THREE.Mesh; angle: number; radius: number; y: number; speed: number }[];
+    spiritTitan: VoidTitanSkeleton;
+    spiritTextures: THREE.Texture[];
+    spotLight: THREE.PointLight;
+    savedBgColor: THREE.Color | null;
+    savedFogColor: THREE.Color | null;
+    actorOrigin: THREE.Vector3;
+    forwardDir: THREE.Vector3;
+    rightDir: THREE.Vector3;
+    actIndex: number;
+    title: string;
+    subtitle: string;
+  } | null = null;
   private winnerSide: 1 | 2 | 'draw' | null = null;
   private finishReason: BattleHudSnapshot['finishReason'] = null;
   private matchFinishEmitted = false;
@@ -434,6 +487,542 @@ export class CombatEngine {
     this.emitHud();
   }
 
+  /**
+   * Manually triggers Maike's paused 3D Possessão Suprema cutscene (Nhar'Zul emerging from Void & possessing Maike) — strictly Level 100!
+   */
+  public commandMaikePossession(side: 1 | 2): boolean {
+    if (!this.fighters || (this.phase !== 'fighting' && this.phase !== 'intro')) return false;
+    if (this.possessionCutscene) return false;
+    const f = this.fighters[side - 1];
+    if (!f || !f.maikeState || f.isKO || f.isSurrendered) return false;
+    return this.startMaikePossessionCutscene(f);
+  }
+
+  /**
+   * Allows skipping the paused Nhar'Zul possession cutscene straight to the 5m Titan (10x HP) state.
+   */
+  public skipMaikePossessionCutscene(): void {
+    if (!this.possessionCutscene) return;
+    this.finishMaikePossessionCutscene();
+  }
+
+  private startMaikePossessionCutscene(f: FighterActor): boolean {
+    if (!f.maikeState || this.possessionCutscene) return false;
+    const m = f.maikeState;
+    m.baseMaxHp = f.maxHp;
+    m.hp = f.hp;
+    m.maxHp = f.maxHp;
+    if (!beginPossession(m)) return false;
+
+    const actorOrigin = f.position.clone();
+    actorOrigin.y = 0;
+    const forwardDir = new THREE.Vector3(Math.sin(f.facingYaw), 0, Math.cos(f.facingYaw)).normalize();
+    const rightDir = new THREE.Vector3(forwardDir.z, 0, -forwardDir.x).normalize();
+
+    const stageGroup = new THREE.Group();
+    stageGroup.name = 'NharZul_Possession_Cutscene_Stage';
+
+    // Colossal Swirling Void Dimension Rift 4.6m behind Maike
+    const riftGroup = new THREE.Group();
+    const riftPos = actorOrigin.clone().addScaledVector(forwardDir, -4.6);
+    riftGroup.position.set(riftPos.x, 2.75, riftPos.z);
+    riftGroup.lookAt(actorOrigin.x, 2.75, actorOrigin.z);
+    riftGroup.scale.setScalar(0.05);
+
+    const voidCore = new THREE.Mesh(
+      new THREE.CircleGeometry(2.65, 22),
+      new THREE.MeshBasicMaterial({ color: '#04010a', side: THREE.DoubleSide }),
+    );
+    const voidInnerGlow = new THREE.Mesh(
+      new THREE.RingGeometry(1.75, 2.75, 22),
+      new THREE.MeshBasicMaterial({
+        color: '#6b21a8',
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+      }),
+    );
+    voidInnerGlow.position.z = 0.03;
+
+    const riftOuter = new THREE.Mesh(
+      new THREE.TorusGeometry(2.85, 0.24, 6, 24),
+      new THREE.MeshBasicMaterial({ color: '#a000ff', transparent: true, opacity: 0.94 }),
+    );
+    const riftInner = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, 0.16, 6, 20),
+      new THREE.MeshBasicMaterial({ color: '#f080ff', transparent: true, opacity: 0.92 }),
+    );
+    riftInner.position.z = 0.06;
+
+    // Two Giant Glowing Magenta Eyes peering out from the Void Dimension!
+    const riftEyesGroup = new THREE.Group();
+    riftEyesGroup.position.set(0, 0.35, 0.12);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: '#f080ff' });
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.26, 0.08), eyeMat);
+    eyeL.position.set(-0.78, 0, 0);
+    eyeL.rotation.z = -0.22;
+    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.26, 0.08), eyeMat);
+    eyeR.position.set(0.78, 0, 0);
+    eyeR.rotation.z = 0.22;
+    riftEyesGroup.add(eyeL, eyeR);
+
+    // Floating dark obsidian void shards orbiting the dimensional rift
+    const riftShards: { mesh: THREE.Mesh; angle: number; radius: number; y: number; speed: number }[] = [];
+    const shardMat = new THREE.MeshStandardMaterial({
+      color: '#1b0d2e',
+      emissive: '#a000ff',
+      emissiveIntensity: 1.15,
+      flatShading: true,
+    });
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const rad = 2.95 + (i % 3) * 0.45;
+      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.28 + (i % 2) * 0.16, 0), shardMat);
+      shard.position.set(Math.cos(ang) * rad, Math.sin(ang) * rad, 0.2);
+      riftGroup.add(shard);
+      riftShards.push({ mesh: shard, angle: ang, radius: rad, y: 0, speed: 1.4 + (i % 4) * 0.45 });
+    }
+    riftGroup.add(voidCore, voidInnerGlow, riftOuter, riftInner, riftEyesGroup);
+    stageGroup.add(riftGroup);
+
+    // Separate 5.00m Emerging Nhar'Zul Monster Rig that physically walks/lunges OUT of the Void Rift and plunges INTO Maike!
+    const spiritTextures: THREE.Texture[] = [];
+    const spiritTitan = buildVoidTitanRig(spiritTextures);
+    spiritTitan.root.visible = false;
+    spiritTitan.root.position.set(riftPos.x, 0, riftPos.z);
+    spiritTitan.root.rotation.y = f.facingYaw;
+    spiritTitan.fissureMat.emissiveIntensity = 3.4;
+    spiritTitan.crystalMat.emissiveIntensity = 2.8;
+    stageGroup.add(spiritTitan.root);
+
+    // Dramatic Void Purple Spotlight illuminating the Rift & Maike
+    const spotLight = new THREE.PointLight('#c026d3', 34, 24, 1.3);
+    spotLight.position.set(
+      actorOrigin.x - forwardDir.x * 1.8,
+      4.5,
+      actorOrigin.z - forwardDir.z * 1.8,
+    );
+    stageGroup.add(spotLight);
+
+    // Temporarily plunge scene sky/fog into deep Void Purple atmosphere
+    const savedBgColor = this.scene.background instanceof THREE.Color ? this.scene.background.clone() : null;
+    const savedFogColor = this.scene.fog instanceof THREE.Fog ? this.scene.fog.color.clone() : null;
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.set('#080314');
+    }
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.set('#080314');
+    }
+
+    this.scene.add(stageGroup);
+
+    this.possessionCutscene = {
+      fighterSide: f.side,
+      elapsed: 0,
+      duration: 6.2,
+      stageGroup,
+      riftGroup,
+      riftOuter,
+      riftInner,
+      riftEyesGroup,
+      riftShards,
+      spiritTitan,
+      spiritTextures,
+      spotLight,
+      savedBgColor,
+      savedFogColor,
+      actorOrigin,
+      forwardDir,
+      rightDir,
+      actIndex: 0,
+      title: "POSSESSÃO SUPREMA · NHAR'ZUL",
+      subtitle: 'Uma fenda colossal da Dimensão do Vazio se rasga atrás de Maike...',
+    };
+
+    f.velocity.set(0, 0, 0);
+    f.airHeight = 0;
+    this.cameraShake = 0.4;
+    this.vfx.spawnExplosion(riftPos.clone().setY(2.6), '#a000ff', '#e040ff', 2.8);
+    soundSynth.playPowerCast('area');
+    this.pushLog(
+      f.student.name,
+      "CUTSCENE · Nível 100: A fenda da Dimensão do Vazio se abriu — Nhar'Zul está emergindo para possuir Maike!",
+      'power',
+    );
+    this.emitHud();
+    return true;
+  }
+
+  private clearPossessionCutsceneVisuals(): void {
+    const cs = this.possessionCutscene;
+    if (!cs) return;
+    if (cs.savedBgColor && this.scene.background instanceof THREE.Color) {
+      this.scene.background.copy(cs.savedBgColor);
+    }
+    if (cs.savedFogColor && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.copy(cs.savedFogColor);
+    }
+    this.scene.remove(cs.stageGroup);
+    cs.stageGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+    for (const tex of cs.spiritTextures) tex.dispose();
+    this.possessionCutscene = null;
+  }
+
+  private finishMaikePossessionCutscene(): void {
+    const cs = this.possessionCutscene;
+    if (!cs || !this.fighters) {
+      this.clearPossessionCutsceneVisuals();
+      return;
+    }
+    const f = this.fighters[cs.fighterSide - 1];
+    const m = f?.maikeState;
+    this.clearPossessionCutsceneVisuals();
+
+    if (f && m) {
+      const hpRatioBefore = f.maxHp > 0 ? f.hp / f.maxHp : 1;
+      m.hp = f.hp;
+      m.maxHp = f.maxHp;
+      updateTransformation(m, 10000);
+      // Apply non-stacking 10x HP boost cleanly preserving exact HP %!
+      f.maxHp = m.maxHp;
+      f.hp = Math.max(1, Math.round(f.maxHp * hpRatioBefore));
+      m.hp = f.hp;
+      f.clip = 'titan_roar';
+      f.clipTime = 0;
+      f.actionLockTimer = 0.55;
+      this.cameraShake = 0.72;
+      this.cinematicBanner = "TITÃ DO VAZIO · NHAR'ZUL (5,00 M · 10× VIDA)!";
+      this.cinematicBannerTimer = 2.8;
+      this.vfx.spawnExplosion(f.position.clone().setY(2.6), '#a000ff', '#f080ff', 4.2);
+      this.spawnFloatingText(
+        f.position.clone().setY(4.4),
+        `10× VIDA (${Math.round(f.hp)}/${Math.round(f.maxHp)})!`,
+        '#f080ff',
+        true,
+      );
+      soundSynth.playPowerCast('area');
+      this.pushLog(
+        f.student.name,
+        `POSSESSÃO CONCLUÍDA! Nhar'Zul (5,00 m) assumiu o corpo de Maike com 10× Vida (${Math.round(f.maxHp)} HP), 10× Força, 3× Resistência e 1,5× Velocidade!`,
+        'power',
+      );
+    }
+    this.emitHud();
+  }
+
+  private updatePossessionCutscene(rawDt: number): void {
+    const cs = this.possessionCutscene;
+    if (!cs || !this.fighters) return;
+    const f = this.fighters[cs.fighterSide - 1];
+    const m = f?.maikeState;
+    if (!f || !m) {
+      this.clearPossessionCutsceneVisuals();
+      return;
+    }
+
+    cs.elapsed += rawDt;
+    const t = cs.elapsed;
+    const dur = cs.duration;
+    const progress = THREE.MathUtils.clamp(t / dur, 0, 1);
+
+    // Keep Void Rift spinning & obsidian shards orbiting throughout cutscene
+    cs.riftOuter.rotation.z += rawDt * 4.4;
+    cs.riftInner.rotation.z -= rawDt * 6.2;
+    for (const s of cs.riftShards) {
+      s.angle += rawDt * s.speed;
+      s.mesh.position.set(
+        Math.cos(s.angle) * s.radius,
+        Math.sin(s.angle) * s.radius,
+        0.25 + Math.sin(t * 4 + s.angle) * 0.25,
+      );
+      s.mesh.rotation.x += rawDt * 2.5;
+      s.mesh.rotation.y += rawDt * 3.1;
+    }
+
+    const riftWorldPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, -4.6);
+
+    // ACT 1 (0.00 -> 1.35s): Giant Void Rift tears open behind trembling Maike, glowing eyes appear!
+    if (t < 1.35) {
+      const a1 = t / 1.35;
+      cs.title = "DIMENSÃO DO VAZIO · A FENDA SE ABRE";
+      cs.subtitle = "Uma fenda dimensional colossal se abre atrás de Maike — os olhos de Nhar'Zul despertam no abismo!";
+      cs.riftGroup.scale.setScalar(THREE.MathUtils.lerp(0.06, 1.15, Math.min(1, a1 * 1.25)));
+      cs.riftEyesGroup.visible = a1 > 0.25;
+      cs.riftEyesGroup.scale.setScalar(0.85 + Math.sin(t * 14) * 0.16);
+      cs.spiritTitan.root.visible = false;
+      m.transformProgress = a1 * 0.14;
+      m.humanExpression = 'medo';
+
+      // Camera frames Maike in foreground & giant swirling Void Rift opening behind him
+      const camPos = cs.actorOrigin
+        .clone()
+        .addScaledVector(cs.forwardDir, 4.4)
+        .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(1.4, 2.3, a1));
+      camPos.y = THREE.MathUtils.lerp(1.45, 2.05, a1);
+      const camLook = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, -1.6);
+      camLook.y = 1.85;
+      this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+      this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.0 * rawDt));
+      this.camera.lookAt(this.camLookCurrent);
+    }
+    // ACT 2 (1.35 -> 2.85s): 5.00m Monster Nhar'Zul physically steps & lunges OUT of the Void Rift!
+    else if (t < 2.85) {
+      const a2 = (t - 1.35) / 1.5;
+      if (cs.actIndex < 1) {
+        cs.actIndex = 1;
+        this.cameraShake = 0.55;
+        this.vfx.spawnExplosion(riftWorldPos.clone().setY(2.6), '#a000ff', '#f080ff', 3.4);
+        soundSynth.playHit(true);
+      }
+      cs.title = "NHAR'ZUL EMERGE DO VAZIO";
+      cs.subtitle = "O Titã ancestral atravessa a fenda dimensional e avança faminto sobre Maike!";
+      cs.riftGroup.scale.setScalar(1.22 + Math.sin(t * 10) * 0.08);
+      cs.riftEyesGroup.visible = false;
+      cs.spiritTitan.root.visible = true;
+
+      // Monster lunges out of the Void Rift from 4.6m behind -> 1.45m right behind Maike's back!
+      const eased = 1 - Math.pow(1 - a2, 1.8);
+      const distBehind = THREE.MathUtils.lerp(4.6, 1.45, eased);
+      const spiritPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, -distBehind);
+      cs.spiritTitan.root.position.set(spiritPos.x, 0, spiritPos.z);
+      cs.spiritTitan.root.scale.setScalar(THREE.MathUtils.lerp(0.58, 1.04, eased));
+      for (const mat of cs.spiritTitan.titanMaterials) {
+        mat.transparent = false;
+        mat.opacity = 1.0;
+      }
+      animateVoidTitanSkeleton(
+        cs.spiritTitan,
+        a2 < 0.65 ? 'run' : 'grab',
+        t,
+        t,
+        rawDt,
+        0,
+        'sorriso_monstruoso',
+        false,
+      );
+      // Outstretched clawed arms reaching hungrily toward Maike
+      cs.spiritTitan.leftShoulder.rotation.x = -1.65;
+      cs.spiritTitan.rightShoulder.rotation.x = -1.65;
+      cs.spiritTitan.jaw.rotation.x = 0.58;
+
+      m.transformProgress = THREE.MathUtils.lerp(0.14, 0.21, a2);
+      m.humanExpression = 'medo';
+
+      if (Math.random() < 0.55) {
+        this.vfx.spawnTrailParticle(
+          spiritPos.clone().setY(1.2 + Math.random() * 3.4),
+          '#e040ff',
+          0.95,
+        );
+      }
+
+      // Dramatic low-angle side sweep showing towering 5m Nhar'Zul looming right over 1.75m Maike!
+      const camPos = cs.actorOrigin
+        .clone()
+        .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(5.8, 4.9, a2))
+        .addScaledVector(cs.forwardDir, THREE.MathUtils.lerp(2.2, 3.2, a2));
+      camPos.y = THREE.MathUtils.lerp(1.35, 2.25, a2);
+      const camLook = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, -1.5);
+      camLook.y = 2.35;
+      this.camera.position.lerp(camPos, 1 - Math.exp(-5.0 * rawDt));
+      this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.0 * rawDt));
+      this.camera.lookAt(this.camLookCurrent);
+    }
+    // ACT 3 (2.85 -> 4.15s): Nhar'Zul plunges straight INTO Maike's body to possess him!
+    else if (t < 4.15) {
+      const a3 = (t - 2.85) / 1.3;
+      if (cs.actIndex < 2) {
+        cs.actIndex = 2;
+        this.cameraShake = 0.68;
+        this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(1.6), '#a000ff', '#f080ff', 3.0);
+        soundSynth.playPowerCast('teleport');
+      }
+      cs.title = "POSSESSÃO DO CORPO";
+      cs.subtitle = "Nhar'Zul invade o corpo de Maike! Seus olhos brilham em púrpura enquanto ele levita no vórtice!";
+      cs.riftGroup.scale.setScalar(THREE.MathUtils.lerp(1.2, 0.75, a3));
+      cs.spiritTitan.root.visible = a3 < 0.92;
+
+      // Monster surges straight into Maike's chest/body, turning ethereal translucent violet energy as he merges!
+      const mergeEase = Math.pow(a3, 1.35);
+      const distBehind = THREE.MathUtils.lerp(1.45, 0.0, mergeEase);
+      const spiritPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, -distBehind);
+      cs.spiritTitan.root.position.set(spiritPos.x, mergeEase * 0.85, spiritPos.z);
+      cs.spiritTitan.root.scale.setScalar(THREE.MathUtils.lerp(1.04, 0.28, mergeEase));
+      const spiritAlpha = Math.max(0.05, 1.0 - mergeEase * 0.95);
+      for (const mat of cs.spiritTitan.titanMaterials) {
+        if (!mat.transparent) {
+          mat.transparent = true;
+          mat.needsUpdate = true;
+        }
+        mat.opacity = spiritAlpha;
+      }
+      animateVoidTitanSkeleton(cs.spiritTitan, 'grab', t, t, rawDt, 0, 'rugido', false);
+
+      // Drive Maike's Stage 2 levitation + glowing possessed purple eyes!
+      m.transformProgress = THREE.MathUtils.lerp(0.22, 0.45, a3);
+
+      if (Math.random() < 0.78) {
+        this.vfx.spawnTrailParticle(
+          cs.actorOrigin.clone().add(
+            new THREE.Vector3((Math.random() - 0.5) * 2.2, 0.6 + Math.random() * 2.6, (Math.random() - 0.5) * 2.2),
+          ),
+          Math.random() > 0.35 ? '#f080ff' : '#a000ff',
+          0.9,
+        );
+      }
+
+      // Dramatic tight orbital close-up spinning around Maike as Nhar'Zul merges inside him!
+      const orbitAng = f.facingYaw + a3 * Math.PI * 1.15;
+      const camPos = new THREE.Vector3(
+        cs.actorOrigin.x + Math.sin(orbitAng) * 3.85,
+        THREE.MathUtils.lerp(1.85, 2.45, a3),
+        cs.actorOrigin.z + Math.cos(orbitAng) * 3.85,
+      );
+      const camLook = cs.actorOrigin.clone();
+      camLook.y = 1.85;
+      this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+      this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7.0 * rawDt));
+      this.camera.lookAt(this.camLookCurrent);
+    }
+    // ACT 4 (4.15 -> 5.35s): Explosive transformation into the real 5.00m Titã do Vazio!
+    else if (t < 5.35) {
+      const a4 = (t - 4.15) / 1.2;
+      if (cs.actIndex < 3) {
+        cs.actIndex = 3;
+        this.cameraShake = 0.85;
+        this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(2.2), '#a000ff', '#f080ff', 4.4);
+        soundSynth.playHit(true);
+      }
+      cs.title = "DESPERTAR DO TITÃ DO VAZIO (5,00 M)";
+      cs.subtitle = "A armadura de obsidiana, cristais roxos e fissuras do Vazio explodem — o Titã cresce até 5 metros!";
+      cs.spiritTitan.root.visible = false;
+      cs.riftGroup.scale.setScalar(THREE.MathUtils.lerp(0.75, 0.25, a4));
+
+      // Drive Maike's Stage 3 crouched-to-5.00m Titan emergence!
+      m.transformProgress = THREE.MathUtils.lerp(0.46, 0.78, a4);
+
+      if (Math.random() < 0.75) {
+        this.vfx.spawnTrailParticle(
+          cs.actorOrigin.clone().add(
+            new THREE.Vector3((Math.random() - 0.5) * 3.2, 0.4 + Math.random() * 4.5, (Math.random() - 0.5) * 3.2),
+          ),
+          '#e040ff',
+          1.1,
+        );
+      }
+
+      // Heroic low-angle pullback revealing the full towering 5.00m colossus!
+      const camPos = cs.actorOrigin
+        .clone()
+        .addScaledVector(cs.forwardDir, THREE.MathUtils.lerp(5.2, 9.6, a4))
+        .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(1.6, 2.8, a4));
+      camPos.y = THREE.MathUtils.lerp(1.5, 2.7, a4);
+      const camLook = cs.actorOrigin.clone();
+      camLook.y = THREE.MathUtils.lerp(2.0, 2.95, a4);
+      this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+      this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.0 * rawDt));
+      this.camera.lookAt(this.camLookCurrent);
+    }
+    // ACT 5 (5.35 -> 6.20s): Colossal Rugido do Vazio + 10× VIDA unleashed!
+    else {
+      const a5 = Math.min(1, (t - 5.35) / 0.85);
+      if (cs.actIndex < 4) {
+        cs.actIndex = 4;
+        this.cameraShake = 0.85;
+        this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(3.0), '#e040ff', '#a000ff', 3.8);
+        soundSynth.playPowerCast('area');
+      }
+      cs.title = "NHAR'ZUL LIBERTADO · 10× MAIS VIDA!";
+      cs.subtitle = "RUGIDO DO VAZIO! Nhar'Zul assumiu o controle total com 10× Vida, 10× Força e 5,00 metros de altura!";
+      cs.spiritTitan.root.visible = false;
+      cs.riftGroup.visible = false;
+
+      // Drive Stage 4 colossal Roar!
+      m.transformProgress = THREE.MathUtils.lerp(0.78, 0.99, a5);
+
+      const camPos = cs.actorOrigin
+        .clone()
+        .addScaledVector(cs.forwardDir, 10.2)
+        .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(2.8, 1.2, a5));
+      camPos.y = 3.1;
+      const camLook = cs.actorOrigin.clone();
+      camLook.y = 3.05;
+      this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+      this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.0 * rawDt));
+      this.camera.lookAt(this.camLookCurrent);
+    }
+
+    // Apply subtle camera shake during dramatic impacts
+    if (this.cameraShake > 0.005) {
+      this.camera.position.x += (Math.random() - 0.5) * this.cameraShake * 0.55;
+      this.camera.position.y += (Math.random() - 0.5) * this.cameraShake * 0.45;
+      this.cameraShake = Math.max(0, this.cameraShake - rawDt * 1.45);
+    }
+
+    // Animate ONLY Maike's rig during paused cutscene (opponent stays frozen in battle!)
+    animateCharacterRig(
+      f.rig,
+      'idle',
+      t,
+      t,
+      rawDt,
+      0,
+      1.0,
+      0,
+      1.0,
+      false,
+      0,
+      false,
+      false,
+      'none',
+      {
+        maikeForm: m.form,
+        maikeIntangible: false,
+        maikeTransforming: true,
+        maikeTransformProgress: m.transformProgress,
+        maikeEquippedWeapon: null,
+        maikePortalActive: false,
+        maikePortalPurpose: 'titan',
+        maikePresencePulse: 0,
+        maikeHumanExpression: m.humanExpression,
+        maikeTitanExpression: 'rugido',
+      },
+    );
+
+    if (progress >= 1) {
+      this.finishMaikePossessionCutscene();
+    }
+  }
+
+  /**
+   * Manually toggles Maike's Kamui Intangibility in live battle (strictly Level 10+).
+   */
+  public commandMaikeIntangibility(side: 1 | 2): boolean {
+    if (!this.fighters || this.phase !== 'fighting') return false;
+    const f = this.fighters[side - 1];
+    if (!f || !f.maikeState || f.isKO || f.isSurrendered) return false;
+    if (f.maikeState.intangible) {
+      materialize(f.maikeState);
+      this.pushLog(f.student.name, 'Materializou-se completamente na arena.', 'defense');
+      this.emitHud();
+      return true;
+    }
+    if (activateIntangibility(f.maikeState, 2.8)) {
+      this.vfx.spawnImpactBurst(f.position.clone().setY(1.2), '#e040ff', false);
+      soundSynth.playDodge();
+      this.pushLog(f.student.name, 'Ativou Intangibilidade Dimensional — ataques atravessam seu corpo!', 'defense');
+      this.emitHud();
+      return true;
+    }
+    return false;
+  }
+
   public startMatch(student1: StudentRecord, student2: StudentRecord, arenaId?: ArenaId): void {
     if (arenaId) {
       this.currentArenaId = arenaId;
@@ -635,6 +1224,7 @@ export class CombatEngine {
   }
 
   private clearCutscene(): void {
+    this.clearPossessionCutsceneVisuals();
     if (this.cutsceneRig) {
       this.scene.remove(this.cutsceneRig.root);
       this.cutsceneRig.dispose();
@@ -798,6 +1388,20 @@ export class CombatEngine {
       mistushiRegenTimer: 0,
       mistushiSwitchCooldown: 0,
       mistushiManualPact: false,
+      maikeState:
+        power.id === 'dominio_dimensional' || student.id === 'maike'
+          ? createMaike(student.level || 1, {
+              hp: maxHp,
+              maxHp,
+              energy: maxEnergy,
+              baseStats: {
+                strength: student.attributes.forcaFisica,
+                defense: student.attributes.durabilidade,
+                speed: student.attributes.velocidade,
+              },
+              storedInventory: student.maikeInventory,
+            })
+          : null,
       hurtboxWire,
       hitboxWire,
     };
@@ -903,6 +1507,10 @@ export class CombatEngine {
     if (!this.fighters) return;
     for (const f of this.fighters) {
       this.clearOrbitingMetals(f);
+      if (f.maikePrisonMesh) {
+        this.scene.remove(f.maikePrisonMesh);
+        f.maikePrisonMesh = undefined;
+      }
       this.scene.remove(f.rig.root);
       this.scene.remove(f.hitboxWire);
       f.hitboxWire.geometry.dispose();
@@ -1108,6 +1716,14 @@ export class CombatEngine {
       return;
     }
 
+    // Complete Combat Freeze while Nhar'Zul Void-Emergence & Possession Cutscene plays!
+    if (this.possessionCutscene) {
+      this.updatePossessionCutscene(rawDt);
+      this.vfx.update(rawDt);
+      this.emitHudThrottled(rawDt);
+      return;
+    }
+
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= rawDt;
       this.updateCamera(rawDt);
@@ -1121,6 +1737,13 @@ export class CombatEngine {
     if (this.cinematicZoomTimer > 0) {
       this.cinematicZoomTimer -= rawDt;
       if (this.cinematicZoomTimer <= 0 && this.phase === 'fighting') {
+        this.cinematicBanner = null;
+      }
+    }
+
+    if (this.cinematicBannerTimer > 0) {
+      this.cinematicBannerTimer -= rawDt;
+      if (this.cinematicBannerTimer <= 0 && this.phase === 'fighting') {
         this.cinematicBanner = null;
       }
     }
@@ -1221,6 +1844,7 @@ export class CombatEngine {
       this.winnerSide === 1 ? f1.student.id : this.winnerSide === 2 ? f2.student.id : null;
     const adaptedPowersUpdates: Record<string, Record<string, number>> = {};
     const pactChargesUpdates: Record<string, number> = {};
+    const maikeInventoryUpdates: Record<string, string[]> = {};
     for (const f of [f1, f2]) {
       if (f.power.id === 'mahoraga_adaptacao' || f.student.id === 'vilao_mahoraga') {
         const defeated = winnerId !== null && winnerId !== f.student.id;
@@ -1251,6 +1875,23 @@ export class CombatEngine {
           'system',
         );
       }
+      // Maike: return cleanly to Human Form after Titan possession & persist dimensional inventory!
+      if (f.maikeState) {
+        if (f.maikeState.form === 'titan' || f.maikeState.isTransforming) {
+          endPossession(f.maikeState);
+          this.pushLog(
+            f.student.name,
+            "Combate encerrado: Nhar'Zul recuou para as profundezas da dimensão e Maike voltou à forma humana.",
+            'system',
+          );
+        }
+        f.maikeState.trappedOpponent = null;
+        if (f.maikePrisonMesh) {
+          this.scene.remove(f.maikePrisonMesh);
+          f.maikePrisonMesh = undefined;
+        }
+        maikeInventoryUpdates[f.student.id] = exportPersistentInventory(f.maikeState);
+      }
     }
 
     const summary: MatchSummary = {
@@ -1270,6 +1911,8 @@ export class CombatEngine {
         Object.keys(adaptedPowersUpdates).length > 0 ? adaptedPowersUpdates : undefined,
       pactChargesUpdates:
         Object.keys(pactChargesUpdates).length > 0 ? pactChargesUpdates : undefined,
+      maikeInventoryUpdates:
+        Object.keys(maikeInventoryUpdates).length > 0 ? maikeInventoryUpdates : undefined,
     };
     this.callbacks.onMatchFinish(summary, this.winnerSide || 'draw');
     this.emitHud();
@@ -1346,6 +1989,12 @@ export class CombatEngine {
       mistushiSwitchCooldown: f.power.id === 'vinculo_pactual' ? f.mistushiSwitchCooldown : undefined,
       mistushiFuryActive: f.mistushiFuryTimer > 0,
       mistushiRegenActive: f.mistushiRegenTimer > 0,
+      maikeForm: f.maikeState?.form,
+      maikeIntangible: f.maikeState?.intangible,
+      maikeTransforming: f.maikeState?.isTransforming,
+      maikeHasWeapon: Boolean(f.maikeState?.equippedItemId),
+      maikeOpponentInVoid: Boolean(f.maikeState?.trappedOpponent),
+      maikeHasPrison: Boolean(f.maikeState?.trappedOpponent?.prison && !f.maikeState.trappedOpponent.prison.destroyed),
     };
   }
 
@@ -1607,6 +2256,193 @@ export class CombatEngine {
       }
     }
 
+    // Maike — Domínio Dimensional runtime tick (5s Titan transformation, intangibility, Lv.90 Presence, 3D Void Prison!)
+    if (f.maikeState && !f.isKO && !f.isSurrendered) {
+      const m = f.maikeState;
+      m.hp = f.hp;
+      m.maxHp = f.maxHp;
+      if (m.form === 'human' && !m.isTransforming) {
+        m.baseMaxHp = f.maxHp;
+      }
+      m.energy = f.energy;
+
+      if (f.actionLockTimer <= 0 && m.isAttacking) {
+        finishAttack(m);
+      }
+
+      if (m.portalTimer > 0) {
+        m.portalTimer = Math.max(0, m.portalTimer - dt);
+        if (m.portalTimer <= 0) m.portalPurpose = 'none';
+      }
+
+      if (m.intangible) {
+        m.intangibleTimer = Math.max(0, m.intangibleTimer - dt);
+        if (m.intangibleTimer <= 0) {
+          materialize(m);
+        } else if (Math.random() < 0.24) {
+          this.vfx.spawnTrailParticle(
+            new THREE.Vector3(
+              f.position.x + (Math.random() - 0.5) * (m.form === 'titan' ? 2.4 : 0.9),
+              f.airHeight + 0.5 + Math.random() * (m.form === 'titan' ? 3.8 : 1.2),
+              f.position.z + (Math.random() - 0.5) * (m.form === 'titan' ? 2.4 : 0.9),
+            ),
+            Math.random() > 0.4 ? '#e040ff' : '#a000ff',
+            m.form === 'titan' ? 0.9 : 0.48,
+          );
+        }
+      }
+
+      // 5-second 4-Stage Real-Time Cinematic Transformation (Lv.100 Possessão Suprema -> 5.00m Titã do Vazio + 10× VIDA!)
+      if (m.isTransforming) {
+        const prevForm = m.form;
+        const prevProg = m.transformProgress;
+        const hpRatioBefore = f.maxHp > 0 ? f.hp / f.maxHp : 1;
+        f.velocity.multiplyScalar(0.72);
+        f.actionLockTimer = Math.max(f.actionLockTimer, 0.25);
+        updateTransformation(m, dt * 1000);
+        const curProg = m.transformProgress;
+
+        // Stage 2 (22%): Maike levitates & purple eyes ignite
+        if (prevProg < 0.22 && curProg >= 0.22) {
+          this.cinematicBanner = "NHAR'ZUL ESTÁ ASSUMINDO O CORPO DE MAIKE!";
+          this.cinematicBannerTimer = 2.0;
+          this.cameraShake = Math.max(this.cameraShake, 0.35);
+          this.vfx.spawnExplosion(f.position.clone().setY(1.6), '#a000ff', '#e040ff', 2.0);
+          soundSynth.playPowerCast('teleport');
+        }
+        // Stage 3 (46%): Explosive dimensional eruption — 5.00 m Titan bursts forth!
+        if (prevProg < 0.46 && curProg >= 0.46) {
+          this.cinematicBanner = 'EMERGÊNCIA DO TITÃ DO VAZIO (5,00 M)!';
+          this.cinematicBannerTimer = 2.2;
+          this.cameraShake = Math.max(this.cameraShake, 0.65);
+          this.vfx.spawnExplosion(f.position.clone().setY(2.2), '#a000ff', '#f080ff', 3.6);
+          soundSynth.playHit(true);
+        }
+        // Stage 4 (78%): Colossal Rugido do Vazio shockwave!
+        if (prevProg < 0.78 && curProg >= 0.78) {
+          this.cinematicBanner = "RUGIDO DO VAZIO · NHAR'ZUL!";
+          this.cinematicBannerTimer = 1.8;
+          this.cameraShake = Math.max(this.cameraShake, 0.75);
+          this.vfx.spawnExplosion(f.position.clone().setY(2.9), '#e040ff', '#a000ff', 3.2);
+          soundSynth.playPowerCast('area');
+        }
+
+        // Ambient vortex sparks & void lightning around transforming Maike
+        if (Math.random() < 0.62) {
+          this.vfx.spawnTrailParticle(
+            new THREE.Vector3(
+              f.position.x + (Math.random() - 0.5) * (1.8 + curProg * 2.2),
+              0.3 + Math.random() * (1.8 + curProg * 3.6),
+              f.position.z + (Math.random() - 0.5) * (1.8 + curProg * 2.2),
+            ),
+            Math.random() > 0.35 ? '#e040ff' : '#a000ff',
+            0.72 + curProg * 0.45,
+          );
+        }
+
+        if (prevForm === 'human' && m.form === 'titan') {
+          // Apply 10x HP boost cleanly from baseMaxHp while preserving exact HP percentage!
+          f.maxHp = m.maxHp;
+          f.hp = m.hp;
+          f.clip = 'titan_roar';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.65;
+          this.cameraShake = 0.75;
+          this.cinematicBanner = "TITÃ DO VAZIO · NHAR'ZUL (5,00 M · 10× VIDA)!";
+          this.cinematicBannerTimer = 3.0;
+          this.vfx.spawnExplosion(f.position.clone().setY(2.6), '#a000ff', '#f080ff', 4.0);
+          this.spawnFloatingText(
+            f.position.clone().setY(4.4),
+            `10× VIDA (${Math.round(f.hp)}/${Math.round(f.maxHp)})!`,
+            '#f080ff',
+            true,
+          );
+          soundSynth.playPowerCast('area');
+          this.pushLog(
+            f.student.name,
+            `TRANSFORMAÇÃO CONCLUÍDA! Nhar'Zul (5,00 m) emergiu com 10× Vida (${Math.round(f.maxHp)} HP), 10× Força, 3× Resistência e 1,5× Velocidade!`,
+            'power',
+          );
+        } else {
+          // Keep HP percentage preserved while transforming
+          f.hp = Math.max(1, f.maxHp * hpRatioBefore);
+        }
+      }
+
+      // Lv.90 Presença do Titã (atmospheric eyes in rift, whispers, dimensional tremor — possession still locked below Lv.100!)
+      if (hasAbility(m, 'titanPresence') && m.form === 'human' && !m.isTransforming) {
+        m.presenceTimer += dt;
+        m.presencePulse = Math.max(0, m.presencePulse - dt * 0.55);
+        if (m.presenceTimer >= 8.5) {
+          m.presenceTimer = 0;
+          m.presencePulse = 1.0;
+          this.cameraShake = Math.max(this.cameraShake, 0.16);
+          const whispers = [
+            "Presença de Nhar'Zul: olhos roxos brilham na fenda dimensional atrás de Maike...",
+            "Sussurro do Vazio: 'Em breve eu despertarei...'",
+            'Um tremor dimensional percorre a arena sob os pés de Maike!',
+          ];
+          this.pushLog(f.student.name, whispers[Math.floor(Math.random() * whispers.length)], 'system');
+        }
+      }
+
+      // Dynamic expressive face mapping for Human Maike & Titan Nhar'Zul
+      if (m.form === 'human') {
+        const hpRatio = f.hp / f.maxHp;
+        if (f.stunTimer > 0 || f.knockdownTimer > 0) m.humanExpression = 'dor';
+        else if (hpRatio < 0.35) m.humanExpression = 'medo';
+        else if (f.clip === 'stumble' || f.clip === 'scratch_head') m.humanExpression = 'vergonha';
+        else if (f.aiState === 'Ataque especial' || f.aiState === 'Ataque básico') m.humanExpression = 'determinacao';
+        else if (f.aiState === 'Recuo' || f.aiState === 'Defesa') m.humanExpression = 'nervoso';
+        else m.humanExpression = 'timido';
+      } else {
+        if (f.stunTimer > 0) m.titanExpression = 'dano';
+        else if (f.clip === 'titan_roar' || f.clip === 'titan_collapse') m.titanExpression = 'rugido';
+        else if (f.aiState === 'Ataque especial' || f.aiState === 'Ataque básico') m.titanExpression = 'raiva';
+        else m.titanExpression = 'dominante';
+      }
+
+      // Live 3D Destructible Dimensional Prison Cage visual tracking the trapped opponent!
+      const activePrison = m.trappedOpponent?.prison;
+      if (activePrison && !activePrison.destroyed && !enemy.isKO) {
+        if (!f.maikePrisonMesh) {
+          const cage = new THREE.Group();
+          const barMat = new THREE.MeshBasicMaterial({
+            color: '#e040ff',
+            transparent: true,
+            opacity: 0.78,
+          });
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: '#a000ff',
+            transparent: true,
+            opacity: 0.82,
+          });
+          const topRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.06, 6, 18), ringMat);
+          topRing.rotation.x = Math.PI / 2;
+          topRing.position.y = 2.35;
+          const botRing = topRing.clone();
+          botRing.position.y = 0.12;
+          cage.add(topRing, botRing);
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2;
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.25, 5), barMat);
+            bar.position.set(Math.cos(ang) * 1.15, 1.24, Math.sin(ang) * 1.15);
+            cage.add(bar);
+          }
+          this.scene.add(cage);
+          f.maikePrisonMesh = cage;
+        }
+        f.maikePrisonMesh.visible = true;
+        f.maikePrisonMesh.position.set(enemy.position.x, enemy.airHeight, enemy.position.z);
+        f.maikePrisonMesh.rotation.y += dt * 1.1;
+        // Constrain trapped opponent speed inside the prison until they smash it open!
+        enemy.velocity.multiplyScalar(0.55);
+      } else if (f.maikePrisonMesh) {
+        this.scene.remove(f.maikePrisonMesh);
+        f.maikePrisonMesh = undefined;
+      }
+    }
+
     // Update orbiting metallic shards (Pedro Azevedo's Atração Magnética)
     if (f.orbitingMetals.length > 0) {
       if (f.isKO || f.isSurrendered || f.knockdownTimer > 0) {
@@ -1860,7 +2696,9 @@ export class CombatEngine {
           : f.mistushiPact === 'angel'
             ? 1.25
             : 1.0
-        : 1.0);
+        : 1.0) *
+      // Maike non-stacking base speed multiplier: 1.5x in 5.00m Titã do Vazio form!
+      (f.maikeState && f.maikeState.form === 'titan' ? MAIKE_CONFIG.titanMultipliers.speed : 1.0);
 
     const dirToEnemy = dist > 0.01 ? toEnemy.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
     const sideDir = new THREE.Vector3(-dirToEnemy.z, 0, dirToEnemy.x).multiplyScalar(decision.strafeDir);
@@ -2087,17 +2925,48 @@ export class CombatEngine {
     if (f.gateStage > 0) baseDmg *= 1 + f.gateStage * 0.14;
     if (f.muscleStage > 0) baseDmg *= 1 + f.muscleStage * 0.22;
     if (f.isMahoraga) baseDmg *= 1.24;
+    // Maike MUST materialize before any physical attack (making him vulnerable to counter-attacks!)
+    if (f.maikeState) {
+      if (f.maikeState.isTransforming) return;
+      beginAttack(f.maikeState);
+      // Lv.1-9 clumsy/timid Maike occasionally stumbles right before a basic swing!
+      if (f.maikeState.form === 'human' && (f.student.level || 1) < 10 && Math.random() < 0.18) {
+        f.clip = 'stumble';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.48;
+        f.maikeState.humanExpression = 'vergonha';
+        this.spawnFloatingText(f.position.clone().setY(1.9), 'TROPEÇOU!', '#86efac', false);
+        this.pushLog(f.student.name, 'Tropeçou atrapalhado ao tentar atacar! ("D-desculpa!")', 'ai');
+        return;
+      }
+    }
+
     // Mistushi Demon Pact: +60% base Force (non-stacking!) + Fúria Pactual temp buff
     if (f.power.id === 'vinculo_pactual' && f.mistushiPact === 'demon') {
       const mMastery = this.getMistushiMastery(f.student.level || 1);
       baseDmg *= (1.6 + mMastery.pactScaleBonus) * (f.mistushiFuryTimer > 0 ? 1.22 : 1.0);
+    }
+    // Maike: Equipped dimensional weapon bonus OR exact non-stacking Titã do Vazio colossal force!
+    let maikeReachBonus = 0;
+    if (f.maikeState) {
+      if (f.maikeState.form === 'titan') {
+        // Non-stacking colossal Titan strength (base * 10x scaled cleanly into combat HP scale)
+        baseDmg *= 3.2;
+        maikeReachBonus = 1.25;
+      } else {
+        const eq = getEquipmentById(f.maikeState.equippedItemId);
+        if (eq) {
+          baseDmg *= eq.attackBonus;
+          maikeReachBonus = eq.rangeBonus * 0.55;
+        }
+      }
     }
     if (f.kineticCharge > 0) f.kineticCharge = 0;
 
     const isHeavy = chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
     const isKick = chosen.clip === 'kick';
 
-    f.clip = chosen.clip;
+    f.clip = f.maikeState?.form === 'titan' && isHeavy ? 'titan_smash' : chosen.clip;
     f.clipTime = 0;
     const baseLock = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
     const gateLockMult = f.gateStage > 0 ? Math.max(0.54, 1 - f.gateStage * 0.055) : 1.0;
@@ -2105,12 +2974,17 @@ export class CombatEngine {
       f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 0.52 : 0.68) : 1.0;
     const demonLockMult =
       f.power.id === 'vinculo_pactual' && f.mistushiPact === 'demon' ? 0.74 : 1.0;
+    const titanLockMult = f.maikeState?.form === 'titan' ? 0.82 : 1.0;
     const muscleLockAdd = f.muscleStage * 0.04;
-    f.actionLockTimer = baseLock * gateLockMult * frenzyLockMult * demonLockMult + muscleLockAdd;
+    f.actionLockTimer = baseLock * gateLockMult * frenzyLockMult * demonLockMult * titanLockMult + muscleLockAdd;
     f.stamina = Math.max(0, f.stamina - chosen.staminaCost);
 
     const beastMoveName =
-      f.beastForm === 'gorilla'
+      f.maikeState?.form === 'titan'
+        ? isHeavy
+          ? 'Esmagamento do Titã'
+          : 'Punho Colossal de Nhar\'Zul'
+        : f.beastForm === 'gorilla'
         ? 'Pancada de Gorila'
         : f.beastForm === 'panda'
         ? 'Golpe de Panda'
@@ -2126,7 +3000,7 @@ export class CombatEngine {
         ? 'Rajada dos Oito Portões'
         : chosen.name;
 
-    if (chosen.unlockLevel >= 2 || f.beastForm !== 'none' || f.isMahoraga || f.muscleStage >= 2 || f.gateStage >= 4) {
+    if (chosen.unlockLevel >= 2 || f.beastForm !== 'none' || f.isMahoraga || f.muscleStage >= 2 || f.gateStage >= 4 || f.maikeState?.form === 'titan') {
       f.activeTechniqueLabel = beastMoveName;
       f.activeTechniqueTimer = 1.15;
     }
@@ -2139,11 +3013,14 @@ export class CombatEngine {
     const lungeMult =
       (isHeavy ? 4.6 : 3.3) *
       (f.gateStage > 0 ? 1 + f.gateStage * 0.08 : 1.0) *
-      (f.muscleStage > 0 ? Math.max(0.68, 1 - f.muscleStage * 0.07) : 1.0);
+      (f.muscleStage > 0 ? Math.max(0.68, 1 - f.muscleStage * 0.07) : 1.0) *
+      (f.maikeState?.form === 'titan' ? 1.35 : 1.0);
     f.velocity.copy(fwd).multiplyScalar(lungeMult);
 
     const beastRadius =
-      f.beastForm === 'trex'
+      f.maikeState?.form === 'titan'
+        ? 1.72
+        : f.beastForm === 'trex'
         ? 1.38
         : f.beastForm === 'rhino'
         ? 1.18
@@ -2153,7 +3030,7 @@ export class CombatEngine {
         ? 0.98
         : f.isMahoraga
         ? 1.14
-        : (isHeavy ? 0.68 : isKick ? 0.6 : 0.54) + f.muscleStage * 0.17;
+        : (isHeavy ? 0.68 : isKick ? 0.6 : 0.54) + f.muscleStage * 0.17 + maikeReachBonus;
 
     f.meleeHitbox = {
       active: true,
@@ -2163,16 +3040,19 @@ export class CombatEngine {
       damage: baseDmg,
       knockback:
         chosen.knockback +
+        (f.maikeState?.form === 'titan' ? 5.2 : 0) +
         (f.beastForm === 'trex' ? 3.5 : f.beastForm !== 'none' ? 1.8 : 0) +
         f.muscleStage * 2.1 +
         (f.isMahoraga ? 2.4 : 0) +
         f.gateStage * 0.55,
-      limb: f.beastForm !== 'none' || f.isMahoraga ? 'body' : isKick ? 'rightFoot' : 'rightHand',
+      limb: f.maikeState?.form === 'titan' || f.beastForm !== 'none' || f.isMahoraga ? 'body' : isKick ? 'rightFoot' : 'rightHand',
       techniqueName: beastMoveName,
-      isHeavy: isHeavy || f.beastForm === 'trex' || f.beastForm === 'gorilla' || f.muscleStage >= 2 || f.isMahoraga,
+      isHeavy: isHeavy || f.maikeState?.form === 'titan' || f.beastForm === 'trex' || f.beastForm === 'gorilla' || f.muscleStage >= 2 || f.isMahoraga,
       hasHit: false,
       colorHex:
-        f.shadowArmorTimer > 0
+        f.maikeState?.form === 'titan'
+          ? '#e040ff'
+          : f.shadowArmorTimer > 0
           ? '#9333ea'
           : f.gateStage >= 8
           ? '#ef4444'
@@ -3893,6 +4773,291 @@ export class CombatEngine {
       }
     }
 
+    // ============================================================================
+    // MAIKE — DOMÍNIO DIMENSIONAL (Strict Lv.10-100 + 5m Nhar'Zul Titan Skills!)
+    // ============================================================================
+    if (f.power.id === 'dominio_dimensional' && f.maikeState) {
+      const m = f.maikeState;
+      // Strict Level 1..9 rule: ZERO supernatural powers allowed before Lv.10!
+      if ((f.student.level || 1) < MAIKE_CONFIG.awakeningLevel) {
+        return;
+      }
+      if (m.isTransforming) return;
+
+      const isTitan = m.form === 'titan';
+      const titanDmgScale = isTitan ? 2.8 : 1.0;
+
+      // 1. Intangibilidade Dimensional (Lv.10+) & Intangibilidade Titânica (Lv.100 Titan)
+      if (tech.name === 'Intangibilidade Dimensional' || tech.name === 'Intangibilidade Titânica') {
+        const dur = hasAbility(m, 'advancedDomain') || isTitan ? 2.9 : 2.1;
+        if (activateIntangibility(m, dur)) {
+          f.clip = 'dodge';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.25;
+          this.vfx.spawnImpactBurst(f.position.clone().setY(isTitan ? 2.4 : 1.2), '#e040ff', false);
+          soundSynth.playDodge();
+          this.pushLog(
+            f.student.name,
+            isTitan
+              ? "Ativou INTANGIBILIDADE TITÂNICA — o corpo de 5m de Nhar'Zul deslocou-se para o Vazio!"
+              : 'Ativou INTANGIBILIDADE DIMENSIONAL — ataques físicos atravessam sem colisão!',
+            'defense',
+          );
+        }
+        return;
+      }
+
+      // 2. Possessão Suprema: Nhar'Zul (Strictly Level 100 — Paused 3D Void-Emergence & Possession Cutscene!)
+      if (tech.name === "Possessão Suprema: Nhar'Zul") {
+        this.startMaikePossessionCutscene(f);
+        return;
+      }
+
+      // ALL offensive/interactive techniques MUST materialize Maike first (true vulnerability rule!)
+      beginAttack(m);
+
+      // 3. Arsenal Dimensional (Lv.20+) — withdraws unique equipment from non-duplicating inventory
+      if (tech.name === 'Arsenal Dimensional') {
+        const drawn = withdrawEquipment(m);
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.42;
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.2), '#a000ff', true);
+        soundSynth.playPowerCast('buff');
+        this.pushLog(
+          f.student.name,
+          drawn
+            ? `Abriu portal roxo e sacou ${drawn.name} da Dimensão Particular (sem duplicação)!`
+            : 'Consultou o Arsenal Dimensional.',
+          'power',
+        );
+        return;
+      }
+
+      // 4. Absorção Dimensional (Lv.35+) — close contact vortex preserving exact opponent stats/HP!
+      if (tech.name === 'Absorção Dimensional') {
+        f.clip = 'grab';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.56;
+        const dToEnemy = f.position.distanceTo(enemy.position);
+        this.vfx.spawnExplosion(enemy.position.clone().setY(1.2), '#a000ff', '#e040ff', 1.6);
+        soundSynth.playPowerCast('area');
+        if (dToEnemy <= 5.2 && !enemy.isKO) {
+          absorbTarget(m, {
+            targetId: enemy.student.id,
+            hp: enemy.hp,
+            maxHp: enemy.maxHp,
+            energy: enemy.energy,
+            attributes: { ...enemy.student.attributes },
+          });
+          this.spawnFloatingText(enemy.position.clone().setY(2.2), 'ABSORVIDO NO VAZIO!', '#e040ff', true);
+          this.applyHit(
+            f,
+            enemy,
+            enemy.position.clone().setY(1.2),
+            powerDamage * 0.9,
+            4.0,
+            'Absorção Dimensional',
+            true,
+            '#a000ff',
+            'pull',
+          );
+          this.pushLog(
+            f.student.name,
+            `Vórtice dimensional sugou ${enemy.student.name} para a Dimensão Particular (HP e atributos preservados)!`,
+            'power',
+          );
+        } else {
+          this.pushLog(f.student.name, 'Tentou Absorção Dimensional, mas o alvo escapou do vórtice!', 'power');
+        }
+        return;
+      }
+
+      // 5. Prisão Dimensional (Lv.50+) & Prisão do Abismo (Titan 5m) — destructible cage with real HP!
+      if (tech.name === 'Prisão Dimensional' || tech.name === 'Prisão do Abismo') {
+        const prison = createDimensionalPrison(
+          m,
+          enemy.student.id,
+          tech.name === 'Prisão do Abismo' ? 'prisao_abismo' : undefined,
+        );
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.5;
+        this.vfx.spawnExplosion(enemy.position.clone().setY(1.2), '#a000ff', '#e040ff', isTitan ? 2.2 : 1.5);
+        soundSynth.playPowerCast('area');
+        this.spawnFloatingText(enemy.position.clone().setY(2.3), 'PRISÃO DIMENSIONAL!', '#e040ff', true);
+        this.pushLog(
+          f.student.name,
+          `Ergueu ${tech.name} (${prison?.maxHp ?? 120} HP destrutível) contendo ${enemy.student.name}!`,
+          'power',
+        );
+        return;
+      }
+
+      // 6. Portais Espaciais (Lv.65+) — short-range portal teleport + ambush strike!
+      if (tech.name === 'Portais Espaciais') {
+        m.portalTimer = 1.4;
+        m.portalPurpose = 'teleport';
+        this.vfx.spawnExplosion(f.position.clone().setY(1.1), '#a000ff', '#e040ff', 1.3);
+        const behind = enemy.position
+          .clone()
+          .add(new THREE.Vector3(-Math.sin(enemy.facingYaw) * 2.1, 0, -Math.cos(enemy.facingYaw) * 2.1));
+        behind.x = THREE.MathUtils.clamp(behind.x, this.arena.bounds.minX + 1.0, this.arena.bounds.maxX - 1.0);
+        behind.z = THREE.MathUtils.clamp(behind.z, this.arena.bounds.minZ + 1.0, this.arena.bounds.maxZ - 1.0);
+        f.position.copy(behind);
+        f.facingYaw = Math.atan2(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.1), '#e040ff', '#ffffff', 1.4);
+        f.clip = 'heavy';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.44;
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.34,
+          radius: 1.45,
+          damage: powerDamage * 1.15,
+          knockback: 8.2,
+          limb: 'rightHand',
+          techniqueName: 'Portais Espaciais',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#e040ff',
+        };
+        soundSynth.playPowerCast('dash');
+        this.pushLog(f.student.name, 'Atravessou um Portal Espacial surgindo nas costas do adversário!', 'power');
+        return;
+      }
+
+      // 7. Ruptura do Domínio (Lv.80+) & Arsenal Colossal (Titan) — high-speed void projectiles
+      if (tech.name === 'Ruptura do Domínio' || tech.name === 'Arsenal Colossal') {
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.46;
+        const origin = f.position.clone().setY(isTitan ? 2.6 : 1.25);
+        const dir = enemy.position.clone().sub(f.position).setY(0).normalize();
+        const count = isTitan ? 3 : 2;
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) / 2) * 0.16;
+          const vDir = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: origin.clone(),
+            direction: vDir,
+            speed: isTitan ? 20 : 17.5,
+            radius: isTitan ? 0.65 : 0.42,
+            damage: powerDamage * (isTitan ? 0.88 : 0.72) * titanDmgScale * 0.5,
+            knockback: isTitan ? 10 : 6.5,
+            colorHex: '#e040ff',
+            secondaryHex: '#a000ff',
+            effectTag: 'pull',
+            maxLife: 1.8,
+          });
+        }
+        soundSynth.playPowerCast('projectile');
+        this.pushLog(f.student.name, `Disparou ${tech.name} diretamente de fendas do Vazio!`, 'power');
+        return;
+      }
+
+      // 8. Titan Exclusive Melee & Area Abilities (5.00m Nhar'Zul!)
+      if (isTitan) {
+        if (tech.name === 'Punho do Vazio' || tech.name === 'Garras da Ruptura' || tech.name === 'Agarrão Dimensional') {
+          const fwd = enemy.position.clone().sub(f.position).setY(0).normalize();
+          f.velocity.copy(fwd).multiplyScalar(tech.name === 'Garras da Ruptura' ? 12.5 : 9.5);
+          f.clip = tech.name === 'Agarrão Dimensional' ? 'grab' : tech.name === 'Punho do Vazio' ? 'titan_smash' : 'heavy';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.56;
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.12,
+            endTime: 0.44,
+            radius: 2.15,
+            damage: powerDamage * 1.12 * titanDmgScale * 0.52,
+            knockback: 14.5,
+            limb: 'body',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: '#e040ff',
+          };
+          this.cameraShake = 0.34;
+          soundSynth.playPowerCast('melee');
+          this.pushLog(f.student.name, `Nhar'Zul desferiu ${tech.name} com força titânica!`, 'power');
+          return;
+        }
+
+        if (tech.name === 'Esmagamento Dimensional') {
+          f.clip = 'titan_smash';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.68;
+          this.vfx.spawnExplosion(f.position.clone().setY(0.8), '#a000ff', '#e040ff', 3.2);
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: 'Esmagamento Dimensional',
+            position: f.position.clone(),
+            radius: 6.2,
+            damagePerTick: powerDamage * 0.72,
+            duration: 1.6,
+            colorHex: '#a000ff',
+            secondaryHex: '#e040ff',
+            effectTag: 'gravity',
+          });
+          this.cameraShake = 0.58;
+          soundSynth.playPowerCast('area');
+          this.pushLog(f.student.name, "Nhar'Zul rachou o solo com ESMAGAMENTO DIMENSIONAL!", 'power');
+          return;
+        }
+
+        if (tech.name === 'Rugido do Vazio') {
+          f.clip = 'titan_roar';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.65;
+          this.vfx.spawnExplosion(f.position.clone().setY(3.4), '#e040ff', '#a000ff', 3.4);
+          const push = enemy.position.clone().sub(f.position).setY(0);
+          if (!enemy.isKO && push.length() <= 11.5 && push.lengthSq() > 0.01) {
+            enemy.velocity.addScaledVector(push.normalize(), 15.5);
+            this.applyHit(
+              f,
+              enemy,
+              enemy.position.clone().setY(1.2),
+              powerDamage * 1.05,
+              13.5,
+              'Rugido do Vazio',
+              true,
+              '#e040ff',
+              'shock',
+            );
+          }
+          this.cameraShake = 0.55;
+          soundSynth.playPowerCast('area');
+          this.pushLog(f.student.name, "Nhar'Zul soltou o RUGIDO DO VAZIO estremecendo toda a arena!", 'power');
+          return;
+        }
+
+        if (tech.name === 'Colapso Dimensional') {
+          f.clip = 'titan_collapse';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.85;
+          this.vfx.spawnExplosion(enemy.position.clone().setY(1.6), '#a000ff', '#f080ff', 3.8);
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: 'Colapso Dimensional',
+            position: enemy.position.clone(),
+            radius: 6.8,
+            damagePerTick: powerDamage * 0.92,
+            duration: 2.2,
+            colorHex: '#e040ff',
+            secondaryHex: '#100b19',
+            effectTag: 'pull',
+          });
+          this.cameraShake = 0.72;
+          soundSynth.playPowerCast('area');
+          this.pushLog(f.student.name, "Nhar'Zul desencadeou a suprema COLAPSO DIMENSIONAL!", 'power');
+          return;
+        }
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -4733,7 +5898,60 @@ export class CombatEngine {
   ): void {
     if (defender.isKO || defender.isSurrendered) return;
 
-    // 1. Intangibility, Mugen Infinity & Dodge invulnerability check
+    // 0. Maike strict attack rule: cannot deal damage while intangible or mid-transformation!
+    if (attacker.maikeState && !canDealDamage(attacker.maikeState)) {
+      return;
+    }
+
+    // 0.5 If the attacker is currently trapped inside defender's Dimensional Prison, their attacks strike & break the prison!
+    if (
+      defender.maikeState?.trappedOpponent?.targetId === attacker.student.id &&
+      defender.maikeState.trappedOpponent.prison &&
+      !defender.maikeState.trappedOpponent.prison.destroyed
+    ) {
+      const broken = damageDimensionalPrison(defender.maikeState, rawDamage);
+      this.vfx.spawnImpactBurst(attacker.position.clone().setY(1.2), '#e040ff', true);
+      soundSynth.playBlock();
+      if (broken) {
+        this.vfx.spawnExplosion(attacker.position.clone().setY(1.2), '#e040ff', '#ffffff', 1.8);
+        this.spawnFloatingText(attacker.position.clone().setY(2.2), 'PRISÃO QUEBRADA!', '#34d399', true);
+        this.pushLog(attacker.student.name, 'Destruiu a Prisão Dimensional e escapou de volta para a arena!', 'attack');
+      } else {
+        const rem = Math.round(defender.maikeState.trappedOpponent?.prison?.hp ?? 0);
+        this.spawnFloatingText(attacker.position.clone().setY(2.0), `PRISÃO ${rem} HP`, '#e040ff', false);
+      }
+      return;
+    }
+
+    // 1. Maike Kamui-style TRUE COLLISION INTANGIBILITY & Uninterruptible 5s Transformation Barrier
+    if (defender.maikeState) {
+      if (defender.maikeState.isTransforming) {
+        this.vfx.spawnImpactBurst(impactPos, '#a000ff', false);
+        this.spawnFloatingText(
+          impactPos.clone().setY(2.4),
+          'POSSESSÃO EM CURSO!',
+          '#f080ff',
+          false,
+        );
+        soundSynth.playDodge();
+        return;
+      }
+      const attackerInVoid = defender.maikeState.trappedOpponent?.targetId === attacker.student.id;
+      const attackDimension = attackerInVoid ? 'void' : 'arena';
+      if (!canReceiveHit(defender.maikeState, attackDimension, 'torso')) {
+        this.vfx.spawnImpactBurst(impactPos, '#e040ff', false);
+        this.spawnFloatingText(
+          impactPos.clone().setY(defender.maikeState.form === 'titan' ? 3.4 : 1.9),
+          'INTANGÍVEL · ATRAVESSOU!',
+          '#e040ff',
+          false,
+        );
+        soundSynth.playDodge();
+        return;
+      }
+    }
+
+    // 1b. Legacy Intangibility, Mugen Infinity & Dodge invulnerability check
     if (defender.intangibleTimer > 0) {
       this.vfx.spawnImpactBurst(impactPos, '#e879f9', false);
       soundSynth.playDodge();
@@ -4836,6 +6054,18 @@ export class CombatEngine {
       if (defender.power.id === 'vinculo_pactual' && defender.mistushiPact === 'angel') {
         const aMastery = this.getMistushiMastery(defender.student.level || 1);
         dmg /= 1.6 + aMastery.pactScaleBonus;
+      }
+
+      // Maike: Non-stacking 3x Resistance in 5.00m Titã do Vazio form OR equipped shield defense bonus!
+      if (defender.maikeState) {
+        if (defender.maikeState.form === 'titan') {
+          dmg /= MAIKE_CONFIG.titanMultipliers.defense;
+        } else {
+          const eq = getEquipmentById(defender.maikeState.equippedItemId);
+          if (eq && eq.defenseBonus > 1.0) {
+            dmg /= eq.defenseBonus;
+          }
+        }
       }
 
       // Mahoraga persistent power adaptation cuts damage drastically against adapted powers!
@@ -5153,6 +6383,16 @@ export class CombatEngine {
         mistushiTransformTarget: f.mistushiTransformTarget,
         mistushiFuryActive: f.mistushiFuryTimer > 0,
         mistushiRegenActive: f.mistushiRegenTimer > 0,
+        maikeForm: f.maikeState?.form,
+        maikeIntangible: f.maikeState?.intangible,
+        maikeTransforming: f.maikeState?.isTransforming,
+        maikeTransformProgress: f.maikeState?.transformProgress,
+        maikeEquippedWeapon: getEquipmentById(f.maikeState?.equippedItemId)?.kind ?? null,
+        maikePortalActive: Boolean(f.maikeState && f.maikeState.portalTimer > 0),
+        maikePortalPurpose: f.maikeState?.portalPurpose,
+        maikePresencePulse: f.maikeState?.presencePulse,
+        maikeHumanExpression: f.maikeState?.humanExpression,
+        maikeTitanExpression: f.maikeState?.titanExpression,
       },
     );
   }
@@ -5167,45 +6407,72 @@ export class CombatEngine {
     const [f1, f2] = this.fighters;
     const mid = _vA.copy(f1.position).add(f2.position).multiplyScalar(0.5);
     const dist = f1.position.distanceTo(f2.position);
+    const hasFiveMeterTitan =
+      f1.maikeState?.form === 'titan' ||
+      f2.maikeState?.form === 'titan' ||
+      Boolean(f1.maikeState?.isTransforming) ||
+      Boolean(f2.maikeState?.isTransforming);
+    const titanDistAdd = hasFiveMeterTitan ? 4.4 : 0;
+    const titanYAdd = hasFiveMeterTitan ? 1.55 : 0;
+    const titanLookY = hasFiveMeterTitan ? 2.35 : 1.25;
 
     let desiredPos = _vB;
     let desiredLook = _vC;
 
-    if (this.cinematicZoomTimer > 0) {
+    const transformingMaike = f1.maikeState?.isTransforming
+      ? f1
+      : f2.maikeState?.isTransforming
+      ? f2
+      : null;
+
+    if (transformingMaike && transformingMaike.maikeState) {
+      // Dramatic dynamic camera showcase during the 5-second Possessão Suprema transformation!
+      const prog = transformingMaike.maikeState.transformProgress;
+      const orbitDist = THREE.MathUtils.lerp(4.2, 9.6, prog);
+      const orbitHeight = THREE.MathUtils.lerp(1.75, 3.6, prog);
+      const lookHeight = THREE.MathUtils.lerp(1.45, 2.75, prog);
+      const orbitAngle = transformingMaike.facingYaw + Math.sin(prog * Math.PI * 1.45) * 0.9;
+      desiredLook.set(transformingMaike.position.x, lookHeight, transformingMaike.position.z);
+      desiredPos.set(
+        transformingMaike.position.x + Math.sin(orbitAngle) * orbitDist,
+        orbitHeight,
+        transformingMaike.position.z + Math.cos(orbitAngle) * orbitDist,
+      );
+    } else if (this.cinematicZoomTimer > 0) {
       desiredLook.copy(this.cinematicTarget);
       const orbitAng = this.matchElapsed * 1.3;
       desiredPos.set(
-        this.cinematicTarget.x + Math.sin(orbitAng) * 4.4,
-        2.3,
-        this.cinematicTarget.z + Math.cos(orbitAng) * 4.4,
+        this.cinematicTarget.x + Math.sin(orbitAng) * (4.4 + titanDistAdd * 0.5),
+        2.3 + titanYAdd,
+        this.cinematicTarget.z + Math.cos(orbitAng) * (4.4 + titanDistAdd * 0.5),
       );
     } else if (this.cameraMode === 'follow_p1') {
       const back = new THREE.Vector3(-Math.sin(f1.facingYaw), 0, -Math.cos(f1.facingYaw));
-      desiredPos.copy(f1.position).addScaledVector(back, 4.8).setY(2.6);
-      desiredLook.copy(f2.position).lerp(f1.position, 0.35).setY(1.3);
+      desiredPos.copy(f1.position).addScaledVector(back, 4.8 + titanDistAdd * 0.6).setY(2.6 + titanYAdd);
+      desiredLook.copy(f2.position).lerp(f1.position, 0.35).setY(titanLookY);
     } else if (this.cameraMode === 'follow_p2') {
       const back = new THREE.Vector3(-Math.sin(f2.facingYaw), 0, -Math.cos(f2.facingYaw));
-      desiredPos.copy(f2.position).addScaledVector(back, 4.8).setY(2.6);
-      desiredLook.copy(f1.position).lerp(f2.position, 0.35).setY(1.3);
+      desiredPos.copy(f2.position).addScaledVector(back, 4.8 + titanDistAdd * 0.6).setY(2.6 + titanYAdd);
+      desiredLook.copy(f1.position).lerp(f2.position, 0.35).setY(titanLookY);
     } else if (this.cameraMode === 'horizontal') {
-      // Classic PS1 Horizontal Side-View Fighting Camera (Toshinden / Tekken wide framing)
-      const camDist = THREE.MathUtils.clamp(dist * 0.92 + 6.4, 7.6, 14.5);
+      // Classic PS1 Horizontal Side-View Fighting Camera (scales smoothly for 5.00m Titã do Vazio!)
+      const camDist = THREE.MathUtils.clamp(dist * 0.92 + 6.4 + titanDistAdd, 7.6, 19.0);
       desiredPos.set(
         THREE.MathUtils.clamp(mid.x * 0.88, -9.2, 9.2),
-        THREE.MathUtils.clamp(2.35 + dist * 0.09, 2.35, 3.85),
-        THREE.MathUtils.clamp(mid.z + camDist, 7.2, 13.5),
+        THREE.MathUtils.clamp(2.35 + dist * 0.09 + titanYAdd, 2.35, 5.8),
+        THREE.MathUtils.clamp(mid.z + camDist, 7.2, 18.5),
       );
-      desiredLook.set(mid.x, 1.25, mid.z - 0.3);
+      desiredLook.set(mid.x, titanLookY, mid.z - 0.3);
     } else {
       // Dynamic PS1 third-person / cinematic camera
-      const camDist = THREE.MathUtils.clamp(dist * 0.85 + 5.6, 6.8, 13.8);
+      const camDist = THREE.MathUtils.clamp(dist * 0.85 + 5.6 + titanDistAdd, 6.8, 18.2);
       const sway = this.cameraMode === 'cinematic' ? Math.sin(this.matchElapsed * 0.45) * 2.4 : 0;
       desiredPos.set(
         THREE.MathUtils.clamp(mid.x * 0.72 + sway, -9.5, 9.5),
-        THREE.MathUtils.clamp(3.0 + dist * 0.14, 3.0, 5.2),
-        THREE.MathUtils.clamp(mid.z + camDist, 5.5, 11.2),
+        THREE.MathUtils.clamp(3.0 + dist * 0.14 + titanYAdd, 3.0, 6.8),
+        THREE.MathUtils.clamp(mid.z + camDist, 5.5, 16.5),
       );
-      desiredLook.set(mid.x, 1.25, mid.z);
+      desiredLook.set(mid.x, titanLookY, mid.z);
     }
 
     this.camPosCurrent.x = THREE.MathUtils.damp(this.camPosCurrent.x, desiredPos.x, 5.5, dt);
@@ -5306,6 +6573,16 @@ export class CombatEngine {
       mistushiMaxCharges: f.power.id === 'vinculo_pactual' ? 4 : undefined,
       mistushiManualPact: f.power.id === 'vinculo_pactual' ? f.mistushiManualPact : undefined,
       mistushiTransforming: f.power.id === 'vinculo_pactual' ? f.mistushiTransformTimer > 0 : undefined,
+      maikeForm: f.maikeState ? f.maikeState.form : undefined,
+      maikeIntangible: f.maikeState ? f.maikeState.intangible : undefined,
+      maikeDimension: f.maikeState ? f.maikeState.dimension : undefined,
+      maikeTransforming: f.maikeState ? f.maikeState.isTransforming : undefined,
+      maikeTransformProgress: f.maikeState ? f.maikeState.transformProgress : undefined,
+      maikeEquippedItem: f.maikeState ? getEquipmentById(f.maikeState.equippedItemId)?.name ?? null : undefined,
+      maikeStoredCount: f.maikeState ? f.maikeState.inventory.length : undefined,
+      maikeOpponentInVoid: f.maikeState ? Boolean(f.maikeState.trappedOpponent) : undefined,
+      maikePrisonHp: f.maikeState?.trappedOpponent?.prison ? Math.round(f.maikeState.trappedOpponent.prison.hp) : undefined,
+      maikePrisonMaxHp: f.maikeState?.trappedOpponent?.prison ? Math.round(f.maikeState.trappedOpponent.prison.maxHp) : undefined,
     });
 
     this.callbacks.onHudUpdate({
@@ -5316,6 +6593,17 @@ export class CombatEngine {
       winnerSide: this.winnerSide,
       finishReason: this.finishReason,
       cinematicBanner: this.cinematicBanner,
+      possessionCutscene: this.possessionCutscene
+        ? {
+            title: this.possessionCutscene.title,
+            subtitle: this.possessionCutscene.subtitle,
+            progress: THREE.MathUtils.clamp(
+              this.possessionCutscene.elapsed / this.possessionCutscene.duration,
+              0,
+              1,
+            ),
+          }
+        : null,
       floatingDamages: [...this.floatingDamages],
       recentLog: [...this.combatLog.slice(0, 6)],
     });

@@ -4,6 +4,7 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  Compass,
   Download,
   FastForward,
   MapPin,
@@ -31,6 +32,7 @@ import {
 } from '../types/game';
 import { getRarityMeta } from '../data/powersCatalog';
 import { ARENA_LIST } from '../engine/arenaBuilder';
+import { getEquipmentById } from '../engine/maikeSystem';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface BattleHUDProps {
@@ -54,9 +56,21 @@ interface BattleHUDProps {
   onUpdateGraphics: (patch: Partial<GraphicsSettings>) => void;
   onRematch: () => void;
   onRandomMatch: () => void;
-  onOpenModal: (tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer') => void;
+  onOpenModal: (
+    tab:
+      | 'matchmaker'
+      | 'roster'
+      | 'tournament'
+      | 'catalog'
+      | 'morkai_viewer'
+      | 'maike_viewer'
+      | 'island_campus',
+  ) => void;
   onCommandMistushiPact: (side: 1 | 2, pact: 'demon' | 'angel') => void;
   onToggleMistushiManual: (side: 1 | 2, manual: boolean) => void;
+  onCommandMaikePossession: (side: 1 | 2) => void;
+  onCommandMaikeIntangibility: (side: 1 | 2) => void;
+  onSkipPossessionCutscene: () => void;
   onAdvanceGameDay: () => void;
 }
 
@@ -101,6 +115,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   onOpenModal,
   onCommandMistushiPact,
   onToggleMistushiManual,
+  onCommandMaikePossession,
+  onCommandMaikeIntangibility,
+  onSkipPossessionCutscene,
   onAdvanceGameDay,
 }) => {
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -222,12 +239,122 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
     );
   };
 
+  const renderMaikeStatusBar = (side: 1 | 2, snap: typeof p1) => {
+    if (!snap || !snap.maikeForm) return null;
+    const alignRight = side === 2;
+    const canAct = hud?.phase === 'fighting' || hud?.phase === 'intro';
+    const isTitan = snap.maikeForm === 'titan';
+    const isTransforming = Boolean(snap.maikeTransforming);
+    const hasPower = snap.level >= 10;
+    const canPossess = snap.level >= 100 && !isTitan && !isTransforming;
+    const equippedName = getEquipmentById(snap.maikeEquippedItem)?.name ?? null;
+
+    return (
+      <div
+        className={`mt-1 flex flex-wrap items-center gap-1.5 border border-purple-700/75 bg-[#100b1d]/92 px-2 py-1 text-[10px] ${
+          alignRight ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        <span className={`font-display font-bold tracking-wide ${isTitan ? 'text-fuchsia-300' : 'text-emerald-300'}`}>
+          {isTransforming
+            ? `Transformando ${Math.round((snap.maikeTransformProgress || 0) * 100)}%`
+            : isTitan
+            ? 'Titã Nhar\'Zul (5,00 m)'
+            : hasPower
+            ? 'Maike (1,75 m)'
+            : 'Sem Poder (Nv.1–9)'}
+        </span>
+
+        {hasPower && (
+          <span
+            className={`border px-1.5 py-0.5 font-bold ${
+              snap.maikeIntangible
+                ? 'border-fuchsia-400 bg-fuchsia-950/70 text-fuchsia-200'
+                : 'border-slate-700 bg-slate-900/70 text-slate-300'
+            }`}
+          >
+            {snap.maikeIntangible ? 'Intangível' : 'Tangível'}
+          </span>
+        )}
+
+        {equippedName && !isTitan && (
+          <span className="border border-emerald-700/70 bg-emerald-950/50 px-1.5 py-0.5 text-emerald-200">
+            {equippedName}
+          </span>
+        )}
+
+        {snap.maikePrisonMaxHp && snap.maikePrisonMaxHp > 0 && (
+          <span className="border border-purple-500/70 bg-purple-950/60 px-1.5 py-0.5 font-mono-num text-purple-200">
+            Prisão {Math.round(snap.maikePrisonHp || 0)}/{Math.round(snap.maikePrisonMaxHp)} HP
+          </span>
+        )}
+
+        {hasPower && (
+          <button
+            disabled={!canAct || isTransforming}
+            onClick={() => onCommandMaikeIntangibility(side)}
+            className="border border-purple-500/80 bg-purple-950/65 px-1.5 py-0.5 font-bold text-purple-200 transition-colors hover:bg-purple-800/70 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            {snap.maikeIntangible ? 'Materializar' : 'Intangível'}
+          </button>
+        )}
+
+        {canPossess && (
+          <button
+            disabled={!canAct}
+            onClick={() => onCommandMaikePossession(side)}
+            className="border border-fuchsia-400 bg-gradient-to-r from-purple-700 to-fuchsia-600 px-1.5 py-0.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Libertar Nhar&apos;Zul (5m)
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const activeCutscene = hud?.possessionCutscene ?? null;
+
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between select-none">
       {/* Optional CRT Scanlines */}
       {graphics.scanlines && <div className="crt-scanlines pointer-events-none fixed inset-0 z-0 opacity-60" />}
 
+      {/* PAUSED 3D POSSESSION CUTSCENE CINEMA LETTERBOX OVERLAY */}
+      {activeCutscene && (
+        <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between">
+          <div className="pointer-events-auto flex h-12 items-center justify-between border-b border-purple-700/70 bg-black px-4 sm:h-14 sm:px-6">
+            <div className="flex items-center gap-2.5">
+              <span className="border border-fuchsia-500/80 bg-fuchsia-950/70 px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest text-fuchsia-300 uppercase">
+                CUTSCENE · JOGO PAUSADO
+              </span>
+              <span className="font-display text-xs font-bold tracking-wider text-purple-200 sm:text-sm">
+                {activeCutscene.title}
+              </span>
+            </div>
+            <button
+              onClick={onSkipPossessionCutscene}
+              className="border border-purple-500/70 bg-purple-950/60 px-3 py-1 text-xs font-semibold text-purple-100 transition-colors hover:border-fuchsia-400 hover:bg-purple-800/70 whitespace-nowrap"
+            >
+              Pular Cutscene
+            </button>
+          </div>
+
+          <div className="flex flex-col items-center justify-center border-t border-purple-700/70 bg-black px-4 py-3 text-center sm:py-4">
+            <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white sm:text-lg">
+              {activeCutscene.subtitle}
+            </div>
+            <div className="mt-2 h-1.5 w-full max-w-md overflow-hidden bg-purple-950">
+              <div
+                className="h-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-purple-300"
+                style={{ width: `${Math.min(100, Math.max(0, activeCutscene.progress * 100))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TOP RETRO PS1 HORIZONTAL FIGHTING HUD */}
+      {!activeCutscene && (
       <header className="pointer-events-auto relative z-10 w-full px-3 pt-2 sm:px-6 sm:pt-3">
         <div className="mx-auto max-w-6xl">
           <div className="mb-1 flex items-center justify-center gap-2 font-display text-[11px] font-semibold tracking-wider text-slate-300">
@@ -291,6 +418,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 )}
               </div>
               {renderMistushiPactBar(1, p1)}
+              {renderMaikeStatusBar(1, p1)}
             </div>
 
             {/* CENTER PS1 PIXEL TIMER */}
@@ -367,6 +495,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 </span>
               </div>
               {renderMistushiPactBar(2, p2)}
+              {renderMaikeStatusBar(2, p2)}
             </div>
           </div>
 
@@ -386,6 +515,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
           )}
         </div>
       </header>
+      )}
 
       {/* FLOATING 3D-PROJECTED DAMAGE NUMBERS */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -408,7 +538,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       </div>
 
       {/* CENTER CINEMATIC BANNER */}
-      {hud?.cinematicBanner && hud.phase !== 'finished' && (
+      {hud?.cinematicBanner && hud.phase !== 'finished' && !activeCutscene && (
         <div className="pointer-events-none fixed inset-x-0 top-1/3 z-20 flex justify-center px-4">
           <div className="border-y-2 border-amber-400/90 bg-[#0b0f17]/90 px-8 py-3 text-center">
             <div className="font-display text-2xl font-bold tracking-widest text-amber-300 sm:text-4xl">
@@ -515,6 +645,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       )}
 
       {/* UNIFIED COLLAPSIBLE BOTTOM CONTROL DOCK */}
+      {!activeCutscene && (
       <footer className="pointer-events-auto relative z-10 flex flex-col items-center px-2 pb-2 sm:px-3 sm:pb-3">
         {/* Graphics Settings Popover */}
         {showGraphicsPopover && !dockCollapsed && (
@@ -604,6 +735,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 Organizar Luta
               </button>
               <button
+                onClick={() => onOpenModal('island_campus')}
+                className="flex items-center gap-1.5 border border-sky-400/85 bg-sky-600/30 px-2.5 py-1.5 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/45 whitespace-nowrap"
+              >
+                <Compass className="h-3.5 w-3.5 text-amber-300" />
+                Ilha & Escola
+              </button>
+              <button
                 onClick={() => onOpenModal('roster')}
                 className="flex items-center gap-1.5 border border-slate-700 bg-[#151e2b] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white whitespace-nowrap"
               >
@@ -630,6 +768,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
               >
                 <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
                 Morkai 3D
+              </button>
+              <button
+                onClick={() => onOpenModal('maike_viewer')}
+                className="flex items-center gap-1.5 border border-emerald-500/75 bg-emerald-950/50 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:border-fuchsia-400 hover:text-white whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
+                Maike 3D
               </button>
             </div>
 
@@ -753,6 +898,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
           </div>
         )}
       </footer>
+      )}
     </div>
   );
 });

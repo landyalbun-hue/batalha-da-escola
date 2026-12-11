@@ -48,6 +48,8 @@ export interface FighterRuntimeView {
   muscleStage?: number;
   hasActiveKaiju?: boolean;
   kaijuIsMega?: boolean;
+  kaijuMegaUsed?: boolean;
+  kaijuExhausted?: boolean;
 }
 
 export interface AIDecision {
@@ -450,22 +452,51 @@ export class FighterAI {
         }
       }
 
-      // Morkai — Vínculo Kaiju (Summon evolving purple/blue/black Kaiju, melee + lightning + Lv.90 Mega Evolution!)
+      // Morkai — Invocação de Kaiju (6 formas evolutivas + Mega Evolução Nv.80 1x por combate)
       if (self.power.id === 'vinculo_kaiju') {
         const hasKaiju = Boolean(self.hasActiveKaiju);
         const isMega = Boolean(self.kaijuIsMega);
-        if (tech.name === 'Invocar Kaiju') {
-          tScore += !hasKaiju ? 88 : -110;
-        } else if (tech.name === 'Mega Evolução: Kaiju Cataclisma') {
-          tScore += !isMega ? 92 : -110;
-        } else if (tech.name === 'Tempestade Dorsal') {
-          tScore += hasKaiju ? 42 : 18;
-        } else if (tech.name === 'Sopro Trovão Apex') {
-          tScore += hasKaiju && dist >= 3.2 ? 48 : 20;
-        } else if (tech.name === 'Raio Kaiju') {
-          tScore += hasKaiju && dist >= 2.8 ? 36 : 16;
-        } else if (tech.name === 'Investida do Kaiju') {
-          tScore += hasKaiju ? 38 : 18;
+        const megaUsed = Boolean(self.kaijuMegaUsed);
+        const isMegaOnlySkill =
+          tech.name === 'Punho do Trovão' ||
+          tech.name === 'Sobrecarga' ||
+          tech.name === 'Rugido Elétrico' ||
+          tech.name === 'Domínio da Tempestade' ||
+          tech.name === 'Apocalipse Voltaico';
+
+        if (isMegaOnlySkill) {
+          // Mega abilities are ONLY usable while Mega Evolution is active!
+          if (!isMega) {
+            tScore = -999;
+          } else {
+            tScore += 58 + (tech.name === 'Apocalipse Voltaico' ? 16 : 0);
+          }
+        } else if (tech.name === 'Ativar Mega Evolução') {
+          if (megaUsed || isMega || (self.student.level || 1) < 80) {
+            tScore = -999;
+          } else {
+            // High priority to trigger dramatic mid-battle Mega Evolution once per fight!
+            tScore += (hpRatio < 0.88 || enemyHpRatio < 0.85 || dist < 9.5 ? 105 : 74);
+          }
+        } else if (tech.name === 'Invocar Kaiju') {
+          tScore += !hasKaiju ? 94 : -130;
+        } else if (self.kaijuExhausted) {
+          tScore -= 24;
+        } else if (hasKaiju) {
+          // Prioritize the signature abilities of the Kaiju's current evolutionary tier
+          if (tech.name === 'Absorção de Eletricidade') {
+            tScore += hpRatio < 0.72 || energyRatio < 0.55 ? 48 : 8;
+          } else if (tech.name === 'Barreira Elétrica') {
+            tScore += enemy.isAttacking || hpRatio < 0.72 ? 44 : 14;
+          } else if (tech.name === 'Sopro Elétrico' || tech.name === 'Tempestade de Raios' || tech.name === 'Campo Elétrico') {
+            tScore += 46;
+          } else if (tech.name === 'Explosão Elétrica' || tech.name === 'Impacto Sísmico Eletrificado' || tech.name === 'Golpe do Trovão') {
+            tScore += 42;
+          } else if (tech.name === 'Punho Elétrico' || tech.name === 'Descarga Paralisante') {
+            tScore += 36;
+          } else {
+            tScore += 28;
+          }
         }
       }
 

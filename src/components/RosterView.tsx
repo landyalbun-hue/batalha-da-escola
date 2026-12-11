@@ -19,10 +19,9 @@ import {
 import { StudentPreviewRenderer } from '../engine/previewRenderer';
 import {
   canKaijuMegaEvolve,
-  getKaijuEvolutionInfo,
-  getKaijuEvolutionStage,
-  KAIJU_EVOLUTION_STAGES,
-  KAIJU_MEGA_MIN_LEVEL,
+  getKaijuForm,
+  KAIJU_FORMS,
+  MEGA_FORM,
 } from '../engine/kaijuMesh';
 
 interface RosterViewProps {
@@ -38,6 +37,7 @@ interface RosterViewProps {
   onRerollAllPowers: (use200: boolean) => void;
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
+  onOpenMorkaiViewer: () => void;
 }
 
 export const RosterView: React.FC<RosterViewProps> = ({
@@ -53,6 +53,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRerollAllPowers,
   onRerollSinglePower,
   onRestoreOriginalPowers,
+  onOpenMorkaiViewer,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(p1Id || students[0].id);
   const [query, setQuery] = useState('');
@@ -528,35 +529,45 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
                 {/* Morkai Evolving Kaiju Companion Progression Panel */}
                 {(selected.powerId === 'vinculo_kaiju' || selected.id === 'morkai') && (() => {
-                  const kStage = getKaijuEvolutionStage(studentLevel);
-                  const kInfo = getKaijuEvolutionInfo(studentLevel);
+                  const kForm = getKaijuForm(studentLevel);
                   const megaUnlocked = canKaijuMegaEvolve(studentLevel);
                   return (
                     <div className="border border-purple-500/55 bg-[#120e1e] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-display text-xs font-bold tracking-wider text-purple-300 uppercase">
-                          Evolução do Kaiju (Roxo · Azul · Preto)
-                        </span>
-                        <span className="font-mono-num text-[11px] font-semibold text-sky-300">
-                          Atual: {kInfo.name} ({kInfo.scale.toFixed(2)}×)
-                        </span>
+                        <div>
+                          <span className="font-display text-xs font-bold tracking-wider text-purple-300 uppercase">
+                            Evolução do Kaiju Elétrico (Preto · Laranja · Roxo)
+                          </span>
+                          <div className="font-mono-num text-[11px] font-semibold text-orange-300">
+                            Forma Atual: {kForm.name} ({kForm.height.toFixed(2).replace('.', ',')}m ·{' '}
+                            {(kForm.height / 1.7).toFixed(2).replace('.', ',')}× Morkai)
+                          </div>
+                        </div>
+                        <button
+                          onClick={onOpenMorkaiViewer}
+                          className="border border-fuchsia-400/80 bg-purple-700/80 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-purple-600 whitespace-nowrap"
+                        >
+                          Visualizador 3D (360°)
+                        </button>
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
-                        {KAIJU_EVOLUTION_STAGES.map((st) => {
-                          const reached = kStage >= st.stage;
-                          const isCurrent = kStage === st.stage;
+                        {KAIJU_FORMS.map((st) => {
+                          const reached = kForm.stage >= st.stage;
+                          const isCurrent = kForm.stage === st.stage;
                           return (
                             <div
                               key={st.stage}
                               className={`border px-2 py-1.5 text-[10px] ${
                                 isCurrent
-                                  ? 'border-sky-400 bg-purple-950/80 text-white'
+                                  ? 'border-orange-400 bg-purple-950/80 text-white'
                                   : reached
                                   ? 'border-purple-500/50 bg-[#1a1330] text-purple-200'
                                   : 'border-slate-800 bg-[#0d0c16] text-slate-500'
                               }`}
                             >
-                              <div className="font-bold truncate">{st.shortLabel}</div>
+                              <div className="font-bold truncate">
+                                Nv.{st.level} · {st.height.toFixed(2).replace('.', ',')}m
+                              </div>
                               <div className="truncate text-[10px] opacity-85">{st.name}</div>
                             </div>
                           );
@@ -564,13 +575,15 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         <div
                           className={`border px-2 py-1.5 text-[10px] ${
                             megaUnlocked
-                              ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                              ? 'border-fuchsia-400 bg-fuchsia-500/20 text-fuchsia-200'
                               : 'border-slate-800 bg-[#0d0c16] text-slate-500'
                           }`}
                         >
-                          <div className="font-bold truncate">Mega (Nv.{KAIJU_MEGA_MIN_LEVEL})</div>
+                          <div className="font-bold truncate">
+                            Mega (Nv.{MEGA_FORM.requiredLevel}) · 4,50m
+                          </div>
                           <div className="truncate text-[10px]">
-                            {megaUnlocked ? 'Ativável em luta!' : 'Bloqueada'}
+                            {megaUnlocked ? 'Ativável 1×/luta!' : 'Bloqueada'}
                           </div>
                         </div>
                       </div>
@@ -616,7 +629,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                             <span className="font-mono-num text-[11px] text-amber-300/80">
                               {isUnlocked
                                 ? `EN ${t.energyCost} · ${t.cooldown}s`
-                                : reqLvl >= 20
+                                : power.id === 'vinculo_kaiju' || reqLvl >= 20
                                 ? `Requer Nv.${reqLvl}`
                                 : `Nv.${reqLvl} ou Rank ${t.unlockRank}`}
                             </span>

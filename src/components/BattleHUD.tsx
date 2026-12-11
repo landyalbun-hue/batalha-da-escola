@@ -53,7 +53,7 @@ interface BattleHUDProps {
   onUpdateGraphics: (patch: Partial<GraphicsSettings>) => void;
   onRematch: () => void;
   onRandomMatch: () => void;
-  onOpenModal: (tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog') => void;
+  onOpenModal: (tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer') => void;
 }
 
 const CAMERA_LABELS: { mode: CameraMode; label: string }[] = [
@@ -532,6 +532,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 200 Poderes
+              </button>
+              <button
+                onClick={() => onOpenModal('morkai_viewer')}
+                className="flex items-center gap-1.5 border border-purple-500/75 bg-purple-950/55 px-2.5 py-1.5 text-xs font-semibold text-purple-200 transition-colors hover:border-fuchsia-400 hover:text-white whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
+                Morkai 3D
               </button>
             </div>
 

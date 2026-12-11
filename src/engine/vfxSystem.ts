@@ -1,5 +1,14 @@
 import * as THREE from 'three';
-import { animateKaijuRig, buildKaijuRig, KAIJU_EVOLUTION_STAGES, KaijuRig } from './kaijuMesh';
+import {
+  animateKaijuRig,
+  buildKaijuRig,
+  KAIJU_FORMS,
+  KAIJU_PALETTE,
+  KaijuAnimClip,
+  KaijuRig,
+  MEGA_FORM,
+  MEGA_SEQUENCE_DURATION,
+} from './kaijuMesh';
 
 export interface ActiveProjectile {
   id: number;
@@ -69,15 +78,21 @@ export interface SummonedClone {
   life: number;
   attackCooldown: number;
   hitFlashTimer: number;
-  // Optional articulated 3D Kaiju companion fields (Morkai)
+  // Articulated 3D Kaiju companion fields (Morkai)
   kaijuRig?: KaijuRig;
   kaijuStage?: number; // 0..5
   kaijuMega?: boolean;
   kaijuMegaTimer?: number;
+  kaijuMegaSequenceTimer?: number; // -1 inactive, 0..MEGA_SEQUENCE_DURATION during live transformation
+  kaijuMegaShockDone?: boolean;
+  kaijuExhaustionTimer?: number;
+  kaijuMasteryFactor?: number; // 0..1 from Lv.80..100
+  kaijuClip?: KaijuAnimClip;
+  kaijuClipTime?: number;
+  kaijuClipLockTimer?: number;
   kaijuLightningCooldown?: number;
-  kaijuAttackAnimTimer?: number;
-  kaijuCastAnimTimer?: number;
   kaijuMoving?: boolean;
+  kaijuRunning?: boolean;
   kaijuElapsed?: number;
 }
 
@@ -538,6 +553,7 @@ export class VFXSystem {
     duration: number;
     label: string;
     isMega?: boolean;
+    masteryFactor?: number;
   }): SummonedClone {
     const clampedStage = Math.max(0, Math.min(5, params.stage));
     const isMega = Boolean(params.isMega);
@@ -546,7 +562,7 @@ export class VFXSystem {
     rig.root.position.y = 0;
     this.scene.add(rig.root);
 
-    const stageInfo = KAIJU_EVOLUTION_STAGES[clampedStage];
+    const formInfo = KAIJU_FORMS[clampedStage];
     const clone: SummonedClone = {
       id: nextVfxId++,
       ownerSide: params.ownerSide,
@@ -555,32 +571,49 @@ export class VFXSystem {
       mesh: rig.root,
       position: params.pos.clone().setY(0),
       facingYaw: 0,
-      radius: isMega ? 1.32 : stageInfo.radius,
+      radius: isMega ? MEGA_FORM.radius : formInfo.radius,
       hp: params.maxHp,
       maxHp: params.maxHp,
-      colorHex: '#9333ea',
+      colorHex: KAIJU_PALETTE.purpleCrystal,
       life: params.duration,
-      attackCooldown: 0.75,
+      attackCooldown: 0.72,
       hitFlashTimer: 0,
       kaijuRig: rig,
       kaijuStage: clampedStage,
       kaijuMega: isMega,
-      kaijuMegaTimer: isMega ? 14.0 : 0,
-      kaijuLightningCooldown: 1.6,
-      kaijuAttackAnimTimer: 0,
-      kaijuCastAnimTimer: 0,
+      kaijuMegaTimer: isMega ? MEGA_FORM.duration / 1000 : 0,
+      kaijuMegaSequenceTimer: -1,
+      kaijuMegaShockDone: false,
+      kaijuExhaustionTimer: 0,
+      kaijuMasteryFactor: params.masteryFactor ?? 0,
+      kaijuClip: 'summon',
+      kaijuClipTime: 0,
+      kaijuClipLockTimer: 0.58,
+      kaijuLightningCooldown: 1.4,
       kaijuMoving: false,
+      kaijuRunning: false,
       kaijuElapsed: 0,
     };
     this.clones.push(clone);
     return clone;
   }
 
+  public setKaijuClip(clone: SummonedClone, clip: KaijuAnimClip, lockDuration = 0.52): void {
+    if (!clone.kaijuRig) return;
+    clone.kaijuClip = clip;
+    clone.kaijuClipTime = 0;
+    clone.kaijuClipLockTimer = lockDuration;
+  }
+
   public removeCloneAt(idx: number, burstColor?: string): void {
     const c = this.clones[idx];
     if (!c) return;
-    const burstHeight = c.kaijuRig ? (c.kaijuMega ? 2.1 : 0.7 + (c.kaijuStage || 0) * 0.25) : 1.05;
-    this.spawnImpactBurst(c.position.clone().setY(burstHeight), burstColor || c.colorHex, true);
+    const formH = c.kaijuRig
+      ? c.kaijuMega
+        ? MEGA_FORM.height * 0.52
+        : KAIJU_FORMS[c.kaijuStage || 0].height * 0.6
+      : 1.05;
+    this.spawnImpactBurst(c.position.clone().setY(Math.max(0.4, formH)), burstColor || c.colorHex, true);
     if (c.kaijuRig) {
       this.scene.remove(c.kaijuRig.root);
       c.kaijuRig.dispose();
@@ -662,28 +695,91 @@ export class VFXSystem {
         c.mesh.position.y = 0;
         c.kaijuElapsed = (c.kaijuElapsed || 0) + dt;
         c.kaijuLightningCooldown = Math.max(0, (c.kaijuLightningCooldown || 0) - dt);
-        c.kaijuAttackAnimTimer = Math.max(0, (c.kaijuAttackAnimTimer || 0) - dt);
-        c.kaijuCastAnimTimer = Math.max(0, (c.kaijuCastAnimTimer || 0) - dt);
-        if (c.kaijuMega && (c.kaijuMegaTimer || 0) > 0) {
+        c.kaijuClipLockTimer = Math.max(0, (c.kaijuClipLockTimer || 0) - dt);
+        c.kaijuExhaustionTimer = Math.max(0, (c.kaijuExhaustionTimer || 0) - dt);
+
+        const inMegaSeq = (c.kaijuMegaSequenceTimer ?? -1) >= 0;
+        if (inMegaSeq) {
+          // Pause life decay while playing the 10-step real-time Mega Evolution sequence
+          c.life += dt;
+          c.kaijuMegaSequenceTimer = (c.kaijuMegaSequenceTimer || 0) + dt;
+          const seqT = c.kaijuMegaSequenceTimer;
+
+          // Step 4: ground lightning sparks around creature
+          if (seqT > 0.78 && seqT < 2.25 && Math.random() < 0.35) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 1.6 + Math.random() * 1.4;
+            this.spawnImpactBurst(
+              new THREE.Vector3(c.position.x + Math.cos(ang) * dist, 0.25, c.position.z + Math.sin(ang) * dist),
+              KAIJU_PALETTE.electricity,
+              false,
+            );
+          }
+
+          // Step 8: electric shockwave spreads across arena
+          if (seqT >= 2.28 && !c.kaijuMegaShockDone) {
+            c.kaijuMegaShockDone = true;
+            this.spawnExplosion(c.position.clone().setY(2.2), KAIJU_PALETTE.electricity, KAIJU_PALETTE.orangeEnergy, 2.5);
+          }
+
+          // Step 9-10: complete transformation -> combat resumes in Mega form!
+          if (seqT >= MEGA_SEQUENCE_DURATION) {
+            c.kaijuMegaSequenceTimer = -1;
+            c.kaijuMega = true;
+            c.radius = MEGA_FORM.radius;
+            c.kaijuClip = 'roar';
+            c.kaijuClipTime = 0;
+            c.kaijuClipLockTimer = 0.45;
+          }
+        } else if (c.kaijuMega && (c.kaijuMegaTimer || 0) > 0) {
           c.kaijuMegaTimer = Math.max(0, (c.kaijuMegaTimer || 0) - dt);
           if (c.kaijuMegaTimer <= 0) {
+            // Return to 5th evolution + temporary post-Mega exhaustion (reduced by Lv.80-100 mastery)
             c.kaijuMega = false;
-            const stageInfo = KAIJU_EVOLUTION_STAGES[c.kaijuStage || 0];
-            c.radius = stageInfo.radius;
-            this.spawnImpactBurst(c.position.clone().setY(1.6), '#38bdf8', false);
+            const formInfo = KAIJU_FORMS[c.kaijuStage || 0];
+            c.radius = formInfo.radius;
+            c.label = formInfo.name;
+            const mastery = c.kaijuMasteryFactor ?? 0;
+            c.kaijuExhaustionTimer = THREE.MathUtils.lerp(4.5, 1.8, mastery);
+            this.setKaijuClip(c, 'hit', 0.65);
+            this.spawnImpactBurst(c.position.clone().setY(formInfo.height * 0.55), KAIJU_PALETTE.orangeEnergy, false);
           }
         }
+
+        // Resolve active clip cleanly
+        let activeClip: KaijuAnimClip = c.kaijuClip || 'idle';
+        if ((c.kaijuMegaSequenceTimer ?? -1) >= 0) {
+          activeClip = 'mega_evolve';
+        } else if ((c.kaijuClipLockTimer || 0) <= 0) {
+          if (c.hitFlashTimer > 0) {
+            activeClip = 'hit';
+          } else if (c.kaijuRunning) {
+            activeClip = 'run';
+          } else if (c.kaijuMoving) {
+            activeClip = 'walk';
+          } else {
+            activeClip = 'idle';
+          }
+          if (activeClip !== c.kaijuClip) {
+            c.kaijuClip = activeClip;
+            c.kaijuClipTime = 0;
+          }
+        }
+        c.kaijuClipTime = (c.kaijuClipTime || 0) + dt;
+
         animateKaijuRig(c.kaijuRig, {
           stage: c.kaijuStage || 0,
           isMega: Boolean(c.kaijuMega),
-          isMoving: Boolean(c.kaijuMoving),
-          isAttacking: (c.kaijuAttackAnimTimer || 0) > 0,
-          isCastingLightning: (c.kaijuCastAnimTimer || 0) > 0,
-          hitFlash: c.hitFlashTimer > 0,
+          clip: activeClip,
+          clipTime: c.kaijuClipTime,
           elapsed: c.kaijuElapsed,
           dt,
+          hitFlash: c.hitFlashTimer > 0,
+          electricityEnabled: true,
+          megaSequenceTime: (c.kaijuMegaSequenceTimer ?? -1) >= 0 ? c.kaijuMegaSequenceTimer : -1,
         });
         c.kaijuMoving = false;
+        c.kaijuRunning = false;
       } else {
         c.mesh.position.y = Math.sin(c.life * 8) * (c.kind === 'summon' ? 0.12 : 0.05);
         const shimmer = c.kind === 'illusion' ? 0.48 + Math.sin(c.life * 16) * 0.16 : 0.78;

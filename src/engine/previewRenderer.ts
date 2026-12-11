@@ -8,9 +8,10 @@ import {
   animateKaijuRig,
   buildKaijuRig,
   canKaijuMegaEvolve,
-  getKaijuEvolutionStage,
-  KAIJU_EVOLUTION_STAGES,
+  getKaijuForm,
+  KAIJU_FORMS,
   KaijuRig,
+  MEGA_FORM,
 } from './kaijuMesh';
 
 /**
@@ -142,11 +143,11 @@ export class StudentPreviewRenderer {
 
     const isKaijuTamer = student.id === 'morkai' || student.powerId === 'vinculo_kaiju';
     if (isKaijuTamer) {
-      const stage = getKaijuEvolutionStage(this.currentStudentLevel);
-      const scale = KAIJU_EVOLUTION_STAGES[stage].scale;
-      this.rig.root.position.set(-0.55 - scale * 0.28, 0, 0.25);
-      this.kaijuRig = buildKaijuRig(stage, false);
-      this.kaijuRig.root.position.set(0.42 + scale * 0.36, 0, -0.1);
+      const form = getKaijuForm(this.currentStudentLevel);
+      const sep = Math.max(0.55, Math.min(1.45, 0.42 + form.radius * 0.65));
+      this.rig.root.position.set(-sep, 0, 0.2);
+      this.kaijuRig = buildKaijuRig(form.stage, false);
+      this.kaijuRig.root.position.set(sep * 0.92, 0, -0.1);
       this.turntableGroup.add(this.kaijuRig.root);
     }
 
@@ -236,26 +237,27 @@ export class StudentPreviewRenderer {
           (this.currentStudentId === 'lucio_jonatham' || this.currentPowerId === 'frenesi_presas') &&
           this.previewTimer % 5.0 >= 1.5;
 
-        let kaijuPreviewScale = 0;
+        let kaijuPreviewHeight = 0;
         if (this.kaijuRig) {
-          const stage = getKaijuEvolutionStage(this.currentStudentLevel);
-          const showMega = canKaijuMegaEvolve(this.currentStudentLevel) && this.previewTimer % 6.8 >= 2.2;
-          kaijuPreviewScale = showMega ? 2.36 : KAIJU_EVOLUTION_STAGES[stage].scale;
+          const form = getKaijuForm(this.currentStudentLevel);
+          const showMega = canKaijuMegaEvolve(this.currentStudentLevel) && this.previewTimer % 7.2 >= 2.6;
+          kaijuPreviewHeight = showMega ? MEGA_FORM.height : KAIJU_FORMS[form.stage].height;
+          const isRoaring = this.previewTimer % 4.8 >= 3.5;
           animateKaijuRig(this.kaijuRig, {
-            stage,
+            stage: form.stage,
             isMega: showMega,
-            isMoving: false,
-            isAttacking: false,
-            isCastingLightning: this.previewTimer % 4.5 >= 3.2,
-            hitFlash: false,
+            clip: isRoaring ? 'roar' : 'idle',
+            clipTime: this.previewTimer % 4.8,
             elapsed: this.elapsed,
             dt,
+            hitFlash: false,
+            electricityEnabled: true,
           });
         }
 
         const targetZ =
-          kaijuPreviewScale > 0
-            ? Math.max(4.1, 3.6 + kaijuPreviewScale * 2.15)
+          kaijuPreviewHeight > 0
+            ? Math.max(4.1, 2.75 + kaijuPreviewHeight * 1.48)
             : previewBeast === 'trex'
             ? 5.6
             : showMahoraga
@@ -268,16 +270,16 @@ export class StudentPreviewRenderer {
             ? 4.35
             : 3.65;
         const targetY =
-          kaijuPreviewScale > 0
-            ? Math.max(1.38, 1.15 + kaijuPreviewScale * 0.72)
+          kaijuPreviewHeight > 0
+            ? Math.max(1.38, 0.85 + kaijuPreviewHeight * 0.48)
             : previewBeast === 'trex' || showMahoraga
             ? 1.95
             : previewMuscleStage >= 3
             ? 1.78
             : 1.38;
         const lookY =
-          kaijuPreviewScale > 0
-            ? Math.max(0.95, 0.72 + kaijuPreviewScale * 0.52)
+          kaijuPreviewHeight > 0
+            ? Math.max(0.95, Math.max(1.7, kaijuPreviewHeight) * 0.5)
             : previewBeast === 'trex' || showMahoraga
             ? 1.25
             : 0.98;

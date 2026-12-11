@@ -886,26 +886,53 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
   },
   {
     id: 'vinculo_kaiju',
-    name: 'Vínculo Kaiju',
+    name: 'Invocação de Kaiju',
     rarity: 'Lendário',
     archetype: 'summon_clone',
     environmentBonus: 'none',
-    colorHex: '#9333ea',
-    secondaryHex: '#38bdf8',
-    baseEnergyCost: 16,
-    baseRange: 12.0,
-    baseCooldown: 2.8,
-    weakness: 'O Kaiju exige energia para ser invocado e a Mega Evolução só é liberada no Nível 90 com duração limitada.',
-    combatBehavior: 'Invoca um Mini Kaiju roxo, azul e preto que ataca corpo a corpo e dispara raios elétricos, passando por 5 evoluções até atingir o dobro de um aluno no Nv.80 e Mega Evolução em batalha no Nv.90.',
-    evolutionPotential: 'Base (Nv.1) → 1ª (Nv.5) → 2ª (Nv.20) → 3ª (Nv.40) → 4ª (Nv.60) → 5ª Evolução 2x maior que um aluno (Nv.80) → Mega Evolução em batalha (Nv.90+).',
+    colorHex: '#9400FF',
+    secondaryHex: '#FF7800',
+    baseEnergyCost: 14,
+    baseRange: 12.5,
+    baseCooldown: 2.5,
+    weakness: 'A Mega Evolução (Nv.80) só pode ser ativada uma vez por combate (30s) e causa exaustão temporária ao encerrar.',
+    combatBehavior: 'Invoca um Kaiju reptiliano elétrico (preto, fissuras laranja neon e cristais roxos) que evolui em 5 estágios permanentes (0,30m até 3,40m no Nv.75) e desperta Mega Evolução de 4,50m em combate no Nv.80.',
+    evolutionPotential: 'Base 0,30m (Nv.1) → 0,60m (Nv.5) → 1,10m (Nv.20) → 1,70m (Nv.35) → 2,50m (Nv.50) → 3,40m (Nv.75) → Mega 4,50m em combate (Nv.80).',
     isInitial30: true,
     techniques: [
-      { name: 'Invocar Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 5.0, range: 6.0, damageMultiplier: 0.85, kind: 'clone', description: 'Invoca o Kaiju roxo, azul e preto na evolução correspondente ao nível atual de Morkai.' },
-      { name: 'Investida do Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 3.0, range: 8.5, damageMultiplier: 1.48, kind: 'melee', description: 'Ordena ao Kaiju um avanço corpo a corpo feroz com garras, mordida e golpe de cauda.' },
-      { name: 'Raio Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 18, cooldown: 3.2, range: 12.5, damageMultiplier: 1.54, kind: 'projectile', description: 'As placas dorsais azuis brilham e o Kaiju dispara um raio elétrico roxo-azul de alta voltagem.' },
-      { name: 'Tempestade Dorsal', unlockRank: 'D', unlockLevel: 5, energyCost: 24, cooldown: 5.0, range: 11.5, damageMultiplier: 1.85, kind: 'area', description: 'Liberado na 1ª Evolução (Nv.5): o Kaiju invoca uma chuva de raios elétricos ao redor do adversário.' },
-      { name: 'Sopro Trovão Apex', unlockRank: 'B', unlockLevel: 20, energyCost: 30, cooldown: 6.0, range: 13.5, damageMultiplier: 2.18, kind: 'projectile', description: 'Liberado na 2ª Evolução (Nv.20): feixe relâmpago concentrado disparado pela mandíbula do Kaiju.' },
-      { name: 'Mega Evolução: Kaiju Cataclisma', unlockRank: 'EX', unlockLevel: 90, energyCost: 36, cooldown: 15.0, range: 12.5, damageMultiplier: 2.7, kind: 'buff', description: 'Liberado no Nível 90: ativa a Mega Evolução do Kaiju no meio da batalha com asas elétricas, coroa de trovão e poder extremo.' },
+      { name: 'Invocar Kaiju', unlockRank: 'F', unlockLevel: 1, energyCost: 14, cooldown: 5.0, range: 6.0, damageMultiplier: 0.85, kind: 'clone', description: 'Invoca o Kaiju elétrico na evolução correspondente ao nível atual de Morkai.' },
+      // Nível 1 — Forma Inicial (0,30m)
+      { name: 'Mordida Elétrica', unlockRank: 'F', unlockLevel: 1, energyCost: 12, cooldown: 2.4, range: 6.5, damageMultiplier: 1.28, kind: 'melee', description: 'Nv.1 (0,30m): O Mini Kaiju salta e morde o alvo liberando choque elétrico.' },
+      { name: 'Pequeno Choque', unlockRank: 'F', unlockLevel: 1, energyCost: 12, cooldown: 2.6, range: 9.5, damageMultiplier: 1.22, kind: 'projectile', description: 'Nv.1 (0,30m): Dispara uma faísca elétrica roxa de baixa intensidade.' },
+      { name: 'Arranhão Eletrificado', unlockRank: 'F', unlockLevel: 1, energyCost: 11, cooldown: 2.2, range: 6.0, damageMultiplier: 1.24, kind: 'melee', description: 'Nv.1 (0,30m): Corte veloz com garras roxas carregadas de estática.' },
+      // Nível 5 — 1ª Evolução (0,60m)
+      { name: 'Garras Elétricas', unlockRank: 'E', unlockLevel: 5, energyCost: 15, cooldown: 2.6, range: 7.0, damageMultiplier: 1.44, kind: 'melee', description: 'Nv.5 (0,60m): Sequência de cortes com garras roxas reforçadas e arcos elétricos.' },
+      { name: 'Esfera Elétrica', unlockRank: 'E', unlockLevel: 5, energyCost: 16, cooldown: 3.0, range: 11.0, damageMultiplier: 1.46, kind: 'projectile', description: 'Nv.5 (0,60m): Lança uma esfera condensada de eletricidade roxo-laranja.' },
+      { name: 'Investida Rápida', unlockRank: 'E', unlockLevel: 5, energyCost: 15, cooldown: 2.8, range: 8.5, damageMultiplier: 1.42, kind: 'dash', description: 'Nv.5 (0,60m): Arrancada veloz com pernas desenvolvidas derrubando o oponente.' },
+      // Nível 20 — 2ª Evolução (1,10m)
+      { name: 'Rajada Elétrica', unlockRank: 'D', unlockLevel: 20, energyCost: 20, cooldown: 3.4, range: 12.0, damageMultiplier: 1.66, kind: 'projectile', description: 'Nv.20 (1,10m): Dispara múltiplos feixes elétricos roxos em rajada.' },
+      { name: 'Chicote de Cauda', unlockRank: 'D', unlockLevel: 20, energyCost: 18, cooldown: 3.0, range: 7.8, damageMultiplier: 1.62, kind: 'melee', description: 'Nv.20 (1,10m): Giro brutal com a cauda espinhosa arremessando o inimigo.' },
+      { name: 'Impulso Elétrico', unlockRank: 'D', unlockLevel: 20, energyCost: 18, cooldown: 3.8, range: 9.0, damageMultiplier: 1.56, kind: 'dash', description: 'Nv.20 (1,10m): Avanço sobrecarregado de energia aumentando reflexos e alcance.' },
+      // Nível 35 — 3ª Evolução (1,70m)
+      { name: 'Punho Elétrico', unlockRank: 'C', unlockLevel: 35, energyCost: 22, cooldown: 3.2, range: 8.0, damageMultiplier: 1.82, kind: 'melee', description: 'Nv.35 (1,70m): Soco humanoide reptiliano com eletricidade circulando pelos braços.' },
+      { name: 'Barreira Elétrica', unlockRank: 'C', unlockLevel: 35, energyCost: 20, cooldown: 5.5, range: 5.0, damageMultiplier: 0.7, kind: 'shield', description: 'Nv.35 (1,70m): Cúpula voltaica protegendo Morkai e o Kaiju enquanto eletrocuta atacantes.' },
+      { name: 'Descarga Paralisante', unlockRank: 'C', unlockLevel: 35, energyCost: 24, cooldown: 4.6, range: 10.5, damageMultiplier: 1.72, kind: 'debuff', description: 'Nv.35 (1,70m): Pulso de alta voltagem que atordoa e paralisa o adversário.' },
+      // Nível 50 — 4ª Evolução (2,50m)
+      { name: 'Explosão Elétrica', unlockRank: 'B', unlockLevel: 50, energyCost: 28, cooldown: 5.0, range: 10.0, damageMultiplier: 2.02, kind: 'area', description: 'Nv.50 (2,50m): Detona energia acumulada nas fissuras laranja em onda voltaica.' },
+      { name: 'Impacto Sísmico Eletrificado', unlockRank: 'B', unlockLevel: 50, energyCost: 28, cooldown: 5.2, range: 9.2, damageMultiplier: 2.08, kind: 'area', description: 'Nv.50 (2,50m): Golpe sísmico pesado rachando o solo com raios roxos.' },
+      { name: 'Absorção de Eletricidade', unlockRank: 'B', unlockLevel: 50, energyCost: 18, cooldown: 6.2, range: 6.0, damageMultiplier: 0.5, kind: 'heal', description: 'Nv.50 (2,50m): Recarrega as fissuras laranja restaurando vitalidade do Kaiju e energia.' },
+      // Nível 75 — 5ª Evolução (3,40m — 2x altura de Morkai!)
+      { name: 'Sopro Elétrico', unlockRank: 'A', unlockLevel: 75, energyCost: 32, cooldown: 5.4, range: 14.0, damageMultiplier: 2.32, kind: 'projectile', description: 'Nv.75 (3,40m): Feixe relâmpago devastador disparado pela mandíbula do Kaiju.' },
+      { name: 'Tempestade de Raios', unlockRank: 'A', unlockLevel: 75, energyCost: 34, cooldown: 6.4, range: 12.5, damageMultiplier: 2.38, kind: 'area', description: 'Nv.75 (3,40m): Invoca relâmpagos roxos contínuos do céu sobre a arena.' },
+      { name: 'Golpe do Trovão', unlockRank: 'A', unlockLevel: 75, energyCost: 30, cooldown: 4.8, range: 9.5, damageMultiplier: 2.28, kind: 'melee', description: 'Nv.75 (3,40m): Martelada colossal carregada de trovão pelos espinhos cristalinos.' },
+      { name: 'Campo Elétrico', unlockRank: 'A', unlockLevel: 75, energyCost: 30, cooldown: 6.8, range: 11.5, damageMultiplier: 2.15, kind: 'area', description: 'Nv.75 (3,40m): Zona eletrificada persistente que eletrocuta inimigos próximos.' },
+      // Nível 80 — Mega Evolução (4,50m — 1x por combate, 30s!)
+      { name: 'Ativar Mega Evolução', unlockRank: 'EX', unlockLevel: 80, energyCost: 34, cooldown: 40.0, range: 12.0, damageMultiplier: 2.6, kind: 'buff', description: 'Nv.80 (4,50m): Transforma o Kaiju em tempo real por 30s (1x/luta): +100% Força, +75% Resistência, +30% Velocidade.' },
+      { name: 'Punho do Trovão', unlockRank: 'EX', unlockLevel: 80, energyCost: 26, cooldown: 4.0, range: 10.0, damageMultiplier: 2.65, kind: 'melee', description: 'Mega (4,50m): Soco titânico de altíssima voltagem amplificado pela Mega Evolução.' },
+      { name: 'Sobrecarga', unlockRank: 'EX', unlockLevel: 80, energyCost: 28, cooldown: 5.5, range: 9.0, damageMultiplier: 2.55, kind: 'area', description: 'Mega (4,50m): Fissuras laranja atingem potência máxima explodindo em raios roxos.' },
+      { name: 'Rugido Elétrico', unlockRank: 'EX', unlockLevel: 80, energyCost: 24, cooldown: 5.2, range: 13.0, damageMultiplier: 2.42, kind: 'debuff', description: 'Mega (4,50m): Rugido sônico eletrificado que paralisa e abala toda a arena.' },
+      { name: 'Domínio da Tempestade', unlockRank: 'EX', unlockLevel: 80, energyCost: 34, cooldown: 7.0, range: 13.5, damageMultiplier: 2.75, kind: 'area', description: 'Mega (4,50m): Cobre o campo de batalha com tempestade voltaica implacável.' },
+      { name: 'Apocalipse Voltaico', unlockRank: 'EX', unlockLevel: 80, energyCost: 40, cooldown: 8.5, range: 15.0, damageMultiplier: 3.1, kind: 'projectile', description: 'Mega (4,50m): Técnica suprema disparando cataclismo de relâmpagos roxo-laranja.' },
     ],
   },
 ];
@@ -1349,6 +1376,9 @@ export function getUnlockedTechniques(
   const rankIdx = getRankIndex(rank);
   const unlocked = power.techniques.filter((t) => {
     const reqLevel = getTechniqueUnlockLevel(t);
+    if (power.id === 'vinculo_kaiju' && typeof t.unlockLevel === 'number' && t.unlockLevel > 1) {
+      return level >= t.unlockLevel;
+    }
     if (typeof t.unlockLevel === 'number' && t.unlockLevel >= 20) {
       return level >= t.unlockLevel;
     }

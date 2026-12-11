@@ -38,9 +38,10 @@ import { ChampionCutsceneOverlay } from './components/ChampionCutsceneOverlay';
 import { RosterView } from './components/RosterView';
 import { TournamentView } from './components/TournamentView';
 import { PowersCatalogView } from './components/PowersCatalogView';
+import { MorkaiViewerModal } from './components/MorkaiViewerModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
-type ActiveModal = null | 'matchmaker' | 'roster' | 'tournament' | 'catalog';
+type ActiveModal = null | 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer';
 
 export default function App() {
   const initialSave = useMemo(() => loadGameState(), []);
@@ -326,7 +327,7 @@ export default function App() {
     });
   }, []);
 
-  const handleOpenModal = useCallback((tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog') => {
+  const handleOpenModal = useCallback((tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer') => {
     setActiveModal(tab);
   }, []);
 
@@ -754,6 +755,7 @@ export default function App() {
           onRerollAllPowers={handleRerollAllPowers}
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
+          onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
         />
       )}
 
@@ -773,6 +775,14 @@ export default function App() {
 
       {/* 200 POWERS CATALOG MODAL */}
       {activeModal === 'catalog' && <PowersCatalogView onClose={() => setActiveModal(null)} />}
+
+      {/* 360-DEGREE 3D MORKAI & KAIJU INTERACTIVE VIEWER */}
+      {activeModal === 'morkai_viewer' && (
+        <MorkaiViewerModal
+          morkaiLevel={students.find((s) => s.id === 'morkai')?.level || 1}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
 
       {/* PWA OFFLINE MODE INDICATOR */}
       <OfflineIndicator />

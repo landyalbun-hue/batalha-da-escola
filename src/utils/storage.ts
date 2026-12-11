@@ -45,15 +45,18 @@ export function loadGameState(): SavePayload {
     const students = defaults.map((def) => {
       const saved = savedMap.get(def.id);
       if (!saved) return def;
+      const isUpdatedMorkai = def.id === 'morkai';
       return {
         ...def,
         ...saved,
         role: def.role,
+        personality: isUpdatedMorkai ? def.personality : saved.personality || def.personality,
+        story: isUpdatedMorkai ? def.story : saved.story || def.story,
         adaptedPowers: saved.adaptedPowers ? { ...saved.adaptedPowers } : {},
         level: typeof saved.level === 'number' && saved.level >= 1 ? saved.level : 1,
         levelXp: typeof saved.levelXp === 'number' ? saved.levelXp : 0,
         attributes: { ...def.attributes, ...(saved.attributes || {}) },
-        visual: { ...def.visual, ...(saved.visual || {}) },
+        visual: isUpdatedMorkai ? { ...def.visual } : { ...def.visual, ...(saved.visual || {}) },
         traits: { ...def.traits, ...(saved.traits || {}) },
       };
     });

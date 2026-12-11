@@ -422,12 +422,12 @@ export function createInitialStudents(): StudentRecord[] {
     ),
     makeStudent(
       38, 'morkai', 'Morkai', 18,
-      'Determinado, misterioso, protetor de seu parceiro e estratégico em batalha.',
-      'Domador raro da Academia Nexus conectado a um Mini Kaiju roxo, azul e preto que luta corpo a corpo e dispara raios. O Kaiju evolui junto com Morkai em 5 estágios (1ª evolução no Nv.5 até ficar duas vezes maior que um aluno no Nv.80) e libera a Mega Evolução em batalha no Nv.90.',
+      'Sério, confiante, estratégico e profundamente ligado ao seu Kaiju elétrico.',
+      'Aluno da Academia Nexus de 1,70 m com cabelo loiro estilo Mod Cut, olhos castanhos e jaqueta roxa com o emblema N. Invoca um Kaiju reptiliano elétrico (armadura negra, fissuras laranja neon e espinhos cristalinos roxos) que passa por 5 evoluções permanentes (0,30 m até 3,40 m no Nv.75) e desperta a Mega Evolução de 4,50 m durante o combate no Nv.80.',
       'vinculo_kaiju',
-      { arrogance: 0.28, caution: 0.42, honor: 0.82, creativityBias: 0.78, patience: 0.62, recklessness: 0.46 },
-      { forcaFisica: 68, velocidade: 74, agilidade: 76, resistencia: 80, durabilidade: 76, inteligencia: 82, inteligenciaCombate: 84, reflexos: 78, precisao: 80, energia: 88, controleEnergetico: 84, dominioPoder: 88, criatividade: 80, coragem: 88, disciplina: 78, agressividade: 74, autocontrole: 76, adaptacao: 82, experienciaCombate: 72, determinacao: 92 },
-      { height: 1.78, shoulderWidth: 1.0, buildBulk: 0.96, skinHex: '#dcb89e', hairStyle: 'spiky', hairHex: '#1e1b4b', outfitStyle: 'tactical_coat', primaryHex: '#3b0764', secondaryHex: '#0f172a', accentHex: '#38bdf8', stance: 'poised', genderFrame: 'masculine' },
+      { arrogance: 0.26, caution: 0.42, honor: 0.84, creativityBias: 0.8, patience: 0.64, recklessness: 0.44 },
+      { forcaFisica: 70, velocidade: 76, agilidade: 78, resistencia: 82, durabilidade: 78, inteligencia: 84, inteligenciaCombate: 86, reflexos: 80, precisao: 82, energia: 90, controleEnergetico: 86, dominioPoder: 90, criatividade: 82, coragem: 90, disciplina: 80, agressividade: 74, autocontrole: 78, adaptacao: 84, experienciaCombate: 74, determinacao: 94 },
+      { height: 1.7, shoulderWidth: 0.98, buildBulk: 0.94, skinHex: '#dda67c', hairStyle: 'messy', hairHex: '#e3b04b', outfitStyle: 'tactical_coat', primaryHex: '#4d1d82', secondaryHex: '#15121C', accentHex: '#D54AFF', stance: 'poised', genderFrame: 'masculine' },
       'Aluno',
     ),
   ];

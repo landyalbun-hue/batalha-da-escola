@@ -28,6 +28,7 @@ import {
   MuscleGrowthRig,
   SpecialRigState,
 } from './specialRigs';
+import { buildMorkaiRig } from './morkaiRig';
 
 export type AnimClip =
   | 'idle'
@@ -49,7 +50,10 @@ export type AnimClip =
   | 'knockdown'
   | 'ko'
   | 'surrender'
-  | 'victory';
+  | 'victory'
+  | 'summon_kaiju'
+  | 'command_attack'
+  | 'mega_command';
 
 export interface ArticulatedCharacterRig {
   root: THREE.Group;
@@ -679,6 +683,9 @@ export function buildArticulatedCharacter(
 ): ArticulatedCharacterRig {
   if (studentId === 'pedro_azevedo') {
     return buildPedroAzevedoRig(powerColorHex, contactShadowTex);
+  }
+  if (studentId === 'morkai') {
+    return buildMorkaiRig(powerColorHex, contactShadowTex);
   }
   const root = new THREE.Group();
   const hScale = visual.height / 1.76;
@@ -1458,6 +1465,70 @@ export function animateCharacterRig(
       lKneeX = 0.24;
       rHipX = 0.16;
       rKneeX = 0.14;
+      break;
+    }
+    case 'summon_kaiju': {
+      // Heroic Kaiju summoning command gesture: right arm raised diagonally skyward, left hand braced
+      const surge = Math.sin(elapsed * 8) * 0.08;
+      pelvisY -= 0.04;
+      torsoPitch = -0.08;
+      torsoYaw = -0.32;
+      headPitch = -0.06;
+      rShX = -2.35 + surge;
+      rShZ = -0.32;
+      rElX = -0.18;
+      lShX = -0.65;
+      lShZ = 0.42;
+      lElX = -1.1;
+      lHipX = -0.22;
+      lKneeX = 0.34;
+      rHipX = 0.18;
+      rKneeX = 0.22;
+      break;
+    }
+    case 'command_attack': {
+      // Sharp forward attack command: right arm pointing decisively at the enemy
+      pelvisY -= 0.05;
+      torsoPitch = 0.14;
+      torsoYaw = -0.38;
+      rShX = -1.52;
+      rShZ = -0.08;
+      rElX = -0.06;
+      lShX = 0.25;
+      lShZ = 0.34;
+      lElX = -0.85;
+      lHipX = -0.28;
+      lKneeX = 0.36;
+      rHipX = 0.22;
+      rKneeX = 0.24;
+      break;
+    }
+    case 'mega_command': {
+      // Dramatic Mega Evolution activation: arms cross then fling wide skyward with energy surge!
+      const p = Math.min(1, clipTime / 1.1);
+      if (p < 0.38) {
+        torsoPitch = 0.16;
+        lShX = -1.25;
+        lShZ = -0.45;
+        lElX = -1.35;
+        rShX = -1.25;
+        rShZ = 0.45;
+        rElX = -1.35;
+      } else {
+        const pulse = Math.sin(elapsed * 14) * 0.07;
+        torsoPitch = -0.18;
+        headPitch = -0.18;
+        lShX = -2.25 + pulse;
+        lShZ = 0.72;
+        lElX = -0.22;
+        rShX = -2.25 - pulse;
+        rShZ = -0.72;
+        rElX = -0.22;
+      }
+      lHipX = -0.26;
+      lKneeX = 0.42;
+      rHipX = 0.26;
+      rKneeX = 0.34;
       break;
     }
   }

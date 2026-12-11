@@ -237,6 +237,12 @@ export class StudentPreviewRenderer {
           (this.currentStudentId === 'lucio_jonatham' || this.currentPowerId === 'frenesi_presas') &&
           this.previewTimer % 5.0 >= 1.5;
 
+        let previewMistushiPact: 'human' | 'demon' | 'angel' = 'human';
+        if (this.currentStudentId === 'mistushi' || this.currentPowerId === 'vinculo_pactual') {
+          const pactCycle: ('human' | 'demon' | 'angel')[] = ['human', 'demon', 'angel'];
+          previewMistushiPact = pactCycle[Math.floor(this.previewTimer / 3.0) % pactCycle.length];
+        }
+
         let kaijuPreviewHeight = 0;
         if (this.kaijuRig) {
           const form = getKaijuForm(this.currentStudentLevel);
@@ -268,6 +274,10 @@ export class StudentPreviewRenderer {
             ? 4.9
             : previewBeast !== 'none' || previewMuscleStage >= 1
             ? 4.35
+            : previewMistushiPact === 'angel'
+            ? 4.3
+            : previewMistushiPact === 'demon'
+            ? 3.85
             : 3.65;
         const targetY =
           kaijuPreviewHeight > 0
@@ -293,13 +303,20 @@ export class StudentPreviewRenderer {
           this.elapsed,
           this.elapsed,
           dt,
-          0,
-          showShadowArmor || previewBeast !== 'none' || showInfinity || previewGateStage > 0 || showMahoraga || showLucioFrenzy || Boolean(this.kaijuRig)
+          previewMistushiPact === 'angel' ? 0.24 : 0,
+          showShadowArmor ||
+            previewBeast !== 'none' ||
+            showInfinity ||
+            previewGateStage > 0 ||
+            showMahoraga ||
+            showLucioFrenzy ||
+            previewMistushiPact !== 'human' ||
+            Boolean(this.kaijuRig)
             ? 0.78
             : 0.38,
           0,
           1.0,
-          false,
+          previewMistushiPact === 'angel',
           0,
           false,
           showShadowArmor,
@@ -312,6 +329,11 @@ export class StudentPreviewRenderer {
             dharmaWheelFlash: (this.previewTimer % 1.8) < 0.35 ? 1 : 0,
             muscleStage: previewMuscleStage,
             frenzyActive: showLucioFrenzy,
+            mistushiPact: previewMistushiPact,
+            mistushiTransformProgress: 0,
+            mistushiTransformTarget: previewMistushiPact,
+            mistushiFuryActive: previewMistushiPact === 'demon',
+            mistushiRegenActive: previewMistushiPact === 'angel',
           },
         );
       }

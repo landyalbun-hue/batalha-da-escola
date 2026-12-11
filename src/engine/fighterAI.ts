@@ -50,6 +50,12 @@ export interface FighterRuntimeView {
   kaijuIsMega?: boolean;
   kaijuMegaUsed?: boolean;
   kaijuExhausted?: boolean;
+  mistushiPact?: 'human' | 'demon' | 'angel';
+  mistushiCharges?: number;
+  mistushiManualPact?: boolean;
+  mistushiSwitchCooldown?: number;
+  mistushiFuryActive?: boolean;
+  mistushiRegenActive?: boolean;
 }
 
 export interface AIDecision {
@@ -500,6 +506,81 @@ export class FighterAI {
         }
       }
 
+      // Mistushi — Vínculo Pactual (Transformação Espiritual Adaptativa, 4 cargas/dia)
+      if (self.power.id === 'vinculo_pactual') {
+        const pact = self.mistushiPact ?? 'human';
+        const charges = self.mistushiCharges ?? 0;
+        const manualMode = Boolean(self.mistushiManualPact);
+        const switchCd = self.mistushiSwitchCooldown ?? 0;
+
+        const isDemonSkill =
+          tech.name === 'Punho Infernal' ||
+          tech.name === 'Garras do Abismo' ||
+          tech.name === 'Investida Demoníaca' ||
+          tech.name === 'Fúria Pactual';
+        const isAngelSkill =
+          tech.name === 'Regeneração Divina' ||
+          tech.name === 'Proteção Celestial' ||
+          tech.name === 'Asas Sagradas' ||
+          tech.name === 'Pulso Divino';
+
+        if (isDemonSkill) {
+          if (pact !== 'demon') {
+            tScore = -999;
+          } else if (tech.name === 'Fúria Pactual') {
+            tScore += !self.mistushiFuryActive && (enemyHpRatio < 0.72 || dist < 6.0) ? 54 : -60;
+          } else if (tech.name === 'Investida Demoníaca') {
+            tScore += dist >= 3.2 && dist <= 9.2 ? 52 : 16;
+          } else if (tech.name === 'Garras do Abismo') {
+            tScore += dist <= 5.4 ? 56 : 12;
+          } else if (tech.name === 'Punho Infernal') {
+            tScore += dist <= 5.0 ? 54 + (enemyHpRatio < 0.4 ? 18 : 0) : 12;
+          }
+        } else if (isAngelSkill) {
+          if (pact !== 'angel') {
+            tScore = -999;
+          } else if (tech.name === 'Regeneração Divina') {
+            tScore += !self.mistushiRegenActive && hpRatio < 0.74 ? 68 + (1 - hpRatio) * 45 : -55;
+          } else if (tech.name === 'Proteção Celestial') {
+            tScore += enemy.isAttacking || hpRatio < 0.65 || dist < 4.8 ? 56 : 14;
+          } else if (tech.name === 'Pulso Divino') {
+            tScore += dist <= 6.2 ? 54 + (hpRatio < 0.5 ? 16 : 0) : 10;
+          } else if (tech.name === 'Asas Sagradas') {
+            tScore += dist >= 2.8 ? 44 : 26;
+          }
+        } else if (tech.name === 'Pacto Angelical') {
+          if (manualMode || charges <= 0 || switchCd > 0 || pact === 'angel') {
+            tScore = -999;
+          } else {
+            // Conserve charges! Switch to Angel when low HP or under heavy pressure (unless enemy is about to fall)
+            const needSurvival = hpRatio < 0.44 && enemyHpRatio > 0.2;
+            const desperate = hpRatio < 0.3;
+            const chargePenalty = charges === 1 ? (desperate ? 0 : -45) : 0;
+            tScore = needSurvival
+              ? 88 + (1 - hpRatio) * 42 + chargePenalty
+              : pact === 'human' && hpRatio < 0.6
+                ? 76
+                : -85;
+          }
+        } else if (tech.name === 'Pacto Demoníaco') {
+          if (manualMode || charges <= 0 || switchCd > 0 || pact === 'demon') {
+            tScore = -999;
+          } else {
+            // Switch to Demon when enemy is finishable OR when recovered & ready to press offense
+            const finishOpportunity = enemyHpRatio < 0.36 && hpRatio > 0.28;
+            const pressOffense = hpRatio > 0.72 && dist < 5.6 && charges >= 2;
+            const chargePenalty = charges === 1 ? (finishOpportunity ? 0 : -48) : 0;
+            tScore = finishOpportunity
+              ? 94 + (1 - enemyHpRatio) * 35 + chargePenalty
+              : pressOffense
+                ? 78
+                : pact === 'human'
+                  ? 74
+                  : -85;
+          }
+        }
+      }
+
       // Disciplined / Akira-like cautious students conserve big moves until decisive moments
       if (self.power.id === 'manipulacao_temporal' && energyRatio < 0.6 && hpRatio > 0.5 && enemyHpRatio > 0.45) {
         tScore -= 28;
@@ -583,6 +664,24 @@ export class FighterAI {
       self.kineticCharge > 12 || (dist < 3.4 && enemy.isAttacking && attrs.inteligenciaCombate > 68)
         ? 72 + (attrs.reflexos / 100) * 20
         : 8;
+
+    // Mistushi Vínculo Pactual tactical behavioral posture shifts per active Pact!
+    if (self.power.id === 'vinculo_pactual') {
+      if (self.mistushiPact === 'demon') {
+        // Demon Pact: aggressive rushdown, combos & pressure
+        if (scores['Ataque básico']) scores['Ataque básico'] += 24;
+        if (scores['Aproximação']) scores['Aproximação'] += 22;
+        if (scores['Perseguição']) scores['Perseguição'] += 26;
+        if (scores['Recuo']) scores['Recuo'] -= 24;
+        if (scores['Defesa']) scores['Defesa'] -= 14;
+      } else if (self.mistushiPact === 'angel') {
+        // Angel Pact: aerial evasion, defense, regeneration & spacing
+        if (scores['Defesa']) scores['Defesa'] += 22;
+        if (scores['Recuo']) scores['Recuo'] += hpRatio < 0.55 ? 24 : 10;
+        if (scores['Observação']) scores['Observação'] += 10;
+        if (hpRatio < 0.45 && scores['Ataque básico']) scores['Ataque básico'] -= 12;
+      }
+    }
 
     // Environmental zone attraction (water for Hydro, shadow for Shadow, light for Light, plant for Vegetal)
     let envZoneTarget: THREE.Vector3 | undefined;

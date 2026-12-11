@@ -16,6 +16,7 @@ export interface SavePayload {
   tournament: TournamentState | null;
   graphics: GraphicsSettings;
   selectedArenaId: ArenaId;
+  gameDay: number;
 }
 
 export const DEFAULT_GRAPHICS: GraphicsSettings = {
@@ -37,26 +38,43 @@ export function loadGameState(): SavePayload {
         tournament: null,
         graphics: { ...DEFAULT_GRAPHICS },
         selectedArenaId: 'grand_tournament',
+        gameDay: 1,
       };
     }
     const parsed = JSON.parse(raw) as Partial<SavePayload>;
+    const gameDay = typeof parsed.gameDay === 'number' && parsed.gameDay >= 1 ? Math.floor(parsed.gameDay) : 1;
     const defaults = createInitialStudents();
     const savedMap = new Map((parsed.students || []).map((s) => [s.id, s]));
     const students = defaults.map((def) => {
       const saved = savedMap.get(def.id);
-      if (!saved) return def;
-      const isUpdatedMorkai = def.id === 'morkai';
+      if (!saved) {
+        return def.id === 'mistushi'
+          ? { ...def, pactChargesRemaining: 4, pactChargesDay: gameDay }
+          : def;
+      }
+      const isUpdatedVisual = def.id === 'morkai' || def.id === 'mistushi';
+      const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;
+      const pactChargesRemaining =
+        def.powerId === 'vinculo_pactual' || saved.powerId === 'vinculo_pactual'
+          ? pactDay !== gameDay
+            ? 4
+            : typeof saved.pactChargesRemaining === 'number'
+              ? Math.max(0, Math.min(4, Math.floor(saved.pactChargesRemaining)))
+              : 4
+          : saved.pactChargesRemaining;
       return {
         ...def,
         ...saved,
         role: def.role,
-        personality: isUpdatedMorkai ? def.personality : saved.personality || def.personality,
-        story: isUpdatedMorkai ? def.story : saved.story || def.story,
+        personality: isUpdatedVisual ? def.personality : saved.personality || def.personality,
+        story: isUpdatedVisual ? def.story : saved.story || def.story,
         adaptedPowers: saved.adaptedPowers ? { ...saved.adaptedPowers } : {},
+        pactChargesRemaining,
+        pactChargesDay: gameDay,
         level: typeof saved.level === 'number' && saved.level >= 1 ? saved.level : 1,
         levelXp: typeof saved.levelXp === 'number' ? saved.levelXp : 0,
         attributes: { ...def.attributes, ...(saved.attributes || {}) },
-        visual: isUpdatedMorkai ? { ...def.visual } : { ...def.visual, ...(saved.visual || {}) },
+        visual: isUpdatedVisual ? { ...def.visual } : { ...def.visual, ...(saved.visual || {}) },
         traits: { ...def.traits, ...(saved.traits || {}) },
       };
     });
@@ -66,6 +84,7 @@ export function loadGameState(): SavePayload {
       tournament: parsed.tournament || null,
       graphics: { ...DEFAULT_GRAPHICS, ...(parsed.graphics || {}) },
       selectedArenaId: parsed.selectedArenaId || 'grand_tournament',
+      gameDay,
     };
   } catch {
     return {
@@ -74,6 +93,7 @@ export function loadGameState(): SavePayload {
       tournament: null,
       graphics: { ...DEFAULT_GRAPHICS },
       selectedArenaId: 'grand_tournament',
+      gameDay: 1,
     };
   }
 }
@@ -98,6 +118,7 @@ export function resetGameState(): SavePayload {
     tournament: null,
     graphics: { ...DEFAULT_GRAPHICS },
     selectedArenaId: 'grand_tournament',
+    gameDay: 1,
   };
 }
 

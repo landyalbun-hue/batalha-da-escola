@@ -64,6 +64,11 @@ export interface SpecialRigState {
   dharmaWheelFlash?: number;
   muscleStage?: number; // 0..4
   frenzyActive?: boolean;
+  mistushiPact?: 'human' | 'demon' | 'angel';
+  mistushiTransformProgress?: number;
+  mistushiTransformTarget?: 'human' | 'demon' | 'angel';
+  mistushiFuryActive?: boolean;
+  mistushiRegenActive?: boolean;
 }
 
 function damp(cur: number, target: number, lambda: number, dt: number): number {

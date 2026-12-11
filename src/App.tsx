@@ -51,6 +51,7 @@ export default function App() {
   const [tournament, setTournament] = useState<TournamentState | null>(initialSave.tournament);
   const [graphics, setGraphics] = useState<GraphicsSettings>(initialSave.graphics);
   const [selectedArenaId, setSelectedArenaId] = useState<ArenaId>(initialSave.selectedArenaId);
+  const [gameDay, setGameDay] = useState<number>(initialSave.gameDay || 1);
 
   // Default featured opener: Pedro Azevedo (Magnetismo) vs William Duarte (Manipulação de Sombras)
   const [p1Id, setP1Id] = useState<string>(initialSave.students[0].id);
@@ -126,8 +127,8 @@ export default function App() {
 
   // Persist to LocalStorage automatically
   useEffect(() => {
-    saveGameState({ students, history, tournament, graphics, selectedArenaId });
-  }, [students, history, tournament, graphics, selectedArenaId]);
+    saveGameState({ students, history, tournament, graphics, selectedArenaId, gameDay });
+  }, [students, history, tournament, graphics, selectedArenaId, gameDay]);
 
   // Unlock Web Audio on first user interaction
   useEffect(() => {
@@ -192,6 +193,10 @@ export default function App() {
               summary.adaptedPowersUpdates?.[s.id] !== undefined
                 ? { ...summary.adaptedPowersUpdates[s.id] }
                 : updated.adaptedPowers,
+            pactChargesRemaining:
+              summary.pactChargesUpdates?.[s.id] !== undefined
+                ? summary.pactChargesUpdates[s.id]
+                : updated.pactChargesRemaining,
           };
           if (crownedNewChampionId === s.id) {
             updatedChampionCandidate = finalRecord;
@@ -222,6 +227,37 @@ export default function App() {
     [launchChampionCutscene],
   );
 
+  const handlePactChargeChange = useCallback((studentId: string, remaining: number) => {
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === studentId ? { ...s, pactChargesRemaining: Math.max(0, Math.min(4, remaining)) } : s,
+      ),
+    );
+  }, []);
+
+  const handleAdvanceGameDay = useCallback(() => {
+    setGameDay((prevDay) => {
+      const nextDay = prevDay + 1;
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.powerId === 'vinculo_pactual' || s.id === 'mistushi'
+            ? { ...s, pactChargesRemaining: 4, pactChargesDay: nextDay }
+            : s,
+        ),
+      );
+      return nextDay;
+    });
+    engineRef.current?.restoreMistushiDailyCharges();
+  }, []);
+
+  const handleCommandMistushiPact = useCallback((side: 1 | 2, pact: 'demon' | 'angel') => {
+    engineRef.current?.commandMistushiPact(side, pact);
+  }, []);
+
+  const handleToggleMistushiManual = useCallback((side: 1 | 2, manual: boolean) => {
+    engineRef.current?.setMistushiManualMode(side, manual);
+  }, []);
+
   // Initialize Three.js Combat Engine ONCE in isolated canvas mount ref
   useEffect(() => {
     if (!canvasMountRef.current) return;
@@ -232,6 +268,7 @@ export default function App() {
       {
         onHudUpdate: (snapshot) => setHud(snapshot),
         onMatchFinish: (summary) => handleMatchFinish(summary),
+        onPactChargeChange: (studentId, remaining) => handlePactChargeChange(studentId, remaining),
       },
     );
     engineRef.current = engine;
@@ -241,7 +278,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [handleMatchFinish, initialSave]);
+  }, [handleMatchFinish, handlePactChargeChange, initialSave]);
 
   const startDuel = useCallback(
     (
@@ -518,6 +555,7 @@ export default function App() {
     engineRef.current?.applyGraphicsSettings(fresh.graphics);
     setP1Id(fresh.students[0].id);
     setP2Id(fresh.students[1].id);
+    setGameDay(fresh.gameDay || 1);
     setActiveTournamentMatchId(null);
     engineRef.current?.startMatch(fresh.students[0], fresh.students[1], fresh.selectedArenaId);
     setActiveModal(null);
@@ -575,6 +613,7 @@ export default function App() {
           activeTournamentMatchLabel={activeTournamentLabel}
           levelReports={lastLevelReports}
           isLandscapeForced={isLandscapeForced}
+          gameDay={gameDay}
           onTogglePause={handleTogglePause}
           onChangeTimeScale={handleChangeTimeScale}
           onChangeCamera={handleChangeCamera}
@@ -584,6 +623,9 @@ export default function App() {
           onRematch={handleRematch}
           onRandomMatch={handleRandomMatch}
           onOpenModal={handleOpenModal}
+          onCommandMistushiPact={handleCommandMistushiPact}
+          onToggleMistushiManual={handleToggleMistushiManual}
+          onAdvanceGameDay={handleAdvanceGameDay}
         />
       )}
 
@@ -756,6 +798,8 @@ export default function App() {
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
           onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
+          gameDay={gameDay}
+          onAdvanceGameDay={handleAdvanceGameDay}
         />
       )}
 

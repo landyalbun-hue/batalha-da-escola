@@ -24,6 +24,7 @@ import {
   ArticulatedCharacterRig,
   buildArticulatedCharacter,
 } from './characterMesh';
+import type { MistushiPactForm } from './mistushiRig';
 import { BeastForm } from './transformationsMesh';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
@@ -152,6 +153,17 @@ interface FighterActor {
   cloneTargetTimer: number;
   kaijuMegaUsed: boolean;
 
+  // Mistushi — Vínculo Pactual state (4 daily shared charges, exclusive Demon/Angel pacts)
+  mistushiPact: MistushiPactForm;
+  mistushiCharges: number;
+  mistushiTransformTimer: number;
+  mistushiTransformDuration: number;
+  mistushiTransformTarget: MistushiPactForm;
+  mistushiFuryTimer: number;
+  mistushiRegenTimer: number;
+  mistushiSwitchCooldown: number;
+  mistushiManualPact: boolean;
+
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
   hitboxWire: THREE.Mesh;
@@ -160,6 +172,7 @@ interface FighterActor {
 export interface CombatEngineCallbacks {
   onHudUpdate: (snapshot: BattleHudSnapshot) => void;
   onMatchFinish: (summary: MatchSummary, winnerSide: 1 | 2 | 'draw') => void;
+  onPactChargeChange?: (studentId: string, remaining: number) => void;
 }
 
 // Pre-allocated math helpers for zero GC in tick loop
@@ -384,6 +397,43 @@ export class CombatEngine {
     this.resetArenaProps();
   }
 
+  /**
+   * Manually commands Mistushi to transform into Pacto Demoníaco or Pacto Angelical during battle.
+   * Respects the 4 daily charges, never allows simultaneous pacts, and preserves HP %.
+   */
+  public commandMistushiPact(side: 1 | 2, targetPact: 'demon' | 'angel'): boolean {
+    if (!this.fighters || (this.phase !== 'fighting' && this.phase !== 'intro')) return false;
+    const f = this.fighters[side - 1];
+    if (!f || f.power.id !== 'vinculo_pactual' || f.isKO || f.isSurrendered) return false;
+    return this.triggerMistushiPact(f, targetPact, true);
+  }
+
+  public setMistushiManualMode(side: 1 | 2, manual: boolean): void {
+    if (!this.fighters) return;
+    const f = this.fighters[side - 1];
+    if (!f || f.power.id !== 'vinculo_pactual') return;
+    f.mistushiManualPact = manual;
+    this.emitHud();
+  }
+
+  /**
+   * Called ONLY when a new in-game day begins to restore Mistushi's 4 daily charges.
+   */
+  public restoreMistushiDailyCharges(): void {
+    if (!this.fighters) return;
+    for (const f of this.fighters) {
+      if (f.power.id === 'vinculo_pactual') {
+        f.mistushiCharges = 4;
+        this.pushLog(
+          f.student.name,
+          'Novo dia iniciado! As 4 cargas espirituais do Vínculo Pactual foram restauradas!',
+          'system',
+        );
+      }
+    }
+    this.emitHud();
+  }
+
   public startMatch(student1: StudentRecord, student2: StudentRecord, arenaId?: ArenaId): void {
     if (arenaId) {
       this.currentArenaId = arenaId;
@@ -453,6 +503,23 @@ export class CombatEngine {
           `Entrou na arena acompanhado por seu Kaiju — ${form.name} (${form.height.toFixed(2).replace('.', ',')}m)!`,
           'power',
         );
+      }
+    }
+
+    // Mistushi — Vínculo Pactual (Rules 3 & 4): at combat start, if charges > 0, randomly pick Demon or Angel & consume 1 charge!
+    for (const f of [f1, f2]) {
+      if (f.power.id === 'vinculo_pactual') {
+        if (f.mistushiCharges > 0) {
+          const initialPact: 'demon' | 'angel' = Math.random() < 0.5 ? 'demon' : 'angel';
+          this.triggerMistushiPact(f, initialPact, false, true);
+        } else {
+          f.mistushiPact = 'human';
+          this.pushLog(
+            f.student.name,
+            'Sem cargas do Vínculo Pactual restantes hoje (0/4) — lutará em Forma Humana até um novo dia!',
+            'system',
+          );
+        }
       }
     }
     this.emitHud();
@@ -719,9 +786,107 @@ export class CombatEngine {
       focusedCloneId: null,
       cloneTargetTimer: 0,
       kaijuMegaUsed: false,
+      mistushiPact: 'human',
+      mistushiCharges:
+        power.id === 'vinculo_pactual'
+          ? Math.max(0, Math.min(4, student.pactChargesRemaining ?? 4))
+          : 0,
+      mistushiTransformTimer: 0,
+      mistushiTransformDuration: 0.9,
+      mistushiTransformTarget: 'human',
+      mistushiFuryTimer: 0,
+      mistushiRegenTimer: 0,
+      mistushiSwitchCooldown: 0,
+      mistushiManualPact: false,
       hurtboxWire,
       hitboxWire,
     };
+  }
+
+  /**
+   * Computes Mistushi's transformation duration & progression mastery bonus from Level 1..100.
+   * Daily charge limit ALWAYS remains fixed at 4 at every level.
+   */
+  private getMistushiMastery(level: number): {
+    transformDur: number;
+    skillBonus: number;
+    pactScaleBonus: number;
+    energyDiscount: number;
+    cdMult: number;
+  } {
+    const lv = Math.max(1, Math.min(100, level || 1));
+    const transformDur = lv >= 50 ? 0.55 : lv >= 20 ? 0.72 : 0.9;
+    const energyDiscount = lv >= 5 ? 0.9 : 1.0;
+    const skillBonus = 1.0 + (lv >= 20 ? 0.1 : 0) + (lv >= 75 ? 0.1 : 0) + (lv >= 100 ? 0.1 : 0);
+    const pactScaleBonus = (lv >= 35 ? 0.08 : 0) + (lv >= 80 ? 0.08 : 0) + (lv >= 100 ? 0.06 : 0);
+    const cdMult = lv >= 75 ? 0.88 : 1.0;
+    return { transformDur, skillBonus, pactScaleBonus, energyDiscount, cdMult };
+  }
+
+  /**
+   * Executes a Vínculo Pactual transformation cleanly in real-time:
+   * - Consumes 1 shared daily charge (Rules 1, 2, 4, 6)
+   * - Mutually exclusive pacts (Rule 7)
+   * - Preserves exact HP % (Rule 11: never alters hp/maxHp or restarts battle)
+   */
+  private triggerMistushiPact(
+    f: FighterActor,
+    targetPact: 'demon' | 'angel',
+    isManual: boolean,
+    isMatchStart = false,
+  ): boolean {
+    if (f.power.id !== 'vinculo_pactual') return false;
+    if (f.mistushiCharges <= 0) return false;
+    if (f.mistushiPact === targetPact && f.mistushiTransformTimer <= 0) return false;
+
+    const { transformDur } = this.getMistushiMastery(f.student.level || 1);
+    // Preserve HP percentage strictly (maxHp never changes; hp is untouched!)
+    f.mistushiCharges = Math.max(0, f.mistushiCharges - 1);
+    f.mistushiPact = targetPact;
+    f.mistushiTransformTarget = targetPact;
+    f.mistushiTransformDuration = transformDur;
+    f.mistushiTransformTimer = transformDur;
+    f.mistushiSwitchCooldown = 4.2;
+    f.mistushiFuryTimer = 0;
+    f.mistushiRegenTimer = 0;
+    f.clip = 'cast';
+    f.clipTime = 0;
+    if (!isMatchStart) {
+      f.actionLockTimer = Math.min(0.55, transformDur * 0.65);
+    }
+
+    if (targetPact === 'angel') {
+      f.isLevitating = true;
+      f.targetAltitude = 0.85;
+      f.activeTechniqueLabel = 'Pacto Angelical';
+      f.activeTechniqueTimer = 2.0;
+      this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.1), '#fde047', '#ffffff', 1.45);
+      this.spawnFloatingText(f.position.clone().setY(f.airHeight + 2.2), 'PACTO ANGELICAL!', '#facc15', true);
+      soundSynth.playPowerCast('shield');
+    } else {
+      f.isLevitating = false;
+      f.targetAltitude = 0;
+      f.activeTechniqueLabel = 'Pacto Demoníaco';
+      f.activeTechniqueTimer = 2.0;
+      this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.1), '#ef4444', '#7f1d1d', 1.5);
+      this.spawnFloatingText(f.position.clone().setY(f.airHeight + 2.2), 'PACTO DEMONÍACO!', '#ef4444', true);
+      soundSynth.playPowerCast('melee');
+    }
+
+    const label = targetPact === 'demon' ? 'Pacto Demoníaco' : 'Pacto Angelical';
+    const prefix = isMatchStart
+      ? 'Sorteio inicial do Vínculo Pactual:'
+      : isManual
+        ? 'Comando manual ativado:'
+        : 'Alternou o espírito para';
+    this.pushLog(
+      f.student.name,
+      `${prefix} ${label}! (${f.mistushiCharges}/4 transformações restantes hoje)`,
+      'power',
+    );
+    this.callbacks.onPactChargeChange?.(f.student.id, f.mistushiCharges);
+    this.emitHud();
+    return true;
   }
 
   private clearOrbitingMetals(f: FighterActor): void {
@@ -1055,6 +1220,7 @@ export class CombatEngine {
     const winnerId =
       this.winnerSide === 1 ? f1.student.id : this.winnerSide === 2 ? f2.student.id : null;
     const adaptedPowersUpdates: Record<string, Record<string, number>> = {};
+    const pactChargesUpdates: Record<string, number> = {};
     for (const f of [f1, f2]) {
       if (f.power.id === 'mahoraga_adaptacao' || f.student.id === 'vilao_mahoraga') {
         const defeated = winnerId !== null && winnerId !== f.student.id;
@@ -1068,6 +1234,22 @@ export class CombatEngine {
         } else {
           adaptedPowersUpdates[f.student.id] = { ...f.matchAdaptedPowers };
         }
+      }
+      // Rule 9: Upon finishing combat, Mistushi returns cleanly to Human Form!
+      if (f.power.id === 'vinculo_pactual') {
+        f.mistushiPact = 'human';
+        f.mistushiTransformTimer = 0;
+        f.mistushiFuryTimer = 0;
+        f.mistushiRegenTimer = 0;
+        f.isLevitating = false;
+        f.targetAltitude = 0;
+        pactChargesUpdates[f.student.id] = f.mistushiCharges;
+        this.callbacks.onPactChargeChange?.(f.student.id, f.mistushiCharges);
+        this.pushLog(
+          f.student.name,
+          `Combate encerrado: retornou à Forma Humana (${f.mistushiCharges}/4 transformações restantes hoje).`,
+          'system',
+        );
       }
     }
 
@@ -1086,6 +1268,8 @@ export class CombatEngine {
       p2PowerHits: f2.powerHits,
       adaptedPowersUpdates:
         Object.keys(adaptedPowersUpdates).length > 0 ? adaptedPowersUpdates : undefined,
+      pactChargesUpdates:
+        Object.keys(pactChargesUpdates).length > 0 ? pactChargesUpdates : undefined,
     };
     this.callbacks.onMatchFinish(summary, this.winnerSide || 'draw');
     this.emitHud();
@@ -1156,6 +1340,12 @@ export class CombatEngine {
       kaijuExhausted: this.vfx.clones.some(
         (c) => c.ownerSide === f.side && Boolean(c.kaijuRig) && (c.kaijuExhaustionTimer || 0) > 0 && c.hp > 0,
       ),
+      mistushiPact: f.power.id === 'vinculo_pactual' ? f.mistushiPact : undefined,
+      mistushiCharges: f.power.id === 'vinculo_pactual' ? f.mistushiCharges : undefined,
+      mistushiManualPact: f.power.id === 'vinculo_pactual' ? f.mistushiManualPact : undefined,
+      mistushiSwitchCooldown: f.power.id === 'vinculo_pactual' ? f.mistushiSwitchCooldown : undefined,
+      mistushiFuryActive: f.mistushiFuryTimer > 0,
+      mistushiRegenActive: f.mistushiRegenTimer > 0,
     };
   }
 
@@ -1179,6 +1369,10 @@ export class CombatEngine {
     f.infinityTimer = Math.max(0, f.infinityTimer - dt);
     f.dharmaWheelFlash = Math.max(0, f.dharmaWheelFlash - dt * 1.4);
     f.frenzyTimer = Math.max(0, f.frenzyTimer - dt);
+    f.mistushiTransformTimer = Math.max(0, f.mistushiTransformTimer - dt);
+    f.mistushiFuryTimer = Math.max(0, f.mistushiFuryTimer - dt);
+    f.mistushiRegenTimer = Math.max(0, f.mistushiRegenTimer - dt);
+    f.mistushiSwitchCooldown = Math.max(0, f.mistushiSwitchCooldown - dt);
     if (f.beastFormTimer > 0) {
       f.beastFormTimer = Math.max(0, f.beastFormTimer - dt);
       if (f.beastFormTimer <= 0 && f.beastForm !== 'none') {
@@ -1352,6 +1546,65 @@ export class CombatEngine {
       const regenAmt = (2.4 + f.student.attributes.dominioPoder * 0.04) * dt;
       f.hp = Math.min(f.maxHp, f.hp + regenAmt);
       f.energy = Math.max(0, f.energy - regenAmt * 0.35);
+    }
+
+    // Mistushi — Pacto Angelical passive Regeneration (1% maxHp/s) + active Regeneração Divina HoT + Angelic Flight!
+    if (f.power.id === 'vinculo_pactual' && !f.isKO && !f.isSurrendered) {
+      if (f.mistushiPact === 'angel') {
+        const mastery = this.getMistushiMastery(f.student.level || 1);
+        // Passive 1% max HP per second (scaled slightly with mastery at high level)
+        const basePassiveRate = 0.01 * (1 + mastery.pactScaleBonus * 0.5);
+        const activeHoTRate = f.mistushiRegenTimer > 0 ? 0.022 * mastery.skillBonus : 0;
+        const healStep = f.maxHp * (basePassiveRate + activeHoTRate) * dt;
+        if (f.hp < f.maxHp) {
+          f.hp = Math.min(f.maxHp, f.hp + healStep);
+        }
+        // Smooth angelic flight hovering (Asas Sagradas)
+        const canFly = f.knockdownTimer <= 0 && f.stunTimer <= 0;
+        if (canFly) {
+          f.isLevitating = true;
+          const desiredAlt =
+            f.aiState === 'Recuo' || f.aiState === 'Esquiva' || f.aiState === 'Defesa'
+              ? 1.55
+              : f.aiState === 'Ataque especial'
+                ? 1.25
+                : 0.72;
+          f.targetAltitude = desiredAlt;
+          f.airHeight = THREE.MathUtils.damp(f.airHeight, f.targetAltitude, 4.5, dt);
+          f.airVelY = 0;
+          if (Math.random() < 0.14) {
+            this.vfx.spawnTrailParticle(
+              new THREE.Vector3(
+                f.position.x + (Math.random() - 0.5) * 0.85,
+                f.airHeight + 0.6 + Math.random() * 0.9,
+                f.position.z + (Math.random() - 0.5) * 0.85,
+              ),
+              Math.random() > 0.35 ? '#fef08a' : '#ffffff',
+              0.42,
+            );
+          }
+        } else {
+          f.isLevitating = false;
+          f.targetAltitude = 0;
+        }
+      } else {
+        // Demon or Human form remains grounded
+        if (f.isLevitating) {
+          f.isLevitating = false;
+          f.targetAltitude = 0;
+        }
+        if (f.mistushiPact === 'demon' && Math.random() < (f.mistushiFuryTimer > 0 ? 0.32 : 0.16)) {
+          this.vfx.spawnTrailParticle(
+            new THREE.Vector3(
+              f.position.x + (Math.random() - 0.5) * 0.85,
+              f.airHeight + 0.35 + Math.random() * 1.25,
+              f.position.z + (Math.random() - 0.5) * 0.85,
+            ),
+            Math.random() > 0.35 ? '#ef4444' : '#7f1d1d',
+            f.mistushiFuryTimer > 0 ? 0.66 : 0.48,
+          );
+        }
+      }
     }
 
     // Update orbiting metallic shards (Pedro Azevedo's Atração Magnética)
@@ -1599,7 +1852,15 @@ export class CombatEngine {
       (f.gateStage > 0 ? 1 + f.gateStage * 0.12 : 1.0) *
       (f.muscleStage > 0 ? Math.max(0.54, 1 - f.muscleStage * 0.11) : 1.0) *
       (f.isMahoraga ? 1.12 : 1.0) *
-      (f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 1.24 : 1.14) : 1.0);
+      (f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 1.24 : 1.14) : 1.0) *
+      // Mistushi non-stacking base speed multipliers: Demon +50% agility, Angel +25% flight speed!
+      (f.power.id === 'vinculo_pactual'
+        ? f.mistushiPact === 'demon'
+          ? 1.5 * (f.mistushiFuryTimer > 0 ? 1.15 : 1.0)
+          : f.mistushiPact === 'angel'
+            ? 1.25
+            : 1.0
+        : 1.0);
 
     const dirToEnemy = dist > 0.01 ? toEnemy.clone().divideScalar(dist) : new THREE.Vector3(1, 0, 0);
     const sideDir = new THREE.Vector3(-dirToEnemy.z, 0, dirToEnemy.x).multiplyScalar(decision.strafeDir);
@@ -1826,6 +2087,11 @@ export class CombatEngine {
     if (f.gateStage > 0) baseDmg *= 1 + f.gateStage * 0.14;
     if (f.muscleStage > 0) baseDmg *= 1 + f.muscleStage * 0.22;
     if (f.isMahoraga) baseDmg *= 1.24;
+    // Mistushi Demon Pact: +60% base Force (non-stacking!) + Fúria Pactual temp buff
+    if (f.power.id === 'vinculo_pactual' && f.mistushiPact === 'demon') {
+      const mMastery = this.getMistushiMastery(f.student.level || 1);
+      baseDmg *= (1.6 + mMastery.pactScaleBonus) * (f.mistushiFuryTimer > 0 ? 1.22 : 1.0);
+    }
     if (f.kineticCharge > 0) f.kineticCharge = 0;
 
     const isHeavy = chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
@@ -1837,8 +2103,10 @@ export class CombatEngine {
     const gateLockMult = f.gateStage > 0 ? Math.max(0.54, 1 - f.gateStage * 0.055) : 1.0;
     const frenzyLockMult =
       f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 0.52 : 0.68) : 1.0;
+    const demonLockMult =
+      f.power.id === 'vinculo_pactual' && f.mistushiPact === 'demon' ? 0.74 : 1.0;
     const muscleLockAdd = f.muscleStage * 0.04;
-    f.actionLockTimer = baseLock * gateLockMult * frenzyLockMult + muscleLockAdd;
+    f.actionLockTimer = baseLock * gateLockMult * frenzyLockMult * demonLockMult + muscleLockAdd;
     f.stamina = Math.max(0, f.stamina - chosen.staminaCost);
 
     const beastMoveName =
@@ -3408,6 +3676,223 @@ export class CombatEngine {
       return;
     }
 
+    // =========================================================================
+    // MISTUSHI — VÍNCULO PACTUAL (PACTO DEMONÍACO & PACTO ANGELICAL)
+    // =========================================================================
+    if (f.power.id === 'vinculo_pactual') {
+      const mastery = this.getMistushiMastery(f.student.level || 1);
+      f.techniqueCooldowns[tech.name] = tech.cooldown * mastery.cdMult;
+
+      // Pact switches (consume 1 daily charge, mutually exclusive, preserve HP %)
+      if (tech.name === 'Pacto Demoníaco') {
+        this.triggerMistushiPact(f, 'demon', false);
+        return;
+      }
+      if (tech.name === 'Pacto Angelical') {
+        this.triggerMistushiPact(f, 'angel', false);
+        return;
+      }
+
+      const demonForceMult =
+        f.mistushiPact === 'demon'
+          ? (1.6 + mastery.pactScaleBonus) * (f.mistushiFuryTimer > 0 ? 1.24 : 1.0)
+          : 1.0;
+
+      // --- DEMON PACT SKILLS ---
+      if (tech.name === 'Punho Infernal' && f.mistushiPact === 'demon') {
+        f.clip = 'heavy';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.5;
+        f.velocity.copy(dir).multiplyScalar(11.5);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.36,
+          radius: 1.35,
+          damage: powerDamage * 0.88 * demonForceMult * mastery.skillBonus,
+          knockback: 11.2,
+          limb: 'rightHand',
+          techniqueName: 'Punho Infernal',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#ef4444',
+        };
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.25).addScaledVector(dir, 0.7), '#ef4444', true);
+        this.cameraShake = 0.34;
+        soundSynth.playPowerCast('melee');
+        this.pushLog(f.student.name, 'Desferiu PUNHO INFERNAL envolvido em fumaça rubra!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Garras do Abismo' && f.mistushiPact === 'demon') {
+        f.clip = 'punch';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.44;
+        f.velocity.copy(dir).multiplyScalar(9.5);
+        // Rapid multi-slash claw combo!
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.06,
+          endTime: 0.34,
+          radius: 1.4,
+          damage: powerDamage * 0.94 * demonForceMult * mastery.skillBonus,
+          knockback: 7.2,
+          limb: 'leftHand',
+          techniqueName: 'Garras do Abismo',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#dc2626',
+        };
+        for (let i = 0; i < 3; i++) {
+          const slashPos = f.position
+            .clone()
+            .setY(1.0 + i * 0.24)
+            .addScaledVector(dir, 0.85 + i * 0.16);
+          this.vfx.spawnImpactBurst(slashPos, i % 2 === 0 ? '#ff1e2d' : '#991b1b', i === 1);
+          this.vfx.spawnTrailParticle(slashPos, '#ef4444', 0.9);
+        }
+        this.cameraShake = 0.28;
+        soundSynth.playPowerCast('melee');
+        this.pushLog(f.student.name, 'Rasgou o ar com GARRAS DO ABISMO em sequência veloz!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Investida Demoníaca' && f.mistushiPact === 'demon') {
+        f.clip = 'run';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.48;
+        f.velocity.copy(dir).multiplyScalar(17.5);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.06,
+          endTime: 0.38,
+          radius: 1.38,
+          damage: powerDamage * 0.86 * demonForceMult * mastery.skillBonus,
+          knockback: 10.4,
+          limb: 'body',
+          techniqueName: 'Investida Demoníaca',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#ef4444',
+        };
+        this.vfx.spawnExplosion(f.position.clone().setY(1.0), '#ef4444', '#7f1d1d', 1.25);
+        this.cameraShake = 0.3;
+        soundSynth.playPowerCast('dash');
+        this.pushLog(f.student.name, 'Avançou explosivamente com INVESTIDA DEMONÍACA!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Fúria Pactual' && f.mistushiPact === 'demon') {
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.42;
+        f.mistushiFuryTimer = 7.0 + (f.student.level >= 75 ? 2.5 : 0);
+        f.speedBuffTimer = Math.max(f.speedBuffTimer, 5.0);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.2), '#ff1e2d', '#450a0a', 1.6);
+        this.spawnFloatingText(f.position.clone().setY(2.2), 'FÚRIA PACTUAL!', '#ff1e2d', true);
+        this.cameraShake = 0.28;
+        soundSynth.playPowerCast('buff');
+        this.pushLog(f.student.name, 'Liberou FÚRIA PACTUAL amplificando força, velocidade e fumaça demoníaca!', 'power');
+        return;
+      }
+
+      // --- ANGEL PACT SKILLS ---
+      if (tech.name === 'Regeneração Divina' && f.mistushiPact === 'angel') {
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.48;
+        f.mistushiRegenTimer = 6.5;
+        const burstHeal = Math.round(f.maxHp * 0.08 * mastery.skillBonus);
+        f.hp = Math.min(f.maxHp, f.hp + burstHeal);
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.15), '#fde047', '#4ade80', 1.35);
+        this.spawnFloatingText(f.position.clone().setY(f.airHeight + 2.2), `+${burstHeal} REGEN DIVINA`, '#4ade80', true);
+        soundSynth.playPowerCast('heal');
+        this.pushLog(f.student.name, `Ativou REGENERAÇÃO DIVINA recuperando +${burstHeal} HP e cura contínua!`, 'power');
+        return;
+      }
+
+      if (tech.name === 'Proteção Celestial' && f.mistushiPact === 'angel') {
+        f.clip = 'block';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.36;
+        f.shieldTimer = Math.max(f.shieldTimer, 4.6 + (f.student.level >= 35 ? 1.2 : 0));
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 5.2);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#facc15', true);
+        this.spawnFloatingText(f.position.clone().setY(f.airHeight + 2.15), 'PROTEÇÃO CELESTIAL!', '#fde047', true);
+        soundSynth.playPowerCast('shield');
+        this.pushLog(f.student.name, 'Ergueu PROTEÇÃO CELESTIAL reduzindo drasticamente o dano recebido!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Asas Sagradas' && f.mistushiPact === 'angel') {
+        f.clip = 'dodge';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.38;
+        f.dodgeInvulnTimer = Math.max(f.dodgeInvulnTimer, 0.5);
+        f.isLevitating = true;
+        f.targetAltitude = 1.75;
+        f.airHeight = Math.max(f.airHeight, 1.1);
+        const lateral = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(Math.random() > 0.5 ? 1 : -1);
+        f.velocity.copy(dir).multiplyScalar(11.0).addScaledVector(lateral, 5.8);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.06,
+          endTime: 0.32,
+          radius: 1.25,
+          damage: powerDamage * 0.78 * mastery.skillBonus,
+          knockback: 7.4,
+          limb: 'body',
+          techniqueName: 'Asas Sagradas',
+          isHeavy: false,
+          hasHit: false,
+          colorHex: '#facc15',
+        };
+        this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.1), '#fef08a', false);
+        soundSynth.playDodge();
+        this.pushLog(f.student.name, 'Disparou em voo evasivo com ASAS SAGRADAS!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Pulso Divino' && f.mistushiPact === 'angel') {
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.52;
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.1), '#facc15', '#ffffff', 2.0);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Pulso Divino',
+          position: f.position.clone(),
+          radius: 5.2,
+          damagePerTick: powerDamage * 0.55 * mastery.skillBonus,
+          duration: 1.8,
+          colorHex: '#facc15',
+          secondaryHex: '#ffffff',
+          effectTag: 'blind',
+        });
+        // Immediate golden shockwave pushback on nearby opponent!
+        const pushVec = enemy.position.clone().sub(f.position).setY(0);
+        const pushDist = pushVec.length();
+        if (!enemy.isKO && pushDist <= 5.8 && pushDist > 0.01) {
+          enemy.velocity.addScaledVector(pushVec.normalize(), 13.5);
+          this.applyHit(
+            f,
+            enemy,
+            enemy.position.clone().setY(1.1),
+            powerDamage * 0.72 * mastery.skillBonus,
+            11.5,
+            'Pulso Divino',
+            true,
+            '#facc15',
+            'light',
+          );
+        }
+        this.cameraShake = 0.36;
+        soundSynth.playPowerCast('area');
+        this.pushLog(f.student.name, 'Liberou PULSO DIVINO repelindo inimigos com onda dourada!', 'power');
+        return;
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -4347,6 +4832,12 @@ export class CombatEngine {
       if (defender.muscleStage > 0) dmg *= Math.max(0.48, 1 - defender.muscleStage * 0.13);
       if (defender.adaptationStacks > 0) dmg *= Math.max(0.55, 1 - defender.adaptationStacks * 0.09);
 
+      // Mistushi Angelic Pact: +60% Resistance (non-stacking: incoming dmg / 1.60)!
+      if (defender.power.id === 'vinculo_pactual' && defender.mistushiPact === 'angel') {
+        const aMastery = this.getMistushiMastery(defender.student.level || 1);
+        dmg /= 1.6 + aMastery.pactScaleBonus;
+      }
+
       // Mahoraga persistent power adaptation cuts damage drastically against adapted powers!
       if (defenderMahoAdapt > 0) {
         const mahoMit = [1.0, 0.78, 0.58, 0.4, 0.24][Math.min(4, defenderMahoAdapt)];
@@ -4654,6 +5145,14 @@ export class CombatEngine {
         dharmaWheelFlash: f.dharmaWheelFlash,
         muscleStage: f.muscleStage,
         frenzyActive: f.frenzyTimer > 0,
+        mistushiPact: f.mistushiPact,
+        mistushiTransformProgress:
+          f.mistushiTransformTimer > 0 && f.mistushiTransformDuration > 0
+            ? 1 - f.mistushiTransformTimer / f.mistushiTransformDuration
+            : 0,
+        mistushiTransformTarget: f.mistushiTransformTarget,
+        mistushiFuryActive: f.mistushiFuryTimer > 0,
+        mistushiRegenActive: f.mistushiRegenTimer > 0,
       },
     );
   }
@@ -4794,7 +5293,19 @@ export class CombatEngine {
       comboCount: f.comboCount,
       discoveredWeakness: f.ai.memory.discoveredWeakness,
       patternMastery: Math.round(f.ai.memory.patternScore),
-      colorHex: f.power.colorHex,
+      colorHex:
+        f.power.id === 'vinculo_pactual'
+          ? f.mistushiPact === 'angel'
+            ? '#facc15'
+            : f.mistushiPact === 'demon'
+              ? '#ef4444'
+              : '#a855f7'
+          : f.power.colorHex,
+      mistushiPact: f.power.id === 'vinculo_pactual' ? f.mistushiPact : undefined,
+      mistushiCharges: f.power.id === 'vinculo_pactual' ? f.mistushiCharges : undefined,
+      mistushiMaxCharges: f.power.id === 'vinculo_pactual' ? 4 : undefined,
+      mistushiManualPact: f.power.id === 'vinculo_pactual' ? f.mistushiManualPact : undefined,
+      mistushiTransforming: f.power.id === 'vinculo_pactual' ? f.mistushiTransformTimer > 0 : undefined,
     });
 
     this.callbacks.onHudUpdate({

@@ -29,6 +29,7 @@ import {
   SpecialRigState,
 } from './specialRigs';
 import { buildMorkaiRig } from './morkaiRig';
+import { animateMistushiRig, buildMistushiRig, MistushiPactRig } from './mistushiRig';
 
 export type AnimClip =
   | 'idle'
@@ -88,6 +89,7 @@ export interface ArticulatedCharacterRig {
   mahoragaRig?: MahoragaRig;
   muscleGrowthRig?: MuscleGrowthRig;
   lucioRig?: LucioFrenzyRig;
+  mistushiRig?: MistushiPactRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -686,6 +688,9 @@ export function buildArticulatedCharacter(
   }
   if (studentId === 'morkai') {
     return buildMorkaiRig(powerColorHex, contactShadowTex);
+  }
+  if (studentId === 'mistushi' || powerId === 'vinculo_pactual') {
+    return buildMistushiRig(powerColorHex, contactShadowTex);
   }
   const root = new THREE.Group();
   const hScale = visual.height / 1.76;
@@ -1677,6 +1682,26 @@ export function animateCharacterRig(
   // Lucio Jonatham: Manic wide fanged grin twitch & high-speed frenzy aura
   if (rig.lucioRig) {
     animateLucioRig(rig, rig.lucioRig, Boolean(specialState?.frenzyActive), elapsed, dt, airHeight);
+  }
+
+  // Mistushi: Vínculo Pactual 3-Form morphing (Human / Demon w/ red smoke & jaw / Angel w/ wings & halo)
+  if (rig.mistushiRig) {
+    animateMistushiRig(
+      rig,
+      rig.mistushiRig,
+      {
+        pact: specialState?.mistushiPact ?? 'human',
+        transformProgress: specialState?.mistushiTransformProgress ?? 0,
+        transformTarget: specialState?.mistushiTransformTarget ?? (specialState?.mistushiPact ?? 'human'),
+        furyActive: Boolean(specialState?.mistushiFuryActive),
+        regenActive: Boolean(specialState?.mistushiRegenActive),
+      },
+      clip,
+      clipTime,
+      elapsed,
+      dt,
+      airHeight,
+    );
   }
 
   if (rig.beastForms || rig.mahoragaRig) {

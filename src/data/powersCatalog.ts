@@ -935,6 +935,37 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
       { name: 'Apocalipse Voltaico', unlockRank: 'EX', unlockLevel: 80, energyCost: 40, cooldown: 8.5, range: 15.0, damageMultiplier: 3.1, kind: 'projectile', description: 'Mega (4,50m): Técnica suprema disparando cataclismo de relâmpagos roxo-laranja.' },
     ],
   },
+  {
+    id: 'vinculo_pactual',
+    name: 'Vínculo Pactual',
+    rarity: 'Lendário',
+    archetype: 'melee_enhance',
+    environmentBonus: 'none',
+    colorHex: '#ef4444',
+    secondaryHex: '#facc15',
+    baseEnergyCost: 14,
+    baseRange: 9.5,
+    baseCooldown: 2.4,
+    weakness: 'Limite fixo de 4 transformações por dia (compartilhadas entre Anjo e Demônio); nunca pode combinar os dois pactos simultaneamente.',
+    combatBehavior: 'Estilo adaptativo de transformação espiritual: inicia cada combate aleatoriamente em Pacto Demoníaco (+60% Força, +50% Agilidade) ou Pacto Angelical (+60% Resistência, 1%/s Regeneração, +25% Voo), podendo alternar entre os pactos consumindo 1 carga por troca.',
+    evolutionPotential: 'Nv.1: Acesso aos dois pactos · Nv.5: Melhor controle espiritual · Nv.20: Aprimoramento das habilidades · Nv.35: Fortalecimento das transformações · Nv.50: Transformação mais rápida · Nv.75: Domínio avançado · Nv.80: Despertar espiritual · Nv.100: Potencial máximo (4/dia fixo).',
+    isInitial30: true,
+    techniques: [
+      // Pacto Demoníaco
+      { name: 'Punho Infernal', unlockRank: 'F', unlockLevel: 1, energyCost: 14, cooldown: 2.6, range: 5.2, damageMultiplier: 1.72, kind: 'melee', description: 'Pacto Demoníaco: Golpe físico avassalador envolto em fumaça rubra e energia abissal.' },
+      { name: 'Garras do Abismo', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 2.8, range: 5.6, damageMultiplier: 1.82, kind: 'melee', description: 'Pacto Demoníaco: Sequência feroz de cortes velozes com garras demoníacas.' },
+      { name: 'Investida Demoníaca', unlockRank: 'F', unlockLevel: 1, energyCost: 18, cooldown: 3.4, range: 9.2, damageMultiplier: 1.68, kind: 'dash', description: 'Pacto Demoníaco: Avanço explosivo em alta velocidade atravessando a guarda inimiga.' },
+      { name: 'Fúria Pactual', unlockRank: 'F', unlockLevel: 1, energyCost: 22, cooldown: 7.5, range: 5.0, damageMultiplier: 0.75, kind: 'buff', description: 'Pacto Demoníaco: Amplifica temporariamente os atributos ofensivos e a aura de fumaça vermelha.' },
+      // Pacto Angelical
+      { name: 'Regeneração Divina', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 5.8, range: 5.5, damageMultiplier: 0.4, kind: 'heal', description: 'Pacto Angelical: Canaliza luz celestial para recuperar vida gradualmente em combate.' },
+      { name: 'Proteção Celestial', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 5.4, range: 5.0, damageMultiplier: 0.5, kind: 'shield', description: 'Pacto Angelical: Ergue uma barreira dourada que reduz drasticamente o dano recebido.' },
+      { name: 'Asas Sagradas', unlockRank: 'F', unlockLevel: 1, energyCost: 14, cooldown: 3.2, range: 9.8, damageMultiplier: 1.38, kind: 'dash', description: 'Pacto Angelical: Alça voo veloz com esquiva aérea e investida celeste.' },
+      { name: 'Pulso Divino', unlockRank: 'F', unlockLevel: 1, energyCost: 20, cooldown: 4.4, range: 8.8, damageMultiplier: 1.64, kind: 'area', description: 'Pacto Angelical: Onda de energia dourada que causa dano e afasta adversários.' },
+      // Trocas Pactuais (consumindo 1 carga diária)
+      { name: 'Pacto Demoníaco', unlockRank: 'F', unlockLevel: 1, energyCost: 8, cooldown: 3.2, range: 12.0, damageMultiplier: 0.6, kind: 'buff', description: 'Consome 1 carga diária para assumir a Forma Demoníaca (+60% Força, +50% Agilidade).' },
+      { name: 'Pacto Angelical', unlockRank: 'F', unlockLevel: 1, energyCost: 8, cooldown: 3.2, range: 12.0, damageMultiplier: 0.6, kind: 'buff', description: 'Consome 1 carga diária para assumir a Forma Angelical (+60% Resistência, 1%/s Regen, Voo +25%).' },
+    ],
+  },
 ];
 
 // 170 distinct expandable catalog powers (no duplicate power concepts, total = 200 unique powers)

@@ -38,6 +38,8 @@ interface RosterViewProps {
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
   onOpenMorkaiViewer: () => void;
+  gameDay: number;
+  onAdvanceGameDay: () => void;
 }
 
 export const RosterView: React.FC<RosterViewProps> = ({
@@ -54,6 +56,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRerollSinglePower,
   onRestoreOriginalPowers,
   onOpenMorkaiViewer,
+  gameDay,
+  onAdvanceGameDay,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(p1Id || students[0].id);
   const [query, setQuery] = useState('');
@@ -587,6 +591,96 @@ export const RosterView: React.FC<RosterViewProps> = ({
                           </div>
                         </div>
                       </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Mistushi — Vínculo Pactual (4 Daily Charges, Demon/Angel Pacts & Progression) */}
+                {(selected.powerId === 'vinculo_pactual' || selected.id === 'mistushi') && (() => {
+                  const charges = selected.pactChargesRemaining ?? 4;
+                  const milestones = [
+                    { lv: 1, label: 'Acesso aos 2 pactos' },
+                    { lv: 5, label: 'Controle espiritual' },
+                    { lv: 20, label: 'Habilidades aprimoradas' },
+                    { lv: 35, label: 'Pactos fortalecidos' },
+                    { lv: 50, label: 'Transformação rápida' },
+                    { lv: 75, label: 'Domínio avançado' },
+                    { lv: 80, label: 'Despertar espiritual' },
+                    { lv: 100, label: 'Potencial máximo' },
+                  ];
+                  return (
+                    <div className="border border-rose-500/50 bg-[#140f18] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-display text-xs font-bold tracking-wider text-rose-300 uppercase">
+                            Vínculo Pactual — Transformação Espiritual (Dia {gameDay})
+                          </span>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                              <span
+                                key={i}
+                                className={`inline-block h-3 w-5 border ${
+                                  i < charges
+                                    ? 'border-amber-300 bg-gradient-to-r from-rose-500 to-amber-400'
+                                    : 'border-slate-700 bg-slate-900'
+                                }`}
+                              />
+                            ))}
+                            <span className="font-mono-num text-[11px] font-bold text-amber-200">
+                              {charges}/4 transformações diárias restantes
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={onAdvanceGameDay}
+                          className="border border-emerald-400/80 bg-emerald-600/25 px-2.5 py-1 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/35 whitespace-nowrap"
+                        >
+                          Iniciar Novo Dia (Restaurar 4/4)
+                        </button>
+                      </div>
+
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="border border-rose-500/40 bg-[#1c1015] p-2 text-[11px]">
+                          <div className="font-display font-bold text-rose-400">Pacto Demoníaco</div>
+                          <div className="mt-0.5 text-slate-300">
+                            Força +60% · Agilidade +50% · Resistência 0%
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-slate-400">
+                            Punho Infernal · Garras do Abismo · Investida Demoníaca · Fúria Pactual
+                          </div>
+                        </div>
+                        <div className="border border-amber-400/40 bg-[#1b1810] p-2 text-[11px]">
+                          <div className="font-display font-bold text-amber-300">Pacto Angelical</div>
+                          <div className="mt-0.5 text-slate-300">
+                            Resistência +60% · Regen 1% HP/s · Voo +25%
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-slate-400">
+                            Regeneração Divina · Proteção Celestial · Asas Sagradas · Pulso Divino
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                        {milestones.map((m) => {
+                          const reached = studentLevel >= m.lv;
+                          return (
+                            <div
+                              key={m.lv}
+                              className={`border px-2 py-1 text-[10px] ${
+                                reached
+                                  ? 'border-amber-400/50 bg-[#1d1524] text-amber-100'
+                                  : 'border-slate-800 bg-[#0d0c14] text-slate-500'
+                              }`}
+                            >
+                              <div className="font-bold">Nv.{m.lv}</div>
+                              <div className="truncate opacity-85">{m.label}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-1.5 text-[10px] text-slate-400">
+                        Início de combate sorteia Demônio ou Anjo (consome 1 carga). Limite fixo de 4 transformações/dia em todos os níveis; retorna à Forma Humana ao fim da luta.
+                      </p>
                     </div>
                   );
                 })()}

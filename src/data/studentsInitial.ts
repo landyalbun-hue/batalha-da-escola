@@ -430,6 +430,20 @@ export function createInitialStudents(): StudentRecord[] {
       { height: 1.7, shoulderWidth: 0.98, buildBulk: 0.94, skinHex: '#dda67c', hairStyle: 'messy', hairHex: '#e3b04b', outfitStyle: 'tactical_coat', primaryHex: '#4d1d82', secondaryHex: '#15121C', accentHex: '#D54AFF', stance: 'poised', genderFrame: 'masculine' },
       'Aluno',
     ),
+    {
+      ...makeStudent(
+        39, 'mistushi', 'Mistushi', 18,
+        'Adaptativo, intenso, disciplinado e estrategista sob o peso de dois espíritos opostos.',
+        'Aluno da Academia Nexus de 1,78 m com cabelo preto arrepiado de mecha branca, olhos castanhos avermelhados e uniforme roxo. Portador do Vínculo Pactual (Transformação Espiritual), alterna estrategicamente entre o Pacto Demoníaco e o Pacto Angelical dentro do limite rígido de 4 transformações por dia.',
+        'vinculo_pactual',
+        { arrogance: 0.34, caution: 0.54, honor: 0.78, creativityBias: 0.84, patience: 0.62, recklessness: 0.42 },
+        { forcaFisica: 78, velocidade: 80, agilidade: 82, resistencia: 80, durabilidade: 78, inteligencia: 84, inteligenciaCombate: 88, reflexos: 84, precisao: 82, energia: 86, controleEnergetico: 86, dominioPoder: 88, criatividade: 84, coragem: 88, disciplina: 82, agressividade: 74, autocontrole: 80, adaptacao: 92, experienciaCombate: 76, determinacao: 90 },
+        { height: 1.78, shoulderWidth: 1.0, buildBulk: 0.96, skinHex: '#e3ab82', hairStyle: 'spiky', hairHex: '#1a1622', outfitStyle: 'tactical_coat', primaryHex: '#4d1d82', secondaryHex: '#15121c', accentHex: '#ef4444', stance: 'poised', genderFrame: 'masculine' },
+        'Aluno',
+      ),
+      pactChargesRemaining: 4,
+      pactChargesDay: 1,
+    },
   ];
 }
 

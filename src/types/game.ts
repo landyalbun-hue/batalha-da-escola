@@ -219,6 +219,8 @@ export interface StudentRecord {
   tournamentsWon: number;
   role?: 'Aluno' | 'Professor' | 'Vilão';
   adaptedPowers?: Record<string, number>;
+  pactChargesRemaining?: number;
+  pactChargesDay?: number;
 }
 
 export interface LevelUpReport {
@@ -286,6 +288,11 @@ export interface FighterHudSnapshot {
   discoveredWeakness: boolean;
   patternMastery: number; // 0..100 learned about opponent
   colorHex: string;
+  mistushiPact?: 'human' | 'demon' | 'angel';
+  mistushiCharges?: number;
+  mistushiMaxCharges?: number;
+  mistushiManualPact?: boolean;
+  mistushiTransforming?: boolean;
 }
 
 export interface BattleHudSnapshot {
@@ -314,6 +321,7 @@ export interface MatchSummary {
   p1PowerHits: number;
   p2PowerHits: number;
   adaptedPowersUpdates?: Record<string, Record<string, number>>;
+  pactChargesUpdates?: Record<string, number>;
 }
 
 export type TournamentWishId =

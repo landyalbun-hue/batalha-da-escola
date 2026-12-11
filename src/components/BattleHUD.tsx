@@ -45,6 +45,7 @@ interface BattleHUDProps {
   activeTournamentMatchLabel: string | null;
   levelReports: LevelUpReport[];
   isLandscapeForced: boolean;
+  gameDay: number;
   onTogglePause: () => void;
   onChangeTimeScale: (scale: number) => void;
   onChangeCamera: (mode: CameraMode) => void;
@@ -54,6 +55,9 @@ interface BattleHUDProps {
   onRematch: () => void;
   onRandomMatch: () => void;
   onOpenModal: (tab: 'matchmaker' | 'roster' | 'tournament' | 'catalog' | 'morkai_viewer') => void;
+  onCommandMistushiPact: (side: 1 | 2, pact: 'demon' | 'angel') => void;
+  onToggleMistushiManual: (side: 1 | 2, manual: boolean) => void;
+  onAdvanceGameDay: () => void;
 }
 
 const CAMERA_LABELS: { mode: CameraMode; label: string }[] = [
@@ -85,6 +89,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   activeTournamentMatchLabel,
   levelReports,
   isLandscapeForced,
+  gameDay,
   onTogglePause,
   onChangeTimeScale,
   onChangeCamera,
@@ -94,6 +99,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   onRematch,
   onRandomMatch,
   onOpenModal,
+  onCommandMistushiPact,
+  onToggleMistushiManual,
+  onAdvanceGameDay,
 }) => {
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [showGraphicsPopover, setShowGraphicsPopover] = useState(false);
@@ -132,6 +140,87 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   const p2EnPct = p2 ? Math.max(0, Math.min(100, (p2.energy / p2.maxEnergy) * 100)) : 100;
 
   const currentArenaMeta = ARENA_LIST.find((a) => a.id === selectedArenaId) || ARENA_LIST[0];
+
+  const renderMistushiPactBar = (side: 1 | 2, snap: typeof p1) => {
+    if (!snap || !snap.mistushiMaxCharges) return null;
+    const charges = snap.mistushiCharges ?? 0;
+    const maxCharges = snap.mistushiMaxCharges;
+    const pact = snap.mistushiPact ?? 'human';
+    const isManual = Boolean(snap.mistushiManualPact);
+    const canAct = hud?.phase === 'fighting' || hud?.phase === 'intro';
+    const alignRight = side === 2;
+    const pactLabel =
+      pact === 'demon' ? 'Pacto Demoníaco' : pact === 'angel' ? 'Pacto Angelical' : 'Forma Humana';
+    const pactColor =
+      pact === 'demon' ? 'text-rose-400' : pact === 'angel' ? 'text-amber-300' : 'text-purple-300';
+
+    return (
+      <div
+        className={`mt-1 flex flex-wrap items-center gap-1.5 border border-slate-700/80 bg-[#0d121a]/90 px-2 py-1 text-[10px] ${
+          alignRight ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        <span className={`font-display font-bold tracking-wide ${pactColor}`}>{pactLabel}</span>
+        <div className="flex items-center gap-0.5" title={`Cargas espirituais do Dia ${gameDay}`}>
+          {Array.from({ length: maxCharges }).map((_, i) => {
+            const filled = i < charges;
+            return (
+              <span
+                key={i}
+                className={`inline-block h-2.5 w-3 border ${
+                  filled
+                    ? pact === 'angel'
+                      ? 'border-amber-300 bg-amber-400'
+                      : 'border-rose-400 bg-rose-500'
+                    : 'border-slate-700 bg-slate-900'
+                }`}
+              />
+            );
+          })}
+          <span className="ml-1 font-mono-num text-slate-300">
+            {charges}/{maxCharges} · Dia {gameDay}
+          </span>
+        </div>
+
+        <button
+          onClick={() => onToggleMistushiManual(side, !isManual)}
+          title="Alternar controle de transformação entre IA automática e comando manual"
+          className={`border px-1.5 py-0.5 font-semibold transition-colors ${
+            isManual
+              ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+              : 'border-slate-700 bg-[#151e2b] text-slate-300 hover:border-slate-500'
+          }`}
+        >
+          {isManual ? 'Manual' : 'IA'}
+        </button>
+
+        <button
+          disabled={!canAct || charges <= 0 || pact === 'demon'}
+          onClick={() => onCommandMistushiPact(side, 'demon')}
+          className="border border-rose-500/70 bg-rose-950/60 px-1.5 py-0.5 font-bold text-rose-200 transition-colors hover:bg-rose-800/70 disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          Demônio
+        </button>
+        <button
+          disabled={!canAct || charges <= 0 || pact === 'angel'}
+          onClick={() => onCommandMistushiPact(side, 'angel')}
+          className="border border-amber-400/70 bg-amber-950/60 px-1.5 py-0.5 font-bold text-amber-200 transition-colors hover:bg-amber-800/70 disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          Anjo
+        </button>
+
+        {charges === 0 && (
+          <button
+            onClick={onAdvanceGameDay}
+            title="Avançar para um novo dia e restaurar as 4 transformações diárias de Mistushi"
+            className="border border-emerald-400/80 bg-emerald-600/25 px-1.5 py-0.5 font-bold text-emerald-200 transition-colors hover:bg-emerald-500/35"
+          >
+            Novo Dia
+          </button>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between select-none">
@@ -201,6 +290,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                   </>
                 )}
               </div>
+              {renderMistushiPactBar(1, p1)}
             </div>
 
             {/* CENTER PS1 PIXEL TIMER */}
@@ -276,6 +366,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                   {p2?.powerName || 'Despertar'}
                 </span>
               </div>
+              {renderMistushiPactBar(2, p2)}
             </div>
           </div>
 

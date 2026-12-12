@@ -808,11 +808,11 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
     baseRange: 5.5,
     baseCooldown: 2.4,
     weakness: 'Cada portão aberto consome continuamente a própria vida do usuário; o 8º Portão leva o corpo ao limite mortal.',
-    combatBehavior: 'Libera os 8 Portões Internos progressivamente na luta, ganhando velocidade e força avassaladoras ao custo da própria vitalidade.',
+    combatBehavior: 'Libera os 8 Portões Internos progressivamente na luta, recuperando 100% da vida a cada novo portão aberto enquanto ganha velocidade e força avassaladoras.',
     evolutionPotential: 'Escala do 1º Portão da Abertura ao 6º/7º (vapor azul) e culmina no 8º Portão da Morte (vapor carmesim).',
     isInitial30: true,
     techniques: [
-      { name: 'Abrir Portão Interno', unlockRank: 'F', unlockLevel: 1, energyCost: 10, cooldown: 3.4, range: 4.0, damageMultiplier: 0.5, kind: 'buff', description: 'Libera o próximo dos 8 Portões Internos: aumenta muito velocidade e força, mas drena vida continuamente.' },
+      { name: 'Abrir Portão Interno', unlockRank: 'F', unlockLevel: 1, energyCost: 10, cooldown: 3.4, range: 4.0, damageMultiplier: 0.5, kind: 'buff', description: 'Libera o próximo dos 8 Portões Internos: recupera 100% da vida no momento da abertura e aumenta muito velocidade e força.' },
       { name: 'Lótus Primária', unlockRank: 'F', unlockLevel: 1, energyCost: 18, cooldown: 3.6, range: 6.0, damageMultiplier: 1.48, kind: 'dash', description: 'Avanço relâmpago de taijutsu que ergue e esmaga o oponente no solo com poder amplificado pelos portões.' },
       { name: 'Tigre Diurno', unlockRank: 'C', unlockLevel: 4, energyCost: 28, cooldown: 6.2, range: 11.5, damageMultiplier: 2.05, kind: 'projectile', description: 'Soco supersônico do 7º Portão que dispara uma onda de pressão de ar em formato de tigre branco-azul.' },
       { name: 'Gai Noturno', unlockRank: 'S', unlockLevel: 7, energyCost: 38, cooldown: 9.5, range: 9.5, damageMultiplier: 2.85, kind: 'dash', description: 'Força o 8º Portão da Morte: investida de dragão carmesim capaz de dobrar o espaço, com severo custo de vida.' },

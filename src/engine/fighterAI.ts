@@ -62,6 +62,7 @@ export interface FighterRuntimeView {
   maikeHasWeapon?: boolean;
   maikeOpponentInVoid?: boolean;
   maikeHasPrison?: boolean;
+  matchElapsed?: number;
 }
 
 export interface AIDecision {
@@ -251,8 +252,16 @@ export class FighterAI {
 
     this.decisionCooldown = 0.26 + Math.random() * 0.22;
 
-    // Maike (Human Form): Shy, nervous hesitation — completely vanishes under Nhar'Zul Titan Possession!
-    if (self.power.id === 'dominio_dimensional' && self.maikeForm !== 'titan' && !self.maikeTransforming) {
+    const maikePressForward =
+      self.power.id === 'dominio_dimensional' && (self.matchElapsed ?? 0) >= 15;
+
+    // Maike (Human Form): Shy, nervous hesitation ONLY during the first 15s — after 15s (or under Titan Possession), he goes straight at the opponent!
+    if (
+      self.power.id === 'dominio_dimensional' &&
+      self.maikeForm !== 'titan' &&
+      !self.maikeTransforming &&
+      !maikePressForward
+    ) {
       const shyChance = (self.student.level || 1) < 10 ? 0.34 : (self.student.level || 1) < 50 ? 0.2 : 0.1;
       if (dist < 4.2 && Math.random() < shyChance) {
         this.hesitationTimer = 0.45;
@@ -265,8 +274,15 @@ export class FighterAI {
       }
     }
 
-    // Timid / low courage students can briefly hesitate under pressure
-    if (attrs.coragem < 48 && hpRatio < 0.55 && dist < 5.0 && Math.random() < 0.24 && self.maikeForm !== 'titan') {
+    // Timid / low courage students can briefly hesitate under pressure (disabled for Maike after 15s or in Titan form)
+    if (
+      attrs.coragem < 48 &&
+      hpRatio < 0.55 &&
+      dist < 5.0 &&
+      Math.random() < 0.24 &&
+      self.maikeForm !== 'titan' &&
+      !maikePressForward
+    ) {
       this.hesitationTimer = 0.45;
       this.currentState = 'Recuo';
       this.currentThought = 'Hesitou diante da pressão e recuou.';
@@ -427,18 +443,18 @@ export class FighterAI {
         }
       }
 
-      // Lee — Oito Portões Internos progressive gate opening during battle
+      // Lee — Oito Portões Internos progressive gate opening during battle (each new gate restores 100% HP!)
       if (self.power.id === 'oito_portoes') {
         const gStage = self.gateStage ?? 0;
         if (tech.name === 'Abrir Portão Interno') {
           if (gStage >= 8) {
             tScore -= 120;
           } else {
-            // Escalates steadily as the fight intensifies, faster when hurt!
-            tScore += 44 + (hpRatio < 0.72 ? 16 : 0) + (gStage < 3 ? 14 : 0);
+            // Prioritizes opening the next gate when hurt to restore 100% HP, and escalates steadily!
+            tScore += 42 + (hpRatio < 0.55 ? 36 : hpRatio < 0.78 ? 16 : 0) + (gStage < 2 ? 12 : 0);
           }
         } else if (tech.name === 'Gai Noturno') {
-          tScore += gStage >= 5 || hpRatio < 0.55 ? 54 : 18;
+          tScore += gStage >= 6 || hpRatio < 0.35 ? 54 : 16;
         } else if (tech.name === 'Tigre Diurno') {
           tScore += dist >= 3.2 ? 40 : 22;
         } else if (tech.name === 'Lótus Primária') {
@@ -779,7 +795,7 @@ export class FighterAI {
       }
     }
 
-    // Maike — Radical personality shift between shy/clumsy Human vs ruthless 5m Titan Nhar'Zul!
+    // Maike — Shy in the opening 15s, then pushes forward aggressively; ruthless in 5m Titan Nhar'Zul form!
     if (self.power.id === 'dominio_dimensional') {
       if (self.maikeForm === 'titan') {
         // Nhar'Zul (aggression 95, confidence 100, shyness 0): relentless, dominant, never surrenders/flees!
@@ -790,8 +806,19 @@ export class FighterAI {
         if (scores['Ataque básico']) scores['Ataque básico'] += 38;
         if (scores['Aproximação']) scores['Aproximação'] += 36;
         if (scores['Perseguição']) scores['Perseguição'] += 42;
+      } else if (maikePressForward) {
+        // After 15 seconds of battle, Maike overcomes his shyness and charges straight at the opponent!
+        scores['Rendição'] = 0;
+        scores['Fuga'] = 0;
+        if (scores['Recuo']) scores['Recuo'] -= 42;
+        if (scores['Observação']) scores['Observação'] -= 26;
+        if (scores['Defesa']) scores['Defesa'] -= 10;
+        if (scores['Aproximação']) scores['Aproximação'] += 34;
+        if (scores['Perseguição']) scores['Perseguição'] += 40;
+        if (scores['Ataque básico']) scores['Ataque básico'] += 32;
+        if (scores['Ataque especial']) scores['Ataque especial'] += 22;
       } else {
-        // Shy, clumsy, cautious Human Maike (shyness 95, clumsiness 90, aggression 10)
+        // First 15s: shy, clumsy, cautious Human Maike
         if (scores['Recuo']) scores['Recuo'] += 18;
         if (scores['Defesa']) scores['Defesa'] += 14;
         if ((self.student.level || 1) < 10) {

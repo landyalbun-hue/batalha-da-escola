@@ -1995,6 +1995,7 @@ export class CombatEngine {
       maikeHasWeapon: Boolean(f.maikeState?.equippedItemId),
       maikeOpponentInVoid: Boolean(f.maikeState?.trappedOpponent),
       maikeHasPrison: Boolean(f.maikeState?.trappedOpponent?.prison && !f.maikeState.trappedOpponent.prison.destroyed),
+      matchElapsed: this.matchElapsed,
     };
   }
 
@@ -2929,8 +2930,13 @@ export class CombatEngine {
     if (f.maikeState) {
       if (f.maikeState.isTransforming) return;
       beginAttack(f.maikeState);
-      // Lv.1-9 clumsy/timid Maike occasionally stumbles right before a basic swing!
-      if (f.maikeState.form === 'human' && (f.student.level || 1) < 10 && Math.random() < 0.18) {
+      // Lv.1-9 clumsy/timid Maike occasionally stumbles right before a basic swing during the opening 15s!
+      if (
+        f.maikeState.form === 'human' &&
+        (f.student.level || 1) < 10 &&
+        this.matchElapsed < 15 &&
+        Math.random() < 0.18
+      ) {
         f.clip = 'stumble';
         f.clipTime = 0;
         f.actionLockTimer = 0.48;
@@ -3769,7 +3775,7 @@ export class CombatEngine {
     }
 
     // =========================================================================
-    // LEE — OITO PORTÕES INTERNOS (PROGRESSIVE GATES 1..8 + HP DRAIN + TAIJUTSU)
+    // LEE — OITO PORTÕES INTERNOS (PROGRESSIVE GATES 1..8 + FULL HP RECOVERY ON GATE OPEN + HP DRAIN)
     // =========================================================================
     if (f.power.id === 'oito_portoes') {
       const gateNames = [
@@ -3784,21 +3790,36 @@ export class CombatEngine {
         '8º PORTÃO DA MORTE!',
       ];
 
-      if (tech.name === 'Abrir Portão Interno') {
-        const nextGate = Math.min(8, f.gateStage + (f.hp / f.maxHp < 0.42 && f.gateStage < 7 ? 2 : 1));
-        f.gateStage = nextGate;
+      const openGateAndHealFull = (targetGate: number): boolean => {
+        const clamped = Math.min(8, Math.max(1, targetGate));
+        if (clamped <= f.gateStage) return false;
+        f.gateStage = clamped;
+        f.hp = f.maxHp;
         f.speedBuffTimer = Math.max(f.speedBuffTimer, 5.5);
+        this.spawnFloatingText(f.position.clone().setY(1.85), 'VIDA 100%!', '#4ade80', true);
+        return true;
+      };
+
+      if (tech.name === 'Abrir Portão Interno') {
+        const nextGate = Math.min(8, f.gateStage + 1);
+        const openedNewGate = openGateAndHealFull(nextGate);
         const burstColor = nextGate >= 8 ? '#ef4444' : nextGate >= 6 ? '#38bdf8' : '#22c55e';
         const secColor = nextGate >= 8 ? '#f97316' : nextGate >= 6 ? '#e0f2fe' : '#86efac';
         this.vfx.spawnExplosion(f.position.clone().setY(1.1), burstColor, secColor, 1.05 + nextGate * 0.12);
-        this.spawnFloatingText(f.position.clone().setY(2.25), `${nextGate}º PORTÃO!`, burstColor, true);
+        this.spawnFloatingText(f.position.clone().setY(2.35), `${nextGate}º PORTÃO!`, burstColor, true);
         this.cameraShake = 0.22 + nextGate * 0.04;
-        this.pushLog(f.student.name, `Liberou o ${gateNames[nextGate]} (Velocidade e Força extremas, drenando vida)!`, 'power');
+        this.pushLog(
+          f.student.name,
+          openedNewGate
+            ? `Liberou o ${gateNames[nextGate]} e recuperou TODA a vida (${Math.round(f.maxHp)} HP)!`
+            : `Manteve o ${gateNames[nextGate]} em poder máximo!`,
+          'power',
+        );
         return;
       }
 
       if (tech.name === 'Lótus Primária') {
-        if (f.gateStage < 1) f.gateStage = 1;
+        const opened = openGateAndHealFull(1);
         f.clip = 'kick';
         f.actionLockTimer = 0.38;
         f.velocity.copy(dir).multiplyScalar(14.5 + f.gateStage * 1.1);
@@ -3817,12 +3838,18 @@ export class CombatEngine {
           hasHit: false,
           colorHex: f.gateStage >= 8 ? '#ef4444' : f.gateStage >= 6 ? '#38bdf8' : '#22c55e',
         };
-        this.pushLog(f.student.name, `Disparou Lótus Primária (${f.gateStage}º Portão)!`, 'power');
+        this.pushLog(
+          f.student.name,
+          opened
+            ? `Abriu o 1º Portão (Vida 100%) e disparou Lótus Primária!`
+            : `Disparou Lótus Primária (${f.gateStage}º Portão)!`,
+          'power',
+        );
         return;
       }
 
       if (tech.name === 'Tigre Diurno') {
-        if (f.gateStage < 7) f.gateStage = 7;
+        const opened = openGateAndHealFull(7);
         const origin = f.position.clone().setY(1.25).addScaledVector(dir, 0.8);
         const targetPos = new THREE.Vector3(effectiveTargetPos.x, effectiveTargetAirY + 1.1, effectiveTargetPos.z);
         const dir3D = targetPos.clone().sub(origin).normalize();
@@ -3843,19 +3870,27 @@ export class CombatEngine {
           isHoming: false,
         });
         this.cameraShake = 0.42;
-        this.pushLog(f.student.name, '7º Portão: Choque! Disparou TIGRE DIURNO (Hirudora)!', 'power');
+        this.pushLog(
+          f.student.name,
+          opened
+            ? 'Abriu o 7º Portão: Choque (Vida 100%) e disparou TIGRE DIURNO (Hirudora)!'
+            : '7º Portão: Choque! Disparou TIGRE DIURNO (Hirudora)!',
+          'power',
+        );
         return;
       }
 
       if (tech.name === 'Gai Noturno') {
-        f.gateStage = 8;
-        f.hp = Math.max(1, f.hp - Math.round(f.maxHp * 0.08));
+        const opened = openGateAndHealFull(8);
+        if (!opened) {
+          f.hp = Math.max(1, f.hp - Math.round(f.maxHp * 0.08));
+        }
         f.clip = 'kick';
         f.actionLockTimer = 0.44;
         f.velocity.copy(dir).multiplyScalar(21.5);
         f.airVelY = 4.6;
         this.vfx.spawnExplosion(f.position.clone().setY(1.2), '#ef4444', '#f97316', 1.9);
-        this.spawnFloatingText(f.position.clone().setY(2.3), '8º PORTÃO: GAI NOTURNO!', '#ef4444', true);
+        this.spawnFloatingText(f.position.clone().setY(2.35), '8º PORTÃO: GAI NOTURNO!', '#ef4444', true);
         f.meleeHitbox = {
           active: true,
           startTime: 0.05,
@@ -3871,7 +3906,13 @@ export class CombatEngine {
         };
         this.cameraShake = 0.58;
         this.crowdExcitement = 1.0;
-        this.pushLog(f.student.name, '8º PORTÃO DA MORTE! Investida carmesim do GAI NOTURNO!', 'power');
+        this.pushLog(
+          f.student.name,
+          opened
+            ? 'Abriu o 8º PORTÃO DA MORTE (Vida 100%)! Investida carmesim do GAI NOTURNO!'
+            : '8º PORTÃO DA MORTE! Investida carmesim do GAI NOTURNO!',
+          'power',
+        );
         return;
       }
     }

@@ -710,7 +710,9 @@ export function getStudentDialogue(
   }
 
   if (student.id === 'arthur_montenegro') {
-    return `E aí, Pedro! Essa ilha inteira é o melhor campo de treino do mundo! Vamos até a Arena testar seu boxe contra minha força bruta!`;
+    return affinity >= 2
+      ? `E aí, Pedro! *ajusta os óculos escuros com um sorriso* A galera em ${locName} tá olhando — bora pra Arena dar um show e ver quanto peso eu levanto hoje? Só tenta não acertar meus óculos!`
+      : `Fala, Pedro! *dá uma piscada confiante* Clark Kenny na área! Se quiser ver a verdadeira Superforça em ação aqui na Academia Nexus, me chama pra um duelo — prometo pegar leve... até você mexer nos meus óculos!`;
   }
 
   if (student.id === 'maike') {

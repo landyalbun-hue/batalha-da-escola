@@ -40,6 +40,7 @@ import { TournamentView } from './components/TournamentView';
 import { PowersCatalogView } from './components/PowersCatalogView';
 import { MorkaiViewerModal } from './components/MorkaiViewerModal';
 import { MaikeViewerModal } from './components/MaikeViewerModal';
+import { ClarkViewerModal } from './components/ClarkViewerModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 
@@ -51,6 +52,7 @@ type ActiveModal =
   | 'catalog'
   | 'morkai_viewer'
   | 'maike_viewer'
+  | 'clark_viewer'
   | 'island_campus';
 
 export default function App() {
@@ -399,6 +401,7 @@ export default function App() {
         | 'catalog'
         | 'morkai_viewer'
         | 'maike_viewer'
+        | 'clark_viewer'
         | 'island_campus',
     ) => {
       setActiveModal(tab);
@@ -861,6 +864,7 @@ export default function App() {
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
           onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
           onOpenMaikeViewer={() => setActiveModal('maike_viewer')}
+          onOpenClarkViewer={() => setActiveModal('clark_viewer')}
           gameDay={gameDay}
           onAdvanceGameDay={handleAdvanceGameDay}
         />
@@ -896,6 +900,14 @@ export default function App() {
         <MaikeViewerModal
           maikeLevel={students.find((s) => s.id === 'maike')?.level || 1}
           initialInventory={students.find((s) => s.id === 'maike')?.maikeInventory}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {/* 360-DEGREE 3D CLARK KENNY & SUPERFORÇA INTERACTIVE VIEWER & PHYSICS TEST LAB */}
+      {activeModal === 'clark_viewer' && (
+        <ClarkViewerModal
+          clarkLevel={students.find((s) => s.id === 'arthur_montenegro')?.level || 1}
           onClose={() => setActiveModal(null)}
         />
       )}

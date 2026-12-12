@@ -17,7 +17,7 @@ import {
 } from '../types/game';
 import { getPowerById, getRankIndex, getUnlockedMartialMoves } from '../data/powersCatalog';
 import { ArenaTextureSet, createArenaTextures, ps1ShaderUniforms } from './ps1Textures';
-import { buildArenaById, BuiltArena } from './arenaBuilder';
+import { ArenaProp, buildArenaById, BuiltArena, spawnArenaRubbleFragment } from './arenaBuilder';
 import {
   animateCharacterRig,
   AnimClip,
@@ -52,6 +52,16 @@ import {
   VoidTitanSkeleton,
 } from './maikeRig';
 import { BeastForm } from './transformationsMesh';
+import {
+  canLiftObject,
+  CLARK_STUDENT_ID,
+  ClarkRuntimeState,
+  createClarkRuntimeState,
+  damageGlasses,
+  formatMassKg,
+  getClarkStrengthFactor,
+  getLiftingCapacity,
+} from './clarkSystem';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
 import {
@@ -193,6 +203,10 @@ interface FighterActor {
   // Maike — Domínio Dimensional & Titã do Vazio (Nhar'Zul)
   maikeState: MaikeRuntimeState | null;
   maikePrisonMesh?: THREE.Group;
+
+  // Clark Kenny — Superforça & Independent 3D Sunglasses Physics
+  clarkState: ClarkRuntimeState | null;
+  clarkFloorRipsRemaining: number;
 
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
@@ -1402,6 +1416,11 @@ export class CombatEngine {
               storedInventory: student.maikeInventory,
             })
           : null,
+      clarkState:
+        student.id === CLARK_STUDENT_ID || power.id === 'superforca'
+          ? createClarkRuntimeState()
+          : null,
+      clarkFloorRipsRemaining: 3,
       hurtboxWire,
       hitboxWire,
     };
@@ -1995,6 +2014,26 @@ export class CombatEngine {
       maikeHasWeapon: Boolean(f.maikeState?.equippedItemId),
       maikeOpponentInVoid: Boolean(f.maikeState?.trappedOpponent),
       maikeHasPrison: Boolean(f.maikeState?.trappedOpponent?.prison && !f.maikeState.trappedOpponent.prison.destroyed),
+      clarkMood: f.clarkState?.mood,
+      clarkGlassesState: f.clarkState?.glassesState,
+      clarkHasLiftableProp: Boolean(
+        f.clarkState &&
+          this.arena.props.some((p) =>
+            canLiftObject(
+              { level: f.student.level || 1 },
+              {
+                id: p.id,
+                label: p.label,
+                massKg: p.massKg,
+                liftable: p.liftable,
+                destroyed: p.destroyed,
+                heldBy: p.heldBySide,
+              },
+            ),
+          ),
+      ),
+      clarkHoldingProp: Boolean(f.clarkState?.heldPropId),
+      clarkLiftingCapacityKg: f.clarkState ? getLiftingCapacity(f.student.level || 1) : undefined,
       matchElapsed: this.matchElapsed,
     };
   }
@@ -2441,6 +2480,268 @@ export class CombatEngine {
       } else if (f.maikePrisonMesh) {
         this.scene.remove(f.maikePrisonMesh);
         f.maikePrisonMesh = undefined;
+      }
+    }
+
+    // Clark Kenny — Superforça runtime tick (3D sunglasses physics, safe recovery, held arena props, super-move phases & 13 expressions)
+    if (f.clarkState) {
+      const c = f.clarkState;
+      const distEnemy = f.position.distanceTo(enemy.position);
+
+      if (c.adjustGlassesTimer > 0) c.adjustGlassesTimer = Math.max(0, c.adjustGlassesTimer - dt);
+      if (c.expressionTimer > 0) c.expressionTimer = Math.max(0, c.expressionTimer - dt);
+      if (c.tauntTimer > 0) c.tauntTimer = Math.max(0, c.tauntTimer - dt);
+
+      // Independent world-space dropped sunglasses 3D physics (gravity, spin, floor bounce, arena bounds)
+      if (c.droppedGlassesActive) {
+        const b = this.arena.bounds;
+        c.droppedGlassesVel.y -= 14.5 * dt;
+        c.droppedGlassesPos.addScaledVector(c.droppedGlassesVel, dt);
+        if (c.droppedGlassesPos.y <= 0.045) {
+          c.droppedGlassesPos.y = 0.045;
+          if (Math.abs(c.droppedGlassesVel.y) > 0.85) {
+            c.droppedGlassesVel.y *= -0.34;
+          } else {
+            c.droppedGlassesVel.y = 0;
+          }
+          c.droppedGlassesVel.x *= Math.max(0, 1 - 6.2 * dt);
+          c.droppedGlassesVel.z *= Math.max(0, 1 - 6.2 * dt);
+          c.droppedGlassesRotVel.multiplyScalar(Math.max(0, 1 - 7.5 * dt));
+          c.droppedGlassesRot.x = THREE.MathUtils.damp(c.droppedGlassesRot.x, Math.PI * 0.48, 8, dt);
+        }
+        c.droppedGlassesPos.x = THREE.MathUtils.clamp(c.droppedGlassesPos.x, b.minX + 0.4, b.maxX - 0.4);
+        c.droppedGlassesPos.z = THREE.MathUtils.clamp(c.droppedGlassesPos.z, b.minZ + 0.4, b.maxZ - 0.4);
+        c.droppedGlassesRot.x += c.droppedGlassesRotVel.x * dt;
+        c.droppedGlassesRot.y += c.droppedGlassesRotVel.y * dt;
+        c.droppedGlassesRot.z += c.droppedGlassesRotVel.z * dt;
+      }
+
+      if (!f.isKO && !f.isSurrendered) {
+        // Behavioral escalation to 'serious' against much stronger opponents or low HP (NO supernatural strength multiplier!)
+        if (
+          c.mood === 'relaxed' &&
+          ((enemy.student.level || 1) >= (f.student.level || 1) + 15 || f.hp / f.maxHp < 0.42)
+        ) {
+          c.mood = 'serious';
+          c.seriousTriggerReason = 'Adversário de alto nível';
+          this.pushLog(f.student.name, 'Deixou as brincadeiras de lado e assumiu postura SÉRIA!', 'ai');
+        }
+
+        // Safely readjust misaligned glasses when opponent is far enough
+        if (
+          c.glassesState === 'misaligned' &&
+          c.glassesAttached &&
+          c.adjustGlassesTimer <= 0 &&
+          distEnemy > 3.8 &&
+          f.actionLockTimer <= 0 &&
+          f.stunTimer <= 0
+        ) {
+          c.adjustGlassesTimer = 0.65;
+          c.glassesState = 'intact';
+          c.glassesIntegrity = Math.max(c.glassesIntegrity, 88);
+        }
+
+        // Safely pick up dropped (non-destroyed) glasses if Clark passes near them while safe
+        if (
+          c.glassesState === 'dropped' &&
+          c.droppedGlassesActive &&
+          c.glassesIntegrity > 0 &&
+          distEnemy > 4.2 &&
+          f.actionLockTimer <= 0 &&
+          f.stunTimer <= 0 &&
+          f.knockdownTimer <= 0 &&
+          f.position.distanceTo(c.droppedGlassesPos) < 1.35
+        ) {
+          c.glassesAttached = true;
+          c.droppedGlassesActive = false;
+          c.glassesState = c.glassesIntegrity <= 55 ? 'cracked' : 'intact';
+          c.adjustGlassesTimer = 0.58;
+          this.spawnFloatingText(f.position.clone().setY(2.1), 'ÓCULOS RECUPERADOS!', '#facc15', false);
+        }
+
+        // Track overhead held arena prop
+        if (c.heldPropId) {
+          const prop = this.arena.props.find((p) => p.id === c.heldPropId);
+          if (!prop || prop.destroyed || f.knockdownTimer > 0) {
+            if (prop && !prop.destroyed) {
+              prop.heldBySide = null;
+              prop.movable = true;
+              prop.velocity.set((Math.random() - 0.5) * 2.5, 1.5, (Math.random() - 0.5) * 2.5);
+            }
+            c.heldPropId = null;
+            c.heldPropLabel = null;
+            c.heldPropMassKg = 0;
+            c.heldObject = null;
+          } else {
+            prop.position.set(f.position.x, f.airHeight + 2.15, f.position.z);
+            prop.mesh.position.copy(prop.position);
+            prop.mesh.rotation.set(0, f.facingYaw, 0);
+            c.carryTimer += dt;
+            // Automatically hurl the carried object after brief dramatic lift!
+            if (c.carryTimer >= 0.42 && !f.isKO) {
+              const aimDir = enemy.position.clone().sub(f.position).setY(0).normalize();
+              if (aimDir.lengthSq() < 0.01) aimDir.set(Math.sin(f.facingYaw), 0, Math.cos(f.facingYaw));
+              const throwSpeed = 18.5 + getClarkStrengthFactor(f.student.level || 1) * 3.8;
+              prop.heldBySide = null;
+              prop.movable = true;
+              prop.thrownBySide = f.side;
+              prop.velocity.copy(aimDir).multiplyScalar(throwSpeed);
+              prop.velocity.y = 2.6 + Math.max(0, enemy.airHeight - f.airHeight) * 2.4;
+              c.heldPropId = null;
+              c.heldPropLabel = null;
+              c.heldPropMassKg = 0;
+              c.heldObject = null;
+              c.carryTimer = 0;
+              f.clip = 'heavy';
+              f.clipTime = 0;
+              this.vfx.spawnImpactBurst(f.position.clone().setY(2.0), '#d6d3d1', true);
+              soundSynth.playHit(true);
+            }
+          }
+        }
+
+        // Multi-phase physical choreography for Ascensão Meteórica & Impacto Absoluto
+        if (c.activeSuperMove) {
+          c.superMoveTimer += dt;
+          if (c.activeSuperMove === 'meteorUppercut') {
+            if (c.meteorPhase === 0 && c.superMoveTimer >= 0.24) {
+              c.meteorPhase = 1;
+              f.airVelY = 10.6;
+              const toE = enemy.position.clone().sub(f.position).setY(0);
+              if (toE.lengthSq() > 0.05) {
+                toE.normalize();
+                f.velocity.copy(toE).multiplyScalar(9.4);
+              }
+              this.vfx.spawnImpactBurst(f.position.clone().setY(0.25), '#d6d3d1', true);
+            } else if (c.meteorPhase === 1 && c.superMoveTimer >= 0.48) {
+              c.meteorPhase = 2;
+              f.airVelY = -18.5;
+            } else if (c.meteorPhase === 2 && f.airHeight <= 0.12) {
+              if (!c.superMoveHitDone) {
+                c.superMoveHitDone = true;
+                this.vfx.spawnExplosion(f.position.clone().setY(0.35), '#d6d3d1', '#78716c', 2.4);
+                this.cameraShake = Math.max(this.cameraShake, 0.56);
+                soundSynth.playHit(true);
+                const dSlam = f.position.distanceTo(enemy.position);
+                if (dSlam <= 4.4 && !enemy.isKO) {
+                  const sDmg = (34 + f.student.attributes.forcaFisica * 0.45) * getClarkStrengthFactor(f.student.level || 1);
+                  this.applyHit(f, enemy, enemy.position.clone().setY(0.9), sDmg, 11.0, 'Ascensão Meteórica', true, '#d6d3d1', 'none');
+                }
+              }
+              c.activeSuperMove = null;
+              c.meteorPhase = 0;
+              c.superMoveTimer = 0;
+            } else if (c.superMoveTimer > 1.65) {
+              c.activeSuperMove = null;
+              c.meteorPhase = 0;
+            }
+          } else if (c.activeSuperMove === 'absoluteImpact') {
+            if (c.absolutePhase === 0 && c.superMoveTimer >= 0.42) {
+              // Phase 2: Colossal physical super-leap (gravity-driven, NO flight!)
+              c.absolutePhase = 1;
+              f.airVelY = 14.8;
+              const toE = enemy.position.clone().sub(f.position).setY(0);
+              const leapDist = Math.min(8.5, toE.length());
+              if (toE.lengthSq() > 0.05) {
+                toE.normalize();
+                f.velocity.copy(toE).multiplyScalar(Math.max(4.5, leapDist * 1.45));
+              }
+              this.vfx.spawnExplosion(f.position.clone().setY(0.25), '#e7e5e4', '#78716c', 2.2);
+              this.cameraShake = Math.max(this.cameraShake, 0.32);
+              soundSynth.playPowerCast('area');
+            } else if (c.absolutePhase === 1 && c.superMoveTimer >= 0.88) {
+              // Phase 3: Meteoric downward fist plunge!
+              c.absolutePhase = 2;
+              f.airVelY = -26.0;
+              f.velocity.multiplyScalar(0.35);
+            } else if (c.absolutePhase === 2 && f.airHeight <= 0.14) {
+              if (!c.superMoveHitDone) {
+                c.superMoveHitDone = true;
+                this.cinematicBanner = 'IMPACTO ABSOLUTO!';
+                this.cinematicBannerTimer = 1.6;
+                this.vfx.spawnExplosion(f.position.clone().setY(0.3), '#e7e5e4', '#78716c', 4.2);
+                this.vfx.spawnAreaField({
+                  ownerSide: f.side,
+                  techniqueName: 'Cratera do Impacto Absoluto',
+                  position: f.position.clone(),
+                  radius: 6.4,
+                  damagePerTick: 16 * getClarkStrengthFactor(f.student.level || 1),
+                  duration: 1.0,
+                  colorHex: '#d6d3d1',
+                  secondaryHex: '#57534e',
+                  effectTag: 'none',
+                });
+                this.cameraShake = 0.85;
+                soundSynth.playHit(true);
+                // Spawn 2 liftable concrete rubble fragments from the crater!
+                spawnArenaRubbleFragment(this.arena, f.position.x + 1.8, f.position.z + 1.1, 680, 'Destroço da Cratera');
+                spawnArenaRubbleFragment(this.arena, f.position.x - 1.7, f.position.z - 1.2, 1150, 'Placa de Concreto');
+                // Blast nearby props outward
+                for (const prop of this.arena.props) {
+                  if (prop.destroyed || prop.heldBySide !== null) continue;
+                  const pd = prop.position.distanceTo(f.position);
+                  if (pd < 6.8 && prop.movable) {
+                    const out = prop.position.clone().sub(f.position).setY(0).normalize();
+                    prop.velocity.copy(out).multiplyScalar(11.0);
+                    prop.velocity.y = 4.6;
+                  }
+                }
+                const dEnemy = f.position.distanceTo(enemy.position);
+                if (dEnemy <= 6.8 && !enemy.isKO) {
+                  const absDmg = (48 + f.student.attributes.forcaFisica * 0.62) * getClarkStrengthFactor(f.student.level || 1);
+                  this.applyHit(f, enemy, enemy.position.clone().setY(1.0), absDmg, 14.5, 'Impacto Absoluto', true, '#e7e5e4', 'none');
+                }
+              }
+              c.activeSuperMove = null;
+              c.absolutePhase = 0;
+              c.superMoveTimer = 0;
+            } else if (c.superMoveTimer > 2.4) {
+              c.activeSuperMove = null;
+              c.absolutePhase = 0;
+            }
+          }
+        }
+
+        // Dynamic 13-expression controller
+        if (c.expressionTimer <= 0) {
+          if (f.clip === 'victory') {
+            c.expression = 'victory';
+          } else if (f.stunTimer > 0 || f.knockdownTimer > 0) {
+            c.expression = 'pain';
+          } else if (c.activeSuperMove === 'absoluteImpact' || c.heldPropId) {
+            c.expression = 'focused';
+          } else if (c.glassesState === 'destroyed') {
+            c.expression = 'angry';
+          } else if (c.glassesState === 'dropped' || c.mood === 'serious') {
+            c.expression = f.actionLockTimer > 0 ? 'focused' : 'serious';
+          } else {
+            // Relaxed charismatic showman cycles naturally between signature expressions
+            const phase = Math.floor(this.matchElapsed * 0.45) % 5;
+            c.expression =
+              phase === 0
+                ? 'charming_smile'
+                : phase === 1
+                  ? 'confident'
+                  : phase === 2
+                    ? 'smirk'
+                    : phase === 3
+                      ? 'wink'
+                      : 'laugh';
+          }
+        }
+      } else {
+        c.expression = f.isKO ? 'defeat' : c.expression;
+        // Release held prop cleanly on KO
+        if (c.heldPropId) {
+          const prop = this.arena.props.find((p) => p.id === c.heldPropId);
+          if (prop && !prop.destroyed) {
+            prop.heldBySide = null;
+            prop.movable = true;
+            prop.velocity.set(0, 1.2, 0);
+          }
+          c.heldPropId = null;
+          c.heldObject = null;
+        }
       }
     }
 
@@ -5099,6 +5400,268 @@ export class CombatEngine {
       }
     }
 
+    // Clark Kenny — Superforça (6 Exclusive Pure Physical Abilities: Lv.1, 5, 15, 30, 50, 80)
+    if (f.power.id === 'superforca' && f.clarkState) {
+      const c = f.clarkState;
+      const clarkLv = f.student.level || 1;
+      const liftCap = getLiftingCapacity(clarkLv);
+      const strengthScale = getClarkStrengthFactor(clarkLv);
+
+      if (tech.name === 'Punho Colossal') {
+        f.clip = 'heavy';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.48;
+        c.expression = c.mood === 'serious' ? 'angry' : 'confident';
+        c.expressionTimer = 0.65;
+        f.velocity.copy(dir).multiplyScalar(9.5);
+        this.vfx.spawnImpactBurst(f.position.clone().addScaledVector(dir, 1.2).setY(1.35), '#e7e5e4', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.36,
+          radius: 1.05,
+          damage: powerDamage * (1.06 + (strengthScale - 1) * 0.25),
+          knockback: 11.5,
+          limb: 'rightHand',
+          techniqueName: 'Punho Colossal',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#e7e5e4',
+        };
+        soundSynth.playHit(true);
+        this.pushLog(f.student.name, 'Disparou o PUNHO COLOSSAL de força bruta!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Arsenal do Ambiente') {
+        // If already carrying an object, hurl it immediately!
+        if (c.heldPropId) {
+          c.carryTimer = 1.0;
+          f.clip = 'heavy';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.45;
+          return;
+        }
+        // Find nearest liftable intact prop within Clark's real lifting capacity (getLiftingCapacity(level))
+        let chosenProp: ArenaProp | undefined = this.arena.props
+          .filter((p) =>
+            canLiftObject(
+              { level: clarkLv },
+              {
+                id: p.id,
+                label: p.label,
+                massKg: p.massKg,
+                liftable: p.liftable,
+                destroyed: p.destroyed,
+                heldBy: p.heldBySide,
+              },
+            ),
+          )
+          .sort((a, b) => a.position.distanceTo(f.position) - b.position.distanceTo(f.position))[0];
+
+        // If no liftable prop is light enough yet, smash a nearby destructible structure to rip a concrete chunk!
+        if (!chosenProp) {
+          const heavyStruct = this.arena.props.find(
+            (p) => !p.destroyed && p.destructibleStructure && p.position.distanceTo(f.position) < 6.5,
+          );
+          if (heavyStruct) {
+            heavyStruct.hp -= 140;
+            this.vfx.spawnExplosion(heavyStruct.position.clone().setY(1.2), '#d6d3d1', '#78716c', 1.6);
+            if (heavyStruct.hp <= 0) {
+              heavyStruct.destroyed = true;
+              heavyStruct.mesh.visible = false;
+            }
+            const chunkMass = Math.min(liftCap, Math.max(220, Math.round(liftCap * 0.45)));
+            chosenProp =
+              spawnArenaRubbleFragment(
+                this.arena,
+                heavyStruct.position.x,
+                heavyStruct.position.z,
+                chunkMass,
+                'Fragmento de Pilar',
+              ) ?? undefined;
+          } else if (f.clarkFloorRipsRemaining > 0) {
+            // Finite fallback (max 3x per fight): rip a slab directly from the arena concrete floor!
+            f.clarkFloorRipsRemaining -= 1;
+            const slabMass = Math.min(liftCap, Math.max(300, Math.round(liftCap * 0.42)));
+            chosenProp =
+              spawnArenaRubbleFragment(
+                this.arena,
+                f.position.x + dir.x * 1.1,
+                f.position.z + dir.z * 1.1,
+                slabMass,
+                'Placa de Concreto',
+              ) ?? undefined;
+          }
+        }
+
+        if (chosenProp) {
+          chosenProp.heldBySide = f.side;
+          chosenProp.movable = true;
+          chosenProp.velocity.set(0, 0, 0);
+          c.heldPropId = chosenProp.id;
+          c.heldPropLabel = chosenProp.label;
+          c.heldPropMassKg = chosenProp.massKg;
+          c.heldObject = {
+            id: chosenProp.id,
+            label: chosenProp.label,
+            massKg: chosenProp.massKg,
+            liftable: true,
+            destroyed: false,
+            heldBy: f.side,
+          };
+          c.carryTimer = 0;
+          c.expression = 'focused';
+          c.expressionTimer = 0.9;
+          f.clip = 'cast';
+          f.clipTime = 0;
+          f.actionLockTimer = 0.56;
+          this.vfx.spawnImpactBurst(chosenProp.position.clone().setY(0.6), '#d6d3d1', false);
+          this.spawnFloatingText(
+            f.position.clone().setY(2.25),
+            `ERGUEU ${chosenProp.label.toUpperCase()} (${formatMassKg(chosenProp.massKg)})!`,
+            '#fde047',
+            true,
+          );
+          this.pushLog(
+            f.student.name,
+            `Ergueu ${chosenProp.label} (${formatMassKg(chosenProp.massKg)}) com Arsenal do Ambiente!`,
+            'power',
+          );
+          soundSynth.playPowerCast('area');
+          return;
+        }
+      }
+
+      if (tech.name === 'Ruptura Sísmica') {
+        f.clip = 'heavy';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.62;
+        c.expression = c.mood === 'serious' ? 'angry' : 'focused';
+        c.expressionTimer = 0.85;
+        this.vfx.spawnExplosion(f.position.clone().setY(0.25), '#d6d3d1', '#78716c', 2.8);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Ruptura Sísmica',
+          position: f.position.clone(),
+          radius: 5.8,
+          damagePerTick: powerDamage * 0.58,
+          duration: 0.9,
+          colorHex: '#d6d3d1',
+          secondaryHex: '#57534e',
+          effectTag: 'none',
+        });
+        this.cameraShake = Math.max(this.cameraShake, 0.62);
+        soundSynth.playHit(true);
+        // Crack nearby destructible structures & shake props!
+        for (const prop of this.arena.props) {
+          if (prop.destroyed || prop.heldBySide !== null) continue;
+          const pd = prop.position.distanceTo(f.position);
+          if (pd < 6.0) {
+            prop.hp -= 120;
+            if (prop.movable) {
+              const push = prop.position.clone().sub(f.position).setY(0).normalize();
+              prop.velocity.copy(push).multiplyScalar(7.2);
+              prop.velocity.y = 3.2;
+            }
+            if (prop.hp <= 0 && prop.destructibleStructure) {
+              prop.destroyed = true;
+              prop.mesh.visible = false;
+              spawnArenaRubbleFragment(this.arena, prop.position.x, prop.position.z, 550, 'Escombro Sísmico');
+            }
+          }
+        }
+        if (dist <= 6.2 && !enemy.isKO && enemy.airHeight < 1.2) {
+          this.applyHit(f, enemy, enemy.position.clone().setY(0.8), powerDamage * 0.95, 9.6, 'Ruptura Sísmica', true, '#d6d3d1', 'none');
+          enemy.airVelY = Math.max(enemy.airVelY, 4.2);
+        }
+        this.pushLog(f.student.name, 'Socou o solo desencadeando RUPTURA SÍSMICA!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Ascensão Meteórica') {
+        f.clip = 'heavy';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.78;
+        c.activeSuperMove = 'meteorUppercut';
+        c.meteorPhase = 0;
+        c.superMoveTimer = 0;
+        c.superMoveHitDone = false;
+        c.expression = 'focused';
+        c.expressionTimer = 1.0;
+        f.velocity.copy(dir).multiplyScalar(8.4);
+        if (dist <= 3.6 && !enemy.isKO) {
+          enemy.airVelY = 7.4;
+          this.applyHit(f, enemy, enemy.position.clone().setY(1.2), powerDamage * 0.45, 3.2, 'Ascensão Meteórica (Gancho)', true, '#e7e5e4', 'none');
+        }
+        soundSynth.playHit(true);
+        this.pushLog(f.student.name, 'Lançou ASCENSÃO METEÓRICA em salto físico extremo!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Impacto Supersônico') {
+        f.clip = 'cast';
+        f.clipTime = 0;
+        f.actionLockTimer = 0.56;
+        c.expression = c.mood === 'serious' ? 'serious' : 'confident';
+        c.expressionTimer = 0.85;
+        // Pure atmospheric pressure wave (white/silver shockwave, NO magic glow)
+        this.vfx.spawnExplosion(f.position.clone().addScaledVector(dir, 1.4).setY(1.3), '#f5f5f4', '#a8a29e', 3.0);
+        this.cameraShake = Math.max(this.cameraShake, 0.46);
+        soundSynth.playPowerCast('area');
+
+        // Deflect / shatter incoming enemy light projectiles!
+        let deflectedCount = 0;
+        for (let i = this.vfx.projectiles.length - 1; i >= 0; i--) {
+          const proj = this.vfx.projectiles[i];
+          if (proj.ownerSide !== f.side && proj.position.distanceTo(f.position) <= 8.8) {
+            this.vfx.spawnImpactBurst(proj.position, '#f5f5f4', false);
+            this.vfx.removeProjectileAt(i);
+            deflectedCount += 1;
+          }
+        }
+        if (deflectedCount > 0) {
+          this.spawnFloatingText(f.position.clone().setY(2.2), 'PROJÉTEIS DESVIADOS!', '#e5e7eb', true);
+        }
+
+        // Push light props away with atmospheric wind blast
+        for (const prop of this.arena.props) {
+          if (prop.destroyed || prop.heldBySide !== null || !prop.movable) continue;
+          if (prop.position.distanceTo(f.position) <= 8.5 && prop.massKg <= 1500) {
+            const away = prop.position.clone().sub(f.position).setY(0).normalize();
+            prop.velocity.copy(away).multiplyScalar(14.0);
+            prop.velocity.y = 2.8;
+            prop.thrownBySide = f.side;
+          }
+        }
+
+        if (dist <= 9.6 && !enemy.isKO) {
+          this.applyHit(f, enemy, enemy.position.clone().setY(1.2), powerDamage * 0.92, 13.5, 'Impacto Supersônico', true, '#f5f5f4', 'none');
+        }
+        this.pushLog(f.student.name, 'Bateu as palmas gerando IMPACTO SUPERSÔNICO atmosférico!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Impacto Absoluto') {
+        f.clip = 'charge';
+        f.clipTime = 0;
+        f.actionLockTimer = 1.42;
+        c.activeSuperMove = 'absoluteImpact';
+        c.absolutePhase = 0;
+        c.superMoveTimer = 0;
+        c.superMoveHitDone = false;
+        c.expression = 'focused';
+        c.expressionTimer = 1.6;
+        f.velocity.multiplyScalar(0.15);
+        this.cinematicBanner = 'CLARK KENNY — PREPARANDO IMPACTO ABSOLUTO!';
+        this.cinematicBannerTimer = 1.25;
+        this.cameraShake = Math.max(this.cameraShake, 0.25);
+        soundSynth.playPowerCast('area');
+        this.pushLog(f.student.name, 'Agachou-se com foco total para o IMPACTO ABSOLUTO!', 'power');
+        return;
+      }
+    }
+
     // Interactive Arena Prop throw (e.g. Magnetism hurling metal oil barrel!)
     if (propId) {
       const prop = this.arena.props.find((p) => p.id === propId && !p.destroyed && p.movable);
@@ -6207,6 +6770,67 @@ export class CombatEngine {
         isCrit,
       );
 
+      // Clark Kenny: Independent 3D Sunglasses Damage Physics on unblocked head impacts!
+      // Losing or shattering glasses switches Clark's mood/AI to 'serious' ONLY (zero supernatural strength buff!).
+      if (defender.clarkState && defender.clarkState.glassesAttached && defender.hp > 0) {
+        const isHeadImpact = impactPos.y >= 1.32 || isHeavy || isCrit || Math.random() < 0.44;
+        if (isHeadImpact) {
+          const prevState = defender.clarkState.glassesState;
+          const impactScore = Math.min(
+            100,
+            Math.round((finalDmg / Math.max(1, defender.maxHp)) * 210 + (isHeavy ? 22 : 0) + (isCrit ? 28 : 0)),
+          );
+          const nextState = damageGlasses(defender.clarkState, {
+            bodyPart: 'head',
+            impact: impactScore,
+            blocked: false,
+            evaded: false,
+          });
+          if (nextState && nextState !== prevState) {
+            if (nextState === 'misaligned') {
+              defender.clarkState.expression = 'surprise';
+              defender.clarkState.expressionTimer = 0.85;
+              this.spawnFloatingText(defender.position.clone().setY(2.25), 'ÓCULOS TORTOS!', '#fde047', false);
+            } else if (nextState === 'cracked') {
+              defender.clarkState.expression = 'annoyed';
+              defender.clarkState.expressionTimer = 0.95;
+              this.spawnFloatingText(defender.position.clone().setY(2.25), 'LENTES RACHADAS!', '#fb923c', true);
+            } else if (nextState === 'dropped') {
+              defender.clarkState.droppedGlassesActive = true;
+              defender.clarkState.droppedGlassesPos.set(defender.position.x, defender.airHeight + 1.72, defender.position.z);
+              defender.clarkState.droppedGlassesVel.set(
+                pushDir.x * 4.4 + (Math.random() - 0.5) * 2.0,
+                3.4,
+                pushDir.z * 4.4 + (Math.random() - 0.5) * 2.0,
+              );
+              defender.clarkState.droppedGlassesRot.set(0, defender.facingYaw, 0.2);
+              defender.clarkState.droppedGlassesRotVel.set(8.5, 6.2, 9.4);
+              defender.clarkState.seriousTriggerReason = 'Óculos derrubados';
+              defender.clarkState.expression = 'serious';
+              defender.clarkState.expressionTimer = 1.6;
+              this.spawnFloatingText(defender.position.clone().setY(2.3), 'ÓCULOS DERRUBADOS!', '#ef4444', true);
+              this.pushLog(
+                defender.student.name,
+                'Os óculos escuros de Clark foram derrubados! O sorriso sumiu — ele agora luta SÉRIO!',
+                'ai',
+              );
+            } else if (nextState === 'destroyed') {
+              defender.clarkState.droppedGlassesActive = false;
+              defender.clarkState.shatterTriggered = true;
+              defender.clarkState.seriousTriggerReason = 'Óculos destruídos';
+              defender.clarkState.expression = 'angry';
+              defender.clarkState.expressionTimer = 2.0;
+              this.spawnFloatingText(defender.position.clone().setY(2.35), 'ÓCULOS ESTILHAÇADOS!', '#dc2626', true);
+              this.pushLog(
+                defender.student.name,
+                'Os óculos de Clark foram ESTILHAÇADOS! Expressão séria e foco máximo em combate!',
+                'ai',
+              );
+            }
+          }
+        }
+      }
+
       if (defender.hp <= 0) {
         this.crowdExcitement = 1.0;
         defender.isKO = true;
@@ -6226,7 +6850,7 @@ export class CombatEngine {
   private updateArenaProps(dt: number, f1: FighterActor, f2: FighterActor): void {
     const b = this.arena.bounds;
     for (const prop of this.arena.props) {
-      if (prop.destroyed || !prop.movable) continue;
+      if (prop.destroyed || !prop.movable || prop.heldBySide !== null) continue;
       if (prop.velocity.lengthSq() < 0.002 && prop.position.y <= 0.01) continue;
 
       prop.velocity.y -= 15 * dt;
@@ -6264,26 +6888,31 @@ export class CombatEngine {
         prop.thrownBySide = null;
       }
 
-      // Thrown prop hitting enemy fighter!
+      // Thrown prop hitting enemy fighter! Damage scales naturally with prop massKg!
       if (prop.thrownBySide && prop.velocity.length() > 4.2) {
         const attacker = prop.thrownBySide === 1 ? f1 : f2;
         const target = prop.thrownBySide === 1 ? f2 : f1;
         const d = Math.hypot(prop.position.x - target.position.x, prop.position.z - target.position.z);
-        if (d < prop.radius + 0.62 && !target.isKO) {
+        if (d < prop.radius + 0.68 && !target.isKO) {
+          const massBonus = Math.min(34, Math.log10(Math.max(100, prop.massKg)) * 9.5);
+          const propDmg = Math.round(24 + massBonus);
           this.applyHit(
             attacker,
             target,
-            prop.position.clone().setY(1.0),
-            26,
-            7.2,
-            'Impacto de Objeto Industrial',
+            prop.position.clone().setY(1.05),
+            propDmg,
+            8.2 + Math.min(4.5, massBonus * 0.14),
+            `Arremesso: ${prop.label} (${formatMassKg(prop.massKg)})`,
             true,
-            '#f59e0b',
+            '#d6d3d1',
             'none',
           );
           prop.destroyed = true;
           prop.mesh.visible = false;
-          this.vfx.spawnExplosion(prop.position.clone().setY(0.8), '#fb923c', '#78716c', 1.15);
+          this.vfx.spawnExplosion(prop.position.clone().setY(0.85), '#d6d3d1', '#78716c', 1.45);
+          if (prop.destructibleStructure) {
+            spawnArenaRubbleFragment(this.arena, prop.position.x + 0.8, prop.position.z, 480, 'Escombro de Concreto');
+          }
           prop.thrownBySide = null;
         }
       }
@@ -6296,7 +6925,7 @@ export class CombatEngine {
 
     // Push out of arena props
     for (const prop of this.arena.props) {
-      if (prop.destroyed) continue;
+      if (prop.destroyed || prop.heldBySide !== null) continue;
       const dx = f.position.x - prop.position.x;
       const dz = f.position.z - prop.position.z;
       const minDist = prop.radius + 0.48;
@@ -6434,8 +7063,24 @@ export class CombatEngine {
         maikePresencePulse: f.maikeState?.presencePulse,
         maikeHumanExpression: f.maikeState?.humanExpression,
         maikeTitanExpression: f.maikeState?.titanExpression,
+        clarkMood: f.clarkState?.mood,
+        clarkGlassesState: f.clarkState?.glassesState,
+        clarkGlassesAttached: f.clarkState?.glassesAttached,
+        clarkExpression: f.clarkState?.expression,
+        clarkAdjustGlassesTimer: f.clarkState?.adjustGlassesTimer,
+        clarkHoldingObject: Boolean(f.clarkState?.heldPropId),
+        clarkHoldingTwoHands: Boolean(f.clarkState && f.clarkState.heldPropMassKg >= 500),
+        clarkDroppedGlassesActive: f.clarkState?.droppedGlassesActive,
+        clarkDroppedGlassesPos: f.clarkState?.droppedGlassesPos,
+        clarkDroppedGlassesRot: f.clarkState?.droppedGlassesRot,
+        clarkTriggerShatter: f.clarkState?.shatterTriggered,
+        clarkActiveSuperMove: f.clarkState?.activeSuperMove,
+        clarkSuperMoveTimer: f.clarkState?.superMoveTimer,
       },
     );
+    if (f.clarkState?.shatterTriggered) {
+      f.clarkState.shatterTriggered = false;
+    }
   }
 
   private updateCamera(dt: number): void {
@@ -6624,6 +7269,12 @@ export class CombatEngine {
       maikeOpponentInVoid: f.maikeState ? Boolean(f.maikeState.trappedOpponent) : undefined,
       maikePrisonHp: f.maikeState?.trappedOpponent?.prison ? Math.round(f.maikeState.trappedOpponent.prison.hp) : undefined,
       maikePrisonMaxHp: f.maikeState?.trappedOpponent?.prison ? Math.round(f.maikeState.trappedOpponent.prison.maxHp) : undefined,
+      clarkMood: f.clarkState ? f.clarkState.mood : undefined,
+      clarkGlassesState: f.clarkState ? f.clarkState.glassesState : undefined,
+      clarkGlassesIntegrity: f.clarkState ? Math.round(f.clarkState.glassesIntegrity) : undefined,
+      clarkHeldObjectName: f.clarkState ? f.clarkState.heldPropLabel : undefined,
+      clarkHeldObjectKg: f.clarkState ? f.clarkState.heldPropMassKg : undefined,
+      clarkLiftingCapacityKg: f.clarkState ? getLiftingCapacity(f.student.level || 1) : undefined,
     });
 
     this.callbacks.onHudUpdate({

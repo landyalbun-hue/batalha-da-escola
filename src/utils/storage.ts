@@ -52,7 +52,9 @@ export function loadGameState(): SavePayload {
           ? { ...def, pactChargesRemaining: 4, pactChargesDay: gameDay }
           : def;
       }
-      const isUpdatedVisual = def.id === 'morkai' || def.id === 'mistushi' || def.id === 'maike';
+      const isClarkMigration = def.id === 'arthur_montenegro';
+      const isUpdatedVisual =
+        def.id === 'morkai' || def.id === 'mistushi' || def.id === 'maike' || isClarkMigration;
       const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;
       const pactChargesRemaining =
         def.powerId === 'vinculo_pactual' || saved.powerId === 'vinculo_pactual'
@@ -73,6 +75,7 @@ export function loadGameState(): SavePayload {
       return {
         ...def,
         ...saved,
+        name: isClarkMigration ? def.name : saved.name || def.name,
         role: def.role,
         personality: isUpdatedVisual ? def.personality : saved.personality || def.personality,
         story: isUpdatedVisual ? def.story : saved.story || def.story,
@@ -84,7 +87,7 @@ export function loadGameState(): SavePayload {
         levelXp: typeof saved.levelXp === 'number' ? saved.levelXp : 0,
         attributes: { ...def.attributes, ...(saved.attributes || {}) },
         visual: isUpdatedVisual ? { ...def.visual } : { ...def.visual, ...(saved.visual || {}) },
-        traits: { ...def.traits, ...(saved.traits || {}) },
+        traits: isClarkMigration ? { ...def.traits } : { ...def.traits, ...(saved.traits || {}) },
       };
     });
     return {

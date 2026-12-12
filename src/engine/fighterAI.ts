@@ -62,6 +62,11 @@ export interface FighterRuntimeView {
   maikeHasWeapon?: boolean;
   maikeOpponentInVoid?: boolean;
   maikeHasPrison?: boolean;
+  clarkMood?: 'relaxed' | 'serious';
+  clarkGlassesState?: 'intact' | 'misaligned' | 'cracked' | 'dropped' | 'destroyed';
+  clarkHasLiftableProp?: boolean;
+  clarkHoldingProp?: boolean;
+  clarkLiftingCapacityKg?: number;
   matchElapsed?: number;
 }
 
@@ -693,6 +698,36 @@ export class FighterAI {
         }
       }
 
+      // Clark Kenny — Superforça (Pure Physical Combat + Environmental Arsenal + Relaxed vs Serious AI)
+      if (self.power.id === 'superforca') {
+        const isSerious = self.clarkMood === 'serious';
+        const enemyIntangible = Boolean(enemy.maikeIntangible);
+        if (enemyIntangible) {
+          // Smart adaptation: don't waste colossal physical cooldowns on an intangible foe!
+          tScore -= 55;
+        } else if (tech.name === 'Impacto Absoluto') {
+          tScore += isSerious ? 86 : 48;
+          if (dist <= 9.5) tScore += 18;
+        } else if (tech.name === 'Arsenal do Ambiente') {
+          if (self.clarkHoldingProp) {
+            tScore += 92; // Immediately hurl held object!
+          } else if (self.clarkHasLiftableProp) {
+            tScore += (dist >= 3.6 ? 68 : 42) + (isSerious ? 12 : 22); // Loves showing off lifting props!
+          } else {
+            tScore += dist >= 5.2 ? 32 : -18;
+          }
+        } else if (tech.name === 'Impacto Supersônico') {
+          const underProjPressure = this.memory.observedProjectiles >= 1 || self.incomingThreat;
+          tScore += (underProjPressure ? 58 : 30) + (dist >= 3.2 && dist <= 9.5 ? 20 : -12);
+        } else if (tech.name === 'Ascensão Meteórica') {
+          tScore += dist <= 6.8 ? (isSerious ? 58 : 46) : 14;
+        } else if (tech.name === 'Ruptura Sísmica') {
+          tScore += dist <= 6.2 ? (isSerious ? 54 : 38) : -15;
+        } else if (tech.name === 'Punho Colossal') {
+          tScore += dist <= 3.6 ? 52 + (enemy.isBlocking ? 24 : 0) : -24;
+        }
+      }
+
       // Disciplined / Akira-like cautious students conserve big moves until decisive moments
       if (self.power.id === 'manipulacao_temporal' && energyRatio < 0.6 && hpRatio > 0.5 && enemyHpRatio > 0.45) {
         tScore -= 28;
@@ -825,6 +860,25 @@ export class FighterAI {
           if (scores['Ataque básico']) scores['Ataque básico'] -= 12;
           if (scores['Observação']) scores['Observação'] += 16;
         }
+      }
+    }
+
+    // Clark Kenny — Behavioral posture shift ONLY (Relaxed charismatic showman vs Serious focused brawler; NO strength multiplier!)
+    if (self.power.id === 'superforca') {
+      if (self.clarkMood === 'serious') {
+        // Serious mode after losing/breaking glasses or facing a superior foe: locked-in, zero showboating, relentless pressure!
+        scores['Rendição'] = 0;
+        scores['Fuga'] = 0;
+        if (scores['Observação']) scores['Observação'] -= 22;
+        if (scores['Recuo']) scores['Recuo'] -= 26;
+        if (scores['Aproximação']) scores['Aproximação'] += 28;
+        if (scores['Perseguição']) scores['Perseguição'] += 34;
+        if (scores['Ataque básico']) scores['Ataque básico'] += 24;
+        if (scores['Contra-ataque']) scores['Contra-ataque'] += 22;
+      } else {
+        // Relaxed charismatic mode: confident spacing, occasional playful reads, loves big flashy moves
+        if (earlyMatch && scores['Observação']) scores['Observação'] += 12;
+        if (scores['Ataque especial']) scores['Ataque especial'] += 10;
       }
     }
 

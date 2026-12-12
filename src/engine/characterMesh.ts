@@ -31,6 +31,7 @@ import {
 import { buildMorkaiRig } from './morkaiRig';
 import { animateMistushiRig, buildMistushiRig, MistushiPactRig } from './mistushiRig';
 import { animateMaikeRig, buildMaikeRig, MaikeDimensionalRig } from './maikeRig';
+import { animateClarkRig, buildClarkKennyRig, ClarkSpecialRig } from './clarkRig';
 
 export type AnimClip =
   | 'idle'
@@ -97,6 +98,7 @@ export interface ArticulatedCharacterRig {
   lucioRig?: LucioFrenzyRig;
   mistushiRig?: MistushiPactRig;
   maikeRig?: MaikeDimensionalRig;
+  clarkRig?: ClarkSpecialRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -701,6 +703,9 @@ export function buildArticulatedCharacter(
   }
   if (studentId === 'maike' || powerId === 'dominio_dimensional') {
     return buildMaikeRig(powerColorHex, contactShadowTex);
+  }
+  if (studentId === 'arthur_montenegro') {
+    return buildClarkKennyRig(powerColorHex, contactShadowTex);
   }
   const root = new THREE.Group();
   const hScale = visual.height / 1.76;
@@ -1738,6 +1743,34 @@ export function animateCharacterRig(
       airHeight,
     );
     beastShadowMult = Math.max(beastShadowMult, maikeOut.shadowMult);
+  }
+
+  // Clark Kenny: 1.90m Superforça + Independent 3D Sunglasses Physics + Dual Posture & 13 Expressions
+  if (rig.clarkRig) {
+    animateClarkRig(
+      rig,
+      rig.clarkRig,
+      {
+        mood: specialState?.clarkMood ?? 'relaxed',
+        glassesState: specialState?.clarkGlassesState ?? 'intact',
+        glassesAttached: specialState?.clarkGlassesAttached ?? true,
+        expression: specialState?.clarkExpression ?? 'charming_smile',
+        adjustGlassesTimer: specialState?.clarkAdjustGlassesTimer ?? 0,
+        holdingObject: Boolean(specialState?.clarkHoldingObject),
+        holdingTwoHands: Boolean(specialState?.clarkHoldingTwoHands),
+        droppedGlassesActive: Boolean(specialState?.clarkDroppedGlassesActive),
+        droppedGlassesPos: specialState?.clarkDroppedGlassesPos,
+        droppedGlassesRot: specialState?.clarkDroppedGlassesRot,
+        triggerShatter: Boolean(specialState?.clarkTriggerShatter),
+        activeSuperMove: specialState?.clarkActiveSuperMove ?? null,
+        superMoveTimer: specialState?.clarkSuperMoveTimer ?? 0,
+      },
+      clip,
+      clipTime,
+      elapsed,
+      dt,
+      airHeight,
+    );
   }
 
   if (rig.beastForms || rig.mahoragaRig) {

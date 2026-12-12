@@ -310,6 +310,12 @@ export interface FighterHudSnapshot {
   maikeOpponentInVoid?: boolean;
   maikePrisonHp?: number;
   maikePrisonMaxHp?: number;
+  clarkMood?: 'relaxed' | 'serious';
+  clarkGlassesState?: 'intact' | 'misaligned' | 'cracked' | 'dropped' | 'destroyed';
+  clarkGlassesIntegrity?: number;
+  clarkHeldObjectName?: string | null;
+  clarkHeldObjectKg?: number;
+  clarkLiftingCapacityKg?: number;
 }
 
 export interface BattleHudSnapshot {

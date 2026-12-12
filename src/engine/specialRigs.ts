@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { applyPS1Material } from './ps1Textures';
 import type { AnimClip, ArticulatedCharacterRig } from './characterMesh';
+import type { ClarkExpression, ClarkGlassesState, ClarkMood } from './clarkSystem';
 
 export interface InfinityRig {
   blindfold: THREE.Group;
@@ -93,6 +94,19 @@ export interface SpecialRigState {
     | 'sorriso_monstruoso'
     | 'dominante'
     | 'dano';
+  clarkMood?: ClarkMood;
+  clarkGlassesState?: ClarkGlassesState;
+  clarkGlassesAttached?: boolean;
+  clarkExpression?: ClarkExpression;
+  clarkAdjustGlassesTimer?: number;
+  clarkHoldingObject?: boolean;
+  clarkHoldingTwoHands?: boolean;
+  clarkDroppedGlassesActive?: boolean;
+  clarkDroppedGlassesPos?: THREE.Vector3;
+  clarkDroppedGlassesRot?: THREE.Euler;
+  clarkTriggerShatter?: boolean;
+  clarkActiveSuperMove?: string | null;
+  clarkSuperMoveTimer?: number;
 }
 
 function damp(cur: number, target: number, lambda: number, dt: number): number {

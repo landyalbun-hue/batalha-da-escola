@@ -33,6 +33,7 @@ import {
 import { getRarityMeta } from '../data/powersCatalog';
 import { ARENA_LIST } from '../engine/arenaBuilder';
 import { getEquipmentById } from '../engine/maikeSystem';
+import { CLARK_GLASSES_LABELS, formatMassKg } from '../engine/clarkSystem';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface BattleHUDProps {
@@ -64,6 +65,7 @@ interface BattleHUDProps {
       | 'catalog'
       | 'morkai_viewer'
       | 'maike_viewer'
+      | 'clark_viewer'
       | 'island_campus',
   ) => void;
   onCommandMistushiPact: (side: 1 | 2, pact: 'demon' | 'angel') => void;
@@ -312,6 +314,57 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
     );
   };
 
+  const renderClarkStatusBar = (side: 1 | 2, snap: typeof p1) => {
+    if (!snap || !snap.clarkGlassesState) return null;
+    const alignRight = side === 2;
+    const isSerious = snap.clarkMood === 'serious';
+    const gState = snap.clarkGlassesState;
+    const glassesColor =
+      gState === 'destroyed'
+        ? 'border-red-500 bg-red-950/80 text-red-200'
+        : gState === 'dropped'
+        ? 'border-orange-500 bg-orange-950/75 text-orange-200'
+        : gState === 'cracked'
+        ? 'border-amber-500 bg-amber-950/70 text-amber-200'
+        : gState === 'misaligned'
+        ? 'border-yellow-500/80 bg-yellow-950/60 text-yellow-200'
+        : 'border-slate-600 bg-slate-900/80 text-slate-200';
+
+    return (
+      <div
+        className={`mt-1 flex flex-wrap items-center gap-1.5 border border-[#C51B2D]/75 bg-[#1a0d12]/92 px-2 py-1 text-[10px] ${
+          alignRight ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        <span
+          className={`border px-1.5 py-0.5 font-display font-bold tracking-wide ${
+            isSerious
+              ? 'border-red-400 bg-red-950/85 text-red-200'
+              : 'border-amber-400/80 bg-amber-950/60 text-amber-200'
+          }`}
+        >
+          {isSerious ? 'Modo Sério' : 'Descontraído'}
+        </span>
+
+        <span className={`border px-1.5 py-0.5 font-bold ${glassesColor}`}>
+          Óculos: {CLARK_GLASSES_LABELS[gState]}
+        </span>
+
+        {snap.clarkLiftingCapacityKg && (
+          <span className="border border-red-800/70 bg-[#241016] px-1.5 py-0.5 font-mono-num text-amber-200">
+            Carga: {formatMassKg(snap.clarkLiftingCapacityKg)}
+          </span>
+        )}
+
+        {snap.clarkHeldObjectName && (
+          <span className="border border-amber-400 bg-amber-900/75 px-1.5 py-0.5 font-bold text-white">
+            Segurando: {snap.clarkHeldObjectName} ({formatMassKg(snap.clarkHeldObjectKg || 0)})
+          </span>
+        )}
+      </div>
+    );
+  };
+
   const activeCutscene = hud?.possessionCutscene ?? null;
 
   return (
@@ -419,6 +472,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
               </div>
               {renderMistushiPactBar(1, p1)}
               {renderMaikeStatusBar(1, p1)}
+              {renderClarkStatusBar(1, p1)}
             </div>
 
             {/* CENTER PS1 PIXEL TIMER */}
@@ -496,6 +550,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
               </div>
               {renderMistushiPactBar(2, p2)}
               {renderMaikeStatusBar(2, p2)}
+              {renderClarkStatusBar(2, p2)}
             </div>
           </div>
 
@@ -775,6 +830,13 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
               >
                 <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
                 Maike 3D
+              </button>
+              <button
+                onClick={() => onOpenModal('clark_viewer')}
+                className="flex items-center gap-1.5 border border-[#C51B2D] bg-[#2a0f16] px-2.5 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:border-amber-400 hover:text-white whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                Clark 3D
               </button>
             </div>
 

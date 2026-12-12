@@ -28,6 +28,13 @@ import {
   getEquipmentById,
   MAIKE_PROGRESSION_LADDER,
 } from '../engine/maikeSystem';
+import {
+  CLARK_CONFIG,
+  CLARK_STUDENT_ID,
+  formatMassLongPt,
+  getClarkNextAbility,
+  getLiftingCapacity,
+} from '../engine/clarkSystem';
 
 interface RosterViewProps {
   students: StudentRecord[];
@@ -44,6 +51,7 @@ interface RosterViewProps {
   onRestoreOriginalPowers: () => void;
   onOpenMorkaiViewer: () => void;
   onOpenMaikeViewer: () => void;
+  onOpenClarkViewer: () => void;
   gameDay: number;
   onAdvanceGameDay: () => void;
 }
@@ -63,6 +71,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRestoreOriginalPowers,
   onOpenMorkaiViewer,
   onOpenMaikeViewer,
+  onOpenClarkViewer,
   gameDay,
   onAdvanceGameDay,
 }) => {
@@ -762,6 +771,60 @@ export const RosterView: React.FC<RosterViewProps> = ({
                       </div>
                       <p className="mt-1.5 text-[10px] text-slate-400">
                         Nv.1–9: combate 100% físico (sem poderes). Nv.10: Intangibilidade real (ataques atravessam sem colisão; precisa materializar para atacar). Nv.90: Presença de Nhar&apos;Zul. Nv.100: Possessão Suprema (5s em tempo real, preserva % de vida, retorna à forma humana no fim da luta).
+                      </p>
+                    </div>
+                  );
+                })()}
+
+                {/* Clark Kenny — Superforça (1,90 m · 98 kg · 500 kg até 1.000 toneladas) */}
+                {(selected.id === CLARK_STUDENT_ID || selected.powerId === 'superforca') && (() => {
+                  const liftCap = getLiftingCapacity(studentLevel);
+                  const nextAb = getClarkNextAbility(studentLevel);
+                  return (
+                    <div className="border border-[#C51B2D]/80 bg-[#1a0d12] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-display text-xs font-bold tracking-wider text-amber-300 uppercase">
+                            Clark Kenny — Superforça Física Pura (1,90 m · 98 kg)
+                          </span>
+                          <div className="mt-0.5 font-mono-num text-[11px] font-semibold text-white">
+                            Capacidade Atual (Nv.{studentLevel}):{' '}
+                            <span className="text-amber-300">{formatMassLongPt(liftCap)}</span> · Máx. Nv.100: 1.000 toneladas
+                          </div>
+                        </div>
+                        <button
+                          onClick={onOpenClarkViewer}
+                          className="border border-amber-400/90 bg-[#C51B2D] px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-[#dc2626] whitespace-nowrap"
+                        >
+                          Visualizador 3D &amp; Testes
+                        </button>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                        {CLARK_CONFIG.abilities.map((ab) => {
+                          const reached = studentLevel >= ab.level;
+                          return (
+                            <div
+                              key={ab.id}
+                              className={`border px-2 py-1 text-[10px] ${
+                                reached
+                                  ? 'border-red-500/65 bg-[#2a1219] text-red-100'
+                                  : 'border-slate-800 bg-[#120b0e] text-slate-500'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between font-mono-num font-bold">
+                                <span className="truncate">{ab.name}</span>
+                                <span className="text-amber-300">Nv.{ab.level}</span>
+                              </div>
+                              <div className="truncate opacity-85">{ab.summary}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <p className="mt-1.5 text-[10px] text-slate-300">
+                        Óculos escuros 3D independentes: golpes na cabeça podem desalinhar, rachar, derrubar ou estilhaçar os óculos, trocando Clark para postura SÉRIA (sem bônus sobrenatural de força).
+                        {nextAb ? ` Próxima habilidade: ${nextAb.name} (Nv.${nextAb.level}).` : ' Todas as 6 habilidades de Superforça desbloqueadas!'}
                       </p>
                     </div>
                   );

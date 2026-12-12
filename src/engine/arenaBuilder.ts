@@ -37,6 +37,11 @@ export interface ArenaProp {
   hp: number;
   destroyed: boolean;
   thrownBySide: 1 | 2 | null;
+  heldBySide: 1 | 2 | null;
+  massKg: number;
+  label: string;
+  liftable: boolean;
+  destructibleStructure?: boolean;
   electrifiedTimer: number;
   frozenTimer: number;
 }
@@ -197,11 +202,17 @@ function createPropHelper(
   let isStone = false;
   let isPlant = false;
   let hp = 85;
+  let massKg = 250;
+  let label = 'Objeto da Arena';
+  let liftable = true;
+  let destructibleStructure = false;
 
   if (kind === 'metal_barrel') {
     radius = 0.48;
     height = 1.15;
     isMetal = true;
+    massKg = 420;
+    label = 'Barril de Aço';
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.12, 8), barrelMat);
     body.position.y = 0.56;
     body.castShadow = true;
@@ -214,6 +225,8 @@ function createPropHelper(
   } else if (kind === 'crate') {
     radius = 0.72;
     height = 1.15;
+    massKg = 180;
+    label = 'Caixa Reforçada';
     const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), crateMat);
     box.position.y = 0.575;
     box.castShadow = true;
@@ -225,6 +238,9 @@ function createPropHelper(
     movable = false;
     isStone = true;
     hp = 260;
+    massKg = 14500;
+    label = 'Pilar de Concreto';
+    destructibleStructure = true;
     const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.5), darkSteelMat);
     base.position.y = 0.175;
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.35, 1.25), pillarMat);
@@ -238,6 +254,9 @@ function createPropHelper(
     movable = false;
     isStone = true;
     hp = 200;
+    massKg = 4200;
+    label = 'Monólito de Cristal';
+    destructibleStructure = true;
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 0.4, 6), pillarMat);
     base.position.y = 0.2;
     const crystal = new THREE.Mesh(
@@ -260,6 +279,8 @@ function createPropHelper(
     movable = false;
     isPlant = true;
     hp = 120;
+    massKg = 950;
+    label = 'Jardineira de Pedra';
     const tub = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 1.0), darkSteelMat);
     tub.position.y = 0.275;
     const bush1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), foliageMat);
@@ -286,9 +307,92 @@ function createPropHelper(
     hp,
     destroyed: false,
     thrownBySide: null,
+    heldBySide: null,
+    massKg,
+    label,
+    liftable,
+    destructibleStructure,
     electrifiedTimer: 0,
     frozenTimer: 0,
   });
+}
+
+/**
+ * Spawns a finite liftable concrete rubble chunk from destroyed structures or crater impacts.
+ * Never spawns infinitely (hard-capped at 16 active arena props).
+ */
+export function spawnArenaRubbleFragment(
+  arena: BuiltArena,
+  x: number,
+  z: number,
+  massKg = 460,
+  label = 'Bloco de Concreto',
+): ArenaProp | null {
+  const activeCount = arena.props.filter((p) => !p.destroyed).length;
+  if (activeCount >= 16) return null;
+
+  const pGroup = new THREE.Group();
+  const scale = THREE.MathUtils.clamp(0.55 + Math.log10(Math.max(100, massKg)) * 0.14, 0.62, 1.32);
+  const concreteMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({
+      color: '#78716c',
+      roughness: 0.94,
+      metalness: 0.05,
+      flatShading: true,
+    }),
+  );
+  const rebarMat = new THREE.MeshStandardMaterial({
+    color: '#3f3f46',
+    roughness: 0.6,
+    metalness: 0.75,
+    flatShading: true,
+  });
+
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.56 * scale, 0), concreteMat);
+  rock.scale.set(1.15, 0.78, 0.95);
+  rock.position.y = 0.42 * scale;
+  rock.castShadow = true;
+  rock.receiveShadow = true;
+  pGroup.add(rock);
+
+  // Exposed steel rebar rods for PS1 industrial rubble feel
+  for (let i = 0; i < 2; i++) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55 * scale, 5), rebarMat);
+    rod.position.set((i === 0 ? -0.22 : 0.24) * scale, 0.52 * scale, 0.1 * scale);
+    rod.rotation.set(0.35, 0, i === 0 ? 0.6 : -0.5);
+    pGroup.add(rod);
+  }
+
+  const clampedX = THREE.MathUtils.clamp(x, arena.bounds.minX + 0.8, arena.bounds.maxX - 0.8);
+  const clampedZ = THREE.MathUtils.clamp(z, arena.bounds.minZ + 0.8, arena.bounds.maxZ - 0.8);
+  pGroup.position.set(clampedX, 0, clampedZ);
+  arena.group.add(pGroup);
+
+  const prop: ArenaProp = {
+    id: `rubble_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+    kind: 'crate',
+    mesh: pGroup,
+    position: new THREE.Vector3(clampedX, 0, clampedZ),
+    velocity: new THREE.Vector3((Math.random() - 0.5) * 3.5, 3.2, (Math.random() - 0.5) * 3.5),
+    radius: 0.55 * scale,
+    height: 0.86 * scale,
+    movable: true,
+    isMetal: false,
+    isStone: true,
+    isPlant: false,
+    hp: 95,
+    destroyed: false,
+    thrownBySide: null,
+    heldBySide: null,
+    massKg,
+    label,
+    liftable: true,
+    destructibleStructure: false,
+    electrifiedTimer: 0,
+    frozenTimer: 0,
+  };
+  arena.props.push(prop);
+  return prop;
 }
 
 function disposeArenaGroup(group: THREE.Group): void {

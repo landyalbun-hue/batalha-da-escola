@@ -66,7 +66,11 @@ export type ArenaId =
   | 'cidade_metropole'
   | 'cidade_destruida'
   | 'super_torneio'
-  | 'dimensao_vazio';
+  | 'dimensao_vazio'
+  | 'campo_treinamento'
+  | 'patio_escola'
+  | 'vulcao_ilha'
+  | 'floresta_ilha';
 
 export interface ArenaMetadata {
   id: ArenaId;

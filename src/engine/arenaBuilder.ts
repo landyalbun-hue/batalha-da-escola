@@ -2,6 +2,23 @@ import * as THREE from 'three';
 import { ArenaId, ArenaMetadata } from '../types/game';
 import { applyPS1Material, ArenaTextureSet } from './ps1Textures';
 import { buildVoidDimensionSceneGroup } from './maikeRig';
+import {
+  buildDetailedAcademySchool,
+  buildDetailedCar,
+  buildDetailedHouse,
+  buildDetailedTree,
+  buildIslandHorizonBackdrop,
+  createBannerTexture,
+  PngCrowdPlacement,
+  populatePngCrowd,
+} from './arenaScenery';
+import {
+  buildCampoTreinamentoArena,
+  buildFlorestaIlhaArena,
+  buildInsaneSuperTorneioArena,
+  buildPatioEscolaArena,
+  buildVulcaoIlhaArena,
+} from './extraArenas';
 
 export type PropKind = 'metal_barrel' | 'crate' | 'stone_pillar' | 'planter' | 'crystal_pylon';
 
@@ -104,9 +121,37 @@ export const ARENA_LIST: ArenaMetadata[] = [
   {
     id: 'super_torneio',
     name: 'Arena do Super Torneio',
-    subtitle: 'Coliseu monumental dourado com obeliscos de energia, arquibancadas gigantes e multidão',
-    environmentSummary: 'Mega-ringue octogonal · Holofotes épicos · Plateia lotada em delírio',
+    subtitle: 'Mega-Coliseu Celestial com anéis holográficos, feixes de plasma, telões gigantes e plateia PNG em delírio',
+    environmentSummary: 'Mega-ringue celestial · Drones e lasers · Plateia expressiva lotada',
     accentHex: '#facc15',
+  },
+  {
+    id: 'campo_treinamento',
+    name: 'Campo de Treinamento (Escola)',
+    subtitle: 'Ginásio interno tecnológico da Academia Nexus com galeria de alunos no 2º andar e alvos de treino',
+    environmentSummary: 'Arena interna Nexus · Galeria com plateia PNG · Barris e caixas táticas',
+    accentHex: '#38bdf8',
+  },
+  {
+    id: 'patio_escola',
+    name: 'Pátio da Escola (Academia Nexus)',
+    subtitle: 'Grande pátio ensolarado diante da escola gigante da Academia Nexus, fonte, casas, carros e colegas',
+    environmentSummary: 'Escola gigante ao fundo · Fonte central · Luz solar aberta e torcida',
+    accentHex: '#a855f7',
+  },
+  {
+    id: 'vulcao_ilha',
+    name: 'Vulcão da Ilha',
+    subtitle: 'Platô vulcânico de basalto sobre a caldeira ativa de lava com cascatas incandescentes e brasas',
+    environmentSummary: 'Caldeira de magma · Rochas de obsidiana · Calor extremo e cristais',
+    accentHex: '#ff5500',
+  },
+  {
+    id: 'floresta_ilha',
+    name: 'Floresta da Ilha',
+    subtitle: 'Clareira ancestral cercada por árvores gigantes, riacho cristalino, ruínas com musgo e vaga-lumes',
+    environmentSummary: 'Árvores colossais · Riacho condutor · Vegetação densa e raios de sol',
+    accentHex: '#22c55e',
   },
   {
     id: 'dimensao_vazio',
@@ -390,6 +435,54 @@ function buildIndustrialWarehouse(textures: ArenaTextureSet): BuiltArena {
   zones.push({ id: 'zone_shadow_1', kind: 'shadow', position: new THREE.Vector3(-8.5, 0, -5.2), radius: 3.2 });
   zones.push({ id: 'zone_shadow_2', kind: 'shadow', position: new THREE.Vector3(8.5, 0, -5.2), radius: 3.2 });
 
+  // Overhead Industrial Gantry Crane, Glowing Conduits, Spinning Exhaust Fans & Parked Patrol Car!
+  const gantryRail = new THREE.Mesh(new THREE.BoxGeometry(26.5, 0.75, 0.9), rustedSteelMat);
+  gantryRail.position.set(0, 9.2, -5.8);
+  const craneCab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.35, 1.4), new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.6, flatShading: true }));
+  craneCab.position.set(3.5, 8.6, -5.8);
+  group.add(gantryRail, craneCab);
+
+  // Glowing Industrial Reactor Pipes along the back wall
+  const cyanPipeMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+  for (const px of [-9.5, -6.5, 6.5, 9.5]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 10.5, 6), darkSteelMat);
+    pipe.position.set(px, 5.25, -10.0);
+    const glowBand = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.45, 6), cyanPipeMat);
+    glowBand.position.set(px, 6.2, -10.0);
+    group.add(pipe, glowBand);
+  }
+
+  // Twin Spinning Wall Ventilation Exhaust Fans on back wall
+  const exhaustFans: THREE.Group[] = [];
+  for (const fx of [-4.2, 4.2]) {
+    const fanRim = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.18, 6, 12), darkSteelMat);
+    fanRim.position.set(fx, 7.6, -10.12);
+    const fanHub = new THREE.Group();
+    fanHub.position.set(fx, 7.6, -10.06);
+    for (let b = 0; b < 4; b++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.4, 0.08), rustedSteelMat);
+      blade.rotation.z = (b / 4) * Math.PI;
+      fanHub.add(blade);
+    }
+    group.add(fanRim, fanHub);
+    exhaustFans.push(fanHub);
+  }
+
+  // Detailed Nexus Patrol Car parked by the back warehouse loading bay!
+  const bayCar = buildDetailedCar({ style: 'police', headlightsOn: true, scale: 0.92 });
+  bayCar.position.set(8.6, 0, -8.8);
+  bayCar.rotation.y = -0.35;
+  group.add(bayCar);
+
+  // Expressive PNG Observers & Instructors watching from the elevated left observation catwalk!
+  const indObservers: PngCrowdPlacement[] = [
+    { x: -12.1, y: 1.45, z: -3.2, yaw: Math.PI / 2, scale: 0.95, phase: 0.4, variant: 3 },
+    { x: -12.1, y: 1.45, z: -5.4, yaw: Math.PI / 2, scale: 0.96, phase: 1.8, variant: 0 },
+    { x: -12.1, y: 1.45, z: -7.5, yaw: Math.PI / 2, scale: 0.94, phase: 3.1, variant: 8 },
+  ];
+  const indCrowd = populatePngCrowd(indObservers, { baseWidth: 1.0, baseHeight: 1.5 });
+  group.add(indCrowd.group);
+
   createPropHelper(group, props, zones, textures, 'barrel_1', 'metal_barrel', -3.6, -4.6);
   createPropHelper(group, props, zones, textures, 'barrel_2', 'metal_barrel', 3.8, 4.2);
   createPropHelper(group, props, zones, textures, 'barrel_3', 'metal_barrel', 7.2, -3.6);
@@ -407,13 +500,20 @@ function buildIndustrialWarehouse(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#0c1116',
-    fogDensity: 0.03,
-    update: (_dt, elapsed) => {
+    fogDensity: 0.025,
+    update: (dt, elapsed, excitement) => {
+      indCrowd.update(dt, elapsed, excitement);
+      for (let i = 0; i < exhaustFans.length; i++) {
+        exhaustFans[i].rotation.z = elapsed * (i === 0 ? 2.6 : -2.9);
+      }
       for (let i = 0; i < lampLights.length; i++) {
-        lampLights[i].intensity = 17.5 + Math.sin(elapsed * 6.5 + i * 2.1) * 1.1;
+        lampLights[i].intensity = 18.5 + Math.sin(elapsed * 6.5 + i * 2.1) * 1.1;
       }
     },
-    dispose: () => disposeArenaGroup(group),
+    dispose: () => {
+      indCrowd.dispose();
+      disposeArenaGroup(group);
+    },
   };
 }
 
@@ -555,32 +655,46 @@ function buildGrandTournamentArena(textures: ArenaTextureSet): BuiltArena {
     }
   });
 
-  // Giant Overhead Tournament Scoreboard Arch positioned cleanly BEHIND the back grandstand (z = -18.8)
-  const archLeft = new THREE.Mesh(new THREE.BoxGeometry(0.85, 11.8, 0.85), steelMat);
-  archLeft.position.set(-10.5, 5.0, -18.8);
+  // Giant Overhead Tournament Scoreboard Arch with Crisp Glowing Nexus Banner Texture!
+  const gtBannerTex = createBannerTexture('GRANDE TORNEIO NEXUS', 'ESTÁDIO OFICIAL DA ACADEMIA', '#f59e0b', '#12182b');
+  const archLeft = new THREE.Mesh(new THREE.BoxGeometry(0.95, 12.6, 0.95), steelMat);
+  archLeft.position.set(-11.2, 5.4, -18.8);
   const archRight = archLeft.clone();
-  archRight.position.x = 10.5;
-  const archBeam = new THREE.Mesh(new THREE.BoxGeometry(22.2, 2.0, 0.9), crimsonMat);
-  archBeam.position.set(0, 10.6, -18.8);
+  archRight.position.x = 11.2;
+  const archBeam = new THREE.Mesh(new THREE.BoxGeometry(23.8, 3.1, 1.0), crimsonMat);
+  archBeam.position.set(0, 11.2, -18.8);
   const screenGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(15.5, 1.25),
-    new THREE.MeshBasicMaterial({ color: '#fbbf24' }),
+    new THREE.PlaneGeometry(18.6, 2.45),
+    new THREE.MeshBasicMaterial({ map: gtBannerTex }),
   );
-  screenGlow.position.set(0, 10.6, -18.22);
+  screenGlow.position.set(0, 11.2, -18.22);
   group.add(archLeft, archRight, archBeam, screenGlow);
 
-  // Tiered Stadium Grandstands (Back, Left, and Right — camera in front is completely unobstructed)
-  interface SpectatorSeat {
-    x: number;
-    y: number;
-    z: number;
-    yaw: number;
-    phase: number;
-    scale: number;
+  // Sweeping Stadium Spotlight Beams & Outer Stadium Rim Canopy!
+  const spotBeams: THREE.Mesh[] = [];
+  for (const sx of [-16, 16]) {
+    const beam = new THREE.Mesh(
+      new THREE.ConeGeometry(2.6, 26, 8, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: '#fde68a',
+        transparent: true,
+        opacity: 0.08,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    beam.position.set(sx, 12, -16.5);
+    group.add(beam);
+    spotBeams.push(beam);
   }
-  const seats: SpectatorSeat[] = [];
 
-  // Deterministic pseudo-random for consistent crowd layout
+  // Distant Giant Academy Dome Silhouette & City Lights rising behind the stadium bowl
+  const bgSchool = buildDetailedAcademySchool({ scale: 0.65, nightMode: true });
+  bgSchool.position.set(0, -1.0, -44);
+  group.add(bgSchool);
+
+  // Tiered Stadium Grandstands Packed with Expressive PNG Crowd Spectators!
+  const seats: PngCrowdPlacement[] = [];
   let crowdSeed = 1337;
   const nextRand = () => {
     crowdSeed = (crowdSeed * 16807) % 2147483647;
@@ -589,21 +703,22 @@ function buildGrandTournamentArena(textures: ArenaTextureSet): BuiltArena {
 
   // Back grandstand (5 stepped rows: z from -10.8 to -16.8)
   for (let row = 0; row < 5; row++) {
-    const tierY = 0.25 + row * 1.05;
+    const tierY = 0.25 + row * 1.08;
     const tierZ = -10.8 - row * 1.48;
-    const step = new THREE.Mesh(new THREE.BoxGeometry(28.5, 1.05, 1.44), bleacherMat);
-    step.position.set(0, tierY - 0.525, tierZ);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(29.0, 1.08, 1.44), bleacherMat);
+    step.position.set(0, tierY - 0.54, tierZ);
     group.add(step);
 
-    for (let x = -12.8; x <= 12.8; x += 1.18) {
-      if (nextRand() < 0.08) continue;
+    for (let x = -13.2; x <= 13.2; x += 1.42) {
+      if (nextRand() < 0.07) continue;
       seats.push({
         x: x + (nextRand() - 0.5) * 0.24,
         y: tierY,
-        z: tierZ + (nextRand() - 0.5) * 0.2,
-        yaw: 0,
+        z: tierZ + (nextRand() - 0.5) * 0.18,
+        yaw: (nextRand() - 0.5) * 0.16,
         phase: nextRand() * Math.PI * 2,
-        scale: 0.88 + nextRand() * 0.22,
+        scale: 0.92 + nextRand() * 0.18,
+        variant: Math.floor(nextRand() * 10),
       });
     }
   }
@@ -611,98 +726,29 @@ function buildGrandTournamentArena(textures: ArenaTextureSet): BuiltArena {
   // Left & Right side grandstands (4 stepped rows: x from ±14.6 to ±19.0, z from -8.8 to +6.8)
   for (const side of [-1, 1] as const) {
     for (let row = 0; row < 4; row++) {
-      const tierY = 0.25 + row * 1.05;
+      const tierY = 0.25 + row * 1.08;
       const tierX = side * (14.6 + row * 1.46);
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.05, 17.6), bleacherMat);
-      step.position.set(tierX, tierY - 0.525, -1.0);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.08, 18.0), bleacherMat);
+      step.position.set(tierX, tierY - 0.54, -1.0);
       group.add(step);
 
-      for (let z = -8.6; z <= 6.6; z += 1.24) {
-        if (nextRand() < 0.1) continue;
+      for (let z = -8.6; z <= 6.6; z += 1.52) {
+        if (nextRand() < 0.08) continue;
         seats.push({
-          x: tierX + (nextRand() - 0.5) * 0.2,
+          x: tierX + (nextRand() - 0.5) * 0.18,
           y: tierY,
           z: z + (nextRand() - 0.5) * 0.22,
           yaw: side === -1 ? Math.PI / 2 : -Math.PI / 2,
           phase: nextRand() * Math.PI * 2,
-          scale: 0.88 + nextRand() * 0.22,
+          scale: 0.92 + nextRand() * 0.18,
+          variant: Math.floor(nextRand() * 10),
         });
       }
     }
   }
 
-  // Animated Low-Poly PS1 Crowd (InstancedMesh with smooth accumulated phase — zero strobing!)
-  const crowdCount = seats.length;
-  const torsoGeo = new THREE.BoxGeometry(0.46, 0.58, 0.28);
-  const headGeo = new THREE.BoxGeometry(0.24, 0.25, 0.24);
-  const armGeo = new THREE.BoxGeometry(0.68, 0.18, 0.16);
-
-  const crowdMatTorso = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true });
-  const crowdMatHead = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true });
-  const crowdMatArms = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, flatShading: true });
-
-  const crowdTorso = new THREE.InstancedMesh(torsoGeo, crowdMatTorso, crowdCount);
-  const crowdHead = new THREE.InstancedMesh(headGeo, crowdMatHead, crowdCount);
-  const crowdArms = new THREE.InstancedMesh(armGeo, crowdMatArms, crowdCount);
-  crowdTorso.frustumCulled = false;
-  crowdHead.frustumCulled = false;
-  crowdArms.frustumCulled = false;
-
-  const shirtPalette = [
-    '#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#a855f7',
-    '#e2e8f0', '#ec4899', '#06b6d4', '#f97316', '#64748b',
-  ];
-  const skinPalette = ['#f2d2bc', '#d9a480', '#b87d56', '#8d5638', '#e6bd9d'];
-  const tmpColor = new THREE.Color();
-  const dummy = new THREE.Object3D();
-
-  for (let i = 0; i < crowdCount; i++) {
-    tmpColor.set(shirtPalette[i % shirtPalette.length]);
-    crowdTorso.setColorAt(i, tmpColor);
-    crowdArms.setColorAt(i, tmpColor);
-    tmpColor.set(skinPalette[i % skinPalette.length]);
-    crowdHead.setColorAt(i, tmpColor);
-  }
-  if (crowdTorso.instanceColor) crowdTorso.instanceColor.needsUpdate = true;
-  if (crowdHead.instanceColor) crowdHead.instanceColor.needsUpdate = true;
-  if (crowdArms.instanceColor) crowdArms.instanceColor.needsUpdate = true;
-
-  let crowdAnimPhase = 0;
-  let smoothExcitement = 0.2;
-
-  const updateCrowd = (dt: number, excitement: number) => {
-    const safeDt = Math.min(0.05, Math.max(0, dt));
-    smoothExcitement += (excitement - smoothExcitement) * Math.min(1, safeDt * 5.0);
-    crowdAnimPhase += safeDt * (3.8 + smoothExcitement * 5.4);
-
-    const cheerAmp = 0.06 + smoothExcitement * 0.24;
-    for (let i = 0; i < crowdCount; i++) {
-      const s = seats[i];
-      const wave = Math.sin(crowdAnimPhase + s.phase);
-      const bounce = Math.abs(wave) * cheerAmp;
-
-      dummy.position.set(s.x, s.y + 0.34 * s.scale + bounce, s.z);
-      dummy.rotation.set(0, s.yaw, 0);
-      dummy.scale.setScalar(s.scale);
-      dummy.updateMatrix();
-      crowdTorso.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(s.x, s.y + 0.78 * s.scale + bounce, s.z);
-      dummy.updateMatrix();
-      crowdHead.setMatrixAt(i, dummy.matrix);
-
-      const armLift = 0.44 + wave * 0.12 + smoothExcitement * 0.28;
-      dummy.position.set(s.x, s.y + armLift * s.scale + bounce, s.z);
-      dummy.updateMatrix();
-      crowdArms.setMatrixAt(i, dummy.matrix);
-    }
-    crowdTorso.instanceMatrix.needsUpdate = true;
-    crowdHead.instanceMatrix.needsUpdate = true;
-    crowdArms.instanceMatrix.needsUpdate = true;
-  };
-  updateCrowd(0.016, 0.2);
-
-  group.add(crowdTorso, crowdHead, crowdArms);
+  const pngCrowd = populatePngCrowd(seats, { baseWidth: 1.08, baseHeight: 1.62 });
+  group.add(pngCrowd.group);
 
   // Perimeter props so center ring stays open for duels and champion ceremony
   zones.push({ id: 'tourney_light', kind: 'light', position: new THREE.Vector3(0, 0, 0), radius: 5.5 });
@@ -719,14 +765,21 @@ function buildGrandTournamentArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#101628',
-    fogDensity: 0.012,
+    fogDensity: 0.01,
     update: (dt, elapsed, excitement) => {
-      updateCrowd(dt, excitement);
+      pngCrowd.update(dt, elapsed, excitement);
+      for (let i = 0; i < spotBeams.length; i++) {
+        spotBeams[i].rotation.z = Math.sin(elapsed * 0.8 + i * 2.1) * 0.42;
+      }
       for (let i = 0; i < lampLights.length; i++) {
-        lampLights[i].intensity = 13.5 + smoothExcitement * 5.5 + Math.sin(elapsed * 3.0 + i) * 0.8;
+        lampLights[i].intensity = 15.5 + excitement * 6.5 + Math.sin(elapsed * 3.0 + i) * 0.8;
       }
     },
-    dispose: () => disposeArenaGroup(group),
+    dispose: () => {
+      pngCrowd.dispose();
+      gtBannerTex.dispose();
+      disposeArenaGroup(group);
+    },
   };
 }
 
@@ -798,33 +851,70 @@ function buildRooftopArena(textures: ArenaTextureSet): BuiltArena {
   beacon.position.set(-10.5, 10.1, -7.0);
   group.add(antBase, antMast, beacon);
 
-  // Distant low-poly city skyline beyond the rooftop drop-off (outdoor horizon!)
-  const cityMat = new THREE.MeshStandardMaterial({ color: '#1f2336', roughness: 0.92, flatShading: true });
+  // Sunset Island Ocean, Volcano Peak & Drifting Golden Clouds below the Rooftop!
+  const sunsetHorizon = buildIslandHorizonBackdrop({
+    includeVolcano: true,
+    includeOcean: true,
+    includeClouds: true,
+    sunsetTint: true,
+    yOffset: -14,
+  });
+  group.add(sunsetHorizon.group);
+
+  // Rotating Rooftop Radar Dish
+  const radarDish = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.7, 8), parapetMat);
+  radarDish.position.set(10.2, 3.2, -7.2);
+  radarDish.rotation.z = -0.6;
+  const radarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 2.5, 6), steelMat);
+  radarBase.position.set(10.2, 1.25, -7.2);
+  group.add(radarBase, radarDish);
+
+  // Adjacent Giant Academia Nexus Dome & Coastal Town Houses visible across the sunset skyline!
+  const nearbySchool = buildDetailedAcademySchool({ scale: 0.85, nightMode: true });
+  nearbySchool.position.set(-28, -16, -38);
+  nearbySchool.rotation.y = 0.42;
+  group.add(nearbySchool);
+
+  const cityMat = new THREE.MeshStandardMaterial({ color: '#1f2336', roughness: 0.9, flatShading: true });
   const winGlowMat = new THREE.MeshBasicMaterial({ color: '#fbbf24' });
   const buildings: [number, number, number, number, number][] = [
-    [-34, -28, 7, 36, 7],
     [-20, -34, 9, 44, 8],
-    [-6, -38, 8, 30, 8],
+    [-6, -38, 8, 34, 8],
     [10, -36, 10, 48, 9],
     [26, -30, 8, 38, 7],
     [36, -16, 7, 32, 8],
     [-36, -12, 8, 28, 7],
-    [34, 8, 9, 34, 8],
-    [-34, 10, 8, 30, 8],
   ];
   for (const [bx, bz, bw, bh, bd] of buildings) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), cityMat);
     b.position.set(bx, bh * 0.5 - 24, bz);
     group.add(b);
+    // Illuminated sunset window bands
+    for (let wy = -12; wy < bh - 26; wy += 4.2) {
+      const wStrip = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.7, 1.1), winGlowMat);
+      wStrip.position.set(bx, wy, bz + bd * 0.5 + 0.08);
+      group.add(wStrip);
+    }
     const roofBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), winGlowMat);
     roofBeacon.position.set(bx, bh - 23.6, bz);
     group.add(roofBeacon);
   }
 
+  // Detailed Town Houses on the hillside terrace below
+  for (const [hx, hz, col] of [
+    [22, -20, '#e8dcc8'],
+    [32, -22, '#f5d0c5'],
+    [-26, -22, '#dbeafe'],
+  ] as [number, number, string][]) {
+    const h = buildDetailedHouse({ wallHex: col, roofHex: '#7c2d12', nightGlow: true, scale: 1.4 });
+    h.position.set(hx, -14, hz);
+    group.add(h);
+  }
+
   // Warm sunset rim & rooftop work lights
-  const sunLight = new THREE.PointLight('#ff9e5e', 28, 40, 1.3);
+  const sunLight = new THREE.PointLight('#ff9e5e', 30, 44, 1.25);
   sunLight.position.set(0, 11, -12);
-  const padLight = new THREE.PointLight('#fde68a', 14, 24, 1.5);
+  const padLight = new THREE.PointLight('#fde68a', 16, 26, 1.45);
   padLight.position.set(0, 8, 4);
   group.add(sunLight, padLight);
   lampLights.push(sunLight, padLight);
@@ -843,10 +933,15 @@ function buildRooftopArena(textures: ArenaTextureSet): BuiltArena {
     props,
     zones,
     lampLights,
-    skyColorHex: '#3c2942',
-    fogDensity: 0.013,
-    update: (_dt, elapsed) => {
+    skyColorHex: '#462c4d',
+    fogDensity: 0.011,
+    update: (dt, elapsed) => {
       beacon.visible = Math.sin(elapsed * 4.5) > -0.2;
+      radarDish.rotation.y = elapsed * 0.9;
+      for (let i = 0; i < sunsetHorizon.clouds.length; i++) {
+        sunsetHorizon.clouds[i].position.x += dt * 0.4;
+        if (sunsetHorizon.clouds[i].position.x > 65) sunsetHorizon.clouds[i].position.x = -65;
+      }
     },
     dispose: () => disposeArenaGroup(group),
   };
@@ -921,7 +1016,7 @@ function buildSubterraneanRuinsArena(textures: ArenaTextureSet): BuiltArena {
     group.add(rock);
   }
 
-  // Giant glowing crystal spires around back cavern wall
+  // Giant glowing crystal spires, ancient vaulted arches, cavern stalactites & subterranean waterfalls!
   const spireCoords: [number, number, number][] = [
     [-9.5, 2.2, -9.2],
     [0, 3.0, -9.8],
@@ -940,6 +1035,39 @@ function buildSubterraneanRuinsArena(textures: ArenaTextureSet): BuiltArena {
       lampLights.push(pLight);
     }
   });
+
+  // Ancient Carved Stone Temple Archway & Glowing Subterranean Waterfalls
+  const templeArchL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 8.8, 1.8), caveRockMat);
+  templeArchL.position.set(-5.8, 4.4, -10.8);
+  const templeArchR = templeArchL.clone();
+  templeArchR.position.x = 5.8;
+  const templeLintel = new THREE.Mesh(new THREE.BoxGeometry(14.5, 1.6, 2.2), caveRockMat);
+  templeLintel.position.set(0, 9.2, -10.8);
+  group.add(templeArchL, templeArchR, templeLintel);
+
+  const waterfalls: THREE.Mesh[] = [];
+  const wfMat = new THREE.MeshBasicMaterial({ color: '#5eead4', transparent: true, opacity: 0.52 });
+  for (const wx of [-4.2, 4.2]) {
+    const wf = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 10.5), wfMat);
+    wf.position.set(wx, 5.2, -11.4);
+    group.add(wf);
+    waterfalls.push(wf);
+  }
+
+  // Hanging Cavern Stalactites & Floating Luminous Runic Crystal Shards
+  for (let s = -10; s <= 10; s += 4.0) {
+    const stal = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.4, 5), caveRockMat);
+    stal.rotation.x = Math.PI;
+    stal.position.set(s, 11.4, -9.2 - (Math.abs(s) % 3));
+    group.add(stal);
+  }
+  const floatRunes: THREE.Mesh[] = [];
+  for (let r = 0; r < 6; r++) {
+    const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), crystalMat);
+    rune.position.set(-7.5 + r * 3.0, 3.8 + (r % 2) * 1.4, -8.5);
+    group.add(rune);
+    floatRunes.push(rune);
+  }
 
   // Warm torchlight accents
   const torchLight = new THREE.PointLight('#f59e0b', 16, 22, 1.5);
@@ -963,8 +1091,15 @@ function buildSubterraneanRuinsArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#0b181f',
-    fogDensity: 0.022,
+    fogDensity: 0.019,
     update: (_dt, elapsed) => {
+      for (let i = 0; i < waterfalls.length; i++) {
+        waterfalls[i].scale.x = 0.92 + Math.sin(elapsed * 7.5 + i) * 0.1;
+      }
+      for (let i = 0; i < floatRunes.length; i++) {
+        floatRunes[i].rotation.y = elapsed * 1.8 + i;
+        floatRunes[i].position.y = 3.8 + (i % 2) * 1.4 + Math.sin(elapsed * 2.2 + i) * 0.35;
+      }
       for (let i = 0; i < lampLights.length; i++) {
         lampLights[i].intensity = 18 + Math.sin(elapsed * 3.2 + i * 1.7) * 3.0;
       }
@@ -1109,59 +1244,67 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
   buildFenceSegment(-12.6, 0, 17.4, Math.PI / 2);
   buildFenceSegment(12.6, 0, 17.4, Math.PI / 2);
 
-  // Two parked blocky PS1 street-racer cars outside the fence casting headlight beams
-  const buildParkedCar = (x: number, z: number, rotY: number, bodyHex: string) => {
-    const car = new THREE.Group();
-    car.position.set(x, 0, z);
-    car.rotation.y = rotY;
-    const bodyMat = applyPS1Material(
-      new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.4, metalness: 0.5, flatShading: true }),
-    );
-    const glassMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
-    const tireMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.9, flatShading: true });
-    const headMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+  // Detailed 3D Street-Racer Cars parked outside the fence with glowing volumetric headlights!
+  const car1 = buildDetailedCar({ bodyHex: '#b91c1c', style: 'sport', headlightsOn: true });
+  car1.position.set(-7.6, 0, -10.9);
+  car1.rotation.y = 0.28;
+  const car2 = buildDetailedCar({ bodyHex: '#1d4ed8', style: 'sport', headlightsOn: true });
+  car2.position.set(7.6, 0, -10.8);
+  car2.rotation.y = -0.32;
+  const car3 = buildDetailedCar({ style: 'police', headlightsOn: false });
+  car3.position.set(-15.5, 0, -8.5);
+  car3.rotation.y = 0.72;
+  group.add(car1, car2, car3);
 
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.65, 4.1), bodyMat);
-    chassis.position.y = 0.62;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.56, 2.0), glassMat);
-    cabin.position.set(0, 1.18, -0.2);
-    car.add(chassis, cabin);
-
-    const wheelCoords: [number, number][] = [
-      [-0.92, 1.25],
-      [0.92, 1.25],
-      [-0.92, -1.25],
-      [0.92, -1.25],
-    ];
-    for (const [wx, wz] of wheelCoords) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 8), tireMat);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(wx, 0.36, wz);
-      car.add(wheel);
+  // Expressive PNG Underground Street-Fight Spectators cheering behind the chain-link fence!
+  const streetCrowdSeats: PngCrowdPlacement[] = [];
+  for (let x = -10.5; x <= 10.5; x += 2.1) {
+    if (Math.abs(x) > 5.4 && Math.abs(x) < 9.5) continue; // Space for headlights
+    streetCrowdSeats.push({
+      x,
+      y: 0.02,
+      z: -9.5,
+      yaw: 0,
+      scale: 0.96,
+      phase: x * 0.9,
+      variant: Math.abs(Math.round(x * 3)) % 10,
+    });
+  }
+  for (const side of [-1, 1] as const) {
+    for (let z = -5.5; z <= 5.5; z += 2.6) {
+      streetCrowdSeats.push({
+        x: side * 13.6,
+        y: 0.02,
+        z,
+        yaw: side === -1 ? Math.PI / 2 : -Math.PI / 2,
+        scale: 0.95,
+        phase: z + side * 2,
+        variant: Math.abs(Math.round(z * 2 + side * 5)) % 10,
+      });
     }
+  }
+  const streetCrowd = populatePngCrowd(streetCrowdSeats, { baseWidth: 1.04, baseHeight: 1.56 });
+  group.add(streetCrowd.group);
 
-    const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.08), headMat);
-    hlL.position.set(-0.6, 0.68, 2.06);
-    const hlR = hlL.clone();
-    hlR.position.x = 0.6;
-    car.add(hlL, hlR);
-
-    group.add(car);
-  };
-
-  buildParkedCar(-7.2, -10.6, 0.22, '#991b1b');
-  buildParkedCar(7.4, -10.5, -0.25, '#1d4ed8');
+  // Detailed 3D Nighttime Urban Houses flanking the neon alley blocks!
+  const urbanHouseL = buildDetailedHouse({ wallHex: '#334155', roofHex: '#1e293b', trimHex: '#94a3b8', nightGlow: true, scale: 1.1 });
+  urbanHouseL.position.set(-17.8, 0, 5.2);
+  urbanHouseL.rotation.y = Math.PI / 2;
+  const urbanHouseR = buildDetailedHouse({ wallHex: '#3f3f46', roofHex: '#27272a', trimHex: '#a1a1aa', nightGlow: true, scale: 1.1 });
+  urbanHouseR.position.set(17.8, 0, 5.2);
+  urbanHouseR.rotation.y = -Math.PI / 2;
+  group.add(urbanHouseL, urbanHouseR);
 
   // Surrounding low-poly city buildings & vibrant neon signs
   const neonMeshes: THREE.Mesh[] = [];
   const cityBuildings: [number, number, number, number, number, string][] = [
-    [-16, -15, 7, 15, 6, '#ec4899'],
-    [-8, -17, 8, 19, 6, '#22d3ee'],
-    [1, -18, 9, 22, 6, '#f59e0b'],
-    [10, -17, 7, 17, 6, '#a855f7'],
-    [17, -14, 7, 14, 6, '#ec4899'],
-    [-19, -3, 6, 13, 10, '#22d3ee'],
-    [19, -3, 6, 13, 10, '#f59e0b'],
+    [-16, -16, 7, 16, 6, '#ec4899'],
+    [-8, -18, 8, 21, 6, '#22d3ee'],
+    [1, -19, 9, 24, 6, '#f59e0b'],
+    [10, -18, 7, 19, 6, '#a855f7'],
+    [17, -15, 7, 15, 6, '#ec4899'],
+    [-19, -4, 6, 14, 9, '#22d3ee'],
+    [19, -4, 6, 14, 9, '#f59e0b'],
   ];
 
   cityBuildings.forEach(([bx, bz, bw, bh, bd, neonHex], idx) => {
@@ -1172,7 +1315,6 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
     bMesh.position.set(bx, bh / 2, bz);
     group.add(bMesh);
 
-    // Glowing lit apartment windows
     const winMat = new THREE.MeshBasicMaterial({ color: idx % 3 === 0 ? '#fde68a' : '#38bdf8' });
     for (let wy = 3; wy < bh - 2; wy += 2.6) {
       for (let wx = -bw * 0.3; wx <= bw * 0.3; wx += 1.6) {
@@ -1183,7 +1325,6 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
       }
     }
 
-    // Neon vertical / horizontal urban billboard strip
     const neonBar = new THREE.Mesh(
       new THREE.BoxGeometry(bw * 0.55, 0.72, 0.2),
       new THREE.MeshBasicMaterial({ color: neonHex }),
@@ -1193,7 +1334,7 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
     neonMeshes.push(neonBar);
   });
 
-  // Two sodium streetlights flanking the alley ring
+  // Sodium & Neon streetlights flanking the alley ring
   const lampCoords: [number, number, string][] = [
     [-10.5, -7.8, '#fb923c'],
     [10.5, -7.8, '#ec4899'],
@@ -1214,7 +1355,6 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
     }
   });
 
-  // Interactive street-fight props (metal barrels & crates!)
   createPropHelper(group, props, zones, textures, 'city_barrel_1', 'metal_barrel', -6.8, -4.6);
   createPropHelper(group, props, zones, textures, 'city_barrel_2', 'metal_barrel', 6.8, -4.4);
   createPropHelper(group, props, zones, textures, 'city_barrel_3', 'metal_barrel', 5.8, 4.6);
@@ -1229,8 +1369,9 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#0c1020',
-    fogDensity: 0.017,
-    update: (_dt, elapsed, excitement) => {
+    fogDensity: 0.0155,
+    update: (dt, elapsed, excitement) => {
+      streetCrowd.update(dt, elapsed, excitement);
       for (let i = 0; i < lampLights.length; i++) {
         lampLights[i].intensity = 22 + Math.sin(elapsed * 5.2 + i * 2.1) * 3.5 + excitement * 6;
       }
@@ -1239,7 +1380,10 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
         neonMeshes[i].scale.set(s, 1, 1);
       }
     },
-    dispose: () => disposeArenaGroup(group),
+    dispose: () => {
+      streetCrowd.dispose();
+      disposeArenaGroup(group);
+    },
   };
 }
 
@@ -1270,33 +1414,11 @@ function buildCampusExternoArena(textures: ArenaTextureSet): BuiltArena {
   const marbleTrimMat = applyPS1Material(
     new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.72, metalness: 0.1, flatShading: true }),
   );
-  const academyWallMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.78, flatShading: true }),
-  );
   const academyRoofMat = applyPS1Material(
     new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.68, flatShading: true }),
   );
-  const glassMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: '#38bdf8',
-      roughness: 0.25,
-      metalness: 0.55,
-      emissive: '#0c4a6e',
-      emissiveIntensity: 0.35,
-      flatShading: true,
-    }),
-  );
-  const goldMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.35, metalness: 0.65, flatShading: true }),
-  );
   const barkMat = applyPS1Material(
     new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.92, flatShading: true }),
-  );
-  const leafMatA = applyPS1Material(
-    new THREE.MeshStandardMaterial({ color: '#2d6a3e', roughness: 0.88, flatShading: true }),
-  );
-  const leafMatB = applyPS1Material(
-    new THREE.MeshStandardMaterial({ color: '#408f4c', roughness: 0.86, flatShading: true }),
   );
 
   // Expansive campus lawn base slightly below courtyard stone (prevents Z-fighting)
@@ -1369,67 +1491,55 @@ function buildCampusExternoArena(textures: ArenaTextureSet): BuiltArena {
   zones.push({ id: 'campus_fountain_water', kind: 'water', position: new THREE.Vector3(0, 0, -6.4), radius: 3.4 });
   zones.push({ id: 'campus_sunlight', kind: 'light', position: new THREE.Vector3(0, 0, 0), radius: 9.5 });
 
-  // Grand Academia Nexus Main School Building in the background
-  const schoolGroup = new THREE.Group();
-  schoolGroup.position.set(0, 0, -19.5);
+  // Monumental Upgraded Giant 3D Academia Nexus School + Island Horizon Backdrop!
+  const campusHorizon = buildIslandHorizonBackdrop({ includeVolcano: true, includeOcean: true, includeClouds: true, yOffset: -0.6 });
+  group.add(campusHorizon.group);
 
-  const mainWing = new THREE.Mesh(new THREE.BoxGeometry(28, 11.5, 7.5), academyWallMat);
-  mainWing.position.y = 5.75;
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(29.2, 1.6, 8.4), academyRoofMat);
-  roof.position.y = 12.2;
-  const clockTower = new THREE.Mesh(new THREE.BoxGeometry(5.2, 6.2, 4.6), academyWallMat);
-  clockTower.position.set(0, 15.6, 0);
-  const towerSpire = new THREE.Mesh(new THREE.ConeGeometry(3.4, 3.6, 4), academyRoofMat);
-  towerSpire.rotation.y = Math.PI / 4;
-  towerSpire.position.set(0, 20.4, 0);
-  const clockFace = new THREE.Mesh(new THREE.CircleGeometry(1.3, 12), goldMat);
-  clockFace.position.set(0, 16.0, 2.36);
-
-  // Classical entrance columns & glass windows
-  for (let cx = -11; cx <= 11; cx += 4.4) {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 10.5, 8), marbleTrimMat);
-    col.position.set(cx, 5.25, 4.0);
-    schoolGroup.add(col);
-  }
-  for (let wx = -11; wx <= 11; wx += 3.6) {
-    for (const wy of [3.5, 7.8]) {
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), glassMat);
-      win.position.set(wx, wy, 3.82);
-      schoolGroup.add(win);
-    }
-  }
-  const grandSteps = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.85, 2.4), marbleTrimMat);
-  grandSteps.position.set(0, 0.425, 4.6);
-
-  schoolGroup.add(mainWing, roof, clockTower, towerSpire, clockFace, grandSteps);
+  const schoolGroup = buildDetailedAcademySchool({ scale: 0.96, nightMode: false });
+  schoolGroup.position.set(0, 0, -24.5);
   group.add(schoolGroup);
 
-  // Low-poly campus trees flanking the outdoor courtyard
-  const treePositions: [number, number, number][] = [
-    [-15.2, -10.2, 1.15],
-    [-15.8, -3.0, 1.0],
-    [-15.2, 4.8, 1.1],
-    [15.2, -10.2, 1.15],
-    [15.8, -3.0, 1.05],
-    [15.2, 4.8, 1.1],
-    [-10.2, -12.8, 0.95],
-    [10.2, -12.8, 0.95],
+  // Detailed 3D Island Town Houses & Parked Cars along the outer campus avenues
+  const cHouseL = buildDetailedHouse({ wallHex: '#f5e6d3', roofHex: '#9a3412', stories: 2, scale: 1.1 });
+  cHouseL.position.set(-26, 0, -14);
+  cHouseL.rotation.y = 0.48;
+  const cHouseR = buildDetailedHouse({ wallHex: '#e2e8f0', roofHex: '#1e3a8a', stories: 2, scale: 1.1 });
+  cHouseR.position.set(26, 0, -14);
+  cHouseR.rotation.y = -0.48;
+  group.add(cHouseL, cHouseR);
+
+  const cCarL = buildDetailedCar({ bodyHex: '#2563eb', style: 'sedan' });
+  cCarL.position.set(-19.5, 0, 2.2);
+  cCarL.rotation.y = 0.25;
+  const cCarR = buildDetailedCar({ bodyHex: '#facc15', style: 'taxi' });
+  cCarR.position.set(19.5, 0, -3.5);
+  cCarR.rotation.y = -0.2;
+  group.add(cCarL, cCarR);
+
+  // Detailed Composite Campus Trees & Palms framing the outdoor courtyard
+  const treePositions: [number, number, 'oak' | 'palm' | 'pine', number][] = [
+    [-15.2, -10.2, 'oak', 1.15],
+    [-15.8, -3.0, 'palm', 1.05],
+    [-15.2, 4.8, 'oak', 1.1],
+    [15.2, -10.2, 'oak', 1.15],
+    [15.8, -3.0, 'palm', 1.05],
+    [15.2, 4.8, 'oak', 1.1],
+    [-10.2, -13.2, 'pine', 1.0],
+    [10.2, -13.2, 'pine', 1.0],
   ];
-  treePositions.forEach(([tx, tz, sc], idx) => {
-    const tree = new THREE.Group();
-    tree.position.set(tx, 0, tz);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * sc, 0.4 * sc, 2.8 * sc, 6), barkMat);
-    trunk.position.y = 1.4 * sc;
-    const crown1 = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(1.75 * sc, 0),
-      idx % 2 === 0 ? leafMatA : leafMatB,
-    );
-    crown1.position.set(0, 3.6 * sc, 0);
-    const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25 * sc, 0), leafMatB);
-    crown2.position.set(0.65 * sc, 4.5 * sc, 0.35 * sc);
-    tree.add(trunk, crown1, crown2);
-    group.add(tree);
-  });
+  for (const [tx, tz, st, sc] of treePositions) {
+    const tr = buildDetailedTree(st, sc);
+    tr.position.set(tx, 0, tz);
+    group.add(tr);
+  }
+
+  // Expressive PNG Students cheering around the campus courtyard!
+  const campusCrowdSeats: PngCrowdPlacement[] = [];
+  for (const cx of [-9.5, -6.2, 6.2, 9.5]) {
+    campusCrowdSeats.push({ x: cx, y: 0.02, z: -9.8, yaw: 0, scale: 0.96, phase: cx, variant: Math.abs(Math.round(cx)) % 10 });
+  }
+  const campusCrowd = populatePngCrowd(campusCrowdSeats, { baseWidth: 1.02, baseHeight: 1.54 });
+  group.add(campusCrowd.group);
 
   // Campus benches along left & right stone borders
   const benchPositions: [number, number, number][] = [
@@ -1460,7 +1570,6 @@ function buildCampusExternoArena(textures: ArenaTextureSet): BuiltArena {
   group.add(sunFill);
   lampLights.push(sunFill);
 
-  // Interactive campus courtyard props (planters, decorative stone pillars & supply crates)
   createPropHelper(group, props, zones, textures, 'camp_planter_1', 'planter', -7.4, -4.8);
   createPropHelper(group, props, zones, textures, 'camp_planter_2', 'planter', 7.4, -4.8);
   createPropHelper(group, props, zones, textures, 'camp_planter_3', 'planter', -7.4, 4.8);
@@ -1477,12 +1586,20 @@ function buildCampusExternoArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#6ea8dc',
-    fogDensity: 0.0075,
-    update: (_dt, elapsed) => {
+    fogDensity: 0.0068,
+    update: (dt, elapsed, excitement) => {
+      campusCrowd.update(dt, elapsed, excitement);
       waterJet.scale.y = 0.92 + Math.sin(elapsed * 7.5) * 0.12;
       waterJet.rotation.y = elapsed * 2.2;
+      for (let i = 0; i < campusHorizon.clouds.length; i++) {
+        campusHorizon.clouds[i].position.x += dt * 0.42;
+        if (campusHorizon.clouds[i].position.x > 65) campusHorizon.clouds[i].position.x = -65;
+      }
     },
-    dispose: () => disposeArenaGroup(group),
+    dispose: () => {
+      campusCrowd.dispose();
+      disposeArenaGroup(group);
+    },
   };
 }
 
@@ -1612,33 +1729,49 @@ function buildCidadeMetropoleArena(textures: ArenaTextureSet): BuiltArena {
     group.add(bGroup);
   });
 
-  // Composite Daytime City Cars parked along the avenue curb
-  const buildCityCar = (x: number, z: number, rotY: number, colorHex: string) => {
-    const car = new THREE.Group();
-    car.position.set(x, 0, z);
-    car.rotation.y = rotY;
-    const paintMat = applyPS1Material(
-      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.55, flatShading: true }),
-    );
-    const cabinMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.25, metalness: 0.6, flatShading: true });
-    const tireMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.92, flatShading: true });
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.65, 4.0), paintMat);
-    chassis.position.y = 0.62;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.55, 2.0), cabinMat);
-    cabin.position.set(0, 1.18, -0.15);
-    car.add(chassis, cabin);
-    for (const [wx, wz] of [[-0.92, 1.2], [0.92, 1.2], [-0.92, -1.2], [0.92, -1.2]] as [number, number][]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.26, 8), tireMat);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(wx, 0.35, wz);
-      car.add(wheel);
-    }
-    group.add(car);
-  };
-  buildCityCar(-13.8, -6.2, Math.PI / 2, '#facc15'); // City taxi!
-  buildCityCar(13.8, -6.2, -Math.PI / 2, '#2563eb');
-  buildCityCar(-7.4, -10.8, 0.08, '#e11d48');
-  buildCityCar(7.8, -10.8, -0.06, '#f8fafc');
+  // Detailed 3D Daytime City Cars (Taxi, Police, Sport, Sedan) + Moving Outer Avenue Traffic!
+  const mcCar1 = buildDetailedCar({ style: 'taxi' });
+  mcCar1.position.set(-14.2, 0, -6.2);
+  mcCar1.rotation.y = Math.PI / 2;
+  const mcCar2 = buildDetailedCar({ style: 'police' });
+  mcCar2.position.set(14.2, 0, -6.2);
+  mcCar2.rotation.y = -Math.PI / 2;
+  const mcCar3 = buildDetailedCar({ bodyHex: '#e11d48', style: 'sport' });
+  mcCar3.position.set(-7.4, 0, -10.8);
+  mcCar3.rotation.y = 0.12;
+  const mcCar4 = buildDetailedCar({ bodyHex: '#2563eb', style: 'sedan' });
+  mcCar4.position.set(7.8, 0, -10.8);
+  mcCar4.rotation.y = -0.08;
+  group.add(mcCar1, mcCar2, mcCar3, mcCar4);
+
+  // Moving background traffic car cruising smoothly along the far back avenue
+  const movingTrafficCar = buildDetailedCar({ bodyHex: '#10b981', style: 'sport' });
+  movingTrafficCar.position.set(-22, 0, -13.2);
+  movingTrafficCar.rotation.y = Math.PI / 2;
+  group.add(movingTrafficCar);
+
+  // Detailed 3D Coastal City Houses tucked along the sunny avenues + Sidewalk Trees!
+  const mHouseL = buildDetailedHouse({ wallHex: '#fef3c7', roofHex: '#c2410c', stories: 2, scale: 1.05 });
+  mHouseL.position.set(-16.5, 0.22, -13.2);
+  mHouseL.rotation.y = 0.25;
+  const mHouseR = buildDetailedHouse({ wallHex: '#e0f2fe', roofHex: '#1d4ed8', stories: 2, scale: 1.05 });
+  mHouseR.position.set(16.5, 0.22, -13.2);
+  mHouseR.rotation.y = -0.25;
+  group.add(mHouseL, mHouseR);
+
+  for (const [tx, tz] of [[-15.2, 1.5], [15.2, 1.5], [-15.2, 7.5], [15.2, 7.5]] as [number, number][]) {
+    const tr = buildDetailedTree('oak', 0.85);
+    tr.position.set(tx, 0.22, tz);
+    group.add(tr);
+  }
+
+  // Expressive PNG City Spectators watching the street battle from the sidewalks!
+  const metroSeats: PngCrowdPlacement[] = [];
+  for (let x = -11.5; x <= 11.5; x += 2.8) {
+    metroSeats.push({ x, y: 0.26, z: -10.0, yaw: 0, scale: 0.94, phase: x, variant: Math.abs(Math.round(x * 2)) % 10 });
+  }
+  const metroCrowd = populatePngCrowd(metroSeats, { baseWidth: 1.02, baseHeight: 1.54 });
+  group.add(metroCrowd.group);
 
   // Animated Traffic Lights at intersection corners
   const trafficGreenMeshes: THREE.Mesh[] = [];
@@ -1690,15 +1823,21 @@ function buildCidadeMetropoleArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#7bb5e8',
-    fogDensity: 0.0085,
-    update: (_dt, elapsed) => {
+    fogDensity: 0.008,
+    update: (dt, elapsed, excitement) => {
+      metroCrowd.update(dt, elapsed, excitement);
+      movingTrafficCar.position.x += dt * 7.2;
+      if (movingTrafficCar.position.x > 26) movingTrafficCar.position.x = -26;
       const greenPhase = Math.floor(elapsed / 4.5) % 2 === 0;
       for (let i = 0; i < trafficGreenMeshes.length; i++) {
         trafficGreenMeshes[i].visible = greenPhase;
         trafficRedMeshes[i].visible = !greenPhase;
       }
     },
-    dispose: () => disposeArenaGroup(group),
+    dispose: () => {
+      metroCrowd.dispose();
+      disposeArenaGroup(group);
+    },
   };
 }
 
@@ -1813,15 +1952,34 @@ function buildCidadeDestruidaArena(textures: ArenaTextureSet): BuiltArena {
     group.add(ruin);
   });
 
-  // Overturned burning car wreck & flickering flame plumes around perimeter
-  const wreck = new THREE.Group();
-  wreck.position.set(-10.6, 0.48, -9.2);
-  wreck.rotation.set(0.18, 0.55, 2.72);
-  const wreckBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.68, 4.0), rebarMat);
-  const wreckCab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 1.9), scorchedMat);
-  wreckCab.position.set(0, 0.52, -0.2);
-  wreck.add(wreckBody, wreckCab);
-  group.add(wreck);
+  // Detailed 3D Wrecked & Burning Cars + Ruined Houses amidst the urban rubble!
+  const wreck1 = buildDetailedCar({ wrecked: true, style: 'sedan' });
+  wreck1.position.set(-10.8, 0.35, -9.4);
+  wreck1.rotation.y = 0.65;
+  const wreck2 = buildDetailedCar({ wrecked: true, style: 'taxi' });
+  wreck2.position.set(11.6, 0.25, -9.8);
+  wreck2.rotation.y = -0.82;
+  group.add(wreck1, wreck2);
+
+  const ruinHouseL = buildDetailedHouse({ ruined: true, stories: 2, scale: 1.1 });
+  ruinHouseL.position.set(-16.5, 0, 6.2);
+  ruinHouseL.rotation.y = Math.PI / 2 - 0.14;
+  const ruinHouseR = buildDetailedHouse({ ruined: true, stories: 1, scale: 1.15 });
+  ruinHouseR.position.set(16.5, 0, 5.8);
+  ruinHouseR.rotation.y = -Math.PI / 2 + 0.12;
+  group.add(ruinHouseL, ruinHouseR);
+
+  // Rising Glowing Ash & Ember Sparks drifting across the ruined city sky!
+  const ruinEmbers: { mesh: THREE.Mesh; bx: number; bz: number; speed: number; phase: number }[] = [];
+  const ashGeo = new THREE.OctahedronGeometry(0.18, 0);
+  for (let i = 0; i < 24; i++) {
+    const em = new THREE.Mesh(ashGeo, i % 2 === 0 ? emberMat : fireCoreMat);
+    const bx = -14 + (i / 24) * 28;
+    const bz = -11 + ((i * 5) % 18);
+    em.position.set(bx, (i % 8) * 1.2, bz);
+    group.add(em);
+    ruinEmbers.push({ mesh: em, bx, bz, speed: 1.4 + (i % 4) * 0.45, phase: i * 1.2 });
+  }
 
   // Toppled streetlight pole across rear rubble
   const fallenPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 6.5, 6), rebarMat);
@@ -1877,7 +2035,7 @@ function buildCidadeDestruidaArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#2b1518',
-    fogDensity: 0.017,
+    fogDensity: 0.0155,
     update: (_dt, elapsed) => {
       for (let i = 0; i < lampLights.length; i++) {
         lampLights[i].intensity = 24 + Math.sin(elapsed * 9.5 + i * 2.4) * 5.2;
@@ -1887,6 +2045,12 @@ function buildCidadeDestruidaArena(textures: ArenaTextureSet): BuiltArena {
         const flicker = 0.85 + Math.sin(elapsed * 14 + i * 1.9) * 0.25;
         fl.scale.set(0.92 + Math.cos(elapsed * 11 + i) * 0.1, flicker, 0.92);
         fl.rotation.y = elapsed * (i % 2 === 0 ? 2.4 : -2.8);
+      }
+      for (let i = 0; i < ruinEmbers.length; i++) {
+        const e = ruinEmbers[i];
+        const y = ((elapsed * e.speed + e.phase) % 11.5) + 0.5;
+        e.mesh.position.set(e.bx + Math.sin(elapsed * 1.8 + e.phase) * 0.8, y, e.bz);
+        e.mesh.rotation.y = elapsed * 2.6;
       }
     },
     dispose: () => disposeArenaGroup(group),
@@ -1899,293 +2063,7 @@ function buildCidadeDestruidaArena(textures: ArenaTextureSet): BuiltArena {
  * ============================================================================
  */
 function buildSuperTorneioArena(textures: ArenaTextureSet): BuiltArena {
-  const group = new THREE.Group();
-  const bounds = { minX: -11.5, maxX: 11.5, minZ: -7.2, maxZ: 7.2 };
-  const props: ArenaProp[] = [];
-  const zones: ArenaZone[] = [];
-  const lampLights: THREE.PointLight[] = [];
-
-  const obsidianMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6, metalness: 0.35, flatShading: true }),
-  );
-  const deckMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: '#cbd5e1',
-      map: textures.tournamentFloor,
-      roughness: 0.55,
-      metalness: 0.22,
-      flatShading: true,
-    }),
-  );
-  const royalGoldMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: '#facc15',
-      emissive: '#854d0e',
-      emissiveIntensity: 0.28,
-      roughness: 0.28,
-      metalness: 0.85,
-      flatShading: true,
-    }),
-  );
-  const royalBlueMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.52, metalness: 0.35, flatShading: true }),
-  );
-  const bleacherMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({ map: textures.bleacherConcrete, color: '#273244', roughness: 0.88, flatShading: true }),
-  );
-  const energyCyanMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-  const energyGoldMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
-
-  // Outer colossal coliseum pit
-  const pitFloor = new THREE.Mesh(
-    new THREE.PlaneGeometry(130, 130),
-    new THREE.MeshStandardMaterial({ color: '#090d1a', roughness: 0.94, metalness: 0.06 }),
-  );
-  pitFloor.rotation.x = -Math.PI / 2;
-  pitFloor.position.y = -1.25;
-  group.add(pitFloor);
-
-  // Grand tiered plinth & wide championship stage slab (zero coplanar flicker!)
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(26.2, 1.15, 17.6), obsidianMat);
-  plinth.position.y = -0.675;
-  group.add(plinth);
-
-  const combatDeck = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.1, 16.0), deckMat);
-  combatDeck.position.y = -0.05;
-  combatDeck.receiveShadow = true;
-  group.add(combatDeck);
-
-  // Golden & royal-blue perimeter curbs around the Super Tournament stage
-  const curbN = new THREE.Mesh(new THREE.BoxGeometry(25.6, 0.2, 0.5), royalGoldMat);
-  curbN.position.set(0, 0.0, -8.25);
-  const curbS = curbN.clone();
-  curbS.position.z = 8.25;
-  const curbW = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 16.0), royalGoldMat);
-  curbW.position.set(-12.55, 0.0, 0);
-  const curbE = curbW.clone();
-  curbE.position.x = 12.55;
-  group.add(curbN, curbS, curbW, curbE);
-
-  // Radiant Multi-Ring Super Championship Center Emblem
-  const superRingOuter = new THREE.Mesh(
-    new THREE.RingGeometry(3.8, 4.3, 32),
-    new THREE.MeshBasicMaterial({
-      color: '#facc15',
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.82,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-  );
-  superRingOuter.rotation.x = -Math.PI / 2;
-  superRingOuter.position.y = 0.016;
-  const superRingMid = new THREE.Mesh(
-    new THREE.RingGeometry(2.1, 2.45, 8),
-    new THREE.MeshBasicMaterial({
-      color: '#38bdf8',
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.78,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    }),
-  );
-  superRingMid.rotation.x = -Math.PI / 2;
-  superRingMid.position.y = 0.02;
-  group.add(superRingOuter, superRingMid);
-
-  // 4 Monumental Super Tournament Obelisk Pylons with Spinning Energy Rings!
-  const spinningRings: THREE.Mesh[] = [];
-  const obeliskCoords: [number, number, boolean][] = [
-    [-12.8, -8.4, true],
-    [12.8, -8.4, true],
-    [-12.8, 8.4, false],
-    [12.8, 8.4, false],
-  ];
-  obeliskCoords.forEach(([ox, oz, isBack]) => {
-    const h = isBack ? 5.6 : 1.5;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, h, 1.15), obsidianMat);
-    base.position.set(ox, h * 0.5, oz);
-    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.35, 1.28), royalGoldMat);
-    goldBand.position.set(ox, h - 0.3, oz);
-    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(isBack ? 0.68 : 0.36, 0), energyGoldMat);
-    crystal.position.set(ox, h + (isBack ? 0.9 : 0.45), oz);
-    group.add(base, goldBand, crystal);
-
-    if (isBack) {
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 6, 18), energyCyanMat);
-      halo.position.set(ox, h + 0.9, oz);
-      group.add(halo);
-      spinningRings.push(halo);
-    }
-  });
-
-  // Colossal Overhead Super-Tournament Crown Arch & Giant Golden Scoreboard
-  const archL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 15.0, 1.1), royalGoldMat);
-  archL.position.set(-12.5, 6.5, -21.2);
-  const archR = archL.clone();
-  archR.position.x = 12.5;
-  const archHeader = new THREE.Mesh(new THREE.BoxGeometry(26.6, 2.8, 1.2), royalBlueMat);
-  archHeader.position.set(0, 13.8, -21.2);
-  const crownTop = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), royalGoldMat);
-  crownTop.position.set(0, 16.2, -21.2);
-  const megaScreen = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 1.8), energyGoldMat);
-  megaScreen.position.set(0, 13.8, -20.52);
-  group.add(archL, archR, archHeader, crownTop, megaScreen);
-
-  // Massive 6-Tier Coliseum Grandstands + Packed Animated Cheering Crowd!
-  interface SuperSeat {
-    x: number;
-    y: number;
-    z: number;
-    yaw: number;
-    phase: number;
-    scale: number;
-  }
-  const seats: SuperSeat[] = [];
-  let seed = 9001;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-
-  for (let row = 0; row < 6; row++) {
-    const ty = 0.35 + row * 1.15;
-    const tz = -11.6 - row * 1.5;
-    const step = new THREE.Mesh(new THREE.BoxGeometry(33.0, 1.15, 1.46), bleacherMat);
-    step.position.set(0, ty - 0.575, tz);
-    group.add(step);
-
-    for (let x = -14.8; x <= 14.8; x += 1.25) {
-      if (rand() < 0.06) continue;
-      seats.push({
-        x: x + (rand() - 0.5) * 0.2,
-        y: ty,
-        z: tz + (rand() - 0.5) * 0.2,
-        yaw: 0,
-        phase: rand() * Math.PI * 2,
-        scale: 0.9 + rand() * 0.2,
-      });
-    }
-  }
-
-  for (const side of [-1, 1] as const) {
-    for (let row = 0; row < 5; row++) {
-      const ty = 0.35 + row * 1.15;
-      const tx = side * (16.0 + row * 1.5);
-      const step = new THREE.Mesh(new THREE.BoxGeometry(1.46, 1.15, 20.0), bleacherMat);
-      step.position.set(tx, ty - 0.575, -1.2);
-      group.add(step);
-
-      for (let z = -9.8; z <= 7.6; z += 1.32) {
-        if (rand() < 0.08) continue;
-        seats.push({
-          x: tx + (rand() - 0.5) * 0.2,
-          y: ty,
-          z: z + (rand() - 0.5) * 0.2,
-          yaw: side === -1 ? Math.PI / 2 : -Math.PI / 2,
-          phase: rand() * Math.PI * 2,
-          scale: 0.9 + rand() * 0.2,
-        });
-      }
-    }
-  }
-
-  const crowdCount = seats.length;
-  const cTorso = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.46, 0.58, 0.28),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, flatShading: true }),
-    crowdCount,
-  );
-  const cHead = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.24, 0.25, 0.24),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, flatShading: true }),
-    crowdCount,
-  );
-  cTorso.frustumCulled = false;
-  cHead.frustumCulled = false;
-
-  const palette = ['#facc15', '#38bdf8', '#ef4444', '#a855f7', '#10b981', '#f97316', '#f8fafc', '#ec4899'];
-  const skinPal = ['#f2d2bc', '#d9a480', '#b87d56', '#8d5638'];
-  const tmpCol = new THREE.Color();
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < crowdCount; i++) {
-    tmpCol.set(palette[i % palette.length]);
-    cTorso.setColorAt(i, tmpCol);
-    tmpCol.set(skinPal[i % skinPal.length]);
-    cHead.setColorAt(i, tmpCol);
-  }
-  if (cTorso.instanceColor) cTorso.instanceColor.needsUpdate = true;
-  if (cHead.instanceColor) cHead.instanceColor.needsUpdate = true;
-
-  let crowdPhase = 0;
-  let smoothExc = 0.35;
-  const updateSuperCrowd = (dt: number, exc: number) => {
-    const safeDt = Math.min(0.05, Math.max(0, dt));
-    smoothExc += (exc - smoothExc) * Math.min(1, safeDt * 5);
-    crowdPhase += safeDt * (4.2 + smoothExc * 5.8);
-    const amp = 0.08 + smoothExc * 0.28;
-    for (let i = 0; i < crowdCount; i++) {
-      const s = seats[i];
-      const bounce = Math.abs(Math.sin(crowdPhase + s.phase)) * amp;
-      dummy.position.set(s.x, s.y + 0.34 * s.scale + bounce, s.z);
-      dummy.rotation.set(0, s.yaw, 0);
-      dummy.scale.setScalar(s.scale);
-      dummy.updateMatrix();
-      cTorso.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(s.x, s.y + 0.78 * s.scale + bounce, s.z);
-      dummy.updateMatrix();
-      cHead.setMatrixAt(i, dummy.matrix);
-    }
-    cTorso.instanceMatrix.needsUpdate = true;
-    cHead.instanceMatrix.needsUpdate = true;
-  };
-  updateSuperCrowd(0.016, 0.35);
-  group.add(cTorso, cHead);
-
-  // Stadium spotlight lighting
-  const goldSpot1 = new THREE.PointLight('#fde68a', 26, 46, 1.25);
-  goldSpot1.position.set(-8, 12, -6);
-  const cyanSpot2 = new THREE.PointLight('#bae6fd', 22, 46, 1.25);
-  cyanSpot2.position.set(8, 12, 4);
-  group.add(goldSpot1, cyanSpot2);
-  lampLights.push(goldSpot1, cyanSpot2);
-
-  zones.push({ id: 'super_light', kind: 'light', position: new THREE.Vector3(0, 0, 0), radius: 7.5 });
-  createPropHelper(group, props, zones, textures, 'st_crystal_1', 'crystal_pylon', -9.6, -5.8);
-  createPropHelper(group, props, zones, textures, 'st_crystal_2', 'crystal_pylon', 9.6, -5.8);
-  createPropHelper(group, props, zones, textures, 'st_barrel_1', 'metal_barrel', -9.4, 5.4);
-  createPropHelper(group, props, zones, textures, 'st_barrel_2', 'metal_barrel', 9.4, 5.4);
-
-  return {
-    id: 'super_torneio',
-    group,
-    bounds,
-    props,
-    zones,
-    lampLights,
-    skyColorHex: '#0b1026',
-    fogDensity: 0.0105,
-    update: (dt, elapsed, excitement) => {
-      updateSuperCrowd(dt, excitement);
-      superRingMid.rotation.z = elapsed * 0.55;
-      crownTop.rotation.y = elapsed * 1.4;
-      for (let i = 0; i < spinningRings.length; i++) {
-        spinningRings[i].rotation.y = elapsed * (i % 2 === 0 ? 2.1 : -2.1);
-        spinningRings[i].rotation.x = Math.sin(elapsed * 1.5 + i) * 0.5;
-      }
-      for (let i = 0; i < lampLights.length; i++) {
-        lampLights[i].intensity = 20 + smoothExc * 8 + Math.sin(elapsed * 3.8 + i) * 1.5;
-      }
-    },
-    dispose: () => disposeArenaGroup(group),
-  };
+  return buildInsaneSuperTorneioArena(textures, createPropHelper, disposeArenaGroup);
 }
 
 /**
@@ -2199,6 +2077,27 @@ function buildVoidDimensionArena(textures: ArenaTextureSet): BuiltArena {
 
   const voidScene = buildVoidDimensionSceneGroup(true);
   const group = voidScene.group;
+
+  // Extra swirling celestial void rings & floating fractured island shard in the deep abyss!
+  const voidRingA = new THREE.Mesh(
+    new THREE.TorusGeometry(22, 0.24, 6, 36),
+    new THREE.MeshBasicMaterial({ color: '#c026d3', transparent: true, opacity: 0.45 }),
+  );
+  voidRingA.position.set(0, 12, -16);
+  voidRingA.rotation.x = 0.72;
+  const voidRingB = new THREE.Mesh(
+    new THREE.TorusGeometry(16, 0.18, 6, 28),
+    new THREE.MeshBasicMaterial({ color: '#a855f7', transparent: true, opacity: 0.55 }),
+  );
+  voidRingB.position.set(0, 12, -16);
+  voidRingB.rotation.y = 0.5;
+  group.add(voidRingA, voidRingB);
+
+  // Floating fractured shadow-echo of the Academia Nexus dome suspended in the void!
+  const voidSchool = buildDetailedAcademySchool({ scale: 0.45, nightMode: true });
+  voidSchool.position.set(-22, 7.5, -28);
+  voidSchool.rotation.set(0.18, 0.55, -0.22);
+  group.add(voidSchool);
 
   // Mystical purple & magenta dimensional lighting
   const voidKey = new THREE.PointLight('#c026d3', 32, 48, 1.25);
@@ -2220,9 +2119,12 @@ function buildVoidDimensionArena(textures: ArenaTextureSet): BuiltArena {
     zones,
     lampLights,
     skyColorHex: '#0a0414',
-    fogDensity: 0.015,
+    fogDensity: 0.0135,
     update: (dt, elapsed, excitement) => {
       voidScene.update(dt, elapsed);
+      voidRingA.rotation.z = elapsed * 0.25;
+      voidRingB.rotation.z = -elapsed * 0.42;
+      voidSchool.position.y = 7.5 + Math.sin(elapsed * 0.9) * 0.85;
       voidKey.intensity = 28 + Math.sin(elapsed * 2.8) * 5 + excitement * 6;
     },
     dispose: () => disposeArenaGroup(group),
@@ -2247,6 +2149,14 @@ export function buildArenaById(arenaId: ArenaId, textures: ArenaTextureSet): Bui
       return buildCidadeDestruidaArena(textures);
     case 'super_torneio':
       return buildSuperTorneioArena(textures);
+    case 'campo_treinamento':
+      return buildCampoTreinamentoArena(textures, createPropHelper, disposeArenaGroup);
+    case 'patio_escola':
+      return buildPatioEscolaArena(textures, createPropHelper, disposeArenaGroup);
+    case 'vulcao_ilha':
+      return buildVulcaoIlhaArena(textures, createPropHelper, disposeArenaGroup);
+    case 'floresta_ilha':
+      return buildFlorestaIlhaArena(textures, createPropHelper, disposeArenaGroup);
     case 'dimensao_vazio':
       return buildVoidDimensionArena(textures);
     case 'industrial':

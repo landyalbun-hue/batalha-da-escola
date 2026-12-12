@@ -78,6 +78,7 @@ export interface ArenaMetadata {
   subtitle: string;
   environmentSummary: string;
   accentHex: string;
+  thumbnailUrl: string;
 }
 
 export interface PowerTechnique {
@@ -246,8 +247,11 @@ export type ResolutionPreset = '320x180' | '480x270' | '640x360' | '960x540' | '
 
 export type CameraMode = 'horizontal' | 'third_person' | 'cinematic' | 'follow_p1' | 'follow_p2' | 'orbit';
 
+export type GraphicsQualityPreset = 'low' | 'medium' | 'high' | 'ultra';
+
 export interface GraphicsSettings {
   resolution: ResolutionPreset;
+  quality?: GraphicsQualityPreset;
   vertexJitter: boolean;
   scanlines: boolean;
   showHitboxes: boolean;

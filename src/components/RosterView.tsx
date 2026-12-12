@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowDownCircle, ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
 import { StudentAttributes, StudentRecord } from '../types/game';
 import {
@@ -16,7 +16,11 @@ import {
   MARTIAL_MOVES_LADDER,
   RANK_TITLES,
 } from '../data/powersCatalog';
-import { StudentPreviewRenderer } from '../engine/previewRenderer';
+import {
+  getCharacterPortraitDataUrl,
+  NEXUS_PORTRAIT_FRAME_URL,
+  POWER_ARCHETYPE_LABELS,
+} from '../utils/characterPortrait';
 import {
   canKaijuMegaEvolve,
   getKaijuForm,
@@ -49,9 +53,7 @@ interface RosterViewProps {
   onRerollAllPowers: (use200: boolean) => void;
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
-  onOpenMorkaiViewer: () => void;
-  onOpenMaikeViewer: () => void;
-  onOpenClarkViewer: () => void;
+  onResetSave?: () => void;
   gameDay: number;
   onAdvanceGameDay: () => void;
 }
@@ -69,17 +71,13 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRerollAllPowers,
   onRerollSinglePower,
   onRestoreOriginalPowers,
-  onOpenMorkaiViewer,
-  onOpenMaikeViewer,
-  onOpenClarkViewer,
+  onResetSave,
   gameDay,
   onAdvanceGameDay,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(p1Id || students[0].id);
   const [query, setQuery] = useState('');
   const [trainNotice, setTrainNotice] = useState<string | null>(null);
-  const previewContainerRef = useRef<HTMLDivElement | null>(null);
-  const previewRendererRef = useRef<StudentPreviewRenderer | null>(null);
 
   const selected = useMemo(
     () => students.find((s) => s.id === selectedId) || students[0],
@@ -107,20 +105,10 @@ export const RosterView: React.FC<RosterViewProps> = ({
     });
   }, [students, query]);
 
-  // Mount live 3D low-poly preview renderer (no 2D character substitutes!)
-  useEffect(() => {
-    if (!previewContainerRef.current) return;
-    const pr = new StudentPreviewRenderer(previewContainerRef.current);
-    previewRendererRef.current = pr;
-    return () => {
-      pr.dispose();
-      previewRendererRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    previewRendererRef.current?.setStudent(selected);
-  }, [selected]);
+  const selectedPortrait = useMemo(
+    () => getCharacterPortraitDataUrl(selected, power),
+    [selected, power],
+  );
 
   const handleTrain = (focus: 'fisico' | 'poder' | 'tatico') => {
     onTrainStudent(selected.id, focus);
@@ -169,10 +157,10 @@ export const RosterView: React.FC<RosterViewProps> = ({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 sm:px-5 sm:py-2.5">
           <div className="min-w-0">
             <h2 className="truncate font-display text-base font-bold tracking-wide text-amber-300 sm:text-lg">
-              Elenco da Academia Nexus — {students.length} Despertos
+              Modificar Personagens — {students.length} Despertos
             </h2>
             <p className="hidden text-xs text-slate-400 md:block">
-              Inspecione modelos 3D, níveis de combate, golpes desbloqueáveis por vitória e sorteie novos poderes.
+              Treine atributos, ajuste níveis de combate, sorteie novos poderes e organize o elenco sem telas 3D pesadas.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -190,13 +178,21 @@ export const RosterView: React.FC<RosterViewProps> = ({
               <RotateCcw className="h-3.5 w-3.5" />
               Originais
             </button>
+            {onResetSave && (
+              <button
+                onClick={onResetSave}
+                className="flex items-center gap-1 border border-rose-900/70 bg-rose-950/35 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:border-rose-500 whitespace-nowrap"
+              >
+                Resetar Save
+              </button>
+            )}
             <button
               onClick={onClose}
               className="flex items-center gap-1 border border-rose-500/80 bg-rose-600/90 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-500 whitespace-nowrap"
               aria-label="Fechar elenco"
             >
               <X className="h-3.5 w-3.5" />
-              Fechar
+              Voltar
             </button>
           </div>
         </div>
@@ -224,42 +220,47 @@ export const RosterView: React.FC<RosterViewProps> = ({
                 const active = s.id === selected.id;
                 const isP1 = s.id === p1Id;
                 const isP2 = s.id === p2Id;
+                const portraitUrl = getCharacterPortraitDataUrl(s, pw);
                 return (
                   <button
                     key={s.id}
                     onClick={() => setSelectedId(s.id)}
-                    className={`flex w-full items-center justify-between gap-2 border-b border-slate-800/70 px-3 py-2 text-left transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 border-b border-slate-800/70 px-2.5 py-2 text-left transition-colors ${
                       active ? 'bg-[#1a2535] text-white' : 'hover:bg-[#131b26] text-slate-300'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono-num text-[11px] text-slate-500">
-                          {String(s.number).padStart(2, '0')}
-                        </span>
-                        <span className="truncate text-sm font-semibold">{s.name}</span>
-                        {s.role === 'Professor' && (
-                          <span className="shrink-0 border border-sky-500/60 bg-sky-500/15 px-1 text-[9px] font-bold tracking-wider text-sky-300 uppercase">
-                            Prof
+                    <div className="flex min-w-0 items-center gap-2">
+                      <img
+                        src={portraitUrl}
+                        alt={s.name}
+                        className="h-9 w-9 shrink-0 border border-slate-700 bg-[#0b1018] object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-semibold">{s.name}</span>
+                          {s.role === 'Professor' && (
+                            <span className="shrink-0 border border-sky-500/60 bg-sky-500/15 px-1 text-[9px] font-bold tracking-wider text-sky-300 uppercase">
+                              Prof
+                            </span>
+                          )}
+                          {s.role === 'Vilão' && (
+                            <span className="shrink-0 border border-rose-500/60 bg-rose-500/15 px-1 text-[9px] font-bold tracking-wider text-rose-300 uppercase">
+                              Vilão
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                          <span className="font-mono-num font-semibold text-amber-400">
+                            Nv.{s.level || 1}
                           </span>
-                        )}
-                        {s.role === 'Vilão' && (
-                          <span className="shrink-0 border border-rose-500/60 bg-rose-500/15 px-1 text-[9px] font-bold tracking-wider text-rose-300 uppercase">
-                            Vilão
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
-                        <span className="font-mono-num font-semibold text-amber-400">
-                          Nv.{s.level || 1}
-                        </span>
-                        <span>·</span>
-                        <span className={`truncate ${rMeta.textColor}`}>{pw.name}</span>
+                          <span>·</span>
+                          <span className={`truncate ${rMeta.textColor}`}>{pw.name}</span>
+                        </div>
                       </div>
                     </div>
                     <div className="shrink-0 text-right font-mono-num text-[11px]">
-                      {isP1 && <span className="text-amber-400">L1</span>}
-                      {isP2 && <span className="text-sky-400">L2</span>}
+                      {isP1 && <span className="text-amber-400">J1</span>}
+                      {isP2 && <span className="text-sky-400">J2</span>}
                       {!isP1 && !isP2 && (
                         <span className="text-slate-500">
                           {s.wins}V-{s.losses}D
@@ -272,15 +273,37 @@ export const RosterView: React.FC<RosterViewProps> = ({
             </div>
           </div>
 
-          {/* Right: Detailed Student Dossier + Live 3D Turntable */}
+          {/* Right: Detailed Student Dossier + 2D Portrait Card (no 3D viewer clutter) */}
           <div className="overflow-y-auto p-4 sm:p-5">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[230px_1fr]">
-              {/* Live 3D Character Preview */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[220px_1fr]">
+              {/* Clean 2D Character Portrait & Power Type Card */}
               <div className="flex flex-col gap-3">
-                <div className="relative h-60 w-full overflow-hidden border border-slate-700 bg-[#10161e]">
-                  <div ref={previewContainerRef} className="h-full w-full" />
-                  <div className="pointer-events-none absolute right-2 bottom-2 bg-[#0b0f16]/85 px-2 py-0.5 font-mono-num text-[11px] text-slate-300">
-                    {selected.visual.height.toFixed(2)}m · {selected.age} anos
+                <div className="relative overflow-hidden border border-purple-500/45 bg-[#0b101d] shadow-[0_0_24px_rgba(147,51,234,0.18)]">
+                  <div className="relative aspect-square w-full overflow-hidden">
+                    <img
+                      src={selectedPortrait}
+                      alt={selected.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <img
+                      src={NEXUS_PORTRAIT_FRAME_URL}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-45 mix-blend-screen"
+                    />
+                  </div>
+                  <div className="border-t border-slate-800 bg-[#0b1018] px-3 py-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                        Tipo de Poder
+                      </span>
+                      <span className="font-mono-num text-[10px] text-slate-400">
+                        {selected.visual.height.toFixed(2)}m · {selected.age} anos
+                      </span>
+                    </div>
+                    <div className="mt-0.5 font-display text-xs font-bold text-amber-300">
+                      {POWER_ARCHETYPE_LABELS[power.archetype]}
+                    </div>
                   </div>
                 </div>
 
@@ -315,7 +338,6 @@ export const RosterView: React.FC<RosterViewProps> = ({
                       selected.id,
                       opp === selected.id ? students[selected.number % students.length].id : opp,
                     );
-                    onClose();
                   }}
                   className="flex w-full items-center justify-center gap-2 bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400"
                 >
@@ -565,12 +587,6 @@ export const RosterView: React.FC<RosterViewProps> = ({
                             {(kForm.height / 1.7).toFixed(2).replace('.', ',')}× Morkai)
                           </div>
                         </div>
-                        <button
-                          onClick={onOpenMorkaiViewer}
-                          className="border border-fuchsia-400/80 bg-purple-700/80 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-purple-600 whitespace-nowrap"
-                        >
-                          Visualizador 3D (360°)
-                        </button>
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-7">
                         {KAIJU_FORMS.map((st) => {
@@ -721,12 +737,6 @@ export const RosterView: React.FC<RosterViewProps> = ({
                             Humano: 1,75 m · Titã do Vazio (Nv.100): 5,00 m · 10× Vida · 10× Força · 3× Resistência · 1,5× Vel.
                           </div>
                         </div>
-                        <button
-                          onClick={onOpenMaikeViewer}
-                          className="border border-emerald-400/80 bg-purple-700/85 px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-purple-600 whitespace-nowrap"
-                        >
-                          Visualizador 3D & Testes
-                        </button>
                       </div>
 
                       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
@@ -792,12 +802,6 @@ export const RosterView: React.FC<RosterViewProps> = ({
                             <span className="text-amber-300">{formatMassLongPt(liftCap)}</span> · Máx. Nv.100: 1.000 toneladas
                           </div>
                         </div>
-                        <button
-                          onClick={onOpenClarkViewer}
-                          className="border border-amber-400/90 bg-[#C51B2D] px-2.5 py-1 text-xs font-bold text-white transition-colors hover:bg-[#dc2626] whitespace-nowrap"
-                        >
-                          Visualizador 3D &amp; Testes
-                        </button>
                       </div>
 
                       <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">

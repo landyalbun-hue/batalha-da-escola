@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { applyPS1Material } from './ps1Textures';
+import { buildOrganicAnimeTree, createSculptedMountainRing } from './arenaWorldBuilder';
 
 /**
  * ============================================================================
@@ -1225,97 +1226,43 @@ export function buildDetailedTree(
   style: 'oak' | 'pine' | 'palm' | 'ancient' = 'oak',
   scale = 1.0,
 ): THREE.Group {
-  const tree = new THREE.Group();
-  const barkMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: style === 'ancient' ? '#4a3222' : '#5c3c24',
-      roughness: 0.94,
-      flatShading: true,
-    }),
-  );
-  const leafDark = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: style === 'pine' ? '#1b4d3e' : style === 'palm' ? '#2e7d32' : '#235c36',
-      roughness: 0.88,
-      flatShading: true,
-    }),
-  );
-  const leafBright = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: style === 'pine' ? '#276749' : style === 'palm' ? '#43a047' : '#3d8b47',
-      roughness: 0.84,
-      flatShading: true,
-    }),
-  );
-
   if (style === 'pine') {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.38, 2.4, 6), barkMat);
-    trunk.position.y = 1.2;
-    tree.add(trunk);
-    for (let i = 0; i < 3; i++) {
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(2.0 - i * 0.42, 2.5 - i * 0.2, 7),
-        i % 2 === 0 ? leafDark : leafBright,
-      );
-      cone.position.y = 2.7 + i * 1.45;
-      tree.add(cone);
-    }
-  } else if (style === 'palm') {
-    // Segmented gently curved palm trunk
-    for (let i = 0; i < 4; i++) {
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.22 - i * 0.02, 0.28 - i * 0.02, 1.35, 6), barkMat);
-      seg.position.set(i * 0.16, 0.65 + i * 1.22, 0);
-      seg.rotation.z = -0.09 - i * 0.03;
-      tree.add(seg);
-    }
-    const topX = 0.65;
-    const topY = 5.3;
-    for (let f = 0; f < 6; f++) {
-      const ang = (f / 6) * Math.PI * 2;
-      const frond = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 2.3), f % 2 === 0 ? leafBright : leafDark);
-      frond.position.set(topX + Math.sin(ang) * 1.05, topY - 0.15, Math.cos(ang) * 1.05);
-      frond.rotation.y = ang;
-      frond.rotation.x = 0.36;
-      tree.add(frond);
-    }
-  } else if (style === 'ancient') {
-    // Massive forest giant with buttressed roots & layered wide canopies
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.95, 5.2, 7), barkMat);
-    trunk.position.y = 2.6;
-    tree.add(trunk);
-    for (let r = 0; r < 4; r++) {
-      const ang = (r / 4) * Math.PI * 2 + 0.4;
-      const root = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.5, 1.35), barkMat);
-      root.position.set(Math.sin(ang) * 0.72, 0.65, Math.cos(ang) * 0.72);
-      root.rotation.y = ang;
-      root.rotation.x = 0.45;
-      tree.add(root);
-    }
-    const canopyClusters: [number, number, number, number][] = [
-      [0, 6.2, 0, 2.7],
-      [-1.7, 5.4, 0.9, 1.9],
-      [1.8, 5.6, -0.7, 2.0],
-      [0.4, 7.6, 0.4, 1.85],
-    ];
-    canopyClusters.forEach(([cx, cy, cz, cr], idx) => {
-      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 0), idx % 2 === 0 ? leafDark : leafBright);
-      leaf.scale.set(1.15, 0.78, 1.15);
-      leaf.position.set(cx, cy, cz);
-      tree.add(leaf);
-    });
-  } else {
-    // Classic lush oak tree
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 2.8, 6), barkMat);
-    trunk.position.y = 1.4;
-    const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75, 0), leafDark);
-    c1.position.set(0, 3.6, 0);
-    const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), leafBright);
-    c2.position.set(0.85, 4.35, 0.35);
-    const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.2, 0), leafBright);
-    c3.position.set(-0.78, 4.15, -0.3);
-    tree.add(trunk, c1, c2, c3);
+    return buildOrganicAnimeTree('layered_cypress', scale, 23);
+  }
+  if (style === 'ancient') {
+    return buildOrganicAnimeTree('gnarled_ancient', scale, 47);
+  }
+  if (style === 'oak') {
+    return buildOrganicAnimeTree('lush_oak', scale, 31);
   }
 
+  // Segmented gently curved palm tree with layered fronds
+  const tree = new THREE.Group();
+  const barkMat = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.94, flatShading: true }),
+  );
+  const leafDark = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#2e7d32', roughness: 0.88, flatShading: true }),
+  );
+  const leafBright = applyPS1Material(
+    new THREE.MeshStandardMaterial({ color: '#43a047', roughness: 0.84, flatShading: true }),
+  );
+  for (let i = 0; i < 4; i++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.22 - i * 0.02, 0.28 - i * 0.02, 1.35, 6), barkMat);
+    seg.position.set(i * 0.16, 0.65 + i * 1.22, 0);
+    seg.rotation.z = -0.09 - i * 0.03;
+    tree.add(seg);
+  }
+  const topX = 0.65;
+  const topY = 5.3;
+  for (let f = 0; f < 7; f++) {
+    const ang = (f / 7) * Math.PI * 2;
+    const frond = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 2.45), f % 2 === 0 ? leafBright : leafDark);
+    frond.position.set(topX + Math.sin(ang) * 1.1, topY - 0.12, Math.cos(ang) * 1.1);
+    frond.rotation.y = ang;
+    frond.rotation.x = 0.36;
+    tree.add(frond);
+  }
   tree.scale.setScalar(scale);
   return tree;
 }
@@ -1353,45 +1300,48 @@ export function buildIslandHorizonBackdrop(options?: {
     group.add(ocean);
   }
 
-  // Rolling distant island mountain ridge
-  const hillMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: sunset ? '#312e4a' : '#2d5a47',
-      roughness: 0.94,
-      flatShading: true,
+  // Sculpted 360-degree vertex-displaced island mountain ridge (ZERO simple cones!)
+  group.add(
+    createSculptedMountainRing({
+      radius: 92,
+      baseY: yOff - 2.6,
+      minHeight: 10,
+      maxHeight: 34,
+      thickness: 24,
+      baseColor: sunset ? '#2b203d' : '#265341',
+      midColor: sunset ? '#5c3659' : '#3e7366',
+      peakColor: sunset ? '#e88b5a' : '#cbd5e1',
+      seed: sunset ? 77 : 53,
     }),
   );
-  const hillSpecs: [number, number, number, number][] = [
-    [-58, -52, 22, 16],
-    [-26, -64, 24, 18],
-    [32, -62, 26, 20],
-    [62, -46, 20, 15],
-    [-66, -12, 18, 12],
-    [68, -10, 19, 13],
-  ];
-  for (const [hx, hz, hr, hh] of hillSpecs) {
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(hr, hh, 7), hillMat);
-    hill.position.set(hx, yOff + hh * 0.42 - 2.0, hz);
-    group.add(hill);
-  }
 
-  // Iconic distant Island Volcano Peak with glowing caldera rim
+  // Iconic distant sculpted Island Volcano Caldera Peak with glowing magma rim
   if (options?.includeVolcano !== false) {
     const volcGroup = new THREE.Group();
-    volcGroup.position.set(42, yOff - 2, -68);
-    const cone = new THREE.Mesh(
-      new THREE.ConeGeometry(24, 34, 8),
-      applyPS1Material(
-        new THREE.MeshStandardMaterial({ color: sunset ? '#3b2434' : '#374151', roughness: 0.95, flatShading: true }),
-      ),
+    volcGroup.position.set(48, yOff - 3, -84);
+    const volcMat = applyPS1Material(
+      new THREE.MeshStandardMaterial({
+        color: sunset ? '#3b2434' : '#334155',
+        roughness: 0.94,
+        flatShading: true,
+      }),
     );
-    cone.position.y = 17;
+    const lowerSlope = new THREE.Mesh(new THREE.CylinderGeometry(11, 28, 18, 9), volcMat);
+    lowerSlope.position.y = 9;
+    const upperCrater = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 12.2, 16, 9), volcMat);
+    upperCrater.position.y = 25;
+    const cragL = new THREE.Mesh(new THREE.DodecahedronGeometry(10.5, 0), volcMat);
+    cragL.scale.set(1.2, 1.35, 0.95);
+    cragL.position.set(-10, 12, 4);
+    const cragR = new THREE.Mesh(new THREE.DodecahedronGeometry(9.2, 0), volcMat);
+    cragR.scale.set(1.15, 1.2, 1.0);
+    cragR.position.set(11, 10, -3);
     const glowRim = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.6, 5.2, 2.2, 8),
+      new THREE.CylinderGeometry(4.8, 5.9, 1.8, 9),
       new THREE.MeshBasicMaterial({ color: '#f97316' }),
     );
-    glowRim.position.y = 32.5;
-    volcGroup.add(cone, glowRim);
+    glowRim.position.y = 33.2;
+    volcGroup.add(lowerSlope, upperCrater, cragL, cragR, glowRim);
     group.add(volcGroup);
   }
 

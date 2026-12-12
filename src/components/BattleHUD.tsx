@@ -1,30 +1,39 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  BookOpen,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   Camera,
   ChevronDown,
   ChevronUp,
   Compass,
   Download,
+  Eye,
+  EyeOff,
   FastForward,
+  Home,
   MapPin,
+  Orbit,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
   Settings,
   Shuffle,
+  Sliders,
   Sparkles,
   Swords,
   Trophy,
-  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import type { FreeCamViewPreset } from '../engine/combatEngine';
 import {
   ArenaId,
   BattleHudSnapshot,
   CameraMode,
+  GraphicsQualityPreset,
   GraphicsSettings,
   LevelUpReport,
   ResolutionPreset,
@@ -59,13 +68,10 @@ interface BattleHUDProps {
   onRandomMatch: () => void;
   onOpenModal: (
     tab:
-      | 'matchmaker'
+      | 'main_menu'
+      | 'vs_select'
       | 'roster'
       | 'tournament'
-      | 'catalog'
-      | 'morkai_viewer'
-      | 'maike_viewer'
-      | 'clark_viewer'
       | 'island_campus',
   ) => void;
   onCommandMistushiPact: (side: 1 | 2, pact: 'demon' | 'angel') => void;
@@ -74,6 +80,11 @@ interface BattleHUDProps {
   onCommandMaikeIntangibility: (side: 1 | 2) => void;
   onSkipPossessionCutscene: () => void;
   onAdvanceGameDay: () => void;
+  onFreeCamView?: (preset: FreeCamViewPreset) => void;
+  onFreeCamAutoOrbit?: (enabled: boolean) => void;
+  onFreeCamFov?: (fov: number) => void;
+  onFreeCamSpeed?: (speed: number) => void;
+  onFreeCamInput?: (patch: Partial<{ forward: number; right: number; up: number }>) => void;
 }
 
 const CAMERA_LABELS: { mode: CameraMode; label: string }[] = [
@@ -91,6 +102,13 @@ const RES_OPTIONS: { value: ResolutionPreset; label: string }[] = [
   { value: '640x360', label: '640×360' },
   { value: '960x540', label: '960×540' },
   { value: 'native', label: 'Nativa' },
+];
+
+const QUALITY_OPTIONS: { value: GraphicsQualityPreset; label: string }[] = [
+  { value: 'low', label: 'Baixo' },
+  { value: 'medium', label: 'Médio' },
+  { value: 'high', label: 'Alto' },
+  { value: 'ultra', label: 'Ultra' },
 ];
 
 export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
@@ -121,11 +139,42 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   onCommandMaikeIntangibility,
   onSkipPossessionCutscene,
   onAdvanceGameDay,
+  onFreeCamView,
+  onFreeCamAutoOrbit,
+  onFreeCamFov,
+  onFreeCamSpeed,
+  onFreeCamInput,
 }) => {
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [showGraphicsPopover, setShowGraphicsPopover] = useState(false);
   const [showCombatFeed, setShowCombatFeed] = useState(false);
   const [downloadingHtml, setDownloadingHtml] = useState(false);
+  const [freeCamAutoOrbit, setFreeCamAutoOrbit] = useState(false);
+  const [freeCamFov, setFreeCamFov] = useState(54);
+  const [freeCamSpeed, setFreeCamSpeed] = useState<1 | 2 | 3>(1);
+  const [cleanMapView, setCleanMapView] = useState(false);
+  const [showFlyPad, setShowFlyPad] = useState(false);
+
+  const isFreeCam = cameraMode === 'orbit';
+
+  useEffect(() => {
+    if (!isFreeCam) {
+      setCleanMapView(false);
+      setShowFlyPad(false);
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'KeyH') {
+        setCleanMapView((v) => !v);
+      } else if (e.code === 'KeyT') {
+        setFreeCamAutoOrbit((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isFreeCam]);
 
   const isLocalFile = typeof window !== 'undefined' && window.location.protocol === 'file:';
 
@@ -406,8 +455,30 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
         </div>
       )}
 
+      {/* CLEAN FULLSCREEN MAP VIEW RESTORE BUTTON (Press H or click to bring HUD back) */}
+      {!activeCutscene && isFreeCam && cleanMapView && (
+        <div className="pointer-events-auto fixed top-3 right-3 z-30 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onTogglePause}
+            className="flex items-center gap-1 border border-slate-600/80 bg-[#0b111a]/85 px-2.5 py-1.5 text-xs font-semibold text-slate-200 backdrop-blur-sm hover:border-amber-400 hover:text-amber-200"
+          >
+            {paused ? <Play className="h-3.5 w-3.5 text-emerald-400" /> : <Pause className="h-3.5 w-3.5 text-amber-300" />}
+            {paused ? 'Continuar' : 'Pausar'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCleanMapView(false)}
+            className="flex items-center gap-1.5 border border-amber-400/80 bg-[#0b111a]/85 px-2.5 py-1.5 text-xs font-bold text-amber-200 backdrop-blur-sm hover:bg-amber-500/20"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Mostrar HUD (H)
+          </button>
+        </div>
+      )}
+
       {/* TOP RETRO PS1 HORIZONTAL FIGHTING HUD */}
-      {!activeCutscene && (
+      {!activeCutscene && !cleanMapView && (
       <header className="pointer-events-auto relative z-10 w-full px-3 pt-2 sm:px-6 sm:pt-3">
         <div className="mx-auto max-w-6xl">
           <div className="mb-1 flex items-center justify-center gap-2 font-display text-[11px] font-semibold tracking-wider text-slate-300">
@@ -689,10 +760,10 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 Luta Aleatória
               </button>
               <button
-                onClick={() => onOpenModal(activeTournamentMatchLabel ? 'tournament' : 'matchmaker')}
+                onClick={() => onOpenModal(activeTournamentMatchLabel ? 'tournament' : 'vs_select')}
                 className="border border-slate-600 bg-[#17202d] px-4 py-2 text-sm font-medium text-slate-100 transition-colors hover:bg-[#1f2b3c] whitespace-nowrap"
               >
-                {activeTournamentMatchLabel ? 'Voltar ao Torneio' : 'Escolher Lutadores / Arena'}
+                {activeTournamentMatchLabel ? 'Voltar ao Torneio' : 'Seleção VS / Arena'}
               </button>
             </div>
           </div>
@@ -700,8 +771,194 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       )}
 
       {/* UNIFIED COLLAPSIBLE BOTTOM CONTROL DOCK */}
-      {!activeCutscene && (
+      {!activeCutscene && !cleanMapView && (
       <footer className="pointer-events-auto relative z-10 flex flex-col items-center px-2 pb-2 sm:px-3 sm:pb-3">
+        {/* ENHANCED FREE CAMERA MAP EXPLORER BAR (Visible only in Câmera Livre) */}
+        {isFreeCam && (
+          <div className="mb-1.5 flex w-full max-w-6xl flex-col gap-1.5 border border-sky-500/60 bg-[#0b121e]/92 px-2.5 py-2 text-xs shadow-xl backdrop-blur-sm">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              {/* Viewpoint Presets */}
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 flex items-center gap-1 font-display text-[11px] font-bold tracking-wide text-sky-300 uppercase">
+                  <Camera className="h-3.5 w-3.5 text-amber-400" />
+                  Câmera Livre
+                </span>
+                {(
+                  [
+                    ['center', 'Centro'],
+                    ['panoramic', 'Panorâmica'],
+                    ['aerial', 'Aérea'],
+                    ['low_angle', 'Ângulo Baixo'],
+                    ['horizon', 'Horizonte'],
+                  ] as [FreeCamViewPreset, string][]
+                ).map(([preset, label]) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onFreeCamView?.(preset)}
+                    className="border border-slate-700 bg-[#152033] px-2 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:border-sky-400 hover:bg-sky-500/20 hover:text-white whitespace-nowrap"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tour 360, FOV, Speed, Fly Pad & Clean Fullscreen HUD */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !freeCamAutoOrbit;
+                    setFreeCamAutoOrbit(next);
+                    onFreeCamAutoOrbit?.(next);
+                  }}
+                  title="Girar automaticamente em 360° pelo mapa (T)"
+                  className={`flex items-center gap-1 border px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    freeCamAutoOrbit
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                      : 'border-slate-700 bg-[#152033] text-slate-200 hover:border-slate-500'
+                  }`}
+                >
+                  <Orbit className="h-3.5 w-3.5" />
+                  Tour 360°
+                </button>
+
+                <label
+                  title="Ajustar abertura da lente (FOV) para ver mais do cenário"
+                  className="flex items-center gap-1.5 border border-slate-700 bg-[#152033] px-2 py-1 text-[11px] text-slate-300"
+                >
+                  <span>Lente</span>
+                  <input
+                    type="range"
+                    min={32}
+                    max={78}
+                    step={2}
+                    value={freeCamFov}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setFreeCamFov(val);
+                      onFreeCamFov?.(val);
+                    }}
+                    className="h-1.5 w-16 accent-sky-400"
+                  />
+                  <span className="w-7 text-right font-mono-num text-[10px] text-sky-300">{freeCamFov}°</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = freeCamSpeed === 1 ? 2 : freeCamSpeed === 2 ? 3 : 1;
+                    setFreeCamSpeed(next);
+                    onFreeCamSpeed?.(next);
+                  }}
+                  title="Alterar velocidade de voo livre"
+                  className="border border-slate-700 bg-[#152033] px-2 py-1 font-mono-num text-[11px] font-semibold text-sky-200 hover:border-sky-400 whitespace-nowrap"
+                >
+                  Vel {freeCamSpeed}x
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowFlyPad((v) => !v)}
+                  title="Abrir botões de voo na tela (ideal para celular ou mouse)"
+                  className={`border px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    showFlyPad
+                      ? 'border-sky-400 bg-sky-500/25 text-sky-200'
+                      : 'border-slate-700 bg-[#152033] text-slate-200 hover:border-slate-500'
+                  }`}
+                >
+                  Controles Voo
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCleanMapView(true)}
+                  title="Ocultar toda a interface para admirar o mapa em tela limpa (H)"
+                  className="flex items-center gap-1 border border-emerald-500/70 bg-emerald-600/20 px-2 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30 whitespace-nowrap"
+                >
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Tela Limpa (H)
+                </button>
+              </div>
+            </div>
+
+            {/* Optional On-Screen Touch / Mouse Fly Pad */}
+            {showFlyPad && (
+              <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 pt-1.5">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onPointerDown={() => onFreeCamInput?.({ right: -1 })}
+                    onPointerUp={() => onFreeCamInput?.({ right: 0 })}
+                    onPointerLeave={() => onFreeCamInput?.({ right: 0 })}
+                    onPointerCancel={() => onFreeCamInput?.({ right: 0 })}
+                    className="flex items-center gap-1 border border-slate-600 bg-[#1a2840] px-2.5 py-1.5 text-[11px] font-bold text-slate-100 active:bg-sky-500/40"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Esq
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => onFreeCamInput?.({ forward: 1 })}
+                    onPointerUp={() => onFreeCamInput?.({ forward: 0 })}
+                    onPointerLeave={() => onFreeCamInput?.({ forward: 0 })}
+                    onPointerCancel={() => onFreeCamInput?.({ forward: 0 })}
+                    className="flex items-center gap-1 border border-sky-500/80 bg-sky-600/25 px-3 py-1.5 text-[11px] font-bold text-sky-100 active:bg-sky-500/45"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" /> Frente
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => onFreeCamInput?.({ forward: -1 })}
+                    onPointerUp={() => onFreeCamInput?.({ forward: 0 })}
+                    onPointerLeave={() => onFreeCamInput?.({ forward: 0 })}
+                    onPointerCancel={() => onFreeCamInput?.({ forward: 0 })}
+                    className="flex items-center gap-1 border border-slate-600 bg-[#1a2840] px-2.5 py-1.5 text-[11px] font-bold text-slate-100 active:bg-sky-500/40"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" /> Trás
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => onFreeCamInput?.({ right: 1 })}
+                    onPointerUp={() => onFreeCamInput?.({ right: 0 })}
+                    onPointerLeave={() => onFreeCamInput?.({ right: 0 })}
+                    onPointerCancel={() => onFreeCamInput?.({ right: 0 })}
+                    className="flex items-center gap-1 border border-slate-600 bg-[#1a2840] px-2.5 py-1.5 text-[11px] font-bold text-slate-100 active:bg-sky-500/40"
+                  >
+                    Dir <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onPointerDown={() => onFreeCamInput?.({ up: 1 })}
+                    onPointerUp={() => onFreeCamInput?.({ up: 0 })}
+                    onPointerLeave={() => onFreeCamInput?.({ up: 0 })}
+                    onPointerCancel={() => onFreeCamInput?.({ up: 0 })}
+                    className="flex items-center gap-1 border border-amber-400/75 bg-amber-500/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 active:bg-amber-500/40"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" /> Subir (E)
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={() => onFreeCamInput?.({ up: -1 })}
+                    onPointerUp={() => onFreeCamInput?.({ up: 0 })}
+                    onPointerLeave={() => onFreeCamInput?.({ up: 0 })}
+                    onPointerCancel={() => onFreeCamInput?.({ up: 0 })}
+                    className="flex items-center gap-1 border border-amber-400/75 bg-amber-500/20 px-3 py-1.5 text-[11px] font-bold text-amber-200 active:bg-amber-500/40"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" /> Descer (Q)
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="hidden text-center text-[10px] text-slate-400 sm:block">
+              Arraste: Girar 360° · Botão direito: Deslocar · Scroll: Zoom amplo · WASD/Setas + Q/E: Voar · Shift: Turbo · R: Panorâmica · T: Tour · H: Tela Limpa
+            </div>
+          </div>
+        )}
+
         {/* Graphics Settings Popover */}
         {showGraphicsPopover && !dockCollapsed && (
           <div className="mb-2 w-full max-w-md border border-slate-700 bg-[#0e141d] p-3.5 text-xs shadow-xl">
@@ -717,6 +974,28 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
               </button>
             </div>
             <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-300">Qualidade Gráfica</span>
+                <div className="grid grid-cols-4 gap-1">
+                  {QUALITY_OPTIONS.map((q) => {
+                    const active = (graphics.quality || 'high') === q.value;
+                    return (
+                      <button
+                        key={q.value}
+                        type="button"
+                        onClick={() => onUpdateGraphics({ quality: q.value })}
+                        className={`border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                            : 'border-slate-700 bg-[#161f2c] text-slate-300 hover:border-slate-500'
+                        }`}
+                      >
+                        {q.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="text-slate-300">Resolução Interna</span>
                 <select
@@ -783,25 +1062,25 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
             {/* Academy Management Navigation */}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
-                onClick={() => onOpenModal('matchmaker')}
+                onClick={() => onOpenModal('main_menu')}
+                className="flex items-center gap-1.5 border border-amber-400/80 bg-amber-500/20 px-2.5 py-1.5 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500 hover:text-slate-950 whitespace-nowrap"
+              >
+                <Home className="h-3.5 w-3.5" />
+                Menu
+              </button>
+              <button
+                onClick={() => onOpenModal('vs_select')}
                 className="flex items-center gap-1.5 bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap"
               >
                 <Swords className="h-3.5 w-3.5" />
-                Organizar Luta
+                Modo VS
               </button>
               <button
                 onClick={() => onOpenModal('island_campus')}
                 className="flex items-center gap-1.5 border border-sky-400/85 bg-sky-600/30 px-2.5 py-1.5 text-xs font-bold text-sky-100 transition-colors hover:bg-sky-500/45 whitespace-nowrap"
               >
                 <Compass className="h-3.5 w-3.5 text-amber-300" />
-                Ilha & Escola
-              </button>
-              <button
-                onClick={() => onOpenModal('roster')}
-                className="flex items-center gap-1.5 border border-slate-700 bg-[#151e2b] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white whitespace-nowrap"
-              >
-                <Users className="h-3.5 w-3.5" />
-                Alunos
+                História
               </button>
               <button
                 onClick={() => onOpenModal('tournament')}
@@ -811,32 +1090,11 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 Torneio
               </button>
               <button
-                onClick={() => onOpenModal('catalog')}
+                onClick={() => onOpenModal('roster')}
                 className="flex items-center gap-1.5 border border-slate-700 bg-[#151e2b] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 hover:text-white whitespace-nowrap"
               >
-                <BookOpen className="h-3.5 w-3.5" />
-                200 Poderes
-              </button>
-              <button
-                onClick={() => onOpenModal('morkai_viewer')}
-                className="flex items-center gap-1.5 border border-purple-500/75 bg-purple-950/55 px-2.5 py-1.5 text-xs font-semibold text-purple-200 transition-colors hover:border-fuchsia-400 hover:text-white whitespace-nowrap"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
-                Morkai 3D
-              </button>
-              <button
-                onClick={() => onOpenModal('maike_viewer')}
-                className="flex items-center gap-1.5 border border-emerald-500/75 bg-emerald-950/50 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:border-fuchsia-400 hover:text-white whitespace-nowrap"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
-                Maike 3D
-              </button>
-              <button
-                onClick={() => onOpenModal('clark_viewer')}
-                className="flex items-center gap-1.5 border border-[#C51B2D] bg-[#2a0f16] px-2.5 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:border-amber-400 hover:text-white whitespace-nowrap"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                Clark 3D
+                <Sliders className="h-3.5 w-3.5" />
+                Modificar
               </button>
             </div>
 

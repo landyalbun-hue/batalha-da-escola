@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Academia Nexus</string>
+    <string name="title_activity_main">Academia Nexus</string>
+    <string name="package_name">com.academianexus.despertos</string>
+    <string name="custom_url_scheme">com.academianexus.despertos</string>
+</resources>

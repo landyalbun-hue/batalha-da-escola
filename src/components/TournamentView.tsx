@@ -456,7 +456,6 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                       <button
                         onClick={() => {
                           onOpenChampionCutscene();
-                          onClose();
                         }}
                         className="flex items-center gap-1.5 bg-amber-500 px-4 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap"
                       >
@@ -518,7 +517,6 @@ export const TournamentView: React.FC<TournamentViewProps> = ({
                                   <button
                                     onClick={() => {
                                       onWatchMatch(m);
-                                      onClose();
                                     }}
                                     className="flex flex-1 items-center justify-center gap-1 bg-amber-500 px-2 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
                                   >

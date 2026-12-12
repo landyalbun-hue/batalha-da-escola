@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ArenaId, ArenaMetadata } from '../types/game';
+import { ArenaId, ArenaMetadata, GraphicsQualityPreset } from '../types/game';
 import { applyPS1Material, ArenaTextureSet } from './ps1Textures';
 import { buildVoidDimensionSceneGroup } from './maikeRig';
 import {
@@ -19,8 +19,23 @@ import {
   buildPatioEscolaArena,
   buildVulcaoIlhaArena,
 } from './extraArenas';
+import type { ArenaDestructionLayer, ArenaLightingPreset, ImpactDecalKind } from './arenaAtmosphere';
+import { enhanceBuiltArena } from './arenaOverhaul';
+import {
+  buildAnimeSkyscraper,
+  buildRuinedSkyscraper,
+  createArchitecturalTexture,
+} from './arenaWorldBuilder';
 
-export type PropKind = 'metal_barrel' | 'crate' | 'stone_pillar' | 'planter' | 'crystal_pylon';
+export type PropKind =
+  | 'metal_barrel'
+  | 'crate'
+  | 'stone_pillar'
+  | 'planter'
+  | 'crystal_pylon'
+  | 'bench'
+  | 'lamp_post'
+  | 'vehicle_prop';
 
 export interface ArenaProp {
   id: string;
@@ -44,6 +59,8 @@ export interface ArenaProp {
   destructibleStructure?: boolean;
   electrifiedTimer: number;
   frozenTimer: number;
+  flammable?: boolean;
+  burningTimer?: number;
 }
 
 export interface ArenaZone {
@@ -62,6 +79,12 @@ export interface BuiltArena {
   lampLights: THREE.PointLight[];
   skyColorHex: string;
   fogDensity: number;
+  lightingPreset?: ArenaLightingPreset;
+  destruction?: ArenaDestructionLayer;
+  spawnWaterRipple?: (x: number, z: number) => void;
+  spawnImpactDecal?: (x: number, z: number, radius: number, kind: ImpactDecalKind) => void;
+  spawnDebrisBurst?: (x: number, y: number, z: number, colorHex: string, count?: number) => void;
+  applyQuality?: (quality: GraphicsQualityPreset) => void;
   update: (dt: number, elapsed: number, crowdExcitement: number) => void;
   dispose: () => void;
 }
@@ -73,6 +96,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Estádio oficial da Academia Nexus com arquibancadas e plateia animada',
     environmentSummary: 'Iluminação intensa de holofotes · Ringue aberto · Plateia reativa',
     accentHex: '#f59e0b',
+    thumbnailUrl: '/assets/aistudio/grand_tournament_7d870fd6.png',
   },
   {
     id: 'industrial',
@@ -80,6 +104,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Setor de testes com vigas metálicas, barris e galeria de observação',
     environmentSummary: 'Barris metálicos arremessáveis · Poça condutora · Cantos sombrios',
     accentHex: '#38bdf8',
+    thumbnailUrl: '/assets/aistudio/industrial_3f1d1fcf.png',
   },
   {
     id: 'rooftop_academy',
@@ -87,6 +112,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Heliporto elevado ao pôr do sol com horizonte urbano aberto',
     environmentSummary: 'Luz solar forte · Correntes de vento · Caixas e geradores metálicos',
     accentHex: '#fb923c',
+    thumbnailUrl: '/assets/aistudio/rooftop_academy_9df603c3.png',
   },
   {
     id: 'subterranean_ruins',
@@ -94,6 +120,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Câmara ancestral alagada com pilares de pedra, musgo e cristais',
     environmentSummary: 'Rochas abundantes · Espelho d’água central · Vegetação e sombras',
     accentHex: '#2dd4bf',
+    thumbnailUrl: '/assets/aistudio/subterranean_ruins_card.png',
   },
   {
     id: 'cidade_clandestina',
@@ -101,6 +128,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Ringue urbano noturno cercado por grades, prédios, carros com faróis e neons',
     environmentSummary: 'Asfalto molhado · Barris e caixas arremessáveis · Sombras urbanas e neon',
     accentHex: '#ec4899',
+    thumbnailUrl: '/assets/aistudio/cidade_clandestina_74f66269.png',
   },
   {
     id: 'campus_externo',
@@ -108,6 +136,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Pátio aberto em frente à fachada da Academia Nexus com árvores, fonte e gramado',
     environmentSummary: 'Luz solar aberta · Fonte d’água · Jardins e pilares de pedra',
     accentHex: '#4ade80',
+    thumbnailUrl: '/assets/aistudio/campus_externo_ef3572ee.png',
   },
   {
     id: 'cidade_metropole',
@@ -115,6 +144,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Grande cruzamento urbano à luz do dia cercado por arranha-céus, semáforos e carros',
     environmentSummary: 'Avenida ampla · Metais urbanos · Luz solar intensa e jardineiras',
     accentHex: '#38bdf8',
+    thumbnailUrl: '/assets/aistudio/cidade_metropole_2f31f394.png',
   },
   {
     id: 'cidade_destruida',
@@ -122,6 +152,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Metrópole devastada em chamas com prédios desabados, crateras, destroços e fumaça',
     environmentSummary: 'Crateras incandescentes · Pilares caídos · Barris e escombros de pedra',
     accentHex: '#f97316',
+    thumbnailUrl: '/assets/aistudio/cidade_destruida_a446cadf.png',
   },
   {
     id: 'super_torneio',
@@ -129,6 +160,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Mega-Coliseu Celestial com anéis holográficos, feixes de plasma, telões gigantes e plateia PNG em delírio',
     environmentSummary: 'Mega-ringue celestial · Drones e lasers · Plateia expressiva lotada',
     accentHex: '#facc15',
+    thumbnailUrl: '/assets/aistudio/super_torneio_310ecb5b.png',
   },
   {
     id: 'campo_treinamento',
@@ -136,13 +168,15 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Ginásio interno tecnológico da Academia Nexus com galeria de alunos no 2º andar e alvos de treino',
     environmentSummary: 'Arena interna Nexus · Galeria com plateia PNG · Barris e caixas táticas',
     accentHex: '#38bdf8',
+    thumbnailUrl: '/assets/aistudio/campo_treinamento_e54ebbf6.png',
   },
   {
     id: 'patio_escola',
     name: 'Pátio da Escola (Academia Nexus)',
-    subtitle: 'Grande pátio ensolarado diante da escola gigante da Academia Nexus, fonte, casas, carros e colegas',
-    environmentSummary: 'Escola gigante ao fundo · Fonte central · Luz solar aberta e torcida',
+    subtitle: 'Grande pátio ensolarado diante da escola gigante da Academia Nexus, fonte, cerejeiras, carros e colegas',
+    environmentSummary: 'Escola gigante ao fundo · Cerejeiras em flor · Fonte central e torcida',
     accentHex: '#a855f7',
+    thumbnailUrl: '/assets/aistudio/patio_escola_119444f4.png',
   },
   {
     id: 'vulcao_ilha',
@@ -150,6 +184,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Platô vulcânico de basalto sobre a caldeira ativa de lava com cascatas incandescentes e brasas',
     environmentSummary: 'Caldeira de magma · Rochas de obsidiana · Calor extremo e cristais',
     accentHex: '#ff5500',
+    thumbnailUrl: '/assets/aistudio/vulcao_ilha_83c53ca2.png',
   },
   {
     id: 'floresta_ilha',
@@ -157,6 +192,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Clareira ancestral cercada por árvores gigantes, riacho cristalino, ruínas com musgo e vaga-lumes',
     environmentSummary: 'Árvores colossais · Riacho condutor · Vegetação densa e raios de sol',
     accentHex: '#22c55e',
+    thumbnailUrl: '/assets/aistudio/floresta_ilha_5d7d0ad4.png',
   },
   {
     id: 'dimensao_vazio',
@@ -164,6 +200,7 @@ export const ARENA_LIST: ArenaMetadata[] = [
     subtitle: 'Dimensão misteriosa de Maike com monólitos flutuantes, portais, prisões e Nhar\'Zul adormecido',
     environmentSummary: 'Plataformas de obsidiana · Portais roxos · Prisão dimensional · Abismo do Titã',
     accentHex: '#e040ff',
+    thumbnailUrl: '/assets/aistudio/dimensao_vazio_d885bfc5.png',
   },
 ];
 
@@ -289,7 +326,56 @@ function createPropHelper(
     bush2.position.set(0.28, 0.68, 0.08);
     pGroup.add(tub, bush1, bush2);
     zones.push({ id: `zone_${id}`, kind: 'plant', position: new THREE.Vector3(x, 0, z), radius: 2.8 });
+  } else if (kind === 'bench') {
+    radius = 0.85;
+    height = 0.88;
+    movable = true;
+    hp = 90;
+    massKg = 140;
+    label = 'Banco de Madeira';
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 0.56), crateMat);
+    seat.position.y = 0.48;
+    seat.castShadow = true;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.42, 0.1), crateMat);
+    back.position.set(0, 0.74, -0.24);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.5), darkSteelMat);
+    legL.position.set(-0.74, 0.24, 0);
+    const legR = legL.clone();
+    legR.position.x = 0.74;
+    pGroup.add(seat, back, legL, legR);
+  } else if (kind === 'lamp_post') {
+    radius = 0.42;
+    height = 3.2;
+    movable = false;
+    isMetal = true;
+    hp = 160;
+    massKg = 680;
+    label = 'Poste Metálico';
+    destructibleStructure = true;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3.1, 6), darkSteelMat);
+    pole.position.y = 1.55;
+    pole.castShadow = true;
+    const lamp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.18, 0.32),
+      new THREE.MeshBasicMaterial({ color: '#fde68a' }),
+    );
+    lamp.position.set(0.22, 3.1, 0);
+    pGroup.add(pole, lamp);
+  } else if (kind === 'vehicle_prop') {
+    radius = 1.25;
+    height = 1.35;
+    movable = true;
+    isMetal = true;
+    hp = 240;
+    massKg = 1450;
+    label = 'Carro Urbano';
+    destructibleStructure = true;
+    const car = buildDetailedCar({ bodyHex: '#e11d48', style: 'sport' });
+    car.scale.setScalar(0.68);
+    pGroup.add(car);
   }
+
+  const flammable = kind === 'crate' || kind === 'bench' || kind === 'planter';
 
   group.add(pGroup);
   props.push({
@@ -314,6 +400,8 @@ function createPropHelper(
     destructibleStructure,
     electrifiedTimer: 0,
     frozenTimer: 0,
+    flammable,
+    burningTimer: 0,
   });
 }
 
@@ -979,30 +1067,37 @@ function buildRooftopArena(textures: ArenaTextureSet): BuiltArena {
   nearbySchool.rotation.y = 0.42;
   group.add(nearbySchool);
 
-  const cityMat = new THREE.MeshStandardMaterial({ color: '#1f2336', roughness: 0.9, flatShading: true });
-  const winGlowMat = new THREE.MeshBasicMaterial({ color: '#fbbf24' });
-  const buildings: [number, number, number, number, number][] = [
-    [-20, -34, 9, 44, 8],
-    [-6, -38, 8, 34, 8],
-    [10, -36, 10, 48, 9],
-    [26, -30, 8, 38, 7],
-    [36, -16, 7, 32, 8],
-    [-36, -12, 8, 28, 7],
+  const sunsetFacadeTex = createArchitecturalTexture('sunset_city', 101);
+  const sunsetRoofs: Array<'antenna' | 'dome' | 'water_tower' | 'helipad' | 'stepped'> = [
+    'antenna',
+    'stepped',
+    'helipad',
+    'dome',
+    'water_tower',
+    'antenna',
   ];
-  for (const [bx, bz, bw, bh, bd] of buildings) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), cityMat);
-    b.position.set(bx, bh * 0.5 - 24, bz);
-    group.add(b);
-    // Illuminated sunset window bands
-    for (let wy = -12; wy < bh - 26; wy += 4.2) {
-      const wStrip = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.7, 1.1), winGlowMat);
-      wStrip.position.set(bx, wy, bz + bd * 0.5 + 0.08);
-      group.add(wStrip);
-    }
-    const roofBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), winGlowMat);
-    roofBeacon.position.set(bx, bh - 23.6, bz);
-    group.add(roofBeacon);
-  }
+  const buildings: [number, number, number, number, number][] = [
+    [-20, -34, 9.5, 44, 8.5],
+    [-6, -38, 8.5, 34, 8.5],
+    [10, -36, 10.5, 48, 9.5],
+    [26, -30, 8.5, 38, 8],
+    [36, -16, 8, 32, 8.5],
+    [-36, -12, 8.5, 28, 7.5],
+  ];
+  buildings.forEach(([bx, bz, bw, bh, bd], idx) => {
+    const tower = buildAnimeSkyscraper({
+      width: bw,
+      depth: bd,
+      height: bh,
+      facadeTex: sunsetFacadeTex,
+      accentColor: idx % 2 === 0 ? '#f97316' : '#38bdf8',
+      trimColor: '#3b2d4a',
+      roofStyle: sunsetRoofs[idx % sunsetRoofs.length],
+      nightGlow: true,
+    });
+    tower.position.set(bx, -24, bz);
+    group.add(tower);
+  });
 
   // Detailed Town Houses on the hillside terrace below
   for (const [hx, hz, col] of [
@@ -1399,41 +1494,40 @@ function buildClandestineCityArena(textures: ArenaTextureSet): BuiltArena {
   urbanHouseR.rotation.y = -Math.PI / 2;
   group.add(urbanHouseL, urbanHouseR);
 
-  // Surrounding low-poly city buildings & vibrant neon signs
+  // Surrounding architecturally detailed nocturnal apartment blocks & vibrant neon signs
   const neonMeshes: THREE.Mesh[] = [];
+  const nightAptTex = createArchitecturalTexture('night_apt', 149);
   const cityBuildings: [number, number, number, number, number, string][] = [
-    [-16, -16, 7, 16, 6, '#ec4899'],
-    [-8, -18, 8, 21, 6, '#22d3ee'],
-    [1, -19, 9, 24, 6, '#f59e0b'],
-    [10, -18, 7, 19, 6, '#a855f7'],
-    [17, -15, 7, 15, 6, '#ec4899'],
-    [-19, -4, 6, 14, 9, '#22d3ee'],
-    [19, -4, 6, 14, 9, '#f59e0b'],
+    [-16, -16, 7.5, 17, 6.5, '#ec4899'],
+    [-8, -18, 8.5, 22, 6.5, '#22d3ee'],
+    [1, -19, 9.5, 25, 6.5, '#f59e0b'],
+    [10, -18, 7.5, 20, 6.5, '#a855f7'],
+    [17, -15, 7.5, 16, 6.5, '#ec4899'],
+    [-19, -4, 6.5, 15, 9, '#22d3ee'],
+    [19, -4, 6.5, 15, 9, '#f59e0b'],
   ];
 
   cityBuildings.forEach(([bx, bz, bw, bh, bd, neonHex], idx) => {
-    const bMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, bh, bd),
-      idx % 2 === 0 ? buildingDarkMat : buildingSlateMat,
-    );
-    bMesh.position.set(bx, bh / 2, bz);
-    group.add(bMesh);
-
-    const winMat = new THREE.MeshBasicMaterial({ color: idx % 3 === 0 ? '#fde68a' : '#38bdf8' });
-    for (let wy = 3; wy < bh - 2; wy += 2.6) {
-      for (let wx = -bw * 0.3; wx <= bw * 0.3; wx += 1.6) {
-        if ((Math.round(wy + wx + idx) % 3) === 0) continue;
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.05), winMat);
-        win.position.set(bx + wx, wy, bz + bd / 2 + 0.04);
-        group.add(win);
-      }
-    }
+    const bldg = buildAnimeSkyscraper({
+      width: bw,
+      depth: bd,
+      height: bh,
+      facadeTex: nightAptTex,
+      accentColor: neonHex,
+      trimColor: '#1f2937',
+      roofStyle: idx % 2 === 0 ? 'water_tower' : 'antenna',
+      hasStorefront: true,
+      nightGlow: true,
+      neonColor: neonHex,
+    });
+    bldg.position.set(bx, 0, bz);
+    group.add(bldg);
 
     const neonBar = new THREE.Mesh(
-      new THREE.BoxGeometry(bw * 0.55, 0.72, 0.2),
+      new THREE.BoxGeometry(bw * 0.58, 0.72, 0.22),
       new THREE.MeshBasicMaterial({ color: neonHex }),
     );
-    neonBar.position.set(bx, 5.2 + (idx % 3) * 1.8, bz + bd / 2 + 0.14);
+    neonBar.position.set(bx, 5.2 + (idx % 3) * 1.8, bz + bd / 2 + 0.36);
     group.add(neonBar);
     neonMeshes.push(neonBar);
   });
@@ -1680,7 +1774,8 @@ function buildCampusExternoArena(textures: ArenaTextureSet): BuiltArena {
   createPropHelper(group, props, zones, textures, 'camp_planter_4', 'planter', 7.4, 4.8);
   createPropHelper(group, props, zones, textures, 'camp_pillar_1', 'stone_pillar', -9.2, 0.0);
   createPropHelper(group, props, zones, textures, 'camp_pillar_2', 'stone_pillar', 9.2, 0.0);
-  createPropHelper(group, props, zones, textures, 'camp_crate_1', 'crate', 0.0, 5.8);
+  createPropHelper(group, props, zones, textures, 'camp_bench_1', 'bench', -4.2, 5.8);
+  createPropHelper(group, props, zones, textures, 'camp_bench_2', 'bench', 4.2, 5.8);
 
   return {
     id: 'campus_externo',
@@ -1780,56 +1875,47 @@ function buildCidadeMetropoleArena(textures: ArenaTextureSet): BuiltArena {
     group.add(dash);
   }
 
-  // Composite Skyscrapers with glass facades, rooftops, and colorful city billboards
-  const towerColors = ['#64748b', '#475569', '#526074', '#3f4f63', '#6b7280'];
-  const glassMat = applyPS1Material(
-    new THREE.MeshStandardMaterial({
-      color: '#38bdf8',
-      roughness: 0.2,
-      metalness: 0.78,
-      emissive: '#0284c7',
-      emissiveIntensity: 0.18,
-      flatShading: true,
-    }),
-  );
+  // Architecturally rich anime skyscrapers with glass facades, storefronts, awnings & domed rooftops
+  const metroDayTex = createArchitecturalTexture('modern_day', 187);
+  const metroGlassTex = createArchitecturalTexture('modern_glass', 191);
+  const metroShopTex = createArchitecturalTexture('anime_shop', 193);
   const billboardColors = ['#0ea5e9', '#f59e0b', '#ec4899', '#10b981', '#6366f1'];
+  const metroRoofs: Array<'dome' | 'antenna' | 'helipad' | 'stepped' | 'water_tower'> = [
+    'dome',
+    'antenna',
+    'helipad',
+    'stepped',
+    'dome',
+    'water_tower',
+    'stepped',
+    'dome',
+    'antenna',
+  ];
   const towers: [number, number, number, number, number][] = [
-    [-21, -18, 8, 24, 7],
-    [-11, -20, 9, 30, 8],
-    [0, -21, 10, 34, 8],
-    [11, -20, 9, 27, 8],
-    [21, -18, 8, 22, 7],
-    [-22, -4, 7, 18, 9],
-    [22, -4, 7, 20, 9],
-    [-22, 9, 7, 16, 8],
-    [22, 9, 7, 17, 8],
+    [-21, -18, 8.5, 24, 7.5],
+    [-11, -20, 9.5, 30, 8.5],
+    [0, -21, 10.5, 35, 8.5],
+    [11, -20, 9.5, 28, 8.5],
+    [21, -18, 8.5, 23, 7.5],
+    [-22, -4, 7.5, 19, 9.5],
+    [22, -4, 7.5, 21, 9.5],
+    [-22, 9, 7.5, 17, 8.5],
+    [22, 9, 7.5, 18, 8.5],
   ];
   towers.forEach(([bx, bz, bw, bh, bd], idx) => {
-    const bGroup = new THREE.Group();
+    const bGroup = buildAnimeSkyscraper({
+      width: bw,
+      depth: bd,
+      height: bh,
+      facadeTex: idx % 3 === 0 ? metroShopTex : idx % 2 === 0 ? metroDayTex : metroGlassTex,
+      accentColor: billboardColors[idx % billboardColors.length],
+      trimColor: '#e2e8f0',
+      roofStyle: metroRoofs[idx % metroRoofs.length],
+      hasStorefront: true,
+    });
     bGroup.position.set(bx, 0, bz);
-    const wallMat = applyPS1Material(
-      new THREE.MeshStandardMaterial({ color: towerColors[idx % towerColors.length], roughness: 0.8, flatShading: true }),
-    );
-    const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), wallMat);
-    body.position.y = bh * 0.5;
-    bGroup.add(body);
-
-    const glassBand = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.08, bh * 0.78, bd * 0.86), glassMat);
-    glassBand.position.y = bh * 0.52;
-    bGroup.add(glassBand);
-
-    // Rooftop mechanical unit + billboard sign
-    const roofUnit = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.45, 1.8, bd * 0.45), steelMat);
-    roofUnit.position.set(0, bh + 0.9, 0);
-    bGroup.add(roofUnit);
-
-    const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(bw * 0.65, 1.35, 0.28),
-      new THREE.MeshBasicMaterial({ color: billboardColors[idx % billboardColors.length] }),
-    );
-    sign.position.set(0, 5.4 + (idx % 3) * 2.2, bd * 0.5 + 0.16);
-    bGroup.add(sign);
-
+    if (bx < -20) bGroup.rotation.y = Math.PI / 2;
+    else if (bx > 20) bGroup.rotation.y = -Math.PI / 2;
     group.add(bGroup);
   });
 
@@ -1918,6 +2004,8 @@ function buildCidadeMetropoleArena(textures: ArenaTextureSet): BuiltArena {
   createPropHelper(group, props, zones, textures, 'mc_crate_2', 'crate', 7.8, 4.8);
   createPropHelper(group, props, zones, textures, 'mc_planter_1', 'planter', -9.8, 0.0);
   createPropHelper(group, props, zones, textures, 'mc_planter_2', 'planter', 9.8, 0.0);
+  createPropHelper(group, props, zones, textures, 'mc_lamp_1', 'lamp_post', -9.2, -5.8);
+  createPropHelper(group, props, zones, textures, 'mc_vehicle_1', 'vehicle_prop', 9.2, -5.6);
 
   return {
     id: 'cidade_metropole',
@@ -2022,37 +2110,28 @@ function buildCidadeDestruidaArena(textures: ArenaTextureSet): BuiltArena {
     group.add(craterRim, fissure);
   }
 
-  // Collapsed & shattered low-poly skyscrapers with jagged roofs and exposed rebar!
+  // Collapsed & shattered textured skyscrapers with broken concrete slabs, exposed I-beams & fire glow!
+  const ruinedFacadeTex = createArchitecturalTexture('ruined', 211);
   const ruinedTowers: [number, number, number, number, number, number][] = [
-    [-19, -16, 8, 17, 7, 0.14],
-    [-9, -18, 9, 21, 7, -0.09],
-    [2, -19, 9, 14, 7, 0.18],
-    [12, -17, 8, 22, 7, -0.15],
-    [20, -14, 7, 15, 7, 0.11],
-    [-19, -2, 6, 12, 9, -0.12],
-    [19, -2, 6, 13, 9, 0.13],
+    [-19, -16, 8.5, 18, 7.5, 0.08],
+    [-9, -18, 9.5, 22, 7.5, -0.06],
+    [2, -19, 9.5, 15, 7.5, 0.1],
+    [12, -17, 8.5, 23, 7.5, -0.09],
+    [20, -14, 7.5, 16, 7.5, 0.07],
+    [-19, -2, 6.5, 13, 9.5, -0.07],
+    [19, -2, 6.5, 14, 9.5, 0.08],
   ];
   ruinedTowers.forEach(([bx, bz, bw, bh, bd, tilt], idx) => {
-    const ruin = new THREE.Group();
+    const ruin = buildRuinedSkyscraper({
+      width: bw,
+      depth: bd,
+      height: bh,
+      ruinTex: ruinedFacadeTex,
+      seed: 210 + idx * 13,
+      burning: idx % 2 === 0,
+    });
     ruin.position.set(bx, 0, bz);
     ruin.rotation.z = tilt;
-
-    const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), rubbleMat);
-    mainSlab.position.y = bh * 0.45;
-    ruin.add(mainSlab);
-
-    // Jagged broken top peak & steel rebar spikes
-    const jag = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.55, bh * 0.25, bd * 0.6), scorchedMat);
-    jag.position.set(idx % 2 === 0 ? -bw * 0.2 : bw * 0.2, bh * 0.96, 0);
-    jag.rotation.z = idx % 2 === 0 ? 0.22 : -0.22;
-    ruin.add(jag);
-
-    for (let r = -2; r <= 2; r++) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 4), rebarMat);
-      bar.position.set(r * 1.1, bh * 0.98, 0.4);
-      bar.rotation.z = (r % 2 === 0 ? 0.28 : -0.25);
-      ruin.add(bar);
-    }
     group.add(ruin);
   });
 
@@ -2236,37 +2315,53 @@ function buildVoidDimensionArena(textures: ArenaTextureSet): BuiltArena {
 }
 
 export function buildArenaById(arenaId: ArenaId, textures: ArenaTextureSet): BuiltArena {
+  let built: BuiltArena;
   switch (arenaId) {
     case 'grand_tournament':
-      return buildGrandTournamentArena(textures);
+      built = buildGrandTournamentArena(textures);
+      break;
     case 'rooftop_academy':
-      return buildRooftopArena(textures);
+      built = buildRooftopArena(textures);
+      break;
     case 'subterranean_ruins':
-      return buildSubterraneanRuinsArena(textures);
+      built = buildSubterraneanRuinsArena(textures);
+      break;
     case 'cidade_clandestina':
-      return buildClandestineCityArena(textures);
+      built = buildClandestineCityArena(textures);
+      break;
     case 'campus_externo':
-      return buildCampusExternoArena(textures);
+      built = buildCampusExternoArena(textures);
+      break;
     case 'cidade_metropole':
-      return buildCidadeMetropoleArena(textures);
+      built = buildCidadeMetropoleArena(textures);
+      break;
     case 'cidade_destruida':
-      return buildCidadeDestruidaArena(textures);
+      built = buildCidadeDestruidaArena(textures);
+      break;
     case 'super_torneio':
-      return buildSuperTorneioArena(textures);
+      built = buildSuperTorneioArena(textures);
+      break;
     case 'campo_treinamento':
-      return buildCampoTreinamentoArena(textures, createPropHelper, disposeArenaGroup);
+      built = buildCampoTreinamentoArena(textures, createPropHelper, disposeArenaGroup);
+      break;
     case 'patio_escola':
-      return buildPatioEscolaArena(textures, createPropHelper, disposeArenaGroup);
+      built = buildPatioEscolaArena(textures, createPropHelper, disposeArenaGroup);
+      break;
     case 'vulcao_ilha':
-      return buildVulcaoIlhaArena(textures, createPropHelper, disposeArenaGroup);
+      built = buildVulcaoIlhaArena(textures, createPropHelper, disposeArenaGroup);
+      break;
     case 'floresta_ilha':
-      return buildFlorestaIlhaArena(textures, createPropHelper, disposeArenaGroup);
+      built = buildFlorestaIlhaArena(textures, createPropHelper, disposeArenaGroup);
+      break;
     case 'dimensao_vazio':
-      return buildVoidDimensionArena(textures);
+      built = buildVoidDimensionArena(textures);
+      break;
     case 'industrial':
     default:
-      return buildIndustrialWarehouse(textures);
+      built = buildIndustrialWarehouse(textures);
+      break;
   }
+  return enhanceBuiltArena(built);
 }
 
 export function getArenaMetadata(id: ArenaId): ArenaMetadata {

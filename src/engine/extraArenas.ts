@@ -958,6 +958,8 @@ export function buildPatioEscolaArena(
   createPropHelper(group, props, zones, textures, 'pe_planter_4', 'planter', 8.0, 5.0);
   createPropHelper(group, props, zones, textures, 'pe_pillar_1', 'stone_pillar', -9.6, 0.0);
   createPropHelper(group, props, zones, textures, 'pe_pillar_2', 'stone_pillar', 9.6, 0.0);
+  createPropHelper(group, props, zones, textures, 'pe_bench_1', 'bench', -4.8, 5.6);
+  createPropHelper(group, props, zones, textures, 'pe_bench_2', 'bench', 4.8, 5.6);
 
   return {
     id: 'patio_escola',
@@ -1070,24 +1072,33 @@ export function buildVulcaoIlhaArena(
     group.add(vein);
   }
 
-  // Towering Jagged Obsidian Basalt Cliffs & Caldera Rim encircling the background
+  // Sculpted Multi-Tier Faceted Obsidian Basalt Cliffs encircling the caldera (ZERO plain cones!)
   const cliffCoords: [number, number, number, number][] = [
-    [-26, -16, 7.5, 18],
-    [-16, -22, 8.5, 24],
-    [-3, -26, 10.5, 28],
-    [12, -23, 9.2, 25],
-    [24, -17, 8.0, 20],
-    [-25, 2, 6.5, 14],
-    [25, 2, 6.5, 14],
-    [-22, 14, 5.5, 10],
-    [22, 14, 5.5, 10],
+    [-26, -16, 6.2, 18],
+    [-16, -22, 7.2, 24],
+    [-3, -26, 8.6, 28],
+    [12, -23, 7.8, 25],
+    [24, -17, 6.8, 20],
+    [-25, 2, 5.8, 14],
+    [25, 2, 5.8, 14],
+    [-22, 14, 5.0, 10],
+    [22, 14, 5.0, 10],
   ];
-  for (const [cx, cz, cr, ch] of cliffCoords) {
-    const crag = new THREE.Mesh(new THREE.ConeGeometry(cr, ch, 6), obsidianCliffMat);
-    crag.position.set(cx, ch * 0.42 - 2.5, cz);
-    crag.rotation.y = cx * 0.2;
-    group.add(crag);
-  }
+  cliffCoords.forEach(([cx, cz, cr, ch], idx) => {
+    const cluster = new THREE.Group();
+    cluster.position.set(cx, -2.5, cz);
+    cluster.rotation.y = idx * 0.72;
+    const mainCol = new THREE.Mesh(new THREE.CylinderGeometry(cr * 0.42, cr * 0.92, ch, 6), obsidianCliffMat);
+    mainCol.position.y = ch * 0.5;
+    const sideSpire = new THREE.Mesh(new THREE.CylinderGeometry(cr * 0.25, cr * 0.56, ch * 0.74, 6), obsidianCliffMat);
+    sideSpire.position.set(cr * 0.48, ch * 0.36, cr * 0.18);
+    sideSpire.rotation.z = -0.14;
+    const shoulder = new THREE.Mesh(new THREE.DodecahedronGeometry(cr * 0.62, 0), obsidianCliffMat);
+    shoulder.scale.set(1.2, 0.85, 1.0);
+    shoulder.position.set(-cr * 0.38, ch * 0.25, cr * 0.25);
+    cluster.add(mainCol, sideSpire, shoulder);
+    group.add(cluster);
+  });
 
   // Cascading Glowing Lava Waterfalls pouring down the rear volcanic cliffs!
   const lavaFalls: THREE.Mesh[] = [];

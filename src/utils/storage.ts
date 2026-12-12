@@ -21,6 +21,7 @@ export interface SavePayload {
 
 export const DEFAULT_GRAPHICS: GraphicsSettings = {
   resolution: '480x270',
+  quality: 'high',
   vertexJitter: true,
   scanlines: false,
   showHitboxes: false,

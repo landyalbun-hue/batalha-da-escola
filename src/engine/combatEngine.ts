@@ -213,6 +213,8 @@ interface FighterActor {
   hitboxWire: THREE.Mesh;
 }
 
+export type FreeCamViewPreset = 'center' | 'panoramic' | 'aerial' | 'low_angle' | 'horizon';
+
 export interface CombatEngineCallbacks {
   onHudUpdate: (snapshot: BattleHudSnapshot) => void;
   onMatchFinish: (summary: MatchSummary, winnerSide: 1 | 2 | 'draw') => void;
@@ -250,6 +252,11 @@ export class CombatEngine {
   private textures: ArenaTextureSet;
   private arena: BuiltArena;
   private currentArenaId: ArenaId;
+  private hemiLight!: THREE.HemisphereLight;
+  private keyLight!: THREE.DirectionalLight;
+  private rimLight!: THREE.DirectionalLight;
+  private waterRippleAccum = 0;
+  private introDuration = 2.0;
   private crowdExcitement = 0.25;
   private vfx: VFXSystem;
 
@@ -258,6 +265,16 @@ export class CombatEngine {
 
   private graphics: GraphicsSettings;
   private cameraMode: CameraMode = 'horizontal';
+  private freeCamKeys = new Set<string>();
+  private freeCamPadInput = { forward: 0, right: 0, up: 0 };
+  private freeCamSpeed = 1.0;
+  private freeCamFov = 54;
+  private freeCamAutoOrbit = false;
+  private freeCamGlide: {
+    pos: THREE.Vector3;
+    target: THREE.Vector3;
+    remaining: number;
+  } | null = null;
   private timeScale = 1.0;
   private paused = false;
 
@@ -336,7 +353,7 @@ export class CombatEngine {
     this.scene.background = new THREE.Color('#101628');
     this.scene.fog = new THREE.FogExp2('#101628', 0.015);
 
-    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 140);
+    this.camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.1, 420);
     this.camera.position.copy(this.camPosCurrent);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -364,24 +381,24 @@ export class CombatEngine {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    const hemi = new THREE.HemisphereLight('#8cb3d4', '#26201c', 1.0);
-    this.scene.add(hemi);
+    this.hemiLight = new THREE.HemisphereLight('#8cb3d4', '#26201c', 1.0);
+    this.scene.add(this.hemiLight);
 
-    const keyLight = new THREE.DirectionalLight('#ffdfb0', 1.65);
-    keyLight.position.set(8, 14, 7);
-    keyLight.castShadow = !this.isSoftwareGl;
-    keyLight.shadow.mapSize.set(512, 512);
-    keyLight.shadow.camera.left = -14;
-    keyLight.shadow.camera.right = 14;
-    keyLight.shadow.camera.top = 12;
-    keyLight.shadow.camera.bottom = -12;
-    keyLight.shadow.bias = -0.001;
-    keyLight.shadow.normalBias = 0.03;
-    this.scene.add(keyLight);
+    this.keyLight = new THREE.DirectionalLight('#ffdfb0', 1.65);
+    this.keyLight.position.set(8, 14, 7);
+    this.keyLight.castShadow = !this.isSoftwareGl;
+    this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.keyLight.shadow.camera.left = -15;
+    this.keyLight.shadow.camera.right = 15;
+    this.keyLight.shadow.camera.top = 13;
+    this.keyLight.shadow.camera.bottom = -13;
+    this.keyLight.shadow.bias = -0.0008;
+    this.keyLight.shadow.normalBias = 0.03;
+    this.scene.add(this.keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#5ea3c8', 0.8);
-    rimLight.position.set(-10, 8, -9);
-    this.scene.add(rimLight);
+    this.rimLight = new THREE.DirectionalLight('#5ea3c8', 0.8);
+    this.rimLight.position.set(-10, 8, -9);
+    this.scene.add(this.rimLight);
 
     this.textures = createArenaTextures();
     this.arena = buildArenaById(this.currentArenaId, this.textures);
@@ -393,14 +410,29 @@ export class CombatEngine {
     this.orbitControls = new OrbitControls(this.camera, dom);
     this.orbitControls.enableDamping = !this.isSoftwareGl;
     this.orbitControls.dampingFactor = 0.08;
-    this.orbitControls.maxPolarAngle = Math.PI * 0.48;
-    this.orbitControls.minDistance = 4;
-    this.orbitControls.maxDistance = 20;
+    this.orbitControls.minPolarAngle = 0.04;
+    this.orbitControls.maxPolarAngle = Math.PI * 0.94;
+    this.orbitControls.minDistance = 1.5;
+    this.orbitControls.maxDistance = 160;
+    this.orbitControls.enablePan = true;
+    this.orbitControls.screenSpacePanning = true;
+    this.orbitControls.panSpeed = 1.3;
+    this.orbitControls.rotateSpeed = 0.85;
+    this.orbitControls.zoomSpeed = 1.35;
+    this.orbitControls.autoRotate = false;
+    this.orbitControls.autoRotateSpeed = 0.85;
     this.orbitControls.target.set(0, 1.3, 0);
     this.orbitControls.enabled = false;
+    // Cancel active view glide if the user grabs the camera manually
+    this.orbitControls.addEventListener('start', () => {
+      this.freeCamGlide = null;
+    });
 
     this.applyGraphicsSettings(this.graphics);
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('keydown', this.handleFreeCamKeyDown);
+    window.addEventListener('keyup', this.handleFreeCamKeyUp);
+    window.addEventListener('blur', this.handleFreeCamBlur);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -436,8 +468,28 @@ export class CombatEngine {
 
   public applyGraphicsSettings(settings: GraphicsSettings): void {
     this.graphics = { ...settings };
+    const quality = settings.quality || 'high';
     soundSynth.enabled = settings.soundEnabled;
     ps1ShaderUniforms.uJitterEnabled.value = settings.vertexJitter ? 1.0 : 0.0;
+
+    // 4-tier graphics quality scaling (Baixo / Médio / Alto / Ultra), preserving software GL guard
+    const allowShadows = !this.isSoftwareGl && quality !== 'low';
+    this.renderer.shadowMap.enabled = allowShadows;
+    this.renderer.shadowMap.type =
+      quality === 'high' || quality === 'ultra' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    this.keyLight.castShadow = allowShadows;
+    if (allowShadows) {
+      const smSize = quality === 'ultra' ? 2048 : quality === 'high' ? 1024 : 512;
+      if (this.keyLight.shadow.mapSize.width !== smSize) {
+        this.keyLight.shadow.mapSize.set(smSize, smSize);
+        if (this.keyLight.shadow.map) {
+          this.keyLight.shadow.map.dispose();
+          this.keyLight.shadow.map = null;
+        }
+      }
+    }
+    this.arena.applyQuality?.(quality);
+
     this.handleResize();
     if (this.fighters) {
       for (const f of this.fighters) {
@@ -446,9 +498,224 @@ export class CombatEngine {
     }
   }
 
+  private handleFreeCamKeyDown = (e: KeyboardEvent): void => {
+    if (this.cameraMode !== 'orbit') return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const code = e.code;
+    if (
+      code === 'KeyW' ||
+      code === 'KeyA' ||
+      code === 'KeyS' ||
+      code === 'KeyD' ||
+      code === 'KeyQ' ||
+      code === 'KeyE' ||
+      code === 'KeyC' ||
+      code === 'Space' ||
+      code === 'ShiftLeft' ||
+      code === 'ShiftRight' ||
+      code === 'ArrowUp' ||
+      code === 'ArrowDown' ||
+      code === 'ArrowLeft' ||
+      code === 'ArrowRight'
+    ) {
+      this.freeCamKeys.add(code);
+      this.freeCamGlide = null;
+      if (code === 'Space' || code.startsWith('Arrow')) {
+        e.preventDefault();
+      }
+    } else if (code === 'KeyR') {
+      this.setFreeCamView('panoramic');
+    } else if (code === 'KeyT') {
+      this.setFreeCamAutoOrbit(!this.freeCamAutoOrbit);
+    }
+  };
+
+  private handleFreeCamKeyUp = (e: KeyboardEvent): void => {
+    this.freeCamKeys.delete(e.code);
+  };
+
+  private handleFreeCamBlur = (): void => {
+    this.freeCamKeys.clear();
+    this.freeCamPadInput.forward = 0;
+    this.freeCamPadInput.right = 0;
+    this.freeCamPadInput.up = 0;
+  };
+
   public setCameraMode(mode: CameraMode): void {
+    const wasOrbit = this.cameraMode === 'orbit';
     this.cameraMode = mode;
-    this.orbitControls.enabled = mode === 'orbit';
+    const isOrbit = mode === 'orbit';
+    this.orbitControls.enabled = isOrbit;
+    this.freeCamKeys.clear();
+    this.freeCamPadInput.forward = 0;
+    this.freeCamPadInput.right = 0;
+    this.freeCamPadInput.up = 0;
+    this.freeCamGlide = null;
+
+    if (isOrbit && !wasOrbit) {
+      // Smoothly preserve current framing and widen FOV slightly for scenic map viewing
+      this.orbitControls.target.copy(this.camLookCurrent);
+      this.orbitControls.autoRotate = this.freeCamAutoOrbit;
+      this.camera.fov = this.freeCamFov;
+      this.camera.updateProjectionMatrix();
+      this.orbitControls.update();
+    } else if (!isOrbit && wasOrbit) {
+      this.orbitControls.autoRotate = false;
+      this.camera.fov = 44;
+      this.camera.updateProjectionMatrix();
+      this.camPosCurrent.copy(this.camera.position);
+      this.camLookCurrent.copy(this.orbitControls.target);
+    }
+  }
+
+  public setFreeCamAutoOrbit(enabled: boolean): void {
+    this.freeCamAutoOrbit = enabled;
+    if (this.cameraMode === 'orbit') {
+      this.orbitControls.autoRotate = enabled;
+    }
+  }
+
+  public setFreeCamFov(fov: number): void {
+    this.freeCamFov = THREE.MathUtils.clamp(fov, 30, 82);
+    if (this.cameraMode === 'orbit') {
+      this.camera.fov = this.freeCamFov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  public setFreeCamSpeed(speed: number): void {
+    this.freeCamSpeed = THREE.MathUtils.clamp(speed, 0.4, 3.5);
+  }
+
+  public setFreeCamInput(patch: Partial<{ forward: number; right: number; up: number }>): void {
+    if (patch.forward !== undefined) this.freeCamPadInput.forward = patch.forward;
+    if (patch.right !== undefined) this.freeCamPadInput.right = patch.right;
+    if (patch.up !== undefined) this.freeCamPadInput.up = patch.up;
+    if (
+      this.freeCamPadInput.forward !== 0 ||
+      this.freeCamPadInput.right !== 0 ||
+      this.freeCamPadInput.up !== 0
+    ) {
+      this.freeCamGlide = null;
+    }
+  }
+
+  public setFreeCamView(preset: FreeCamViewPreset): void {
+    if (this.cameraMode !== 'orbit') {
+      this.setCameraMode('orbit');
+    }
+    const maxSpan = Math.max(
+      Math.abs(this.arena.bounds.minX),
+      Math.abs(this.arena.bounds.maxX),
+      Math.abs(this.arena.bounds.minZ),
+      Math.abs(this.arena.bounds.maxZ),
+    );
+    const pos = new THREE.Vector3();
+    const target = new THREE.Vector3(0, 2.2, 0);
+
+    if (preset === 'center') {
+      pos.set(0, 5.2, maxSpan * 0.85 + 7);
+      target.set(0, 1.8, 0);
+    } else if (preset === 'panoramic') {
+      // Elevated 3/4 wide showcase showing both the arena ring and the 360-degree 3D skyline/horizon
+      pos.set(maxSpan * 1.45, 16.5, maxSpan * 1.75 + 10);
+      target.set(0, 4.2, -maxSpan * 0.35);
+    } else if (preset === 'aerial') {
+      // High bird's-eye overview of the whole 3D map
+      pos.set(0, Math.max(38, maxSpan * 2.4), maxSpan * 1.35 + 14);
+      target.set(0, 0, -4);
+    } else if (preset === 'low_angle') {
+      // Dramatic ground-level upward look to admire skyscrapers, arches, waterfalls, or Titan Nhar'Zul!
+      pos.set(-maxSpan * 0.52, 1.85, maxSpan * 0.68);
+      target.set(0, 11.5, -maxSpan * 1.8);
+    } else {
+      // 'horizon': Far scenic vista pulling well outside the ring for full 360-degree backdrop scale
+      const isIndoor = this.currentArenaId === 'industrial' || this.currentArenaId === 'campo_treinamento';
+      if (isIndoor) {
+        pos.set(maxSpan * 0.92, 11.2, maxSpan * 0.95);
+        target.set(0, 6.2, -maxSpan * 0.65);
+      } else {
+        pos.set(-maxSpan * 2.1, 22, maxSpan * 2.4 + 18);
+        target.set(0, 8.5, -maxSpan * 0.8);
+      }
+    }
+
+    this.freeCamGlide = { pos, target, remaining: 1.05 };
+  }
+
+  private updateFreeCamera(dt: number): void {
+    // 1. Smoothly glide toward selected viewpoint preset if active
+    if (this.freeCamGlide) {
+      const k = 6.2;
+      this.camera.position.x = THREE.MathUtils.damp(this.camera.position.x, this.freeCamGlide.pos.x, k, dt);
+      this.camera.position.y = THREE.MathUtils.damp(this.camera.position.y, this.freeCamGlide.pos.y, k, dt);
+      this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, this.freeCamGlide.pos.z, k, dt);
+      this.orbitControls.target.x = THREE.MathUtils.damp(this.orbitControls.target.x, this.freeCamGlide.target.x, k, dt);
+      this.orbitControls.target.y = THREE.MathUtils.damp(this.orbitControls.target.y, this.freeCamGlide.target.y, k, dt);
+      this.orbitControls.target.z = THREE.MathUtils.damp(this.orbitControls.target.z, this.freeCamGlide.target.z, k, dt);
+      this.freeCamGlide.remaining -= dt;
+      if (
+        this.freeCamGlide.remaining <= 0 ||
+        (this.camera.position.distanceTo(this.freeCamGlide.pos) < 0.08 &&
+          this.orbitControls.target.distanceTo(this.freeCamGlide.target) < 0.08)
+      ) {
+        this.freeCamGlide = null;
+      }
+    }
+
+    // 2. Smooth WASD / Arrow / Q-E / On-Screen D-Pad free-fly movement
+    let forwardInput = this.freeCamPadInput.forward;
+    let rightInput = this.freeCamPadInput.right;
+    let upInput = this.freeCamPadInput.up;
+
+    if (this.freeCamKeys.has('KeyW') || this.freeCamKeys.has('ArrowUp')) forwardInput += 1;
+    if (this.freeCamKeys.has('KeyS') || this.freeCamKeys.has('ArrowDown')) forwardInput -= 1;
+    if (this.freeCamKeys.has('KeyD') || this.freeCamKeys.has('ArrowRight')) rightInput += 1;
+    if (this.freeCamKeys.has('KeyA') || this.freeCamKeys.has('ArrowLeft')) rightInput -= 1;
+    if (this.freeCamKeys.has('KeyE') || this.freeCamKeys.has('Space')) upInput += 1;
+    if (this.freeCamKeys.has('KeyQ') || this.freeCamKeys.has('KeyC')) upInput -= 1;
+
+    if (forwardInput !== 0 || rightInput !== 0 || upInput !== 0) {
+      const turbo =
+        this.freeCamKeys.has('ShiftLeft') || this.freeCamKeys.has('ShiftRight') ? 2.75 : 1.0;
+      const moveDist = 20 * this.freeCamSpeed * turbo * dt;
+
+      // Camera forward & right projected cleanly for intuitive flight
+      this.camera.getWorldDirection(_vA);
+      _vB.crossVectors(_vA, this.camera.up).normalize();
+      _vC.set(0, 0, 0);
+      if (forwardInput !== 0) _vC.addScaledVector(_vA, Math.sign(forwardInput) * moveDist);
+      if (rightInput !== 0) _vC.addScaledVector(_vB, Math.sign(rightInput) * moveDist);
+      if (upInput !== 0) _vC.y += Math.sign(upInput) * moveDist * 0.85;
+
+      this.camera.position.add(_vC);
+      this.orbitControls.target.add(_vC);
+    }
+
+    this.orbitControls.autoRotate = this.freeCamAutoOrbit;
+    this.orbitControls.update();
+
+    // 3. Smart arena floor & sky-dome bounds so you can explore freely without falling outside the sky dome
+    const minY =
+      this.currentArenaId === 'rooftop_academy'
+        ? -26
+        : this.currentArenaId === 'dimensao_vazio'
+          ? -16
+          : 0.45;
+    if (this.camera.position.y < minY) {
+      this.camera.position.y = minY;
+    }
+    if (this.camera.position.y > 145) {
+      this.camera.position.y = 145;
+    }
+    const maxRadius = 215;
+    const horizLen = Math.hypot(this.camera.position.x, this.camera.position.z);
+    if (horizLen > maxRadius) {
+      const sc = maxRadius / horizLen;
+      this.camera.position.x *= sc;
+      this.camera.position.z *= sc;
+    }
   }
 
   public setTimeScale(scale: number): void {
@@ -1051,7 +1318,8 @@ export class CombatEngine {
     this.fighters = [f1, f2];
 
     this.phase = 'intro';
-    this.phaseTimer = 1.5;
+    this.introDuration = 2.05;
+    this.phaseTimer = this.introDuration;
     this.matchTimer = 99;
     this.matchElapsed = 0;
     this.hitStopTimer = 0;
@@ -1260,7 +1528,23 @@ export class CombatEngine {
 
   private applyArenaAtmosphere(): void {
     this.scene.background = new THREE.Color(this.arena.skyColorHex);
-    this.scene.fog = new THREE.FogExp2(this.arena.skyColorHex, this.arena.fogDensity);
+    const quality = this.graphics?.quality || 'high';
+    const fogScale = quality === 'low' ? 0.42 : 0.58;
+    this.scene.fog = new THREE.FogExp2(this.arena.skyColorHex, this.arena.fogDensity * fogScale);
+    const lp = this.arena.lightingPreset;
+    if (lp) {
+      this.hemiLight.color.set(lp.hemiSky);
+      this.hemiLight.groundColor.set(lp.hemiGround);
+      this.hemiLight.intensity = lp.hemiIntensity;
+      this.keyLight.color.set(lp.keyColor);
+      this.keyLight.intensity = lp.keyIntensity;
+      this.keyLight.position.set(lp.keyPos[0], lp.keyPos[1], lp.keyPos[2]);
+      this.rimLight.color.set(lp.rimColor);
+      this.rimLight.intensity = lp.rimIntensity;
+      this.rimLight.position.set(lp.rimPos[0], lp.rimPos[1], lp.rimPos[2]);
+      this.renderer.toneMappingExposure = lp.exposure;
+    }
+    this.arena.applyQuality?.(quality);
   }
 
   private resetArenaProps(): void {
@@ -1731,7 +2015,7 @@ export class CombatEngine {
     this.arena.update(rawDt, this.matchElapsed, this.crowdExcitement);
 
     if (this.paused) {
-      if (this.cameraMode === 'orbit') this.orbitControls.update();
+      if (this.cameraMode === 'orbit') this.updateFreeCamera(rawDt);
       return;
     }
 
@@ -6763,6 +7047,39 @@ export class CombatEngine {
 
       soundSynth.playHit(isHeavy || isCrit);
       this.vfx.spawnImpactBurst(impactPos, colorHex, isHeavy || isCrit);
+
+      // Progressive Arena Destruction & Elemental Power ↔ Environment Reactions
+      const atkPid = attacker.power.id;
+      const atkEnv = attacker.power.environmentBonus;
+      if (isHeavy || isCrit || finalDmg >= 34) {
+        const kaijuScale = attacker.power.id === 'vinculo_kaiju' ? 1.55 : attacker.clarkState ? 1.35 : 1.0;
+        const decalRad = THREE.MathUtils.clamp((0.85 + finalDmg / 65) * kaijuScale, 0.85, 2.8);
+        if (atkEnv === 'heat' || effectTag === 'burn' || atkPid.includes('fogo') || atkPid.includes('piro') || atkPid.includes('lava')) {
+          this.arena.spawnImpactDecal?.(defender.position.x, defender.position.z, decalRad, 'scorch');
+          // Ignite nearby flammable wooden crates / benches / planters!
+          for (const prop of this.arena.props) {
+            if (!prop.destroyed && prop.flammable && prop.position.distanceTo(defender.position) < 4.2) {
+              prop.burningTimer = Math.max(prop.burningTimer || 0, 4.5);
+            }
+          }
+        } else if (atkEnv === 'cold' || effectTag === 'freeze' || atkPid.includes('gelo') || atkPid.includes('crio')) {
+          this.arena.spawnImpactDecal?.(defender.position.x, defender.position.z, decalRad * 1.15, 'ice');
+        } else if (atkPid === 'dominio_dimensional' || atkPid.includes('vazio')) {
+          this.arena.spawnImpactDecal?.(defender.position.x, defender.position.z, decalRad, 'void_rift');
+        } else if (atkPid.includes('espaco') || atkPid.includes('teleporte') || atkPid.includes('gravidade')) {
+          this.arena.spawnImpactDecal?.(defender.position.x, defender.position.z, decalRad, 'spatial_warp');
+        } else {
+          this.arena.spawnImpactDecal?.(defender.position.x, defender.position.z, decalRad, 'crater');
+        }
+        this.arena.spawnDebrisBurst?.(
+          defender.position.x,
+          0.45,
+          defender.position.z,
+          atkEnv === 'cold' ? '#bae6fd' : '#78716c',
+          isCrit ? 8 : 5,
+        );
+      }
+
       this.spawnFloatingText(
         impactPos.clone().setY(1.65),
         isCrit ? `${finalDmg}!` : `${finalDmg}`,
@@ -6849,8 +7166,46 @@ export class CombatEngine {
 
   private updateArenaProps(dt: number, f1: FighterActor, f2: FighterActor): void {
     const b = this.arena.bounds;
+
+    // Water-zone reactive movement ripples beneath fighters wading through water!
+    this.waterRippleAccum -= dt;
+    if (this.waterRippleAccum <= 0) {
+      this.waterRippleAccum = 0.28;
+      for (const f of [f1, f2]) {
+        if (f.airHeight > 0.25) continue;
+        const speedSq = f.velocity.x * f.velocity.x + f.velocity.z * f.velocity.z;
+        if (speedSq < 0.35) continue;
+        for (const z of this.arena.zones) {
+          if (z.kind !== 'water') continue;
+          if (Math.hypot(f.position.x - z.position.x, f.position.z - z.position.z) <= z.radius) {
+            this.arena.spawnWaterRipple?.(f.position.x, f.position.z);
+            break;
+          }
+        }
+      }
+    }
+
     for (const prop of this.arena.props) {
-      if (prop.destroyed || !prop.movable || prop.heldBySide !== null) continue;
+      if (prop.destroyed) continue;
+
+      // Burning flammable props (ignited by Dante / fire powers) take damage over time & burst into scorched debris
+      if (prop.burningTimer && prop.burningTimer > 0) {
+        prop.burningTimer = Math.max(0, prop.burningTimer - dt);
+        prop.hp -= dt * 24;
+        if (Math.random() < dt * 4.5) {
+          this.vfx.spawnImpactBurst(prop.position.clone().setY(prop.height * 0.65), '#f97316', false);
+        }
+        if (prop.hp <= 0) {
+          prop.destroyed = true;
+          prop.mesh.visible = false;
+          this.vfx.spawnExplosion(prop.position.clone().setY(0.75), '#fb923c', '#fde047', 1.2);
+          this.arena.spawnImpactDecal?.(prop.position.x, prop.position.z, 1.15, 'scorch');
+          this.arena.spawnDebrisBurst?.(prop.position.x, 0.5, prop.position.z, '#44403c', 7);
+          continue;
+        }
+      }
+
+      if (!prop.movable || prop.heldBySide !== null) continue;
       if (prop.velocity.lengthSq() < 0.002 && prop.position.y <= 0.01) continue;
 
       prop.velocity.y -= 15 * dt;
@@ -6910,6 +7265,8 @@ export class CombatEngine {
           prop.destroyed = true;
           prop.mesh.visible = false;
           this.vfx.spawnExplosion(prop.position.clone().setY(0.85), '#d6d3d1', '#78716c', 1.45);
+          this.arena.spawnImpactDecal?.(prop.position.x, prop.position.z, 1.3, 'crater');
+          this.arena.spawnDebrisBurst?.(prop.position.x, 0.7, prop.position.z, prop.isMetal ? '#64748b' : '#78716c', 8);
           if (prop.destructibleStructure) {
             spawnArenaRubbleFragment(this.arena, prop.position.x + 0.8, prop.position.z, 480, 'Escombro de Concreto');
           }
@@ -7086,7 +7443,7 @@ export class CombatEngine {
   private updateCamera(dt: number): void {
     if (!this.fighters) return;
     if (this.cameraMode === 'orbit') {
-      this.orbitControls.update();
+      this.updateFreeCamera(dt);
       return;
     }
 
@@ -7111,7 +7468,20 @@ export class CombatEngine {
       ? f2
       : null;
 
-    if (transformingMaike && transformingMaike.maikeState) {
+    if (this.phase === 'intro' && this.introDuration > 0) {
+      // Cinematic Arena Showcase Pan before gliding smoothly into combat framing!
+      const prog = THREE.MathUtils.clamp(1 - this.phaseTimer / this.introDuration, 0, 1);
+      const ease = 1 - Math.pow(1 - prog, 3);
+      const sweepAngle = THREE.MathUtils.lerp(-0.55, 0, ease);
+      const sweepRadius = THREE.MathUtils.lerp(14.5, 11.2, ease);
+      const sweepHeight = THREE.MathUtils.lerp(5.8, 2.75, ease);
+      desiredPos.set(
+        mid.x + Math.sin(sweepAngle) * sweepRadius,
+        sweepHeight,
+        mid.z + Math.cos(sweepAngle) * sweepRadius,
+      );
+      desiredLook.set(mid.x, THREE.MathUtils.lerp(2.4, 1.35, ease), mid.z - THREE.MathUtils.lerp(2.2, 0.2, ease));
+    } else if (transformingMaike && transformingMaike.maikeState) {
       // Dramatic dynamic camera showcase during the 5-second Possessão Suprema transformation!
       const prog = transformingMaike.maikeState.transformProgress;
       const orbitDist = THREE.MathUtils.lerp(4.2, 9.6, prog);
@@ -7141,25 +7511,32 @@ export class CombatEngine {
       desiredPos.copy(f2.position).addScaledVector(back, 4.8 + titanDistAdd * 0.6).setY(2.6 + titanYAdd);
       desiredLook.copy(f1.position).lerp(f2.position, 0.35).setY(titanLookY);
     } else if (this.cameraMode === 'horizontal') {
-      // Classic PS1 Horizontal Side-View Fighting Camera (scales smoothly for 5.00m Titã do Vazio!)
-      const camDist = THREE.MathUtils.clamp(dist * 0.92 + 6.4 + titanDistAdd, 7.6, 19.0);
+      // Classic PS1 Horizontal Side-View Fighting Camera (scales smoothly for 5.00m Titã do Vazio & huge attacks!)
+      const hugeScale = this.vfx.areaFields.length > 0 ? 1.5 : 0;
+      const camDist = THREE.MathUtils.clamp(dist * 0.92 + 6.4 + titanDistAdd + hugeScale, 7.6, 19.6);
       desiredPos.set(
         THREE.MathUtils.clamp(mid.x * 0.88, -9.2, 9.2),
-        THREE.MathUtils.clamp(2.35 + dist * 0.09 + titanYAdd, 2.35, 5.8),
-        THREE.MathUtils.clamp(mid.z + camDist, 7.2, 18.5),
+        THREE.MathUtils.clamp(2.35 + dist * 0.09 + titanYAdd + hugeScale * 0.35, 2.35, 6.2),
+        THREE.MathUtils.clamp(mid.z + camDist, 7.2, 19.0),
       );
       desiredLook.set(mid.x, titanLookY, mid.z - 0.3);
     } else {
       // Dynamic PS1 third-person / cinematic camera
-      const camDist = THREE.MathUtils.clamp(dist * 0.85 + 5.6 + titanDistAdd, 6.8, 18.2);
+      const hugeScale = this.vfx.areaFields.length > 0 ? 1.6 : 0;
+      const camDist = THREE.MathUtils.clamp(dist * 0.85 + 5.6 + titanDistAdd + hugeScale, 6.8, 18.8);
       const sway = this.cameraMode === 'cinematic' ? Math.sin(this.matchElapsed * 0.45) * 2.4 : 0;
       desiredPos.set(
         THREE.MathUtils.clamp(mid.x * 0.72 + sway, -9.5, 9.5),
-        THREE.MathUtils.clamp(3.0 + dist * 0.14 + titanYAdd, 3.0, 6.8),
-        THREE.MathUtils.clamp(mid.z + camDist, 5.5, 16.5),
+        THREE.MathUtils.clamp(3.0 + dist * 0.14 + titanYAdd + hugeScale * 0.35, 3.0, 7.0),
+        THREE.MathUtils.clamp(mid.z + camDist, 5.5, 17.5),
       );
       desiredLook.set(mid.x, titanLookY, mid.z);
     }
+
+    // Clamp camera away from floor and tight wall clipping
+    desiredPos.y = Math.max(1.05, desiredPos.y);
+    desiredPos.x = THREE.MathUtils.clamp(desiredPos.x, this.arena.bounds.minX - 6.5, this.arena.bounds.maxX + 6.5);
+    desiredPos.z = THREE.MathUtils.clamp(desiredPos.z, this.arena.bounds.minZ - 3.5, this.arena.bounds.maxZ + 14.0);
 
     this.camPosCurrent.x = THREE.MathUtils.damp(this.camPosCurrent.x, desiredPos.x, 5.5, dt);
     this.camPosCurrent.y = THREE.MathUtils.damp(this.camPosCurrent.y, desiredPos.y, 5.5, dt);
@@ -7172,7 +7549,7 @@ export class CombatEngine {
     this.camera.position.copy(this.camPosCurrent);
     if (this.cameraShake > 0.01) {
       this.camera.position.x += (Math.random() - 0.5) * this.cameraShake;
-      this.camera.position.y += (Math.random() - 0.5) * this.cameraShake;
+      this.camera.position.y = Math.max(0.85, this.camera.position.y + (Math.random() - 0.5) * this.cameraShake);
       this.cameraShake = Math.max(0, this.cameraShake - dt * 1.9);
     }
     this.camera.lookAt(this.camLookCurrent);
@@ -7306,6 +7683,9 @@ export class CombatEngine {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('keydown', this.handleFreeCamKeyDown);
+    window.removeEventListener('keyup', this.handleFreeCamKeyUp);
+    window.removeEventListener('blur', this.handleFreeCamBlur);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -7315,7 +7695,15 @@ export class CombatEngine {
     this.arena.dispose();
     this.textures.dispose();
     this.orbitControls.dispose();
-    this.renderer.dispose();
+    try {
+      this.renderer.dispose();
+      this.renderer.forceContextLoss();
+    } catch {
+      // ignore context loss errors
+    }
+    if (this.renderer.domElement.parentNode === this.container) {
+      this.container.removeChild(this.renderer.domElement);
+    }
   }
 }
 

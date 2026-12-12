@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin, RotateCcw, Shuffle, Swords, X } from 'lucide-react';
 import {
   ArenaId,
   BattleHudSnapshot,
@@ -21,7 +20,7 @@ import {
   rerollAllStudentPowers,
   restoreOriginalPowers,
 } from './data/studentsInitial';
-import { getPowerById, getRarityMeta, rollRandomPower } from './data/powersCatalog';
+import { rollRandomPower } from './data/powersCatalog';
 import {
   createTournament,
   loadGameState,
@@ -30,11 +29,17 @@ import {
   saveGameState,
   simulateQuickMatch,
 } from './utils/storage';
-import { ARENA_LIST } from './engine/arenaBuilder';
-import { CombatEngine } from './engine/combatEngine';
+import { CombatEngine, FreeCamViewPreset } from './engine/combatEngine';
 import { soundSynth } from './engine/soundSynth';
 import { BattleHUD } from './components/BattleHUD';
 import { ChampionCutsceneOverlay } from './components/ChampionCutsceneOverlay';
+import {
+  MAIN_MENU_GIFS,
+  MainMenuDestination,
+  MainMenuScreen,
+} from './components/MainMenuScreen';
+import { VsCharacterSelectModal } from './components/VsCharacterSelectModal';
+import { TestModeModal } from './components/TestModeModal';
 import { RosterView } from './components/RosterView';
 import { TournamentView } from './components/TournamentView';
 import { PowersCatalogView } from './components/PowersCatalogView';
@@ -43,10 +48,13 @@ import { MaikeViewerModal } from './components/MaikeViewerModal';
 import { ClarkViewerModal } from './components/ClarkViewerModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
+import { useAndroidApp, vibrateAndroid } from './hooks/useAndroidApp';
 
 type ActiveModal =
   | null
-  | 'matchmaker'
+  | 'main_menu'
+  | 'vs_select'
+  | 'test_mode'
   | 'roster'
   | 'tournament'
   | 'catalog'
@@ -75,7 +83,18 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [timeScale, setTimeScale] = useState(1);
   const [cameraMode, setCameraMode] = useState<CameraMode>('horizontal');
-  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [activeModal, setActiveModal] = useState<ActiveModal>(() => {
+    if (typeof window === 'undefined') return 'main_menu';
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    if (mode === 'vs') return 'vs_select';
+    if (mode === 'tournament') return 'tournament';
+    if (mode === 'story') return 'island_campus';
+    if (mode === 'customize') return 'roster';
+    return 'main_menu';
+  });
+  const [menuGifIndex, setMenuGifIndex] = useState<number>(0);
+  const [hasActiveBattle, setHasActiveBattle] = useState<boolean>(false);
+  const modalOriginRef = useRef<'menu' | 'battle'>('menu');
   const [cutsceneChampionId, setCutsceneChampionId] = useState<string | null>(null);
   const [wishUnlockedMoves, setWishUnlockedMoves] = useState<string[]>([]);
 
@@ -122,15 +141,65 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [isLandscapeForced]);
 
-  // Allow pressing Escape to close any open menu immediately
+  // Open Main Menu and alternate to the next background GIF every single time
+  const openMainMenu = useCallback(() => {
+    setMenuGifIndex((prev) => (prev + 1) % MAIN_MENU_GIFS.length);
+    modalOriginRef.current = 'menu';
+    setActiveModal('main_menu');
+  }, []);
+
+  const closeOverlaySmart = useCallback(() => {
+    if (modalOriginRef.current === 'menu') {
+      openMainMenu();
+    } else {
+      setActiveModal(null);
+    }
+  }, [openMainMenu]);
+
+  const handleNavigateBack = useCallback(() => {
+    if (!activeModal || activeModal === 'main_menu') return;
+    if (
+      activeModal === 'clark_viewer' ||
+      activeModal === 'maike_viewer' ||
+      activeModal === 'morkai_viewer' ||
+      activeModal === 'catalog'
+    ) {
+      setActiveModal('test_mode');
+    } else {
+      closeOverlaySmart();
+    }
+  }, [activeModal, closeOverlaySmart]);
+
+  const { isFullscreen, toggleFullscreenLandscape } = useAndroidApp({
+    modalKey: activeModal,
+    onHardwareBack: handleNavigateBack,
+  });
+
+  // Clean up Android Home Screen shortcut query param after initial launch
   useEffect(() => {
-    if (!activeModal) return;
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('mode')) {
+      params.delete('mode');
+      const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
+      try {
+        window.history.replaceState(null, '', nextUrl);
+      } catch {
+        // Ignore history restrictions in sandboxed environments
+      }
+    }
+  }, []);
+
+  // Allow pressing Escape to return cleanly from sub-menus
+  useEffect(() => {
+    if (!activeModal || activeModal === 'main_menu') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveModal(null);
+      if (e.key !== 'Escape') return;
+      handleNavigateBack();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeModal]);
+  }, [activeModal, handleNavigateBack]);
 
   // Suspend background 3D battle rendering whenever a full-screen menu is open so PC CPU/GPU stays cool
   useEffect(() => {
@@ -160,6 +229,7 @@ export default function App() {
 
   const handleMatchFinish = useCallback(
     (summary: MatchSummary) => {
+      vibrateAndroid([18, 30, 18]);
       setHistory((prev) => [summary, ...prev].slice(0, 60));
 
       let updatedChampionCandidate: StudentRecord | null = null;
@@ -301,6 +371,7 @@ export default function App() {
     );
     engineRef.current = engine;
     engine.startMatch(initialSave.students[0], initialSave.students[1], initialSave.selectedArenaId);
+    engine.setRenderingSuspended(true);
 
     return () => {
       engine.dispose();
@@ -326,6 +397,7 @@ export default function App() {
       setActiveTournamentMatchId(tournamentMatchId);
       setCutsceneChampionId(null);
       setLastLevelReports([]);
+      setHasActiveBattle(true);
       setPaused(false);
       engineRef.current?.setPaused(false);
       engineRef.current?.startMatch(s1, s2, targetArena);
@@ -384,6 +456,29 @@ export default function App() {
     engineRef.current?.setCameraMode(mode);
   }, []);
 
+  const handleFreeCamView = useCallback((preset: FreeCamViewPreset) => {
+    engineRef.current?.setFreeCamView(preset);
+  }, []);
+
+  const handleFreeCamAutoOrbit = useCallback((enabled: boolean) => {
+    engineRef.current?.setFreeCamAutoOrbit(enabled);
+  }, []);
+
+  const handleFreeCamFov = useCallback((fov: number) => {
+    engineRef.current?.setFreeCamFov(fov);
+  }, []);
+
+  const handleFreeCamSpeed = useCallback((speed: number) => {
+    engineRef.current?.setFreeCamSpeed(speed);
+  }, []);
+
+  const handleFreeCamInput = useCallback(
+    (patch: Partial<{ forward: number; right: number; up: number }>) => {
+      engineRef.current?.setFreeCamInput(patch);
+    },
+    [],
+  );
+
   const handleUpdateGraphics = useCallback((patch: Partial<GraphicsSettings>) => {
     setGraphics((prev) => {
       const next = { ...prev, ...patch };
@@ -392,21 +487,52 @@ export default function App() {
     });
   }, []);
 
+  const handleSelectMainMenuMode = useCallback(
+    (dest: MainMenuDestination) => {
+      soundSynth.playClick();
+      modalOriginRef.current = 'menu';
+      switch (dest) {
+        case 'story':
+          setActiveModal('island_campus');
+          break;
+        case 'vs':
+          setActiveModal('vs_select');
+          break;
+        case 'tournament':
+          setActiveModal('tournament');
+          break;
+        case 'test':
+          setActiveModal('test_mode');
+          break;
+        case 'customize':
+          setActiveModal('roster');
+          break;
+        case 'resume_battle':
+          setActiveModal(null);
+          break;
+      }
+    },
+    [],
+  );
+
   const handleOpenModal = useCallback(
     (
       tab:
-        | 'matchmaker'
+        | 'main_menu'
+        | 'vs_select'
         | 'roster'
         | 'tournament'
-        | 'catalog'
-        | 'morkai_viewer'
-        | 'maike_viewer'
-        | 'clark_viewer'
         | 'island_campus',
     ) => {
+      soundSynth.playClick();
+      if (tab === 'main_menu') {
+        openMainMenu();
+        return;
+      }
+      modalOriginRef.current = 'battle';
       setActiveModal(tab);
     },
-    [],
+    [openMainMenu],
   );
 
   const handleStartCampusDuel = useCallback(
@@ -619,9 +745,10 @@ export default function App() {
     setP2Id(fresh.students[1].id);
     setGameDay(fresh.gameDay || 1);
     setActiveTournamentMatchId(null);
+    setHasActiveBattle(false);
     engineRef.current?.startMatch(fresh.students[0], fresh.students[1], fresh.selectedArenaId);
-    setActiveModal(null);
-  }, []);
+    openMainMenu();
+  }, [openMainMenu]);
 
   const activeTournamentLabel = useMemo(() => {
     if (!tournament || !activeTournamentMatchId) return null;
@@ -691,180 +818,81 @@ export default function App() {
           onCommandMaikeIntangibility={handleCommandMaikeIntangibility}
           onSkipPossessionCutscene={handleSkipPossessionCutscene}
           onAdvanceGameDay={handleAdvanceGameDay}
+          onFreeCamView={handleFreeCamView}
+          onFreeCamAutoOrbit={handleFreeCamAutoOrbit}
+          onFreeCamFov={handleFreeCamFov}
+          onFreeCamSpeed={handleFreeCamSpeed}
+          onFreeCamInput={handleFreeCamInput}
         />
       )}
 
-      {/* QUICK MATCHMAKER + 4-ARENA PICKER MODAL */}
-      {activeModal === 'matchmaker' && (
-        <div
-          onClick={() => setActiveModal(null)}
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-2 sm:p-3"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full max-h-full w-full max-w-4xl flex-col overflow-hidden border border-slate-700 bg-[#0d1219] text-slate-100 shadow-2xl"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 px-3 py-2 sm:px-5 sm:py-3">
-              <div className="min-w-0">
-                <h2 className="truncate font-display text-base font-bold tracking-wide text-amber-300 sm:text-lg">
-                  Organizar Combate 3D — Escolher Arena e Despertos
-                </h2>
-                <p className="hidden text-xs text-slate-400 sm:block">
-                  Selecione o cenário 3D e dois alunos despertos para lutarem autonomamente na horizontal.
-                </p>
-              </div>
-              <button
-                onClick={() => setActiveModal(null)}
-                className="flex shrink-0 items-center gap-1 border border-rose-500/80 bg-rose-600/90 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-500 whitespace-nowrap"
-                aria-label="Fechar menu"
-              >
-                <X className="h-3.5 w-3.5" />
-                Fechar
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-              {/* 4 Arenas Horizontal Grid */}
-              <div>
-                <div className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-amber-300">
-                  <MapPin className="h-3.5 w-3.5" />
-                  ARENA DE COMBATE ({ARENA_LIST.length} CENÁRIOS 3D)
-                </div>
-                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                  {ARENA_LIST.map((arena) => {
-                    const active = arena.id === selectedArenaId;
-                    return (
-                      <button
-                        key={arena.id}
-                        onClick={() => handleChangeArena(arena.id)}
-                        className={`border p-2.5 text-left transition-colors ${
-                          active
-                            ? 'border-amber-400 bg-amber-500/15 text-white'
-                            : 'border-slate-800 bg-[#111822] text-slate-300 hover:border-slate-600'
-                        }`}
-                      >
-                        <div className="font-display text-xs font-bold text-amber-200">
-                          {arena.name}
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
-                          {arena.subtitle}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Fighter 1 vs Fighter 2 Horizontal Columns */}
-              <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                {[
-                  { side: 1 as const, label: 'Lutador 1 (Esquerda)', selectedId: p1Id, setSelected: setP1Id },
-                  { side: 2 as const, label: 'Lutador 2 (Direita)', selectedId: p2Id, setSelected: setP2Id },
-                ].map(({ side, label, selectedId, setSelected }) => (
-                  <div key={side} className="flex flex-col border border-slate-800 bg-[#111822]">
-                    <div className="border-b border-slate-800 px-3 py-2 font-display text-xs font-bold tracking-wider text-amber-300">
-                      {label}
-                    </div>
-                    <div className="max-h-56 overflow-y-auto">
-                      {students.map((s) => {
-                        const pw = getPowerById(s.powerId);
-                        const isSel = s.id === selectedId;
-                        return (
-                          <button
-                            key={s.id}
-                            onClick={() => setSelected(s.id)}
-                            className={`flex w-full items-center justify-between border-b border-slate-800/60 px-3 py-2 text-left text-xs ${
-                              isSel ? 'bg-amber-500/20 text-white' : 'text-slate-300 hover:bg-[#172130]'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="truncate font-semibold">{s.name}</span>
-                                {s.role === 'Professor' && (
-                                  <span className="shrink-0 border border-sky-500/60 bg-sky-500/15 px-1 text-[9px] font-bold tracking-wider text-sky-300 uppercase">
-                                    Prof.
-                                  </span>
-                                )}
-                                {s.role === 'Vilão' && (
-                                  <span className="shrink-0 border border-rose-500/60 bg-rose-500/15 px-1 text-[9px] font-bold tracking-wider text-rose-300 uppercase">
-                                    Vilão
-                                  </span>
-                                )}
-                              </div>
-                              <div className={`truncate text-[11px] ${getRarityMeta(pw.rarity).textColor}`}>
-                                {pw.name}
-                              </div>
-                            </div>
-                            <div className="ml-2 shrink-0 text-right font-mono-num text-[11px]">
-                              <span className="font-semibold text-amber-400">Nv.{s.level || 1}</span>
-                              <span className="ml-1.5 text-slate-500">{s.wins}V</span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-3 py-2 sm:px-5 sm:py-3">
-              <button
-                onClick={handleResetSave}
-                className="flex items-center gap-1.5 border border-rose-900/70 bg-rose-950/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-950/60"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Resetar Save Local
-              </button>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    handleRandomMatch();
-                    setActiveModal(null);
-                  }}
-                  className="flex items-center gap-1.5 border border-slate-600 bg-[#151f2d] px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-amber-400"
-                >
-                  <Shuffle className="h-3.5 w-3.5" />
-                  Duelo Aleatório
-                </button>
-                <button
-                  disabled={p1Id === p2Id}
-                  onClick={() => {
-                    startDuel(p1Id, p2Id, null, selectedArenaId);
-                    setActiveModal(null);
-                  }}
-                  className="flex items-center gap-1.5 bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Swords className="h-4 w-4" />
-                  Iniciar Combate 3D
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* NARUTO STORM STYLE MAIN MODE SELECTION SCREEN (3 ALTERNATING ANIMATED GIF BACKGROUNDS) */}
+      {activeModal === 'main_menu' && (
+        <MainMenuScreen
+          gifIndex={menuGifIndex}
+          hasActiveBattle={hasActiveBattle}
+          gameDay={gameDay}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreenLandscape}
+          onSelectMode={handleSelectMainMenuMode}
+        />
       )}
 
-      {/* ROSTER & 3D DOSSIER MODAL */}
+      {/* VS MODE FIGHTING-GAME CHARACTER SELECT (2D FACE PORTRAITS + POWER TYPES + ARENA) */}
+      {activeModal === 'vs_select' && (
+        <VsCharacterSelectModal
+          students={students}
+          p1Id={p1Id}
+          p2Id={p2Id}
+          selectedArenaId={selectedArenaId}
+          onSelectP1={setP1Id}
+          onSelectP2={setP2Id}
+          onChangeArena={handleChangeArena}
+          onRandomMatch={() => {
+            handleRandomMatch();
+            setActiveModal(null);
+          }}
+          onStartDuel={(id1, id2, arenaId) => {
+            startDuel(id1, id2, null, arenaId);
+            setActiveModal(null);
+          }}
+          onBack={closeOverlaySmart}
+        />
+      )}
+
+      {/* TEST MODE HUB (3D VIEWERS & 200 POWERS CATALOG) */}
+      {activeModal === 'test_mode' && (
+        <TestModeModal
+          onOpenClarkViewer={() => setActiveModal('clark_viewer')}
+          onOpenMaikeViewer={() => setActiveModal('maike_viewer')}
+          onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
+          onOpenCatalog={() => setActiveModal('catalog')}
+          onBack={openMainMenu}
+        />
+      )}
+
+      {/* CHARACTER MODIFICATION & TRAINING SCREEN (CLEAN 2D PORTRAITS, NO 3D VIEWER CLUTTER) */}
       {activeModal === 'roster' && (
         <RosterView
           students={students}
           p1Id={p1Id}
           p2Id={p2Id}
-          onClose={() => setActiveModal(null)}
+          onClose={closeOverlaySmart}
           onSelectFighter={(side, id) => {
             if (side === 1) setP1Id(id);
             else setP2Id(id);
           }}
-          onStartDuel={(id1, id2) => startDuel(id1, id2, null, selectedArenaId)}
+          onStartDuel={(id1, id2) => {
+            startDuel(id1, id2, null, selectedArenaId);
+            setActiveModal(null);
+          }}
           onTrainStudent={handleTrainStudent}
           onLevelUpStudent={handleLevelUpStudent}
           onLevelDownStudent={handleLevelDownStudent}
           onRerollAllPowers={handleRerollAllPowers}
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
-          onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
-          onOpenMaikeViewer={() => setActiveModal('maike_viewer')}
-          onOpenClarkViewer={() => setActiveModal('clark_viewer')}
+          onResetSave={handleResetSave}
           gameDay={gameDay}
           onAdvanceGameDay={handleAdvanceGameDay}
         />
@@ -876,49 +904,52 @@ export default function App() {
           students={students}
           tournament={tournament}
           history={history}
-          onClose={() => setActiveModal(null)}
+          onClose={closeOverlaySmart}
           onCreateTournament={handleCreateTournament}
-          onWatchMatch={handleWatchTournamentMatch}
+          onWatchMatch={(match) => {
+            handleWatchTournamentMatch(match);
+            setActiveModal(null);
+          }}
           onSimulateMatch={handleSimulateTournamentMatch}
           onOpenChampionCutscene={handleOpenChampionCutscene}
         />
       )}
 
-      {/* 200 POWERS CATALOG MODAL */}
-      {activeModal === 'catalog' && <PowersCatalogView onClose={() => setActiveModal(null)} />}
+      {/* 200 POWERS CATALOG MODAL (TEST MODE) */}
+      {activeModal === 'catalog' && <PowersCatalogView onClose={() => setActiveModal('test_mode')} />}
 
-      {/* 360-DEGREE 3D MORKAI & KAIJU INTERACTIVE VIEWER */}
+      {/* 360-DEGREE 3D MORKAI & KAIJU INTERACTIVE VIEWER (TEST MODE) */}
       {activeModal === 'morkai_viewer' && (
         <MorkaiViewerModal
           morkaiLevel={students.find((s) => s.id === 'morkai')?.level || 1}
-          onClose={() => setActiveModal(null)}
+          onClose={() => setActiveModal('test_mode')}
         />
       )}
 
-      {/* 360-DEGREE 3D MAIKE & TITÃ DO VAZIO (NHAR'ZUL) INTERACTIVE VIEWER & TEST ARENA */}
+      {/* 360-DEGREE 3D MAIKE & TITÃ DO VAZIO (NHAR'ZUL) INTERACTIVE VIEWER & TEST ARENA (TEST MODE) */}
       {activeModal === 'maike_viewer' && (
         <MaikeViewerModal
           maikeLevel={students.find((s) => s.id === 'maike')?.level || 1}
           initialInventory={students.find((s) => s.id === 'maike')?.maikeInventory}
-          onClose={() => setActiveModal(null)}
+          onClose={() => setActiveModal('test_mode')}
         />
       )}
 
-      {/* 360-DEGREE 3D CLARK KENNY & SUPERFORÇA INTERACTIVE VIEWER & PHYSICS TEST LAB */}
+      {/* 360-DEGREE 3D CLARK KENNY & SUPERFORÇA INTERACTIVE VIEWER & PHYSICS TEST LAB (TEST MODE) */}
       {activeModal === 'clark_viewer' && (
         <ClarkViewerModal
           clarkLevel={students.find((s) => s.id === 'arthur_montenegro')?.level || 1}
-          onClose={() => setActiveModal(null)}
+          onClose={() => setActiveModal('test_mode')}
         />
       )}
 
-      {/* YU-GI-OH GX TAG FORCE STYLE ISLAND MAP + 3D CLASSROOM & CAMPUS EXPLORATION WITH PEDRO */}
+      {/* STORY MODE: YU-GI-OH GX TAG FORCE STYLE ISLAND MAP + 3D CLASSROOM & CAMPUS EXPLORATION WITH PEDRO */}
       {activeModal === 'island_campus' && (
         <IslandCampusModal
           students={students}
           gameDay={gameDay}
           isLandscapeForced={isLandscapeForced}
-          onClose={() => setActiveModal(null)}
+          onClose={closeOverlaySmart}
           onAdvanceGameDay={handleAdvanceGameDay}
           onStartCampusDuel={handleStartCampusDuel}
           onRewardPedro={handleRewardPedroFromCampus}

@@ -83,6 +83,7 @@ import {
 import { UltimateCinematicController } from './ultimates/UltimateCinematicController';
 import {
   getUltimateDefinition,
+  getUltimateUnlockLevel,
   ULTIMATE_AI_RULES,
 } from './ultimates/ultimateRegistry';
 import {
@@ -887,6 +888,26 @@ export class CombatEngine {
   /**
    * Manually triggers Pedro L's paused 4-act 3D anime cutscene (Lv.60 Ponta Incandescente Suprema or Lv.80 Terremoto & Esfera de Ferro).
    */
+  public commandTriggerUltimate(side: 1 | 2): boolean {
+    if (!this.fighters || this.phase !== 'fighting') return false;
+    if (this.ultimateController.isActive() || this.possessionCutscene || this.pedroUltimateCutscene) {
+      return false;
+    }
+    const attacker = side === 1 ? this.fighters[0] : this.fighters[1];
+    const defender = side === 1 ? this.fighters[1] : this.fighters[0];
+    if (attacker.isKO || attacker.isSurrendered || defender.isKO || defender.isSurrendered) {
+      return false;
+    }
+    if (attacker.student.ultimateEnabled === false) return false;
+    if (attacker.ultimateUsedThisMatch) return false;
+    const reqLevel = getUltimateUnlockLevel(attacker.student.id);
+    if ((attacker.student.level || 1) < reqLevel) return false;
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    return this.startSuperattackCutscene(attacker, defender);
+  }
+
   public commandPedroUltimate(
     side: 1 | 2,
     type: 'incandescent_spike' | 'earthquake_iron_sphere',
@@ -8930,6 +8951,7 @@ export class CombatEngine {
       clarkHeldObjectName: f.clarkState ? f.clarkState.heldPropLabel : undefined,
       clarkHeldObjectKg: f.clarkState ? f.clarkState.heldPropMassKg : undefined,
       clarkLiftingCapacityKg: f.clarkState ? getLiftingCapacity(f.student.level || 1) : undefined,
+      ultimateUsed: f.ultimateUsedThisMatch,
     });
 
     this.callbacks.onHudUpdate({

@@ -43,6 +43,7 @@ import { getRarityMeta } from '../data/powersCatalog';
 import { ARENA_LIST } from '../engine/arenaBuilder';
 import { getEquipmentById } from '../engine/maikeSystem';
 import { CLARK_GLASSES_LABELS, formatMassKg } from '../engine/clarkSystem';
+import { getUltimateDefinition, getUltimateUnlockLevel } from '../engine/ultimates/ultimateRegistry';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface BattleHUDProps {
@@ -79,6 +80,7 @@ interface BattleHUDProps {
   onCommandMaikePossession: (side: 1 | 2) => void;
   onCommandMaikeIntangibility: (side: 1 | 2) => void;
   onCommandPedroUltimate: (side: 1 | 2, type: 'incandescent_spike' | 'earthquake_iron_sphere') => void;
+  onTriggerUltimate?: (side: 1 | 2) => void;
   onSkipPossessionCutscene: () => void;
   onAdvanceGameDay: () => void;
   onFreeCamView?: (preset: FreeCamViewPreset) => void;
@@ -139,6 +141,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   onCommandMaikePossession,
   onCommandMaikeIntangibility,
   onCommandPedroUltimate,
+  onTriggerUltimate,
   onSkipPossessionCutscene,
   onAdvanceGameDay,
   onFreeCamView,
@@ -1262,6 +1265,74 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
             </>
           )}
         </button>
+
+        {!dockCollapsed && onTriggerUltimate && !hud?.ultimateCutscene?.active && !hud?.possessionCutscene && (
+          <div className="mb-1.5 flex w-full max-w-6xl items-center justify-between gap-2">
+            {([1, 2] as const).map((side) => {
+              const stu = side === 1 ? p1Student : p2Student;
+              const snap = side === 1 ? p1 : p2;
+              const ult = getUltimateDefinition(stu.id);
+              const reqLv = getUltimateUnlockLevel(stu.id);
+              const curLv = snap?.level ?? stu.level ?? 1;
+              const unlocked = curLv >= reqLv;
+              const enabled = stu.ultimateEnabled !== false;
+              const used = Boolean(snap?.ultimateUsed);
+              const isFighting = hud?.phase === 'fighting';
+              const ready = isFighting && unlocked && enabled && !used;
+
+              const statusText = !enabled
+                ? 'Desativado'
+                : !unlocked
+                ? `Requer Nv.${reqLv}`
+                : used
+                ? 'Já utilizado'
+                : !isFighting
+                ? 'Aguarde'
+                : 'Ativar Mega Ataque';
+
+              return (
+                <button
+                  key={side}
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => onTriggerUltimate(side)}
+                  title={`${stu.name} — ${ult.title} (${statusText})`}
+                  style={
+                    ready
+                      ? {
+                          borderColor: ult.primaryColor,
+                          boxShadow: `0 0 14px ${ult.primaryColor}44`,
+                        }
+                      : undefined
+                  }
+                  className={`flex min-w-0 flex-1 items-center gap-2 border px-2.5 py-1.5 text-left transition-all ${
+                    side === 2 ? 'flex-row-reverse text-right' : ''
+                  } ${
+                    ready
+                      ? 'bg-[#101929]/95 text-white hover:brightness-125 active:scale-[0.99]'
+                      : 'cursor-not-allowed border-slate-800 bg-[#0c1119]/85 text-slate-500'
+                  }`}
+                >
+                  <Sparkles
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: ready ? ult.primaryColor : '#475569' }}
+                  />
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <div className="truncate font-display text-[11px] font-bold tracking-wide uppercase">
+                      {stu.name} · {ult.title}
+                    </div>
+                    <div
+                      className="truncate font-mono-num text-[10px] font-semibold"
+                      style={{ color: ready ? ult.primaryColor : undefined }}
+                    >
+                      {statusText}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {!dockCollapsed && (
           <div className="flex w-full max-w-6xl flex-wrap items-center justify-between gap-1.5 border border-slate-700/90 bg-[#0e141d] px-2.5 py-1.5 shadow-xl">

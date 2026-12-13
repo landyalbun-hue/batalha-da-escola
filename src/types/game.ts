@@ -322,6 +322,7 @@ export interface FighterHudSnapshot {
   clarkHeldObjectName?: string | null;
   clarkHeldObjectKg?: number;
   clarkLiftingCapacityKg?: number;
+  ultimateUsed?: boolean;
 }
 
 export interface BattleHudSnapshot {

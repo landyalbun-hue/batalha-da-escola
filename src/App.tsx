@@ -400,6 +400,13 @@ export default function App() {
     [],
   );
 
+  const handleTriggerUltimate = useCallback((side: 1 | 2) => {
+    const ok = engineRef.current?.commandTriggerUltimate(side);
+    if (ok) {
+      setPaused(false);
+    }
+  }, []);
+
   handleMatchFinishRef.current = handleMatchFinish;
   handlePactChargeChangeRef.current = handlePactChargeChange;
 
@@ -860,6 +867,7 @@ export default function App() {
           onCommandMaikePossession={handleCommandMaikePossession}
           onCommandMaikeIntangibility={handleCommandMaikeIntangibility}
           onCommandPedroUltimate={handleCommandPedroUltimate}
+          onTriggerUltimate={handleTriggerUltimate}
           onSkipPossessionCutscene={handleSkipPossessionCutscene}
           onAdvanceGameDay={handleAdvanceGameDay}
           onFreeCamView={handleFreeCamView}

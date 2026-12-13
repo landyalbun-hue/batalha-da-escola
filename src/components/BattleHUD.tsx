@@ -78,6 +78,7 @@ interface BattleHUDProps {
   onToggleMistushiManual: (side: 1 | 2, manual: boolean) => void;
   onCommandMaikePossession: (side: 1 | 2) => void;
   onCommandMaikeIntangibility: (side: 1 | 2) => void;
+  onCommandPedroUltimate: (side: 1 | 2, type: 'incandescent_spike' | 'earthquake_iron_sphere') => void;
   onSkipPossessionCutscene: () => void;
   onAdvanceGameDay: () => void;
   onFreeCamView?: (preset: FreeCamViewPreset) => void;
@@ -137,6 +138,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   onToggleMistushiManual,
   onCommandMaikePossession,
   onCommandMaikeIntangibility,
+  onCommandPedroUltimate,
   onSkipPossessionCutscene,
   onAdvanceGameDay,
   onFreeCamView,
@@ -202,10 +204,19 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   const p1 = hud?.p1;
   const p2 = hud?.p2;
 
-  const p1HpPct = p1 ? Math.max(0, Math.min(100, (p1.hp / p1.maxHp) * 100)) : 100;
-  const p2HpPct = p2 ? Math.max(0, Math.min(100, (p2.hp / p2.maxHp) * 100)) : 100;
+  const p1HalfHp = Math.max(1, (p1?.maxHp ?? 2) * 0.5);
+  const p2HalfHp = Math.max(1, (p2?.maxHp ?? 2) * 0.5);
+  const p1Bar1Pct = p1 ? Math.max(0, Math.min(100, (p1.hp / p1HalfHp) * 100)) : 100;
+  const p1Bar2Pct = p1 ? Math.max(0, Math.min(100, ((p1.hp - p1HalfHp) / p1HalfHp) * 100)) : 100;
+  const p1BarsLeft = !p1 ? 2 : p1.hp > p1HalfHp ? 2 : p1.hp > 0 ? 1 : 0;
+
+  const p2Bar1Pct = p2 ? Math.max(0, Math.min(100, (p2.hp / p2HalfHp) * 100)) : 100;
+  const p2Bar2Pct = p2 ? Math.max(0, Math.min(100, ((p2.hp - p2HalfHp) / p2HalfHp) * 100)) : 100;
+  const p2BarsLeft = !p2 ? 2 : p2.hp > p2HalfHp ? 2 : p2.hp > 0 ? 1 : 0;
+
   const p1EnPct = p1 ? Math.max(0, Math.min(100, (p1.energy / p1.maxEnergy) * 100)) : 100;
   const p2EnPct = p2 ? Math.max(0, Math.min(100, (p2.energy / p2.maxEnergy) * 100)) : 100;
+  const isInfiniteTime = Boolean(graphics.infiniteBattleTime);
 
   const currentArenaMeta = ARENA_LIST.find((a) => a.id === selectedArenaId) || ARENA_LIST[0];
 
@@ -414,40 +425,206 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
     );
   };
 
+  const renderPedroStatusBar = (side: 1 | 2, snap: typeof p1) => {
+    if (!snap || snap.studentId !== 'pedro_azevedo' || snap.powerName !== 'Magnetismo') return null;
+    const alignRight = side === 2;
+    const hpRatio = snap.maxHp > 0 ? snap.hp / snap.maxHp : 1;
+    const canAct = snap.hp > 0 && hud?.phase === 'fighting' && !hud?.possessionCutscene;
+    const canIncandescent = canAct && snap.level >= 60 && hpRatio <= 0.3 && snap.energy >= 35;
+    const canEarthquake = canAct && snap.level >= 80 && snap.energy >= 45;
+
+    if (snap.level < 60) return null;
+
+    return (
+      <div
+        className={`mt-1 flex flex-wrap items-center gap-1.5 border border-cyan-500/70 bg-[#071525]/92 px-2 py-1 text-[10px] ${
+          alignRight ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        <span className="border border-cyan-400/70 bg-cyan-950/70 px-1.5 py-0.5 font-display font-bold tracking-wide text-cyan-200">
+          Magnetismo · Cutscenes
+        </span>
+
+        <button
+          type="button"
+          disabled={!canIncandescent}
+          onClick={() => onCommandPedroUltimate(side, 'incandescent_spike')}
+          title="Desbloqueia Nv.60+ com HP ≤ 30% (causa 70% da vida máxima)"
+          className="border border-orange-400 bg-gradient-to-r from-red-700 via-orange-600 to-amber-500 px-2 py-0.5 font-bold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-35"
+        >
+          Ponta Incandescente {hpRatio <= 0.3 ? '· PRONTA!' : '(HP ≤ 30%)'}
+        </button>
+
+        {snap.level >= 80 && (
+          <button
+            type="button"
+            disabled={!canEarthquake}
+            onClick={() => onCommandPedroUltimate(side, 'earthquake_iron_sphere')}
+            title="Cutscene Nv.80+: Terremoto Eletromagnético & Esfera Gigante de Ferro"
+            className="border border-cyan-300 bg-gradient-to-r from-sky-700 via-cyan-600 to-sky-500 px-2 py-0.5 font-bold text-white transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            Terremoto &amp; Esfera (Nv.80)
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const activeCutscene = hud?.possessionCutscene ?? null;
+  const activeUltimate = hud?.ultimateCutscene?.active ? hud.ultimateCutscene : null;
+  const anyCutsceneActive = Boolean(activeCutscene || activeUltimate);
+  const csTheme = activeCutscene?.theme ?? 'purple';
+  const csBorder =
+    csTheme === 'fire'
+      ? 'border-orange-500/80'
+      : csTheme === 'cyan'
+        ? 'border-cyan-400/80'
+        : 'border-purple-700/70';
+  const csBadge =
+    csTheme === 'fire'
+      ? 'border-orange-400/90 bg-red-950/80 text-amber-300'
+      : csTheme === 'cyan'
+        ? 'border-cyan-400/90 bg-cyan-950/80 text-cyan-200'
+        : 'border-fuchsia-500/80 bg-fuchsia-950/70 text-fuchsia-300';
+  const csTitleColor =
+    csTheme === 'fire'
+      ? 'text-amber-200'
+      : csTheme === 'cyan'
+        ? 'text-cyan-200'
+        : 'text-purple-200';
+  const csBarBg =
+    csTheme === 'fire'
+      ? 'bg-red-950'
+      : csTheme === 'cyan'
+        ? 'bg-cyan-950'
+        : 'bg-purple-950';
+  const csBarFill =
+    csTheme === 'fire'
+      ? 'from-red-600 via-orange-400 to-yellow-200'
+      : csTheme === 'cyan'
+        ? 'from-sky-500 via-cyan-300 to-white'
+        : 'from-purple-500 via-fuchsia-400 to-purple-300';
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between select-none">
       {/* Optional CRT Scanlines */}
       {graphics.scanlines && <div className="crt-scanlines pointer-events-none fixed inset-0 z-0 opacity-60" />}
 
-      {/* PAUSED 3D POSSESSION CUTSCENE CINEMA LETTERBOX OVERLAY */}
-      {activeCutscene && (
+      {/* NARUTO STORM 3 3D SUPERATTACK CINEMA LETTERBOX & EXCLUSIVE DIALOGUE */}
+      {activeUltimate && (
         <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between">
-          <div className="pointer-events-auto flex h-12 items-center justify-between border-b border-purple-700/70 bg-black px-4 sm:h-14 sm:px-6">
+          {/* Dynamic anime speed-line vignette during high-speed rushes */}
+          {activeUltimate.speedLinesAlpha > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-0"
+              style={{
+                opacity: activeUltimate.speedLinesAlpha,
+                background: `repeating-conic-gradient(from 0deg at 50% 50%, ${activeUltimate.accentColor}28 0deg 2deg, transparent 2deg 9deg)`,
+                maskImage: 'radial-gradient(circle at 50% 50%, transparent 42%, black 85%)',
+                WebkitMaskImage: 'radial-gradient(circle at 50% 50%, transparent 42%, black 85%)',
+              }}
+            />
+          )}
+
+          {/* Impact white/accent detonation flash */}
+          {activeUltimate.flashAlpha > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-10"
+              style={{
+                opacity: Math.min(0.82, activeUltimate.flashAlpha),
+                background: `radial-gradient(circle at 50% 50%, #ffffff 0%, ${activeUltimate.accentColor} 55%, transparent 100%)`,
+              }}
+            />
+          )}
+
+          {/* Top Cinema Letterbox Bar */}
+          <div
+            className="pointer-events-auto relative z-20 flex h-12 items-center justify-between border-b-2 bg-black/95 px-4 sm:h-14 sm:px-6"
+            style={{ borderColor: activeUltimate.primaryColor }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className="shrink-0 border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase"
+                style={{
+                  borderColor: activeUltimate.accentColor,
+                  color: activeUltimate.accentColor,
+                  backgroundColor: `${activeUltimate.primaryColor}26`,
+                }}
+              >
+                SUPERATAQUE · {activeUltimate.attackerName}
+              </span>
+              <span className="truncate font-display text-xs font-extrabold tracking-wider text-white uppercase sm:text-sm">
+                {activeUltimate.title}
+              </span>
+            </div>
+            <button
+              onClick={onSkipPossessionCutscene}
+              className="ml-3 shrink-0 border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+            >
+              Pular
+            </button>
+          </div>
+
+          {/* Bottom Cinema Letterbox Bar with Exclusive Anime Dialogue */}
+          <div
+            className="relative z-20 flex min-h-[68px] flex-col items-center justify-center border-t-2 bg-black/95 px-4 py-3 text-center sm:min-h-[78px] sm:py-3.5"
+            style={{ borderColor: activeUltimate.primaryColor }}
+          >
+            {activeUltimate.dialogue ? (
+              <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white drop-shadow sm:text-lg">
+                <span style={{ color: activeUltimate.accentColor }}>
+                  {activeUltimate.dialogueSpeaker || activeUltimate.attackerName}:{' '}
+                </span>
+                &ldquo;{activeUltimate.dialogue}&rdquo;
+              </div>
+            ) : (
+              <div
+                className="font-display text-xs font-bold tracking-[0.22em] uppercase sm:text-sm"
+                style={{ color: activeUltimate.accentColor }}
+              >
+                {activeUltimate.title}
+              </div>
+            )}
+            <div className="mt-2 h-1 w-full max-w-md overflow-hidden bg-slate-900">
+              <div
+                className="h-full"
+                style={{
+                  width: `${Math.min(100, Math.max(0, activeUltimate.progress * 100))}%`,
+                  background: `linear-gradient(90deg, ${activeUltimate.primaryColor}, ${activeUltimate.accentColor}, #ffffff)`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PAUSED 3D ULTIMATE / POSSESSION CUTSCENE CINEMA LETTERBOX OVERLAY */}
+      {!activeUltimate && activeCutscene && (
+        <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between">
+          <div className={`pointer-events-auto flex h-12 items-center justify-between border-b ${csBorder} bg-black px-4 sm:h-14 sm:px-6`}>
             <div className="flex items-center gap-2.5">
-              <span className="border border-fuchsia-500/80 bg-fuchsia-950/70 px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest text-fuchsia-300 uppercase">
+              <span className={`border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase ${csBadge}`}>
                 CUTSCENE · JOGO PAUSADO
               </span>
-              <span className="font-display text-xs font-bold tracking-wider text-purple-200 sm:text-sm">
+              <span className={`font-display text-xs font-bold tracking-wider sm:text-sm ${csTitleColor}`}>
                 {activeCutscene.title}
               </span>
             </div>
             <button
               onClick={onSkipPossessionCutscene}
-              className="border border-purple-500/70 bg-purple-950/60 px-3 py-1 text-xs font-semibold text-purple-100 transition-colors hover:border-fuchsia-400 hover:bg-purple-800/70 whitespace-nowrap"
+              className={`border ${csBorder} bg-white/5 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/15 whitespace-nowrap`}
             >
               Pular Cutscene
             </button>
           </div>
 
-          <div className="flex flex-col items-center justify-center border-t border-purple-700/70 bg-black px-4 py-3 text-center sm:py-4">
+          <div className={`flex flex-col items-center justify-center border-t ${csBorder} bg-black px-4 py-3 text-center sm:py-4`}>
             <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white sm:text-lg">
               {activeCutscene.subtitle}
             </div>
-            <div className="mt-2 h-1.5 w-full max-w-md overflow-hidden bg-purple-950">
+            <div className={`mt-2 h-1.5 w-full max-w-md overflow-hidden ${csBarBg}`}>
               <div
-                className="h-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-purple-300"
+                className={`h-full bg-gradient-to-r ${csBarFill}`}
                 style={{ width: `${Math.min(100, Math.max(0, activeCutscene.progress * 100))}%` }}
               />
             </div>
@@ -456,7 +633,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       )}
 
       {/* CLEAN FULLSCREEN MAP VIEW RESTORE BUTTON (Press H or click to bring HUD back) */}
-      {!activeCutscene && isFreeCam && cleanMapView && (
+      {!anyCutsceneActive && isFreeCam && cleanMapView && (
         <div className="pointer-events-auto fixed top-3 right-3 z-30 flex items-center gap-1.5">
           <button
             type="button"
@@ -478,7 +655,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       )}
 
       {/* TOP RETRO PS1 HORIZONTAL FIGHTING HUD */}
-      {!activeCutscene && !cleanMapView && (
+      {!anyCutsceneActive && !cleanMapView && (
       <header className="pointer-events-auto relative z-10 w-full px-3 pt-2 sm:px-6 sm:pt-3">
         <div className="mx-auto max-w-6xl">
           <div className="mb-1 flex items-center justify-center gap-2 font-display text-[11px] font-semibold tracking-wider text-slate-300">
@@ -503,17 +680,37 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                     Nv.{p1?.level ?? p1Student.level}
                   </span>
                 </div>
-                <div className="shrink-0 font-mono-num text-[11px] text-slate-300 sm:text-xs">
-                  {p1?.wins ?? p1Student.wins}V · Rank {p1?.rank || p1Student.rank}-{p1?.rankLevel || p1Student.rankLevel} · {p1?.hp ?? 0}/{p1?.maxHp ?? 0}
+                <div className="flex shrink-0 items-center gap-1.5 font-mono-num text-[11px] text-slate-300 sm:text-xs">
+                  <span className="inline-flex items-center gap-0.5" title={`Barras de vida restantes: ${p1BarsLeft}/2`}>
+                    <span
+                      className={`h-2 w-2.5 border ${
+                        p1BarsLeft >= 1 ? 'border-amber-300 bg-orange-500' : 'border-slate-700 bg-slate-900'
+                      }`}
+                    />
+                    <span
+                      className={`h-2 w-2.5 border ${
+                        p1BarsLeft >= 2 ? 'border-cyan-200 bg-emerald-400' : 'border-slate-700 bg-slate-900'
+                      }`}
+                    />
+                  </span>
+                  <span>
+                    {p1?.wins ?? p1Student.wins}V · Rank {p1?.rank || p1Student.rank}-{p1?.rankLevel || p1Student.rankLevel} · {p1?.hp ?? 0}/{p1?.maxHp ?? 0}
+                  </span>
                 </div>
               </div>
 
-              {/* PS1 Classic Red-to-Gold Health Gauge */}
+              {/* Dual-Bar Fighting Health Gauge (Bar 2 Emerald/Cyan over Bar 1 Red-to-Gold) */}
               <div className="ps1-bar-frame relative h-4 w-full overflow-hidden border border-slate-300/70 bg-[#12161d] sm:h-5">
                 <div
-                  className="ml-auto h-full bg-gradient-to-l from-amber-400 via-orange-500 to-red-600 transition-transform duration-100"
-                  style={{ width: `${p1HpPct}%` }}
+                  className="absolute inset-y-0 right-0 bg-gradient-to-l from-amber-400 via-orange-500 to-red-600 transition-all duration-100"
+                  style={{ width: `${p1Bar1Pct}%` }}
                 />
+                {p1Bar2Pct > 0 && (
+                  <div
+                    className="absolute inset-y-0 right-0 border-l border-cyan-100/80 bg-gradient-to-l from-cyan-300 via-emerald-400 to-emerald-500 transition-all duration-100"
+                    style={{ width: `${p1Bar2Pct}%` }}
+                  />
+                )}
               </div>
 
               {/* Energy Gauge */}
@@ -541,18 +738,32 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                   </>
                 )}
               </div>
-              {renderMistushiPactBar(1, p1)}
-              {renderMaikeStatusBar(1, p1)}
-              {renderClarkStatusBar(1, p1)}
             </div>
 
-            {/* CENTER PS1 PIXEL TIMER */}
+            {/* CENTER PS1 PIXEL TIMER (Click to toggle Infinite Battle Time) */}
             <div className="flex flex-col items-center">
-              <div className="flex h-10 w-14 items-center justify-center border-2 border-slate-300/80 bg-[#11224d] shadow-md sm:h-12 sm:w-16">
-                <span className="ps1-timer-glow font-mono-num text-xl font-bold text-amber-300 sm:text-3xl">
-                  {String(hud?.timerSeconds ?? 99).padStart(2, '0')}
+              <button
+                type="button"
+                onClick={() => onUpdateGraphics({ infiniteBattleTime: !isInfiniteTime })}
+                title={
+                  isInfiniteTime
+                    ? 'Tempo Infinito ativado (clique para voltar a 99s)'
+                    : 'Clique para ativar Tempo Infinito de Batalha (∞)'
+                }
+                className={`flex h-10 w-14 items-center justify-center border-2 shadow-md transition-colors sm:h-12 sm:w-16 ${
+                  isInfiniteTime
+                    ? 'border-cyan-300/90 bg-[#0d2842] hover:border-amber-300'
+                    : 'border-slate-300/80 bg-[#11224d] hover:border-cyan-300'
+                }`}
+              >
+                <span
+                  className={`ps1-timer-glow font-mono-num font-bold ${
+                    isInfiniteTime ? 'text-2xl text-cyan-300 sm:text-4xl' : 'text-xl text-amber-300 sm:text-3xl'
+                  }`}
+                >
+                  {isInfiniteTime ? '∞' : String(hud?.timerSeconds ?? 99).padStart(2, '0')}
                 </span>
-              </div>
+              </button>
               <div className="mt-1 flex items-center gap-2">
                 <button
                   onClick={() => setShowCombatFeed((v) => !v)}
@@ -579,8 +790,22 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
             {/* FIGHTER 2 BAR */}
             <div className="min-w-0 text-right">
               <div className="mb-1 flex items-baseline justify-between gap-2">
-                <div className="shrink-0 font-mono-num text-[11px] text-slate-300 sm:text-xs">
-                  {p2?.hp ?? 0}/{p2?.maxHp ?? 0} · Rank {p2?.rank || p2Student.rank}-{p2?.rankLevel || p2Student.rankLevel} · {p2?.wins ?? p2Student.wins}V
+                <div className="flex shrink-0 items-center gap-1.5 font-mono-num text-[11px] text-slate-300 sm:text-xs">
+                  <span>
+                    {p2?.hp ?? 0}/{p2?.maxHp ?? 0} · Rank {p2?.rank || p2Student.rank}-{p2?.rankLevel || p2Student.rankLevel} · {p2?.wins ?? p2Student.wins}V
+                  </span>
+                  <span className="inline-flex items-center gap-0.5" title={`Barras de vida restantes: ${p2BarsLeft}/2`}>
+                    <span
+                      className={`h-2 w-2.5 border ${
+                        p2BarsLeft >= 2 ? 'border-cyan-200 bg-emerald-400' : 'border-slate-700 bg-slate-900'
+                      }`}
+                    />
+                    <span
+                      className={`h-2 w-2.5 border ${
+                        p2BarsLeft >= 1 ? 'border-amber-300 bg-orange-500' : 'border-slate-700 bg-slate-900'
+                      }`}
+                    />
+                  </span>
                 </div>
                 <div className="flex min-w-0 items-baseline justify-end gap-1.5">
                   <span className="shrink-0 font-mono-num text-[11px] font-bold text-amber-400">
@@ -594,9 +819,15 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
 
               <div className="ps1-bar-frame relative h-4 w-full overflow-hidden border border-slate-300/70 bg-[#12161d] sm:h-5">
                 <div
-                  className="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 transition-transform duration-100"
-                  style={{ width: `${p2HpPct}%` }}
+                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 transition-all duration-100"
+                  style={{ width: `${p2Bar1Pct}%` }}
                 />
+                {p2Bar2Pct > 0 && (
+                  <div
+                    className="absolute inset-y-0 left-0 border-r border-cyan-100/80 bg-gradient-to-r from-cyan-300 via-emerald-400 to-emerald-500 transition-all duration-100"
+                    style={{ width: `${p2Bar2Pct}%` }}
+                  />
+                )}
               </div>
 
               <div className="mt-1 flex items-center gap-2">
@@ -619,9 +850,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                   {p2?.powerName || 'Despertar'}
                 </span>
               </div>
-              {renderMistushiPactBar(2, p2)}
-              {renderMaikeStatusBar(2, p2)}
-              {renderClarkStatusBar(2, p2)}
             </div>
           </div>
 
@@ -641,37 +869,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
           )}
         </div>
       </header>
-      )}
-
-      {/* FLOATING 3D-PROJECTED DAMAGE NUMBERS */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        {hud?.floatingDamages.map((d) => (
-          <div
-            key={d.id}
-            className={`damage-pop absolute font-display font-bold ${
-              d.isCrit ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'
-            }`}
-            style={{
-              left: `${d.x * 100}%`,
-              top: `${d.y * 100}%`,
-              color: d.color,
-              transform: 'translate(-50%, -50%)',
-            }}
-          >
-            {d.text}
-          </div>
-        ))}
-      </div>
-
-      {/* CENTER CINEMATIC BANNER */}
-      {hud?.cinematicBanner && hud.phase !== 'finished' && !activeCutscene && (
-        <div className="pointer-events-none fixed inset-x-0 top-1/3 z-20 flex justify-center px-4">
-          <div className="border-y-2 border-amber-400/90 bg-[#0b0f17]/90 px-8 py-3 text-center">
-            <div className="font-display text-2xl font-bold tracking-widest text-amber-300 sm:text-4xl">
-              {hud.cinematicBanner}
-            </div>
-          </div>
-        </div>
       )}
 
       {/* MATCH FINISHED & LEVEL-UP PROGRESSION OVERLAY */}
@@ -771,7 +968,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       )}
 
       {/* UNIFIED COLLAPSIBLE BOTTOM CONTROL DOCK */}
-      {!activeCutscene && !cleanMapView && (
+      {!anyCutsceneActive && !cleanMapView && (
       <footer className="pointer-events-auto relative z-10 flex flex-col items-center px-2 pb-2 sm:px-3 sm:pb-3">
         {/* ENHANCED FREE CAMERA MAP EXPLORER BAR (Visible only in Câmera Livre) */}
         {isFreeCam && (
@@ -1035,6 +1232,15 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                   checked={graphics.showHitboxes}
                   onChange={(e) => onUpdateGraphics({ showHitboxes: e.target.checked })}
                   className="h-4 w-4 accent-amber-500"
+                />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between border-t border-slate-800 pt-2">
+                <span className="font-semibold text-cyan-200">Tempo Infinito de Batalha (∞)</span>
+                <input
+                  type="checkbox"
+                  checked={isInfiniteTime}
+                  onChange={(e) => onUpdateGraphics({ infiniteBattleTime: e.target.checked })}
+                  className="h-4 w-4 accent-cyan-400"
                 />
               </label>
             </div>

@@ -11558,14 +11558,14 @@ var INITIAL_30_POWERS = [
 		rarity: "Raro",
 		archetype: "terrain_prop",
 		environmentBonus: "metal",
-		colorHex: "#38e8ff",
-		secondaryHex: "#ffc83b",
+		colorHex: "#00d8ff",
+		secondaryHex: "#f5b82e",
 		baseEnergyCost: 15,
-		baseRange: 11.5,
-		baseCooldown: 2.4,
-		weakness: "Consumo contínuo de energia durante Levitação Magnética e tempo de condensação na Lança de Ferro.",
-		combatBehavior: "Flutua por levitação magnética, coloca metais da arena em órbita e condensa metal líquido em lanças hipersônicas.",
-		evolutionPotential: "Evolui de jabs condutores e órbita metálica até lanças de ferro condensado capazes de arrancar 80% da vida do oponente.",
+		baseRange: 12,
+		baseCooldown: 2.2,
+		weakness: "Consumo contínuo de energia no voo (4%/s), escudo quebrável e exaustão após a Soberania Magnética Planetária.",
+		combatBehavior: "Combina boxe tático com manipulação metálica, evoluindo para Voo, Escudo Magnético, Ponta de Ferro Líquido, Armadura Magnética, Ponta Incandescente Suprema, Terremoto & Esfera de Ferro e Domínio Planetário.",
+		evolutionPotential: "Evolui do nível 1 ao 100: controle metálico → voo e ferro líquido (Nv.15) → Armadura Magnética (Nv.40) → Ponta Incandescente Suprema (Nv.60, HP ≤ 30% = 70% HP máx.) → Terremoto & Esfera de Ferro (Nv.80) → Domínio Urbano (Nv.85) → Soberania Magnética Planetária (Nv.100).",
 		isInitial30: true,
 		techniques: [
 			{
@@ -11573,77 +11573,132 @@ var INITIAL_30_POWERS = [
 				unlockRank: "F",
 				unlockLevel: 1,
 				energyCost: 8,
-				cooldown: 1.8,
-				range: 2.8,
+				cooldown: 1.7,
+				range: 2.9,
 				damageMultiplier: 1.18,
 				kind: "melee",
-				description: "Soco rápido amplificado pelos condutores magnéticos azuis das luvas."
-			},
-			{
-				name: "Escudo de Metal",
-				unlockRank: "F",
-				unlockLevel: 1,
-				energyCost: 14,
-				cooldown: 4.8,
-				range: 6,
-				damageMultiplier: .4,
-				kind: "shield",
-				description: "Voa e ergue uma barreira giratória de placas metálicas para se proteger enquanto carrega energia e a Lança de Ferro."
+				description: "Soco de boxe amplificado pelos condutores magnéticos azul-ciano das luvas."
 			},
 			{
 				name: "Atração Magnética",
 				unlockRank: "F",
 				unlockLevel: 1,
-				energyCost: 15,
-				cooldown: 3.4,
+				energyCost: 14,
+				cooldown: 3.2,
 				range: 10.5,
-				damageMultiplier: .75,
+				damageMultiplier: .78,
 				kind: "buff",
-				description: "Atrai metais e estilhaços da arena para orbitar ao redor do usuário."
+				description: "Atrai metais e estilhaços da arena para orbitar ao redor de Pedro L."
 			},
 			{
 				name: "Repulsão Magnética",
 				unlockRank: "F",
-				unlockLevel: 1,
-				energyCost: 20,
-				cooldown: 3.2,
+				unlockLevel: 2,
+				energyCost: 18,
+				cooldown: 3,
 				range: 11.5,
-				damageMultiplier: 1.38,
+				damageMultiplier: 1.4,
 				kind: "projectile",
-				description: "Dispara todos os metais em órbita como uma rajada perfurante no alvo."
+				description: "Dispara metais em órbita e ondas repulsivas em alta velocidade contra o adversário."
 			},
 			{
 				name: "Projétil Metálico",
 				unlockRank: "F",
-				unlockLevel: 1,
-				energyCost: 18,
-				cooldown: 2.4,
+				unlockLevel: 3,
+				energyCost: 16,
+				cooldown: 2.3,
 				range: 13,
 				damageMultiplier: 1.48,
 				kind: "projectile",
-				description: "Disparo Railgun de ponta metálica ciano em alta velocidade."
+				description: "Disparo eletromagnético preciso de projéteis metálicos acelerados."
 			},
 			{
 				name: "Impacto Eletromagnético",
 				unlockRank: "F",
-				unlockLevel: 1,
-				energyCost: 35,
-				cooldown: 5.5,
-				range: 6,
-				damageMultiplier: 1.88,
+				unlockLevel: 5,
+				energyCost: 30,
+				cooldown: 5.2,
+				range: 6.2,
+				damageMultiplier: 1.85,
 				kind: "area",
 				description: "Implosão eletromagnética em área que esmaga e arremessa inimigos próximos."
 			},
 			{
-				name: "Lança de Ferro Condensado",
+				name: "Escudo Magnético",
 				unlockRank: "F",
-				unlockLevel: 1,
-				energyCost: 45,
-				cooldown: 9,
+				unlockLevel: 15,
+				energyCost: 16,
+				cooldown: 5,
+				range: 7,
+				damageMultiplier: .45,
+				kind: "shield",
+				description: "Gera uma guarda orbital de fragmentos metálicos magnetizados (reduz 70% dano físico e 40% energético; compatível com Voo)."
+			},
+			{
+				name: "Ponta de Ferro Líquido",
+				unlockRank: "F",
+				unlockLevel: 15,
+				energyCost: 22,
+				cooldown: 6.2,
 				range: 14.5,
-				damageMultiplier: 2.65,
+				damageMultiplier: 2.35,
 				kind: "projectile",
-				description: "Voa protegido pelo Escudo de Metal e condensa metal líquido em ponta hipersônica dourada (até 80% HP)."
+				description: "Transforma ferro líquido escuro em tempo real em uma ponta metálica sólida. A partir do Nv.60 com HP ≤ 30%, desperta a cutscene Ponta Incandescente Suprema (70% do HP máximo do alvo)."
+			},
+			{
+				name: "Armadura Magnética",
+				unlockRank: "F",
+				unlockLevel: 40,
+				energyCost: 34,
+				cooldown: 11,
+				range: 8,
+				damageMultiplier: 1.35,
+				kind: "buff",
+				description: "Ferro líquido sobe dos pés aos ombros revestindo o corpo com placas negras articuladas, elevando resistência física e força de impacto."
+			},
+			{
+				name: "Ponta Incandescente Suprema",
+				unlockRank: "F",
+				unlockLevel: 60,
+				energyCost: 35,
+				cooldown: 10.5,
+				range: 15.5,
+				damageMultiplier: 3.1,
+				kind: "projectile",
+				description: "Desbloqueada no Nv.60 quando o HP cai para ≤ 30%: cutscene com giro supersônico da ponta metálica até incandescência extrema, causando 70% da vida máxima do alvo."
+			},
+			{
+				name: "Terremoto & Esfera de Ferro",
+				unlockRank: "F",
+				unlockLevel: 80,
+				energyCost: 45,
+				cooldown: 12.5,
+				range: 16,
+				damageMultiplier: 2.85,
+				kind: "projectile",
+				description: "Cutscene com terremoto eletromagnético na arena, extração de dezenas de detritos e condensação/lançamento de uma esfera gigante de ferro."
+			},
+			{
+				name: "Domínio Magnético Urbano",
+				unlockRank: "F",
+				unlockLevel: 85,
+				energyCost: 58,
+				cooldown: 14,
+				range: 16.5,
+				damageMultiplier: 2.9,
+				kind: "area",
+				description: "Levita sobre a arena liberando ondas magnéticas que erguem veículos, estruturas metálicas e tempestades magnéticas."
+			},
+			{
+				name: "Soberania Magnética Planetária",
+				unlockRank: "F",
+				unlockLevel: 100,
+				energyCost: 78,
+				cooldown: 20,
+				range: 18,
+				damageMultiplier: 3.45,
+				kind: "area",
+				description: "Conecta-se aos polos magnéticos do planeta: auroras, magnetosfera 3D, Armadura Suprema e Tempestade Planetária (causa exaustão após o uso)."
 			}
 		]
 	},
@@ -17073,45 +17128,45 @@ function makeStudent(number, id, name, age, personality, story, defaultPowerId, 
 }
 function createInitialStudents() {
 	return [
-		makeStudent(1, "pedro_azevedo", "Pedro Azevedo", 20, "Inteligente, reservado, disciplinado e estratégico.", "Cresceu sendo considerado fraco. Começou a estudar física, praticar boxe e desenvolver seu poder secretamente. Prefere esconder suas verdadeiras capacidades.", "magnetismo", {
+		makeStudent(1, "pedro_azevedo", "Pedro L", 20, "Reservado, estratégico, inteligente, observador e disciplinado.", "Com 1,83 m e 78 kg, Pedro L cresceu sendo subestimado e treinou boxe, física avançada e controle magnético em segredo. Dos golpes precisos com metais até Voo, Armadura Magnética, Esferas Incandescentes e a Soberania Magnética Planetária no nível 100, luta sempre com calma calculada e olhos pretos inabaláveis.", "magnetismo", {
 			arrogance: .15,
-			caution: .72,
-			honor: .7,
-			creativityBias: .78,
-			patience: .85,
+			caution: .74,
+			honor: .74,
+			creativityBias: .82,
+			patience: .88,
 			recklessness: .12
 		}, {
-			forcaFisica: 48,
-			velocidade: 54,
-			agilidade: 58,
-			resistencia: 56,
-			durabilidade: 50,
-			inteligencia: 84,
-			inteligenciaCombate: 80,
-			reflexos: 68,
-			precisao: 78,
-			energia: 58,
-			controleEnergetico: 76,
-			dominioPoder: 64,
-			criatividade: 78,
-			coragem: 64,
-			disciplina: 86,
-			agressividade: 42,
-			autocontrole: 84,
-			adaptacao: 76,
-			experienciaCombate: 52,
-			determinacao: 78
+			forcaFisica: 50,
+			velocidade: 56,
+			agilidade: 60,
+			resistencia: 58,
+			durabilidade: 54,
+			inteligencia: 86,
+			inteligenciaCombate: 84,
+			reflexos: 70,
+			precisao: 80,
+			energia: 62,
+			controleEnergetico: 80,
+			dominioPoder: 68,
+			criatividade: 80,
+			coragem: 68,
+			disciplina: 88,
+			agressividade: 44,
+			autocontrole: 86,
+			adaptacao: 78,
+			experienciaCombate: 56,
+			determinacao: 82
 		}, {
-			height: 1.77,
-			shoulderWidth: 1,
-			buildBulk: .96,
-			skinHex: "#d9a786",
-			hairStyle: "short_clean",
-			hairHex: "#1f232b",
+			height: 1.83,
+			shoulderWidth: 1.04,
+			buildBulk: 1,
+			skinHex: "#efc198",
+			hairStyle: "spiky",
+			hairHex: "#0e1526",
 			outfitStyle: "tactical_coat",
-			primaryHex: "#1e3a5f",
-			secondaryHex: "#27303d",
-			accentHex: "#38bdf8",
+			primaryHex: "#141e3b",
+			secondaryHex: "#10131b",
+			accentHex: "#00d8ff",
 			stance: "boxer",
 			genderFrame: "masculine"
 		}),
@@ -19129,14 +19184,15 @@ function loadGameState() {
 					pactChargesDay: gameDay
 				} : def;
 				const isClarkMigration = def.id === "arthur_montenegro";
-				const isUpdatedVisual = def.id === "morkai" || def.id === "mistushi" || def.id === "maike" || isClarkMigration;
+				const isPedroLMigration = def.id === "pedro_azevedo";
+				const isUpdatedVisual = def.id === "morkai" || def.id === "mistushi" || def.id === "maike" || isClarkMigration || isPedroLMigration;
 				const pactDay = typeof saved.pactChargesDay === "number" ? saved.pactChargesDay : gameDay;
 				const pactChargesRemaining = def.powerId === "vinculo_pactual" || saved.powerId === "vinculo_pactual" ? pactDay !== gameDay ? 4 : typeof saved.pactChargesRemaining === "number" ? Math.max(0, Math.min(4, Math.floor(saved.pactChargesRemaining))) : 4 : saved.pactChargesRemaining;
 				const maikeInventory = def.id === "maike" || saved.powerId === "dominio_dimensional" ? Array.isArray(saved.maikeInventory) && saved.maikeInventory.length > 0 ? Array.from(new Set(saved.maikeInventory)) : def.maikeInventory ? [...def.maikeInventory] : void 0 : saved.maikeInventory;
 				return {
 					...def,
 					...saved,
-					name: isClarkMigration ? def.name : saved.name || def.name,
+					name: isClarkMigration || isPedroLMigration ? def.name : saved.name || def.name,
 					role: def.role,
 					personality: isUpdatedVisual ? def.personality : saved.personality || def.personality,
 					story: isUpdatedVisual ? def.story : saved.story || def.story,
@@ -19154,7 +19210,7 @@ function loadGameState() {
 						...def.visual,
 						...saved.visual || {}
 					},
-					traits: isClarkMigration ? { ...def.traits } : {
+					traits: isClarkMigration || isPedroLMigration ? { ...def.traits } : {
 						...def.traits,
 						...saved.traits || {}
 					}
@@ -35843,42 +35899,32 @@ var LineSegments = class extends Line {
 	}
 };
 /**
-* A material for rendering point primitives.
+* Creates a texture based on data in compressed form.
 *
-* Materials define the appearance of renderable 3D objects.
+* These texture are usually loaded with {@link CompressedTextureLoader}.
 *
-* ```js
-* const vertices = [];
-*
-* for ( let i = 0; i < 10000; i ++ ) {
-* 	const x = THREE.MathUtils.randFloatSpread( 2000 );
-* 	const y = THREE.MathUtils.randFloatSpread( 2000 );
-* 	const z = THREE.MathUtils.randFloatSpread( 2000 );
-*
-* 	vertices.push( x, y, z );
-* }
-*
-* const geometry = new THREE.BufferGeometry();
-* geometry.setAttribute( 'position', new THREE.Float32BufferAttribute( vertices, 3 ) );
-* const material = new THREE.PointsMaterial( { color: 0x888888 } );
-* const points = new THREE.Points( geometry, material );
-* scene.add( points );
-* ```
-*
-* @augments Material
+* @augments Texture
 */
-var PointsMaterial = class extends Material {
+var CompressedTexture = class extends Texture {
 	/**
-	* Constructs a new points material.
+	* Constructs a new compressed texture.
 	*
-	* @param {Object} [parameters] - An object with one or more properties
-	* defining the material's appearance. Any property of the material
-	* (including any property from inherited materials) can be passed
-	* in here. Color values can be passed any type of value accepted
-	* by {@link Color#set}.
+	* @param {Array<Object>} [mipmaps=[]] - This array holds for all mipmaps (including the bases mip)
+	* the data and dimensions.
+	* @param {number} width - The width of the texture.
+	* @param {number} height - The height of the texture.
+	* @param {number} [format=RGBAFormat] - The texture format.
+	* @param {number} [type=UnsignedByteType] - The texture type.
+	* @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+	* @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	* @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	* @param {number} [magFilter=LinearFilter] - The mag filter value.
+	* @param {number} [minFilter=LinearMipmapLinearFilter] - The min filter value.
+	* @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	* @param {string} [colorSpace=NoColorSpace] - The color space.
 	*/
-	constructor(parameters) {
-		super();
+	constructor(mipmaps = [], width, height, format, type, mapping, wrapS, wrapT, magFilter, minFilter, anisotropy, colorSpace) {
+		super(null, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy, colorSpace);
 		/**
 		* This flag can be used for type testing.
 		*
@@ -35886,240 +35932,48 @@ var PointsMaterial = class extends Material {
 		* @readonly
 		* @default true
 		*/
-		this.isPointsMaterial = true;
-		this.type = "PointsMaterial";
+		this.isCompressedTexture = true;
 		/**
-		* Color of the material.
+		* The image property of a compressed texture just defines its dimensions.
 		*
-		* @type {Color}
-		* @default (1,1,1)
+		* @type {{width:number,height:number}}
 		*/
-		this.color = new Color(0xffffff);
+		this.image = {
+			width,
+			height
+		};
 		/**
-		* The color map. May optionally include an alpha channel, typically combined
-		* with {@link Material#transparent} or {@link Material#alphaTest}. The texture map
-		* color is modulated by the diffuse `color`.
+		* This array holds for all mipmaps (including the bases mip) the data and dimensions.
 		*
-		* `map` represents color data, and the texture must be assigned a
-		* {@link Texture#colorSpace}. Most `map` textures set
-		* `texture.colorSpace = SRGBColorSpace`.
-		*
-		* @type {?Texture}
-		* @default null
+		* @type {Array<Object>}
 		*/
-		this.map = null;
+		this.mipmaps = mipmaps;
 		/**
-		* The alpha map is a grayscale texture that controls the opacity across the
-		* surface (black: fully transparent; white: fully opaque).
+		* If set to `true`, the texture is flipped along the vertical axis when
+		* uploaded to the GPU.
 		*
-		* Only the color of the texture is used, ignoring the alpha channel if one
-		* exists. For RGB and RGBA textures, the renderer will use the green channel
-		* when sampling this texture due to the extra bit of precision provided for
-		* green in DXT-compressed and uncompressed RGB 565 formats. Luminance-only and
-		* luminance/alpha textures will also still work as expected.
-		*
-		* `alphaMap` represents non-color data. Any texture assigned must have
-		* `texture.colorSpace = NoColorSpace` (default).
-		*
-		* @type {?Texture}
-		* @default null
-		*/
-		this.alphaMap = null;
-		/**
-		* Defines the size of the points in pixels.
-		*
-		* Might be capped if the value exceeds hardware dependent parameters like [gl.ALIASED_POINT_SIZE_RANGE](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/getParamete).
-		*
-		* @type {number}
-		* @default 1
-		*/
-		this.size = 1;
-		/**
-		* Specifies whether size of individual points is attenuated by the camera depth (perspective camera only).
+		* Overwritten and set to `false` by default since it is not possible to
+		* flip compressed textures.
 		*
 		* @type {boolean}
-		* @default true
-		*/
-		this.sizeAttenuation = true;
-		/**
-		* Whether the material is affected by fog or not.
-		*
-		* @type {boolean}
-		* @default true
-		*/
-		this.fog = true;
-		this.setValues(parameters);
-	}
-	copy(source) {
-		super.copy(source);
-		this.color.copy(source.color);
-		this.map = source.map;
-		this.alphaMap = source.alphaMap;
-		this.size = source.size;
-		this.sizeAttenuation = source.sizeAttenuation;
-		this.fog = source.fog;
-		return this;
-	}
-};
-var _inverseMatrix = /*@__PURE__*/ new Matrix4();
-var _ray$4 = /*@__PURE__*/ new Ray();
-var _sphere = /*@__PURE__*/ new Sphere();
-var _position$3 = /*@__PURE__*/ new Vector3();
-/**
-* A class for displaying points or point clouds.
-*
-* @augments Object3D
-*/
-var Points = class extends Object3D {
-	/**
-	* Constructs a new point cloud.
-	*
-	* @param {BufferGeometry} [geometry] - The points geometry.
-	* @param {Material|Array<Material>} [material] - The points material.
-	*/
-	constructor(geometry = new BufferGeometry(), material = new PointsMaterial()) {
-		super();
-		/**
-		* This flag can be used for type testing.
-		*
-		* @type {boolean}
+		* @default false
 		* @readonly
-		* @default true
 		*/
-		this.isPoints = true;
-		this.type = "Points";
+		this.flipY = false;
 		/**
-		* The points geometry.
+		* Whether to generate mipmaps (if possible) for a texture.
 		*
-		* @type {BufferGeometry}
-		*/
-		this.geometry = geometry;
-		/**
-		* The line material.
+		* Overwritten and set to `false` by default since it is not
+		* possible to generate mipmaps for compressed data. Mipmaps
+		* must be embedded in the compressed texture file.
 		*
-		* @type {Material|Array<Material>}
-		* @default PointsMaterial
+		* @type {boolean}
+		* @default false
+		* @readonly
 		*/
-		this.material = material;
-		/**
-		* A dictionary representing the morph targets in the geometry. The key is the
-		* morph targets name, the value its attribute index. This member is `undefined`
-		* by default and only set when morph targets are detected in the geometry.
-		*
-		* @type {Object<string,number>|undefined}
-		* @default undefined
-		*/
-		this.morphTargetDictionary = void 0;
-		/**
-		* An array of weights typically in the range `[0,1]` that specify how much of the morph
-		* is applied. This member is `undefined` by default and only set when morph targets are
-		* detected in the geometry.
-		*
-		* @type {Array<number>|undefined}
-		* @default undefined
-		*/
-		this.morphTargetInfluences = void 0;
-		this.updateMorphTargets();
-	}
-	copy(source, recursive) {
-		super.copy(source, recursive);
-		if (source.morphTargetInfluences !== void 0) this.morphTargetInfluences = source.morphTargetInfluences.slice();
-		else this.morphTargetInfluences = void 0;
-		if (source.morphTargetDictionary !== void 0) this.morphTargetDictionary = Object.assign({}, source.morphTargetDictionary);
-		else this.morphTargetDictionary = void 0;
-		this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
-		this.geometry = source.geometry;
-		return this;
-	}
-	/**
-	* Returns `true` if this point cloud intersects the given frustum.
-	*
-	* @param {Frustum|FrustumArray} frustum - The frustum to test.
-	* @return {boolean} Whether this point cloud intersects the given frustum or not.
-	*/
-	intersectsFrustum(frustum) {
-		return frustum.intersectsObject(this);
-	}
-	/**
-	* Computes intersection points between a casted ray and this point cloud.
-	*
-	* @param {Raycaster} raycaster - The raycaster.
-	* @param {Array<Object>} intersects - The target array that holds the intersection points.
-	*/
-	raycast(raycaster, intersects) {
-		const geometry = this.geometry;
-		const matrixWorld = this.matrixWorld;
-		const threshold = raycaster.params.Points.threshold;
-		const drawRange = geometry.drawRange;
-		if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
-		_sphere.copy(geometry.boundingSphere);
-		_sphere.applyMatrix4(matrixWorld);
-		_sphere.radius += threshold;
-		if (raycaster.ray.intersectsSphere(_sphere) === false) return;
-		_inverseMatrix.copy(matrixWorld).invert();
-		_ray$4.copy(raycaster.ray).applyMatrix4(_inverseMatrix);
-		const localThreshold = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
-		const localThresholdSq = localThreshold * localThreshold;
-		const index = geometry.index;
-		const positionAttribute = geometry.attributes.position;
-		if (index !== null) {
-			const start = Math.max(0, drawRange.start);
-			const end = Math.min(index.count, drawRange.start + drawRange.count);
-			for (let i = start, il = end; i < il; i++) {
-				const a = index.getX(i);
-				_position$3.fromBufferAttribute(positionAttribute, a);
-				testPoint(_position$3, a, localThresholdSq, matrixWorld, raycaster, intersects, this);
-			}
-		} else {
-			const start = Math.max(0, drawRange.start);
-			const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
-			for (let i = start, l = end; i < l; i++) {
-				_position$3.fromBufferAttribute(positionAttribute, i);
-				testPoint(_position$3, i, localThresholdSq, matrixWorld, raycaster, intersects, this);
-			}
-		}
-	}
-	/**
-	* Sets the values of {@link Points#morphTargetDictionary} and {@link Points#morphTargetInfluences}
-	* to make sure existing morph targets can influence this 3D object.
-	*/
-	updateMorphTargets() {
-		const morphAttributes = this.geometry.morphAttributes;
-		const keys = Object.keys(morphAttributes);
-		if (keys.length > 0) {
-			const morphAttribute = morphAttributes[keys[0]];
-			if (morphAttribute !== void 0) {
-				this.morphTargetInfluences = [];
-				this.morphTargetDictionary = {};
-				for (let m = 0, ml = morphAttribute.length; m < ml; m++) {
-					const name = morphAttribute[m].name || String(m);
-					this.morphTargetInfluences.push(0);
-					this.morphTargetDictionary[name] = m;
-				}
-			}
-		}
+		this.generateMipmaps = false;
 	}
 };
-function testPoint(point, index, localThresholdSq, matrixWorld, raycaster, intersects, object) {
-	const rayPointDistanceSq = _ray$4.distanceSqToPoint(point);
-	if (rayPointDistanceSq < localThresholdSq) {
-		const intersectPoint = new Vector3();
-		_ray$4.closestPointToPoint(point, intersectPoint);
-		intersectPoint.applyMatrix4(matrixWorld);
-		const distance = raycaster.ray.origin.distanceTo(intersectPoint);
-		if (distance < raycaster.near || distance > raycaster.far) return;
-		intersects.push({
-			distance,
-			distanceToRay: Math.sqrt(rayPointDistanceSq),
-			point: intersectPoint,
-			index,
-			face: null,
-			faceIndex: null,
-			barycoord: null,
-			object
-		});
-	}
-}
 /**
 * Creates a cube texture made up of six images.
 *
@@ -36517,6 +36371,139 @@ var BoxGeometry = class BoxGeometry extends BufferGeometry {
 	*/
 	static fromJSON(data) {
 		return new BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
+	}
+};
+/**
+* A geometry class for representing a capsule.
+*
+* ```js
+* const geometry = new THREE.CapsuleGeometry( 1, 1, 4, 8, 1 );
+* const material = new THREE.MeshBasicMaterial( { color: 0x00ff00 } );
+* const capsule = new THREE.Mesh( geometry, material );
+* scene.add( capsule );
+* ```
+*
+* @augments BufferGeometry
+* @demo scenes/geometry-browser.html#CapsuleGeometry
+*/
+var CapsuleGeometry = class CapsuleGeometry extends BufferGeometry {
+	/**
+	* Constructs a new capsule geometry.
+	*
+	* @param {number} [radius=1] - Radius of the capsule.
+	* @param {number} [height=1] - Height of the middle section.
+	* @param {number} [capSegments=4] - Number of curve segments used to build each cap.
+	* @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
+	* @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
+	*/
+	constructor(radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1) {
+		super();
+		this.type = "CapsuleGeometry";
+		/**
+		* Holds the constructor parameters that have been
+		* used to generate the geometry. Any modification
+		* after instantiation does not change the geometry.
+		*
+		* @type {Object}
+		*/
+		this.parameters = {
+			radius,
+			height,
+			capSegments,
+			radialSegments,
+			heightSegments
+		};
+		height = Math.max(0, height);
+		capSegments = Math.max(1, Math.floor(capSegments));
+		radialSegments = Math.max(3, Math.floor(radialSegments));
+		heightSegments = Math.max(1, Math.floor(heightSegments));
+		const indices = [];
+		const vertices = [];
+		const normals = [];
+		const uvs = [];
+		const halfHeight = height / 2;
+		const capArcLength = Math.PI / 2 * radius;
+		const cylinderPartLength = height;
+		const totalArcLength = 2 * capArcLength + cylinderPartLength;
+		const numVerticalSegments = capSegments * 2 + heightSegments;
+		const verticesPerRow = radialSegments + 1;
+		const normal = new Vector3();
+		const vertex = new Vector3();
+		for (let iy = 0; iy <= numVerticalSegments; iy++) {
+			let currentArcLength = 0;
+			let profileY = 0;
+			let profileRadius = 0;
+			let normalYComponent = 0;
+			if (iy <= capSegments) {
+				const segmentProgress = iy / capSegments;
+				const angle = segmentProgress * Math.PI / 2;
+				profileY = -halfHeight - radius * Math.cos(angle);
+				profileRadius = radius * Math.sin(angle);
+				normalYComponent = -radius * Math.cos(angle);
+				currentArcLength = segmentProgress * capArcLength;
+			} else if (iy <= capSegments + heightSegments) {
+				const segmentProgress = (iy - capSegments) / heightSegments;
+				profileY = -halfHeight + segmentProgress * height;
+				profileRadius = radius;
+				normalYComponent = 0;
+				currentArcLength = capArcLength + segmentProgress * cylinderPartLength;
+			} else {
+				const segmentProgress = (iy - capSegments - heightSegments) / capSegments;
+				const angle = segmentProgress * Math.PI / 2;
+				profileY = halfHeight + radius * Math.sin(angle);
+				profileRadius = radius * Math.cos(angle);
+				normalYComponent = radius * Math.sin(angle);
+				currentArcLength = capArcLength + cylinderPartLength + segmentProgress * capArcLength;
+			}
+			const v = Math.max(0, Math.min(1, currentArcLength / totalArcLength));
+			let uOffset = 0;
+			if (iy === 0) uOffset = .5 / radialSegments;
+			else if (iy === numVerticalSegments) uOffset = -.5 / radialSegments;
+			for (let ix = 0; ix <= radialSegments; ix++) {
+				const u = ix / radialSegments;
+				const theta = u * Math.PI * 2;
+				const sinTheta = Math.sin(theta);
+				const cosTheta = Math.cos(theta);
+				vertex.x = -profileRadius * cosTheta;
+				vertex.y = profileY;
+				vertex.z = profileRadius * sinTheta;
+				vertices.push(vertex.x, vertex.y, vertex.z);
+				normal.set(-profileRadius * cosTheta, normalYComponent, profileRadius * sinTheta);
+				normal.normalize();
+				normals.push(normal.x, normal.y, normal.z);
+				uvs.push(u + uOffset, v);
+			}
+			if (iy > 0) {
+				const prevIndexRow = (iy - 1) * verticesPerRow;
+				for (let ix = 0; ix < radialSegments; ix++) {
+					const i1 = prevIndexRow + ix;
+					const i2 = prevIndexRow + ix + 1;
+					const i3 = iy * verticesPerRow + ix;
+					const i4 = iy * verticesPerRow + ix + 1;
+					indices.push(i1, i2, i3);
+					indices.push(i2, i4, i3);
+				}
+			}
+		}
+		this.setIndex(indices);
+		this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+		this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+		this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+	}
+	copy(source) {
+		super.copy(source);
+		this.parameters = Object.assign({}, source.parameters);
+		return this;
+	}
+	/**
+	* Factory method for creating an instance of this class from the given
+	* JSON object.
+	*
+	* @param {Object} data - A JSON object representing the serialized geometry.
+	* @return {CapsuleGeometry} A new instance.
+	*/
+	static fromJSON(data) {
+		return new CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
 	}
 };
 /**
@@ -38791,6 +38778,146 @@ var IcosahedronGeometry = class IcosahedronGeometry extends PolyhedronGeometry {
 	}
 };
 /**
+* Creates meshes with axial symmetry like vases. The lathe rotates around the Y axis.
+*
+* ```js
+* const points = [];
+* for ( let i = 0; i < 10; i ++ ) {
+* 	points.push( new THREE.Vector2( Math.sin( i * 0.2 ) * 10 + 5, ( i - 5 ) * 2 ) );
+* }
+* const geometry = new THREE.LatheGeometry( points );
+* const material = new THREE.MeshBasicMaterial( { color: 0xffff00 } );
+* const lathe = new THREE.Mesh( geometry, material );
+* scene.add( lathe );
+* ```
+*
+* @augments BufferGeometry
+* @demo scenes/geometry-browser.html#LatheGeometry
+*/
+var LatheGeometry = class LatheGeometry extends BufferGeometry {
+	/**
+	* Constructs a new lathe geometry.
+	*
+	* @param {Array<Vector2|Vector3>} [points] - An array of points in 2D space. The x-coordinate of each point
+	* must be greater than zero.
+	* @param {number} [segments=12] - The number of circumference segments to generate.
+	* @param {number} [phiStart=0] - The starting angle in radians.
+	* @param {number} [phiLength=Math.PI*2] - The radian (0 to 2PI) range of the lathed section 2PI is a
+	* closed lathe, less than 2PI is a portion.
+	*/
+	constructor(points = [
+		new Vector2(0, -.5),
+		new Vector2(.5, 0),
+		new Vector2(0, .5)
+	], segments = 12, phiStart = 0, phiLength = Math.PI * 2) {
+		super();
+		this.type = "LatheGeometry";
+		/**
+		* Holds the constructor parameters that have been
+		* used to generate the geometry. Any modification
+		* after instantiation does not change the geometry.
+		*
+		* @type {Object}
+		*/
+		this.parameters = {
+			points,
+			segments,
+			phiStart,
+			phiLength
+		};
+		segments = Math.floor(segments);
+		phiLength = clamp(phiLength, 0, Math.PI * 2);
+		const indices = [];
+		const vertices = [];
+		const uvs = [];
+		const initNormals = [];
+		const normals = [];
+		const inverseSegments = 1 / segments;
+		const vertex = new Vector3();
+		const uv = new Vector2();
+		const normal = new Vector3();
+		const curNormal = new Vector3();
+		const prevNormal = new Vector3();
+		let dx = 0;
+		let dy = 0;
+		for (let j = 0; j <= points.length - 1; j++) switch (j) {
+			case 0:
+				dx = points[j + 1].x - points[j].x;
+				dy = points[j + 1].y - points[j].y;
+				normal.x = dy * 1;
+				normal.y = -dx;
+				normal.z = dy * 0;
+				prevNormal.copy(normal);
+				normal.normalize();
+				initNormals.push(normal.x, normal.y, normal.z);
+				break;
+			case points.length - 1:
+				prevNormal.normalize();
+				initNormals.push(prevNormal.x, prevNormal.y, prevNormal.z);
+				break;
+			default:
+				dx = points[j + 1].x - points[j].x;
+				dy = points[j + 1].y - points[j].y;
+				normal.x = dy * 1;
+				normal.y = -dx;
+				normal.z = dy * 0;
+				curNormal.copy(normal);
+				normal.x += prevNormal.x;
+				normal.y += prevNormal.y;
+				normal.z += prevNormal.z;
+				normal.normalize();
+				initNormals.push(normal.x, normal.y, normal.z);
+				prevNormal.copy(curNormal);
+		}
+		for (let i = 0; i <= segments; i++) {
+			const phi = phiStart + i * inverseSegments * phiLength;
+			const sin = Math.sin(phi);
+			const cos = Math.cos(phi);
+			for (let j = 0; j <= points.length - 1; j++) {
+				vertex.x = points[j].x * sin;
+				vertex.y = points[j].y;
+				vertex.z = points[j].x * cos;
+				vertices.push(vertex.x, vertex.y, vertex.z);
+				uv.x = i / segments;
+				uv.y = j / (points.length - 1);
+				uvs.push(uv.x, uv.y);
+				const x = initNormals[3 * j + 0] * sin;
+				const y = initNormals[3 * j + 1];
+				const z = initNormals[3 * j + 0] * cos;
+				normals.push(x, y, z);
+			}
+		}
+		for (let i = 0; i < segments; i++) for (let j = 0; j < points.length - 1; j++) {
+			const base = j + i * points.length;
+			const a = base;
+			const b = base + points.length;
+			const c = base + points.length + 1;
+			const d = base + 1;
+			indices.push(a, b, d);
+			indices.push(c, d, b);
+		}
+		this.setIndex(indices);
+		this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+		this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+		this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+	}
+	copy(source) {
+		super.copy(source);
+		this.parameters = Object.assign({}, source.parameters);
+		return this;
+	}
+	/**
+	* Factory method for creating an instance of this class from the given
+	* JSON object.
+	*
+	* @param {Object} data - A JSON object representing the serialized geometry.
+	* @return {LatheGeometry} A new instance.
+	*/
+	static fromJSON(data) {
+		return new LatheGeometry(data.points, data.segments, data.phiStart, data.phiLength);
+	}
+};
+/**
 * A geometry class for representing an octahedron.
 *
 * ```js
@@ -40258,6 +40385,306 @@ var MeshStandardMaterial = class extends Material {
 		this.wireframeLinecap = source.wireframeLinecap;
 		this.wireframeLinejoin = source.wireframeLinejoin;
 		this.flatShading = source.flatShading;
+		this.fog = source.fog;
+		return this;
+	}
+};
+/**
+* A material implementing toon shading.
+*
+* @augments Material
+* @demo scenes/material-browser.html#MeshToonMaterial
+*/
+var MeshToonMaterial = class extends Material {
+	/**
+	* Constructs a new mesh toon material.
+	*
+	* @param {Object} [parameters] - An object with one or more properties
+	* defining the material's appearance. Any property of the material
+	* (including any property from inherited materials) can be passed
+	* in here. Color values can be passed any type of value accepted
+	* by {@link Color#set}.
+	*/
+	constructor(parameters) {
+		super();
+		/**
+		* This flag can be used for type testing.
+		*
+		* @type {boolean}
+		* @readonly
+		* @default true
+		*/
+		this.isMeshToonMaterial = true;
+		this.defines = { "TOON": "" };
+		this.type = "MeshToonMaterial";
+		/**
+		* Color of the material.
+		*
+		* @type {Color}
+		* @default (1,1,1)
+		*/
+		this.color = new Color(0xffffff);
+		/**
+		* The color map. May optionally include an alpha channel, typically combined
+		* with {@link Material#transparent} or {@link Material#alphaTest}. The texture map
+		* color is modulated by the diffuse `color`.
+		*
+		* `map` represents color data, and the texture must be assigned a
+		* {@link Texture#colorSpace}. Most `map` textures set
+		* `texture.colorSpace = SRGBColorSpace`.
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.map = null;
+		/**
+		* Gradient map for toon shading. It's required to set
+		* {@link Texture#minFilter} and {@link Texture#magFilter} to {@link NearestFilter}
+		* when using this type of texture.
+		*
+		* `gradientMap` represents non-color data. Any texture assigned must have
+		* `texture.colorSpace = NoColorSpace` (default).
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.gradientMap = null;
+		/**
+		* The light map. Requires a second set of UVs.
+		*
+		* `lightMap` represents pre-baked illuminance data, and the texture must be assigned
+		* a {@link Texture#colorSpace}. Most `lightMap` textures set
+		* `texture.colorSpace = LinearSRGBColorSpace` and use float-type formats
+		* such as `.exr` or `.hdr`.
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.lightMap = null;
+		/**
+		* Intensity of the baked light.
+		*
+		* @type {number}
+		* @default 1
+		*/
+		this.lightMapIntensity = 1;
+		/**
+		* The red channel of this texture is used as the ambient occlusion map.
+		* Requires a second set of UVs.
+		*
+		* `aoMap` represents non-color data. Any texture assigned must have
+		* `texture.colorSpace = NoColorSpace` (default).
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.aoMap = null;
+		/**
+		* Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
+		* disables ambient occlusion. Where intensity is `1` and the AO map's
+		* red channel is also `1`, ambient light is fully occluded on a surface.
+		*
+		* @type {number}
+		* @default 1
+		*/
+		this.aoMapIntensity = 1;
+		/**
+		* Emissive (light) color of the material, essentially a solid color
+		* unaffected by other lighting.
+		*
+		* @type {Color}
+		* @default (0,0,0)
+		*/
+		this.emissive = new Color(0);
+		/**
+		* Intensity of the emissive light. Modulates the emissive color.
+		*
+		* @type {number}
+		* @default 1
+		*/
+		this.emissiveIntensity = 1;
+		/**
+		* Set emissive (glow) map. The emissive map color is modulated by the
+		* emissive color and the emissive intensity. If you have an emissive map,
+		* be sure to set the emissive color to something other than black.
+		*
+		* `emissiveMap` represents color data, and the texture must be assigned a
+		* {@link Texture#colorSpace}. Most `emissiveMap` textures set
+		* `texture.colorSpace = SRGBColorSpace`.
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.emissiveMap = null;
+		/**
+		* The texture to create a bump map. The black and white values map to the
+		* perceived depth in relation to the lights. Bump doesn't actually affect
+		* the geometry of the object, only the lighting. If a normal map is defined
+		* this will be ignored.
+		*
+		* `bumpMap` represents non-color data. Any texture assigned must have
+		* `texture.colorSpace = NoColorSpace` (default).
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.bumpMap = null;
+		/**
+		* How much the bump map affects the material. Typical range is `[0,1]`.
+		*
+		* @type {number}
+		* @default 1
+		*/
+		this.bumpScale = 1;
+		/**
+		* The texture to create a normal map. The RGB values affect the surface
+		* normal for each pixel fragment and change the way the color is lit. Normal
+		* maps do not change the actual shape of the surface, only the lighting. In
+		* case the material has a normal map authored using the left handed
+		* convention, the `y` component of `normalScale` should be negated to compensate
+		* for the different handedness.
+		*
+		* `normalMap` represents non-color data. Any texture assigned must have
+		* `texture.colorSpace = NoColorSpace` (default).
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.normalMap = null;
+		/**
+		* The type of normal map.
+		*
+		* @type {(TangentSpaceNormalMap|ObjectSpaceNormalMap)}
+		* @default TangentSpaceNormalMap
+		*/
+		this.normalMapType = 0;
+		/**
+		* How much the normal map affects the material. Typical value range is `[0,1]`.
+		*
+		* @type {Vector2}
+		* @default (1,1)
+		*/
+		this.normalScale = new Vector2(1, 1);
+		/**
+		* The displacement map affects the position of the mesh's vertices. Unlike
+		* other maps which only affect the light and shade of the material the
+		* displaced vertices can cast shadows, block other objects, and otherwise
+		* act as real geometry. The displacement texture is an image where the value
+		* of each pixel (white being the highest) is mapped against, and
+		* repositions, the vertices of the mesh. For best results, pair a
+		* displacement map with a matching normal map, since the renderer can
+		* not recompute surface normals from the displaced vertices.
+		*
+		* `displacementMap` represents non-color data. Any texture assigned must have
+		* `texture.colorSpace = NoColorSpace` (default).
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.displacementMap = null;
+		/**
+		* How much the displacement map affects the mesh (where black is no
+		* displacement, and white is maximum displacement). Without a displacement
+		* map set, this value is not applied.
+		*
+		* @type {number}
+		* @default 1
+		*/
+		this.displacementScale = 1;
+		/**
+		* The offset of the displacement map's values on the mesh's vertices.
+		* The bias is added to the scaled sample of the displacement map.
+		* Without a displacement map set, this value is not applied.
+		*
+		* @type {number}
+		* @default 0
+		*/
+		this.displacementBias = 0;
+		/**
+		* The alpha map is a grayscale texture that controls the opacity across the
+		* surface (black: fully transparent; white: fully opaque).
+		*
+		* Only the color of the texture is used, ignoring the alpha channel if one
+		* exists. For RGB and RGBA textures, the renderer will use the green channel
+		* when sampling this texture due to the extra bit of precision provided for
+		* green in DXT-compressed and uncompressed RGB 565 formats. Luminance-only and
+		* luminance/alpha textures will also still work as expected.
+		*
+		* `alphaMap` represents non-color data. Any texture assigned must have
+		* `texture.colorSpace = NoColorSpace` (default).
+		*
+		* @type {?Texture}
+		* @default null
+		*/
+		this.alphaMap = null;
+		/**
+		* Renders the geometry as a wireframe.
+		*
+		* @type {boolean}
+		* @default false
+		*/
+		this.wireframe = false;
+		/**
+		* Controls the thickness of the wireframe.
+		*
+		* Can only be used with {@link SVGRenderer}.
+		*
+		* @type {number}
+		* @default 1
+		*/
+		this.wireframeLinewidth = 1;
+		/**
+		* Defines appearance of wireframe ends.
+		*
+		* Can only be used with {@link SVGRenderer}.
+		*
+		* @type {('round'|'bevel'|'miter')}
+		* @default 'round'
+		*/
+		this.wireframeLinecap = "round";
+		/**
+		* Defines appearance of wireframe joints.
+		*
+		* Can only be used with {@link SVGRenderer}.
+		*
+		* @type {('round'|'bevel'|'miter')}
+		* @default 'round'
+		*/
+		this.wireframeLinejoin = "round";
+		/**
+		* Whether the material is affected by fog or not.
+		*
+		* @type {boolean}
+		* @default true
+		*/
+		this.fog = true;
+		this.setValues(parameters);
+	}
+	copy(source) {
+		super.copy(source);
+		this.color.copy(source.color);
+		this.map = source.map;
+		this.gradientMap = source.gradientMap;
+		this.lightMap = source.lightMap;
+		this.lightMapIntensity = source.lightMapIntensity;
+		this.aoMap = source.aoMap;
+		this.aoMapIntensity = source.aoMapIntensity;
+		this.emissive.copy(source.emissive);
+		this.emissiveMap = source.emissiveMap;
+		this.emissiveIntensity = source.emissiveIntensity;
+		this.bumpMap = source.bumpMap;
+		this.bumpScale = source.bumpScale;
+		this.normalMap = source.normalMap;
+		this.normalMapType = source.normalMapType;
+		this.normalScale.copy(source.normalScale);
+		this.displacementMap = source.displacementMap;
+		this.displacementScale = source.displacementScale;
+		this.displacementBias = source.displacementBias;
+		this.alphaMap = source.alphaMap;
+		this.wireframe = source.wireframe;
+		this.wireframeLinewidth = source.wireframeLinewidth;
+		this.wireframeLinecap = source.wireframeLinecap;
+		this.wireframeLinejoin = source.wireframeLinejoin;
 		this.fog = source.fog;
 		return this;
 	}
@@ -43498,38 +43925,6 @@ var DirectionalLight = class extends Light {
 		data.object.shadow = this.shadow.toJSON();
 		data.object.target = this.target.uuid;
 		return data;
-	}
-};
-/**
-* This light globally illuminates all objects in the scene equally.
-*
-* It cannot be used to cast shadows as it does not have a direction.
-*
-* ```js
-* const light = new THREE.AmbientLight( 0x404040 ); // soft white light
-* scene.add( light );
-* ```
-*
-* @augments Light
-*/
-var AmbientLight = class extends Light {
-	/**
-	* Constructs a new ambient light.
-	*
-	* @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	* @param {number} [intensity=1] - The light's strength/intensity.
-	*/
-	constructor(color, intensity) {
-		super(color, intensity);
-		/**
-		* This flag can be used for type testing.
-		*
-		* @type {boolean}
-		* @readonly
-		* @default true
-		*/
-		this.isAmbientLight = true;
-		this.type = "AmbientLight";
 	}
 };
 var fov = -90;
@@ -73778,6 +74173,2173 @@ function animateClarkRig(rig, clarkRig, state, clip, clipTime, elapsed, dt, airH
 		rig.rightElbow.rotation.x = -1.55;
 	}
 }
+var PEDRO_L_CONFIG = {
+	id: "pedro_azevedo",
+	name: "Pedro L",
+	age: 20,
+	heightMeters: 1.83,
+	weightKg: 78,
+	powerName: "Magnetismo",
+	combatStyle: "Boxe + Magnetismo",
+	maxLevel: 100,
+	eyeColor: "#090b10",
+	hairColor: "#0e1526",
+	powerColor: "#00d8ff",
+	flightEnergyDrainPctPerSec: .04,
+	flightSpeedMultiplier: 1.6,
+	shieldPhysicalReduction: .7,
+	shieldEnergyReduction: .4,
+	lowHpThreshold: .3,
+	incandescentDamageRatio: .7,
+	unlocks: {
+		magneticFlight: 15,
+		magneticShield: 15,
+		liquidIronSpike: 15,
+		magneticArmor: 40,
+		incandescentSpheres: 50,
+		incandescentSpike: 60,
+		earthquakeIronSphere: 80,
+		urbanMagneticDomain: 85,
+		planetaryMagneticSovereignty: 100
+	}
+};
+var PEDRO_L_EXPRESSION_LABELS = {
+	neutro: "Neutro",
+	serio: "Sério",
+	focado: "Focado",
+	irritado: "Irritado",
+	gritando: "Gritando",
+	surpreso: "Surpreso",
+	determinado: "Determinado",
+	confiante: "Confiança Contida",
+	fechado: "Olhos Fechados"
+};
+var PEDRO_L_PROGRESSION = [
+	{
+		level: 1,
+		title: "Atração magnética",
+		abilityId: "magnetic_attraction",
+		summary: "Atrai fragmentos e objetos metálicos ao seu redor."
+	},
+	{
+		level: 2,
+		title: "Repulsão magnética",
+		abilityId: "magnetic_repulsion",
+		summary: "Dispara metais e afasta ameaças com impulsos magnéticos."
+	},
+	{
+		level: 3,
+		title: "Projéteis metálicos",
+		abilityId: "metallic_projectiles",
+		summary: "Acelera projéteis metálicos com precisão cirúrgica."
+	},
+	{
+		level: 4,
+		title: "Controle simultâneo de metais",
+		summary: "Coordena vários fragmentos metálicos em órbitas independentes."
+	},
+	{
+		level: 5,
+		title: "Impacto magnético",
+		abilityId: "magnetic_impact",
+		summary: "Libera choque eletromagnético concentrado no impacto."
+	},
+	{
+		level: 6,
+		title: "Controle de objetos pesados",
+		summary: "Ergue e arremessa vigas, caixas e estruturas metálicas pesadas."
+	},
+	{
+		level: 7,
+		title: "Onda de repulsão",
+		summary: "Expande um pulso omnidirecional que repele ataques e rivais."
+	},
+	{
+		level: 8,
+		title: "Manipulação inicial de ferro líquido",
+		abilityId: "liquid_iron_basic",
+		summary: "Controla fluido ferromagnético escuro com resposta rápida."
+	},
+	{
+		level: 9,
+		title: "Manipulação avançada de ferro",
+		summary: "Esculpe e endurece ligas metálicas fluidas sob alta pressão."
+	},
+	{
+		level: 10,
+		title: "Expansão do campo magnético",
+		summary: "Amplia o raio de detecção e controle de metais na arena."
+	},
+	{
+		level: 11,
+		title: "Controle de múltiplos projéteis",
+		summary: "Dispara rajadas coordenadas em múltiplos ângulos."
+	},
+	{
+		level: 12,
+		title: "Compressão magnética",
+		summary: "Comprime sucata metálica em núcleos de altíssima densidade."
+	},
+	{
+		level: 13,
+		title: "Tempestade metálica",
+		summary: "Cria um vórtice cortante de estilhaços ao redor do alvo."
+	},
+	{
+		level: 14,
+		title: "Domínio avançado",
+		summary: "Refinamento total do consumo energético e controle fino."
+	},
+	{
+		level: 15,
+		title: "Voo, escudo e ponta de ferro líquido",
+		abilityId: "magnetic_flight",
+		summary: "Desbloqueia Voo Magnético, Escudo Magnético e Ponta de Ferro Líquido em tempo real."
+	},
+	{
+		level: 20,
+		title: "Aprimoramento do voo e escudo",
+		summary: "Maior agilidade aérea e barreira magnética mais resistente."
+	},
+	{
+		level: 30,
+		title: "Manipulação de grandes estruturas",
+		summary: "Move contêineres, pilares e treliças metálicas inteiras."
+	},
+	{
+		level: 40,
+		title: "Armadura magnética",
+		abilityId: "magnetic_armor",
+		summary: "Reveste o corpo dos pés aos ombros com placas negras articuladas de ferro líquido."
+	},
+	{
+		level: 60,
+		title: "Ponta Incandescente Suprema",
+		abilityId: "incandescent_spike",
+		summary: "Com HP ≤ 30%, ativa cutscene de giro incandescente extremo na Ponta de Ferro causando 70% do HP máximo do alvo."
+	},
+	{
+		level: 70,
+		title: "Campo magnético de grande escala",
+		summary: "Amplia o alcance tático e a intensidade de impacto dos metais acelerados."
+	},
+	{
+		level: 80,
+		title: "Terremoto & Esfera Gigante de Ferro",
+		abilityId: "earthquake_iron_sphere",
+		summary: "Desencadeia terremoto eletromagnético na arena, extrai detritos e condensa uma bola gigante de ferro arremessada contra o alvo."
+	},
+	{
+		level: 85,
+		title: "Domínio Magnético Urbano",
+		abilityId: "urban_magnetic_domain",
+		summary: "Estabelece controle magnético sobre toda a cidade, erguendo veículos e estruturas."
+	},
+	{
+		level: 90,
+		title: "Expansão do domínio",
+		summary: "Sustenta tempestades magnéticas urbanas com alcance ampliado."
+	},
+	{
+		level: 95,
+		title: "Controle magnético continental",
+		summary: "Ressonância eletromagnética de alcance continental."
+	},
+	{
+		level: 100,
+		title: "Soberania Magnética Planetária",
+		abilityId: "planetary_magnetic_sovereignty",
+		summary: "Domínio dos polos magnéticos do planeta, Armadura Suprema e Tempestade Planetária."
+	}
+];
+function createPedroLRuntimeState(level = 1) {
+	return {
+		level: Math.max(1, Math.min(100, Math.floor(level))),
+		expression: "serio",
+		isFlying: false,
+		flightTiltX: 0,
+		flightTiltZ: 0,
+		shieldActive: false,
+		shieldIntegrity: 1,
+		shieldImpactRipple: 0,
+		shieldFormation: 0,
+		liquidIronMorph: 0,
+		liquidIronActive: false,
+		liquidIronRecall: false,
+		armorActive: false,
+		armorSupreme: false,
+		armorTransformProgress: 0,
+		armorDamage: 0,
+		spheresActive: false,
+		sphereHeatStage: 0,
+		sphereCount: 0,
+		sphereMode: "orbital",
+		urbanDomainActive: false,
+		urbanDomainProgress: 0,
+		planetaryActive: false,
+		planetaryPhase: 0,
+		exhaustionTimer: 0,
+		vsConfirmed: false,
+		cutsceneActive: false,
+		cutsceneType: null,
+		cutsceneTimer: 0
+	};
+}
+function getMaxIncandescentSpheres(level) {
+	if (level < 50) return 0;
+	if (level >= 100) return 100;
+	if (level >= 90) return 40;
+	if (level >= 85) return 25;
+	if (level >= 80) return 15;
+	if (level >= 70) return 10;
+	if (level >= 60) return 6;
+	return 3;
+}
+function getPedroLShieldReduction(level, isEnergyAttack, isMagnetospheric = false) {
+	if (isMagnetospheric) return isEnergyAttack ? .72 : .85;
+	const bonus = level >= 20 ? Math.min(.12, (level - 15) * .002) : 0;
+	return isEnergyAttack ? Math.min(.62, PEDRO_L_CONFIG.shieldEnergyReduction + bonus) : Math.min(.82, PEDRO_L_CONFIG.shieldPhysicalReduction + bonus);
+}
+function getUnlockedPedroLMilestones(level) {
+	return PEDRO_L_PROGRESSION.filter((m) => m.level <= level);
+}
+// src/engine/pedroLTextures.ts
+/**
+* Naruto Storm 3 3-step sharp cel-shading gradient map (light / mid / deep shadow)
+*/
+function createStorm3GradientMap() {
+	const tex = new DataTexture(new Uint8Array([
+		108,
+		114,
+		134,
+		255,
+		194,
+		198,
+		208,
+		255,
+		255,
+		255,
+		255,
+		255
+	]), 3, 1, RGBAFormat);
+	tex.minFilter = NearestFilter;
+	tex.magFilter = NearestFilter;
+	tex.generateMipmaps = false;
+	tex.needsUpdate = true;
+	return tex;
+}
+/**
+* Hand-painted Naruto Storm 3 style anime face texture for Pedro L.
+* IMPORTANT: Iris ALWAYS stays natural pure black across every expression and level (1..100).
+*/
+function createPedroLFaceTexture(expression) {
+	const size = 512;
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext("2d");
+	const skinGrad = ctx.createLinearGradient(0, 0, 0, size);
+	skinGrad.addColorStop(0, "#efc198");
+	skinGrad.addColorStop(.68, "#eab78c");
+	skinGrad.addColorStop(1, "#dfa477");
+	ctx.fillStyle = skinGrad;
+	ctx.fillRect(0, 0, size, size);
+	ctx.fillStyle = "rgba(176, 110, 74, 0.24)";
+	ctx.beginPath();
+	ctx.moveTo(0, size * .72);
+	ctx.quadraticCurveTo(size * .5, size * .94, size, size * .72);
+	ctx.lineTo(size, size);
+	ctx.lineTo(0, size);
+	ctx.closePath();
+	ctx.fill();
+	ctx.fillStyle = "rgba(160, 98, 66, 0.16)";
+	ctx.fillRect(0, 0, size * .14, size);
+	ctx.fillRect(size * .86, 0, size * .14, size);
+	ctx.fillStyle = "rgba(128, 76, 52, 0.22)";
+	ctx.beginPath();
+	ctx.moveTo(0, 0);
+	ctx.lineTo(size, 0);
+	ctx.lineTo(size, size * .22);
+	ctx.lineTo(size * .74, size * .14);
+	ctx.lineTo(size * .52, size * .26);
+	ctx.lineTo(size * .31, size * .15);
+	ctx.lineTo(0, size * .23);
+	ctx.closePath();
+	ctx.fill();
+	const eyeY = size * .48;
+	const leftEyeX = size * .34;
+	const rightEyeX = size * .66;
+	const eyeW = size * .115;
+	const eyeH = expression === "surpreso" ? size * .064 : expression === "focado" || expression === "irritado" ? size * .044 : size * .052;
+	const drawEye = (cx, isRight) => {
+		const dir = isRight ? 1 : -1;
+		if (expression === "fechado") {
+			ctx.strokeStyle = "#0d1018";
+			ctx.lineWidth = 7;
+			ctx.lineCap = "round";
+			ctx.beginPath();
+			ctx.moveTo(cx - eyeW * .78, eyeY);
+			ctx.quadraticCurveTo(cx, 255.76, cx + eyeW * .78, 243.76);
+			ctx.stroke();
+			return;
+		}
+		ctx.save();
+		ctx.beginPath();
+		ctx.moveTo(cx - dir * eyeW * .74, 248.76);
+		ctx.quadraticCurveTo(cx, eyeY - eyeH * 1.05, cx + dir * eyeW * .84, 240.76);
+		ctx.lineTo(cx + dir * eyeW * .72, eyeY + eyeH * .62);
+		ctx.quadraticCurveTo(cx, eyeY + eyeH * .74, cx - dir * eyeW * .68, eyeY + eyeH * .42);
+		ctx.closePath();
+		ctx.fillStyle = "#f6f8fc";
+		ctx.fill();
+		ctx.clip();
+		ctx.fillStyle = "rgba(130, 145, 168, 0.35)";
+		ctx.fillRect(cx - eyeW, eyeY - eyeH, eyeW * 2, eyeH * .42);
+		const irisR = expression === "surpreso" ? size * .031 : size * .039;
+		const irisY = eyeY + (expression === "focado" ? 1 : 2);
+		ctx.fillStyle = "#0c0e14";
+		ctx.beginPath();
+		ctx.arc(cx - dir * 3, irisY, irisR, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = "#040508";
+		ctx.beginPath();
+		ctx.arc(cx - dir * 3, irisY + 1, irisR * .55, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = "#ffffff";
+		ctx.beginPath();
+		ctx.arc(cx - dir * 3 - irisR * .34, irisY - irisR * .32, irisR * .22, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+		ctx.strokeStyle = "#090b10";
+		ctx.lineWidth = 8.5;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(cx - dir * eyeW * .78, 249.76);
+		ctx.quadraticCurveTo(cx, eyeY - eyeH * 1.12, cx + dir * eyeW * .88, 238.76);
+		ctx.stroke();
+		ctx.lineWidth = 3;
+		ctx.beginPath();
+		ctx.moveTo(cx - dir * eyeW * .52, eyeY + eyeH * .55);
+		ctx.quadraticCurveTo(cx, eyeY + eyeH * .75, cx + dir * eyeW * .65, eyeY + eyeH * .56);
+		ctx.stroke();
+		ctx.strokeStyle = "rgba(92, 52, 32, 0.55)";
+		ctx.lineWidth = 2.4;
+		ctx.beginPath();
+		ctx.moveTo(cx - dir * eyeW * .58, eyeY - eyeH * .88);
+		ctx.quadraticCurveTo(cx, eyeY - eyeH * 1.48, cx + dir * eyeW * .72, eyeY - eyeH * 1.05);
+		ctx.stroke();
+	};
+	drawEye(leftEyeX, false);
+	drawEye(rightEyeX, true);
+	const drawBrow = (cx, isRight) => {
+		const dir = isRight ? 1 : -1;
+		let innerOffset = -4;
+		let outerOffset = -18;
+		if (expression === "gritando") {
+			innerOffset = 12;
+			outerOffset = -28;
+		} else if (expression === "irritado" || expression === "determinado") {
+			innerOffset = 8;
+			outerOffset = -24;
+		} else if (expression === "focado" || expression === "serio") {
+			innerOffset = 2;
+			outerOffset = -20;
+		} else if (expression === "surpreso") {
+			innerOffset = -20;
+			outerOffset = -28;
+		} else if (expression === "confiante") {
+			innerOffset = -2;
+			outerOffset = isRight ? -26 : -16;
+		}
+		ctx.strokeStyle = "#0d111d";
+		ctx.lineWidth = 9.5;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(cx - dir * eyeW * .84, 215.76 + innerOffset);
+		ctx.quadraticCurveTo(cx, 205.76 + (innerOffset + outerOffset) * .4, cx + dir * eyeW * .92, 213.76 + outerOffset);
+		ctx.stroke();
+	};
+	drawBrow(leftEyeX, false);
+	drawBrow(rightEyeX, true);
+	ctx.fillStyle = "rgba(148, 88, 56, 0.52)";
+	ctx.beginPath();
+	ctx.moveTo(size * .495, size * .51);
+	ctx.lineTo(size * .478, size * .625);
+	ctx.lineTo(size * .506, size * .635);
+	ctx.closePath();
+	ctx.fill();
+	ctx.strokeStyle = "#47281a";
+	ctx.lineWidth = 3.2;
+	ctx.lineCap = "round";
+	ctx.beginPath();
+	ctx.moveTo(size * .496, size * .56);
+	ctx.lineTo(size * .484, size * .624);
+	ctx.lineTo(size * .512, size * .632);
+	ctx.stroke();
+	const mouthY = size * .745;
+	ctx.strokeStyle = "#381e14";
+	ctx.lineWidth = 5;
+	ctx.lineCap = "round";
+	if (expression === "gritando") {
+		ctx.fillStyle = "#4c101b";
+		ctx.beginPath();
+		ctx.moveTo(size * .395, 369.44);
+		ctx.quadraticCurveTo(size * .5, 357.44, size * .605, 369.44);
+		ctx.quadraticCurveTo(size * .59, 427.44, size * .5, 429.44);
+		ctx.quadraticCurveTo(size * .41, 427.44, size * .395, 369.44);
+		ctx.closePath();
+		ctx.fill();
+		ctx.stroke();
+		ctx.fillStyle = "#f8fafc";
+		ctx.fillRect(size * .418, 369.44, size * .164, 12);
+		ctx.fillRect(size * .432, 415.44, size * .136, 9);
+		ctx.fillStyle = "#be3e52";
+		ctx.beginPath();
+		ctx.ellipse(size * .5, 407.44, size * .056, 12, 0, 0, Math.PI * 2);
+		ctx.fill();
+	} else if (expression === "irritado") {
+		ctx.fillStyle = "#5a1620";
+		ctx.beginPath();
+		ctx.moveTo(size * .415, 373.44);
+		ctx.quadraticCurveTo(size * .5, 363.44, size * .585, 373.44);
+		ctx.quadraticCurveTo(size * .575, 415.44, size * .5, 417.44);
+		ctx.quadraticCurveTo(size * .425, 415.44, size * .415, 373.44);
+		ctx.closePath();
+		ctx.fill();
+		ctx.stroke();
+		ctx.fillStyle = "#f8fafc";
+		ctx.fillRect(size * .43, 373.44, size * .14, 11);
+		ctx.fillStyle = "#b94a58";
+		ctx.beginPath();
+		ctx.ellipse(size * .5, 405.44, size * .045, 9, 0, 0, Math.PI * 2);
+		ctx.fill();
+	} else if (expression === "surpreso") {
+		ctx.fillStyle = "#5a1620";
+		ctx.beginPath();
+		ctx.ellipse(size * .5, 389.44, size * .048, size * .042, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.stroke();
+	} else if (expression === "determinado") {
+		ctx.fillStyle = "#f8fafc";
+		ctx.beginPath();
+		ctx.roundRect(size * .425, 375.44, size * .15, 22, 7);
+		ctx.fill();
+		ctx.stroke();
+		ctx.lineWidth = 2.6;
+		ctx.beginPath();
+		ctx.moveTo(size * .43, 386.44);
+		ctx.lineTo(size * .57, 386.44);
+		ctx.stroke();
+	} else if (expression === "confiante") {
+		ctx.beginPath();
+		ctx.moveTo(size * .425, 384.44);
+		ctx.quadraticCurveTo(size * .51, 387.44, size * .59, 372.44);
+		ctx.stroke();
+	} else if (expression === "serio" || expression === "focado") {
+		ctx.beginPath();
+		ctx.moveTo(size * .43, 384.44);
+		ctx.quadraticCurveTo(size * .5, 380.44, size * .57, 384.44);
+		ctx.stroke();
+	} else {
+		ctx.beginPath();
+		ctx.moveTo(size * .435, mouthY);
+		ctx.quadraticCurveTo(size * .5, 385.44, size * .565, mouthY);
+		ctx.stroke();
+	}
+	ctx.fillStyle = "rgba(138, 82, 54, 0.38)";
+	ctx.beginPath();
+	ctx.ellipse(size * .5, mouthY + (expression === "gritando" ? 54 : expression === "irritado" ? 44 : 18), 18, 4.5, 0, 0, Math.PI * 2);
+	ctx.fill();
+	const tex = new CanvasTexture(canvas);
+	tex.colorSpace = SRGBColorSpace;
+	tex.needsUpdate = true;
+	return tex;
+}
+/**
+* Hand-painted tactical navy jacket texture with cyan trims, seams, folds, and golden Academia Nexus emblem.
+*/
+function createPedroLJacketTexture() {
+	const size = 512;
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext("2d");
+	ctx.fillStyle = "#141e3b";
+	ctx.fillRect(0, 0, size, size);
+	const foldGrad = ctx.createLinearGradient(0, 0, size, size);
+	foldGrad.addColorStop(0, "rgba(38, 56, 102, 0.35)");
+	foldGrad.addColorStop(.5, "rgba(12, 18, 36, 0.05)");
+	foldGrad.addColorStop(1, "rgba(7, 11, 24, 0.45)");
+	ctx.fillStyle = foldGrad;
+	ctx.fillRect(0, 0, size, size);
+	ctx.strokeStyle = "#090e1f";
+	ctx.lineWidth = 4;
+	ctx.strokeRect(18, 18, 476, 476);
+	ctx.beginPath();
+	ctx.moveTo(size * .5, 0);
+	ctx.lineTo(size * .5, size);
+	ctx.stroke();
+	ctx.strokeStyle = "#0c1328";
+	ctx.lineWidth = 5;
+	ctx.beginPath();
+	ctx.moveTo(0, size * .28);
+	ctx.lineTo(size, size * .28);
+	ctx.stroke();
+	ctx.fillStyle = "#00d0ff";
+	ctx.fillRect(size * .46, 0, 10, size);
+	ctx.fillRect(size * .54 - 10, 0, 10, size);
+	ctx.fillStyle = "#0f121a";
+	ctx.fillRect(size * .478, 0, size * .044, size);
+	ctx.strokeStyle = "rgba(7, 10, 20, 0.72)";
+	ctx.lineWidth = 3;
+	for (let i = 0; i < 6; i++) {
+		const y = size * (.45 + i * .075);
+		ctx.beginPath();
+		ctx.moveTo(size * .14, y);
+		ctx.quadraticCurveTo(size * .28, y + 12, size * .38, y - 4);
+		ctx.stroke();
+		ctx.beginPath();
+		ctx.moveTo(size * .86, y);
+		ctx.quadraticCurveTo(size * .72, y + 12, size * .62, y - 4);
+		ctx.stroke();
+	}
+	const tex = new CanvasTexture(canvas);
+	tex.colorSpace = SRGBColorSpace;
+	tex.needsUpdate = true;
+	return tex;
+}
+/**
+* Golden Academia Nexus crest texture ("N" + laurel wreath) for left chest & magnetic armor chestplate.
+*/
+function createNexusEmblemTexture() {
+	const size = 256;
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext("2d");
+	ctx.clearRect(0, 0, size, size);
+	ctx.fillStyle = "#0b1224";
+	ctx.beginPath();
+	ctx.arc(size / 2, size / 2, 102, 0, Math.PI * 2);
+	ctx.fill();
+	const goldGrad = ctx.createLinearGradient(30, 20, 220, 230);
+	goldGrad.addColorStop(0, "#fef08a");
+	goldGrad.addColorStop(.5, "#f59e0b");
+	goldGrad.addColorStop(1, "#b45309");
+	ctx.strokeStyle = goldGrad;
+	ctx.lineWidth = 14;
+	ctx.beginPath();
+	ctx.arc(size / 2, size / 2, 96, .25 * Math.PI, 2.25 * Math.PI);
+	ctx.stroke();
+	ctx.fillStyle = "#fbbf24";
+	for (let i = 0; i < 16; i++) {
+		const a = i / 16 * Math.PI * 2;
+		const x = size / 2 + Math.cos(a) * 96;
+		const y = size / 2 + Math.sin(a) * 96;
+		ctx.save();
+		ctx.translate(x, y);
+		ctx.rotate(a + .5);
+		ctx.beginPath();
+		ctx.ellipse(0, 0, 12, 5, 0, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.restore();
+	}
+	ctx.fillStyle = goldGrad;
+	ctx.font = "900 124px Georgia, serif";
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	ctx.fillText("N", size / 2, 136);
+	const tex = new CanvasTexture(canvas);
+	tex.colorSpace = SRGBColorSpace;
+	tex.needsUpdate = true;
+	return tex;
+}
+/**
+* Painted blue-black anime hair texture with subtle Storm 3 angled cyan-indigo specular band.
+*/
+function createPedroLHairTexture() {
+	const size = 256;
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext("2d");
+	const base = ctx.createLinearGradient(0, 0, 0, size);
+	base.addColorStop(0, "#121a30");
+	base.addColorStop(.45, "#0c1222");
+	base.addColorStop(1, "#080b14");
+	ctx.fillStyle = base;
+	ctx.fillRect(0, 0, size, size);
+	ctx.fillStyle = "rgba(56, 138, 224, 0.28)";
+	ctx.beginPath();
+	ctx.moveTo(0, size * .28);
+	ctx.lineTo(size, size * .22);
+	ctx.lineTo(size, size * .34);
+	ctx.lineTo(0, size * .4);
+	ctx.closePath();
+	ctx.fill();
+	ctx.strokeStyle = "rgba(4, 6, 12, 0.72)";
+	ctx.lineWidth = 2.5;
+	for (let x = 8; x < size; x += 14) {
+		ctx.beginPath();
+		ctx.moveTo(x, 0);
+		ctx.lineTo(x + (x % 28 - 14) * .3, size);
+		ctx.stroke();
+	}
+	const tex = new CanvasTexture(canvas);
+	tex.colorSpace = SRGBColorSpace;
+	tex.needsUpdate = true;
+	return tex;
+}
+/**
+* Painted Earth continents + glowing polar magnetic latitude grid for Lv.100 Planetary Sovereignty.
+*/
+function createPlanetaryEarthTexture() {
+	const w = 512;
+	const h = 256;
+	const canvas = document.createElement("canvas");
+	canvas.width = w;
+	canvas.height = h;
+	const ctx = canvas.getContext("2d");
+	const bg = ctx.createLinearGradient(0, 0, 0, h);
+	bg.addColorStop(0, "#0c4a6e");
+	bg.addColorStop(.5, "#082f49");
+	bg.addColorStop(1, "#0c4a6e");
+	ctx.fillStyle = bg;
+	ctx.fillRect(0, 0, w, h);
+	ctx.fillStyle = "#0ea5e9";
+	for (const [bx, by, rx, ry] of [
+		[
+			95,
+			92,
+			54,
+			34
+		],
+		[
+			130,
+			165,
+			34,
+			48
+		],
+		[
+			255,
+			86,
+			62,
+			36
+		],
+		[
+			275,
+			148,
+			44,
+			48
+		],
+		[
+			365,
+			96,
+			72,
+			42
+		],
+		[
+			420,
+			178,
+			36,
+			24
+		]
+	]) {
+		ctx.beginPath();
+		ctx.ellipse(bx, by, rx, ry, .2, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.strokeStyle = "rgba(56, 232, 255, 0.45)";
+	ctx.lineWidth = 2;
+	for (let y = 32; y < h; y += 32) {
+		ctx.beginPath();
+		ctx.moveTo(0, y);
+		ctx.lineTo(w, y);
+		ctx.stroke();
+	}
+	for (let x = 32; x < w; x += 32) {
+		ctx.beginPath();
+		ctx.moveTo(x, 0);
+		ctx.lineTo(x, h);
+		ctx.stroke();
+	}
+	const north = ctx.createLinearGradient(0, 0, 0, 42);
+	north.addColorStop(0, "rgba(103, 232, 249, 0.95)");
+	north.addColorStop(1, "rgba(103, 232, 249, 0)");
+	ctx.fillStyle = north;
+	ctx.fillRect(0, 0, w, 42);
+	const south = ctx.createLinearGradient(0, 214, 0, h);
+	south.addColorStop(0, "rgba(103, 232, 249, 0)");
+	south.addColorStop(1, "rgba(103, 232, 249, 0.95)");
+	ctx.fillStyle = south;
+	ctx.fillRect(0, 214, w, 42);
+	const tex = new CanvasTexture(canvas);
+	tex.colorSpace = SRGBColorSpace;
+	tex.wrapS = RepeatWrapping;
+	tex.needsUpdate = true;
+	return tex;
+}
+/**
+* Soft radial ground contact shadow texture for Pedro L 3D preview & Studio scenes.
+*/
+function createContactShadowTexture$1() {
+	const size = 128;
+	const canvas = document.createElement("canvas");
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext("2d");
+	const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+	grad.addColorStop(0, "rgba(0, 0, 0, 0.58)");
+	grad.addColorStop(.55, "rgba(0, 0, 0, 0.24)");
+	grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+	ctx.fillStyle = grad;
+	ctx.fillRect(0, 0, size, size);
+	const tex = new CanvasTexture(canvas);
+	tex.needsUpdate = true;
+	return tex;
+}
+// src/engine/pedroLRig.ts
+var _dummy = new Object3D();
+new Color();
+new Color("#7b8794");
+new Color("#dc2626");
+new Color("#f97316");
+new Color("#fffbeb");
+var _colorCyan = new Color("#00d8ff");
+/**
+* Creates a Naruto Storm 3 style inverted-hull black anime ink outline material.
+* Extrudes vertices slightly along smooth normals on BackSide faces.
+*/
+function createStorm3OutlineMaterial(thickness = .0085, color = 461330) {
+	const mat = new MeshBasicMaterial({
+		color,
+		side: 1
+	});
+	mat.onBeforeCompile = (shader) => {
+		shader.uniforms.uOutlineThickness = { value: thickness };
+		shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\nuniform float uOutlineThickness;`).replace("#include <begin_vertex>", `#include <begin_vertex>\ntransformed += normalize(objectNormal) * uOutlineThickness;`);
+	};
+	return mat;
+}
+function addWithOutline(parent, geo, mat, outlineMat, castShadow = true) {
+	const mesh = new Mesh(geo, mat);
+	mesh.castShadow = castShadow;
+	mesh.receiveShadow = true;
+	const outline = new Mesh(geo, outlineMat);
+	outline.castShadow = false;
+	outline.receiveShadow = false;
+	mesh.add(outline);
+	parent.add(mesh);
+	return mesh;
+}
+/**
+* Builds a smooth anime sculpted head geometry (jawline, cheekbones, defined chin).
+*/
+function createAnimeHeadGeometry() {
+	const geo = new SphereGeometry(.118, 28, 22);
+	const pos = geo.attributes.position;
+	for (let i = 0; i < pos.count; i++) {
+		let x = pos.getX(i);
+		let y = pos.getY(i);
+		let z = pos.getZ(i);
+		y *= 1.12;
+		if (y < 0) {
+			const t = Math.min(1, -y / .132);
+			const jawTaper = 1 - t * .42;
+			x *= jawTaper;
+			if (z > 0) z *= 1 - t * .14;
+			else z *= 1 - t * .3;
+			if (z > .03 && t > .55) {
+				y -= (t - .55) * .025;
+				z += (t - .55) * .014;
+			}
+		} else z *= 1.04;
+		pos.setXYZ(i, x, y, z);
+	}
+	geo.computeVertexNormals();
+	return geo;
+}
+/**
+* Creates a smooth curved 3D anime hair lock geometry (tapered ribbon spike with volume).
+*/
+function createHairLockGeometry(length, width, thickness, curveBack) {
+	const geo = new ConeGeometry(width * .5, length, 7, 6);
+	geo.translate(0, length * .5, 0);
+	const pos = geo.attributes.position;
+	for (let i = 0; i < pos.count; i++) {
+		const x = pos.getX(i);
+		const y = pos.getY(i);
+		let z = pos.getZ(i);
+		const t = Math.max(0, Math.min(1, y / length));
+		z *= thickness / Math.max(.001, width);
+		z += Math.sin(t * Math.PI * .85) * curveBack * t;
+		pos.setXYZ(i, x, y, z);
+	}
+	geo.computeVertexNormals();
+	return geo;
+}
+/**
+* Builds Pedro L's signature 3D Sasuke-inspired blue-black layered spiky hair (26 locks).
+*/
+function buildPedroLHair(hairMat, outlineMat) {
+	const g = new Group();
+	g.name = "PedroL_Hair";
+	const cap = addWithOutline(g, new SphereGeometry(.128, 22, 16, 0, Math.PI * 2, 0, Math.PI * .64), hairMat, outlineMat, true);
+	cap.position.set(0, .02, -.012);
+	cap.scale.set(1.03, 1.06, 1.09);
+	for (const [x, y, z, rx, ry, rz, len, w, curve] of [
+		[
+			0,
+			.11,
+			-.06,
+			-1.25,
+			0,
+			0,
+			.24,
+			.088,
+			.045
+		],
+		[
+			-.06,
+			.105,
+			-.055,
+			-1.18,
+			-.32,
+			.28,
+			.23,
+			.082,
+			.04
+		],
+		[
+			.06,
+			.105,
+			-.055,
+			-1.18,
+			.32,
+			-.28,
+			.23,
+			.082,
+			.04
+		],
+		[
+			-.1,
+			.07,
+			-.04,
+			-1.12,
+			-.62,
+			.56,
+			.21,
+			.076,
+			.038
+		],
+		[
+			.1,
+			.07,
+			-.04,
+			-1.12,
+			.62,
+			-.56,
+			.21,
+			.076,
+			.038
+		],
+		[
+			0,
+			.04,
+			-.1,
+			-1.62,
+			0,
+			0,
+			.24,
+			.095,
+			.035
+		],
+		[
+			-.075,
+			.035,
+			-.09,
+			-1.55,
+			-.45,
+			.42,
+			.22,
+			.082,
+			.035
+		],
+		[
+			.075,
+			.035,
+			-.09,
+			-1.55,
+			.45,
+			-.42,
+			.22,
+			.082,
+			.035
+		],
+		[
+			-.05,
+			-.02,
+			-.1,
+			-2.05,
+			-.25,
+			.22,
+			.18,
+			.074,
+			.025
+		],
+		[
+			.05,
+			-.02,
+			-.1,
+			-2.05,
+			.25,
+			-.22,
+			.18,
+			.074,
+			.025
+		],
+		[
+			0,
+			-.03,
+			-.105,
+			-2.28,
+			0,
+			0,
+			.17,
+			.08,
+			.02
+		],
+		[
+			-.115,
+			.02,
+			-.02,
+			-.82,
+			-.95,
+			.85,
+			.18,
+			.066,
+			.03
+		],
+		[
+			.115,
+			.02,
+			-.02,
+			-.82,
+			.95,
+			-.85,
+			.18,
+			.066,
+			.03
+		],
+		[
+			0,
+			.135,
+			-.01,
+			-.82,
+			0,
+			.08,
+			.19,
+			.075,
+			.035
+		]
+	]) {
+		const lock = addWithOutline(g, createHairLockGeometry(len, w, w * .42, curve), hairMat, outlineMat, true);
+		lock.position.set(x, y, z);
+		lock.rotation.set(rx, ry, rz);
+	}
+	for (const [x, y, z, rx, ry, rz, len, w, curve] of [
+		[
+			-.015,
+			.105,
+			.088,
+			2.72,
+			-.08,
+			.12,
+			.145,
+			.052,
+			.024
+		],
+		[
+			.032,
+			.108,
+			.086,
+			2.66,
+			.12,
+			-.14,
+			.138,
+			.048,
+			.022
+		],
+		[
+			-.056,
+			.102,
+			.078,
+			2.74,
+			-.22,
+			.24,
+			.152,
+			.052,
+			.025
+		],
+		[
+			.068,
+			.098,
+			.074,
+			2.76,
+			.24,
+			-.26,
+			.148,
+			.05,
+			.024
+		],
+		[
+			-.102,
+			.075,
+			.052,
+			2.86,
+			-.35,
+			.18,
+			.215,
+			.058,
+			.018
+		],
+		[
+			.102,
+			.075,
+			.052,
+			2.86,
+			.35,
+			-.18,
+			.215,
+			.058,
+			.018
+		],
+		[
+			-.116,
+			.055,
+			.02,
+			2.78,
+			-.52,
+			.28,
+			.195,
+			.056,
+			.022
+		],
+		[
+			.116,
+			.055,
+			.02,
+			2.78,
+			.52,
+			-.28,
+			.195,
+			.056,
+			.022
+		],
+		[
+			-.09,
+			.115,
+			.01,
+			-.35,
+			-.6,
+			.92,
+			.165,
+			.062,
+			.028
+		],
+		[
+			.09,
+			.115,
+			.01,
+			-.35,
+			.6,
+			-.92,
+			.165,
+			.062,
+			.028
+		],
+		[
+			-.042,
+			.128,
+			.035,
+			-.28,
+			-.18,
+			.42,
+			.15,
+			.058,
+			.022
+		],
+		[
+			.042,
+			.128,
+			.035,
+			-.28,
+			.18,
+			-.42,
+			.15,
+			.058,
+			.022
+		]
+	]) {
+		const lock = addWithOutline(g, createHairLockGeometry(len, w, w * .38, curve), hairMat, outlineMat, false);
+		lock.position.set(x, y, z);
+		lock.rotation.set(rx, ry, rz);
+	}
+	return g;
+}
+/**
+* Builds a complete 5-finger articulated hand with black fingerless tactical glove & knuckle armor.
+*/
+function buildArticulated5FingerHand(side, skinMat, gloveMat, accentMat, outlineMat) {
+	const group = new Group();
+	group.name = side === 1 ? "PedroL_RightHand" : "PedroL_LeftHand";
+	addWithOutline(group, new BoxGeometry(.068, .078, .032, 2, 2, 2), gloveMat, outlineMat, true).position.set(0, -.038, .004);
+	const knuckle = new Mesh(new BoxGeometry(.072, .018, .036), gloveMat);
+	knuckle.position.set(0, -.068, .008);
+	const cyanStrip = new Mesh(new BoxGeometry(.062, .008, .038), accentMat);
+	cyanStrip.position.set(0, -.022, .006);
+	const wristStrap = new Mesh(new CylinderGeometry(.036, .038, .026, 12), gloveMat);
+	wristStrap.position.set(0, .006, .002);
+	group.add(knuckle, cyanStrip, wristStrap);
+	const buildFinger = (name, x, y, z, segLen, rad, isThumb = false) => {
+		const base = new Group();
+		base.name = name;
+		base.position.set(x, y, z);
+		const proxGlove = new Mesh(new CylinderGeometry(rad * 1.08, rad * 1.02, segLen * .45, 7), gloveMat);
+		proxGlove.position.y = -segLen * .22;
+		const proxSkin = new Mesh(new CylinderGeometry(rad, rad * .94, segLen * .65, 7), skinMat);
+		proxSkin.position.y = -segLen * .65;
+		base.add(proxGlove, proxSkin);
+		const tip = new Group();
+		tip.position.set(0, -segLen, 0);
+		const distal = new Mesh(new CapsuleGeometry(rad * .86, segLen * .55, 4, 7), skinMat);
+		distal.position.y = -segLen * .42;
+		tip.add(distal);
+		base.add(tip);
+		if (isThumb) {
+			base.rotation.z = side * -.58;
+			base.rotation.x = .24;
+		}
+		group.add(base);
+		return {
+			base,
+			tip
+		};
+	};
+	return {
+		group,
+		thumb: buildFinger("Thumb", side * -.034, -.036, .016, .026, .0095, true),
+		index: buildFinger("Index", side * -.023, -.076, .008, .031, .0078),
+		middle: buildFinger("Middle", side * -.007, -.078, .008, .035, .008),
+		ring: buildFinger("Ring", side * .009, -.076, .006, .032, .0076),
+		pinky: buildFinger("Pinky", side * .024, -.073, .004, .026, .0068)
+	};
+}
+/**
+* Sets natural finger curl (0 = open magnetic control palm, 1 = tight boxing fist).
+*/
+function setHand5Curl(hand, curl, spread = 0, dt = .016) {
+	const k = 1 - Math.exp(-16 * dt);
+	const baseTarget = curl * 1.38;
+	const tipTarget = curl * 1.48;
+	[
+		hand.index,
+		hand.middle,
+		hand.ring,
+		hand.pinky
+	].forEach((f, idx) => {
+		f.base.rotation.x += (baseTarget - f.base.rotation.x) * k;
+		f.tip.rotation.x += (tipTarget - f.tip.rotation.x) * k;
+		const sp = (idx - 1.5) * spread * .14;
+		f.base.rotation.z += (sp - f.base.rotation.z) * k;
+	});
+	hand.thumb.base.rotation.x += (.22 + curl * .72 - hand.thumb.base.rotation.x) * k;
+	hand.thumb.tip.rotation.x += (curl * .95 - hand.thumb.tip.rotation.x) * k;
+}
+/**
+* Builds the real-time morphing Liquid Iron -> Solid Metallic Spike mesh (Lv. 15).
+* Morph Target 0: Elongated twisting stream.
+* Morph Target 1: Razor-sharp solidified metallic spike/lance.
+*/
+function buildLiquidIronMorphMesh() {
+	const group = new Group();
+	group.name = "liquid_iron_spike";
+	const geo = new SphereGeometry(.18, 20, 16);
+	const pos = geo.attributes.position;
+	const count = pos.count;
+	const elongatePos = new Float32Array(count * 3);
+	const spikePos = new Float32Array(count * 3);
+	for (let i = 0; i < count; i++) {
+		const x = pos.getX(i);
+		const y = pos.getY(i);
+		const z = pos.getZ(i);
+		const r = Math.hypot(x, y, z) || .001;
+		const ny = y / r;
+		const ang = Math.atan2(y, x);
+		const nz = z / r;
+		const swirl = Math.sin(nz * 4.5 + ang * 2) * .035;
+		elongatePos[i * 3] = x * .68 + swirl;
+		elongatePos[i * 3 + 1] = y * .68 + Math.cos(nz * 4) * .025;
+		elongatePos[i * 3 + 2] = z * 2.45 + .18;
+		const tipProgress = (nz + 1) * .5;
+		const radiusScale = tipProgress < .25 ? .42 + tipProgress * 1.9 : Math.max(.015, (1 - tipProgress) * 1.22);
+		const flute = 1 + Math.cos(ang * 4) * .18;
+		spikePos[i * 3] = x * radiusScale * flute * .72;
+		spikePos[i * 3 + 1] = y * radiusScale * flute * .72;
+		spikePos[i * 3 + 2] = (tipProgress - .18) * 1.48 + ny * .01;
+	}
+	geo.morphAttributes.position = [new BufferAttribute(elongatePos, 3), new BufferAttribute(spikePos, 3)];
+	const mesh = new Mesh(geo, new MeshStandardMaterial({
+		color: "#1b2230",
+		metalness: .92,
+		roughness: .18,
+		emissive: "#00a8e8",
+		emissiveIntensity: .35
+	}));
+	mesh.morphTargetInfluences = [0, 0];
+	mesh.castShadow = true;
+	group.add(mesh);
+	const coreRing = new Mesh(new TorusGeometry(.2, .014, 8, 28), new MeshBasicMaterial({
+		color: "#38e8ff",
+		transparent: true,
+		opacity: .85,
+		blending: 2,
+		depthWrite: false
+	}));
+	group.add(coreRing);
+	group.visible = false;
+	return {
+		group,
+		mesh,
+		coreRing
+	};
+}
+/**
+* Builds the Lv. 15 Magnetic Shield (translucent cyan sphere + hex grid + 12 orbiting metal fragments).
+*/
+function buildMagneticShieldMesh() {
+	const group = new Group();
+	group.name = "magnetic_shield";
+	const domeMesh = new Mesh(new SphereGeometry(1.18, 24, 18), new MeshBasicMaterial({
+		color: "#00c8ff",
+		transparent: true,
+		opacity: .2,
+		side: 2,
+		blending: 2,
+		depthWrite: false
+	}));
+	const wireMesh = new Mesh(new IcosahedronGeometry(1.2, 2), new MeshBasicMaterial({
+		color: "#67e8f9",
+		wireframe: true,
+		transparent: true,
+		opacity: .38,
+		blending: 2,
+		depthWrite: false
+	}));
+	const shardsGroup = new Group();
+	const shardMat = new MeshStandardMaterial({
+		color: "#2d3748",
+		metalness: .88,
+		roughness: .22,
+		emissive: "#0284c7",
+		emissiveIntensity: .35
+	});
+	for (let i = 0; i < 12; i++) {
+		const phi = Math.acos(1 - 2 * (i + .5) / 12);
+		const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+		const r = 1.24;
+		const shard = new Mesh(i % 2 === 0 ? new OctahedronGeometry(.11, 0) : new BoxGeometry(.18, .05, .26), shardMat);
+		shard.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) * .85, r * Math.sin(phi) * Math.sin(theta));
+		shard.lookAt(0, 0, 0);
+		shardsGroup.add(shard);
+	}
+	domeMesh.visible = false;
+	wireMesh.visible = false;
+	group.add(domeMesh, wireMesh, shardsGroup);
+	group.visible = false;
+	return {
+		group,
+		domeMesh,
+		wireMesh,
+		shardsGroup
+	};
+}
+/**
+* Builds the Lv. 100 Planetary Magnetic Sovereignty 3D Planet + Magnetosphere + Auroras.
+*/
+function buildPlanetarySovereigntyGroup(earthTex) {
+	const group = new Group();
+	group.name = "planetary_magnetic_field";
+	const planetGlobe = new Mesh(new SphereGeometry(2.35, 32, 24), new MeshBasicMaterial({
+		map: earthTex,
+		transparent: true,
+		opacity: .9
+	}));
+	planetGlobe.position.set(0, 2.2, -4.6);
+	const atmo = new Mesh(new SphereGeometry(2.5, 28, 20), new MeshBasicMaterial({
+		color: "#38e8ff",
+		transparent: true,
+		opacity: .22,
+		side: 1,
+		blending: 2,
+		depthWrite: false
+	}));
+	planetGlobe.add(atmo);
+	const magnetosphereGroup = new Group();
+	magnetosphereGroup.position.copy(planetGlobe.position);
+	const fieldMat = new MeshBasicMaterial({
+		color: "#00e5ff",
+		transparent: true,
+		opacity: .65,
+		blending: 2,
+		depthWrite: false
+	});
+	for (let i = 0; i < 12; i++) {
+		const angle = i / 12 * Math.PI * 2;
+		const reach = i % 2 === 0 ? 4.3 : 3.4;
+		const pts = [];
+		for (let s = 0; s <= 24; s++) {
+			const u = s / 24 * Math.PI;
+			const rDipole = 2.3 + Math.sin(u) * Math.sin(u) * reach;
+			const y = Math.cos(u) * rDipole * .72;
+			const radial = Math.sin(u) * rDipole;
+			pts.push(new Vector3(Math.cos(angle) * radial, y, Math.sin(angle) * radial));
+		}
+		const tube = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 24, .028, 5, false), fieldMat);
+		magnetosphereGroup.add(tube);
+	}
+	const auroraGroup = new Group();
+	const auroraColors = [
+		"#00e5ff",
+		"#34d399",
+		"#38bdf8",
+		"#22d3ee"
+	];
+	for (let i = 0; i < 4; i++) {
+		const ribbon = new Mesh(new TorusGeometry(4.8 + i * 1.15, .14, 6, 44, Math.PI * 1.15), new MeshBasicMaterial({
+			color: auroraColors[i],
+			transparent: true,
+			opacity: .34,
+			blending: 2,
+			depthWrite: false,
+			side: 2
+		}));
+		ribbon.position.set(0, 3.8 + i * .55, -2.2);
+		ribbon.rotation.set(Math.PI * .42, (i - 1.5) * .25, .18 * (i % 2 === 0 ? 1 : -1));
+		auroraGroup.add(ribbon);
+	}
+	group.add(planetGlobe, magnetosphereGroup, auroraGroup);
+	group.visible = false;
+	return {
+		group,
+		planetGlobe,
+		magnetosphereGroup,
+		auroraGroup
+	};
+}
+/**
+* Builds the complete Naruto Storm 3 style 3D model of PEDRO L (1.83m, 78kg, Magnetismo).
+* Smooth cel-shaded anime anatomy, inverted-hull black outlines, 5-finger articulated hands,
+* 8 pure-black-eye facial expressions, Lv.15 Flight/Shield/Morphing Liquid Iron Spike,
+* Lv.40/100 Articulated Magnetic Armor, Lv.50-100 Incandescent Spheres (up to 100 instanced),
+* Lv.85 Urban Magnetic Domain, and Lv.100 Planetary Magnetic Sovereignty.
+*/
+function buildPedroLRig(powerColorHex, contactShadowTex) {
+	const root = new Group();
+	root.name = "PedroL_Root";
+	const gradientMap = createStorm3GradientMap();
+	const jacketTex = createPedroLJacketTexture();
+	const emblemTex = createNexusEmblemTexture();
+	const hairTex = createPedroLHairTexture();
+	const earthTex = createPlanetaryEarthTexture();
+	const expressionKeys = [
+		"neutro",
+		"serio",
+		"focado",
+		"irritado",
+		"gritando",
+		"surpreso",
+		"determinado",
+		"confiante",
+		"fechado"
+	];
+	const faceTextures = {};
+	for (const key of expressionKeys) faceTextures[key] = createPedroLFaceTexture(key);
+	const texturesToDispose = [
+		gradientMap,
+		jacketTex,
+		emblemTex,
+		hairTex,
+		earthTex,
+		...Object.values(faceTextures)
+	];
+	const outlineMat = createStorm3OutlineMaterial(.0078, 461330);
+	const thinOutlineMat = createStorm3OutlineMaterial(.0046, 461330);
+	const skinMat = new MeshToonMaterial({
+		color: "#efc198",
+		gradientMap
+	});
+	const faceMat = new MeshToonMaterial({
+		map: faceTextures.serio,
+		gradientMap
+	});
+	const hairMat = new MeshToonMaterial({
+		map: hairTex,
+		color: "#1b2440",
+		gradientMap
+	});
+	const jacketMat = new MeshToonMaterial({
+		map: jacketTex,
+		color: "#ffffff",
+		gradientMap
+	});
+	const jacketSolidMat = new MeshToonMaterial({
+		color: "#162142",
+		gradientMap
+	});
+	const shirtBlackMat = new MeshToonMaterial({
+		color: "#10131b",
+		gradientMap
+	});
+	const shirtWhiteHemMat = new MeshToonMaterial({
+		color: "#d8e0ec",
+		gradientMap
+	});
+	const pantsMat = new MeshToonMaterial({
+		color: "#111830",
+		gradientMap
+	});
+	const gloveMat = new MeshToonMaterial({
+		color: "#141720",
+		gradientMap
+	});
+	const bootMat = new MeshToonMaterial({
+		color: "#121622",
+		gradientMap
+	});
+	const bootSoleMat = new MeshToonMaterial({
+		color: "#e2e8f0",
+		gradientMap
+	});
+	const strapWhiteMat = new MeshToonMaterial({
+		color: "#d4dce8",
+		gradientMap
+	});
+	const cyanTrimMat = new MeshBasicMaterial({ color: "#00d8ff" });
+	const goldAccentMat = new MeshStandardMaterial({
+		color: "#f5b82e",
+		metalness: .78,
+		roughness: .24
+	});
+	const silverMetalMat = new MeshStandardMaterial({
+		color: "#cbd5e1",
+		metalness: .85,
+		roughness: .22
+	});
+	const emblemMat = new MeshBasicMaterial({
+		map: emblemTex,
+		transparent: true
+	});
+	const armorPlateMat = new MeshStandardMaterial({
+		color: "#121620",
+		metalness: .9,
+		roughness: .22,
+		emissive: "#071b2e",
+		emissiveIntensity: .25
+	});
+	const armorSilverEdgeMat = new MeshStandardMaterial({
+		color: "#94a3b8",
+		metalness: .94,
+		roughness: .16
+	});
+	const armorVeinMat = new MeshBasicMaterial({ color: "#00e5ff" });
+	const bodyMaterials = [
+		goldAccentMat,
+		silverMetalMat,
+		armorPlateMat,
+		armorSilverEdgeMat
+	];
+	const armorSections = [];
+	const registerArmorSection = (parent, name, stageStart, stageEnd) => {
+		const g = new Group();
+		g.name = name;
+		g.visible = false;
+		parent.add(g);
+		armorSections.push({
+			group: g,
+			stageStart,
+			stageEnd,
+			baseScale: new Vector3(1, 1, 1)
+		});
+		return g;
+	};
+	const basePelvisY = .98;
+	const pelvis = new Group();
+	pelvis.name = "Pelvis";
+	pelvis.position.set(0, basePelvisY, 0);
+	root.add(pelvis);
+	addWithOutline(pelvis, new CylinderGeometry(.148, .142, .17, 16), pantsMat, outlineMat).scale.set(1.12, 1, .78);
+	const belt = new Mesh(new CylinderGeometry(.155, .155, .048, 18), gloveMat);
+	belt.scale.set(1.13, 1, .8);
+	belt.position.y = .06;
+	const buckle = new Mesh(new BoxGeometry(.062, .046, .025), silverMetalMat);
+	buckle.position.set(0, .06, .125);
+	const whiteHem = new Mesh(new CylinderGeometry(.152, .156, .038, 18), shirtWhiteHemMat);
+	whiteHem.scale.set(1.1, 1, .78);
+	whiteHem.position.y = .095;
+	pelvis.add(belt, buckle, whiteHem);
+	const torso = new Group();
+	torso.name = "Torso";
+	torso.position.set(0, .09, 0);
+	pelvis.add(torso);
+	addWithOutline(torso, new LatheGeometry([
+		new Vector2(.135, 0),
+		new Vector2(.145, .12),
+		new Vector2(.175, .28),
+		new Vector2(.192, .42),
+		new Vector2(.155, .5),
+		new Vector2(.075, .53)
+	], 20), jacketMat, outlineMat).scale.set(1.06, 1, .68);
+	const innerChest = new Mesh(new BoxGeometry(.088, .44, .04), shirtBlackMat);
+	innerChest.position.set(0, .28, .112);
+	torso.add(innerChest);
+	const cyanStripeL = new Mesh(new BoxGeometry(.016, .46, .022), cyanTrimMat);
+	cyanStripeL.position.set(-.048, .27, .126);
+	const cyanStripeR = cyanStripeL.clone();
+	cyanStripeR.position.x = .048;
+	torso.add(cyanStripeL, cyanStripeR);
+	const collar = new Mesh(new CylinderGeometry(.122, .112, .13, 18, 1, true, Math.PI * .26, Math.PI * 1.48), new MeshToonMaterial({
+		color: "#131d38",
+		gradientMap,
+		side: 2
+	}));
+	collar.position.set(0, .535, -.005);
+	const collarRim = new Mesh(new TorusGeometry(.121, .0075, 6, 20, Math.PI * 1.46), cyanTrimMat);
+	collarRim.rotation.x = Math.PI / 2;
+	collarRim.rotation.z = -Math.PI * .24;
+	collarRim.position.set(0, .598, -.005);
+	torso.add(collar, collarRim);
+	const badge = new Mesh(new CircleGeometry(.046, 20), emblemMat);
+	badge.position.set(.112, .37, .132);
+	badge.rotation.y = .26;
+	torso.add(badge);
+	const jacketTails = new Group();
+	jacketTails.position.set(0, .05, 0);
+	addWithOutline(jacketTails, new BoxGeometry(.32, .12, .036), jacketSolidMat, thinOutlineMat).position.set(0, -.04, -.105);
+	const sideHemL = new Mesh(new BoxGeometry(.035, .11, .18), jacketSolidMat);
+	sideHemL.position.set(-.165, -.04, -.01);
+	const sideHemR = sideHemL.clone();
+	sideHemR.position.x = .165;
+	jacketTails.add(sideHemL, sideHemR);
+	torso.add(jacketTails);
+	const armorTorso = registerArmorSection(torso, "MagneticArmor_Torso", .44, .7);
+	const chestPlate = new Mesh(new CylinderGeometry(.215, .162, .42, 8), armorPlateMat);
+	chestPlate.scale.set(1.06, 1, .74);
+	chestPlate.position.set(0, .3, .004);
+	const pecL = new Mesh(new BoxGeometry(.145, .14, .065), armorPlateMat);
+	pecL.position.set(-.088, .37, .135);
+	pecL.rotation.y = -.18;
+	const pecR = pecL.clone();
+	pecR.position.x = .088;
+	pecR.rotation.y = .18;
+	const chestCoreVein = new Mesh(new BoxGeometry(.022, .32, .02), armorVeinMat);
+	chestCoreVein.position.set(0, .3, .166);
+	const chestVeinL = new Mesh(new BoxGeometry(.14, .016, .02), armorVeinMat);
+	chestVeinL.position.set(-.085, .32, .165);
+	chestVeinL.rotation.z = .25;
+	const chestVeinR = chestVeinL.clone();
+	chestVeinR.position.x = .085;
+	chestVeinR.rotation.z = -.25;
+	const armorEmblem = new Mesh(new CircleGeometry(.056, 20), emblemMat);
+	armorEmblem.position.set(0, .38, .174);
+	const backSpine = new Mesh(new BoxGeometry(.08, .38, .055), armorSilverEdgeMat);
+	backSpine.position.set(0, .3, -.155);
+	armorTorso.add(chestPlate, pecL, pecR, chestCoreVein, chestVeinL, chestVeinR, armorEmblem, backSpine);
+	const armorSupremeHalos = new Group();
+	armorSupremeHalos.name = "SupremeMagneticArmor_Halos";
+	armorSupremeHalos.position.set(0, .44, -.18);
+	const haloOuter = new Mesh(new TorusGeometry(.42, .018, 8, 36), armorVeinMat);
+	const haloInner = new Mesh(new TorusGeometry(.28, .012, 8, 28), goldAccentMat);
+	armorSupremeHalos.add(haloOuter, haloInner);
+	armorSupremeHalos.visible = false;
+	torso.add(armorSupremeHalos);
+	const neck = new Group();
+	neck.name = "Neck";
+	neck.position.set(0, .52, 0);
+	torso.add(neck);
+	const neckMesh = addWithOutline(neck, new CylinderGeometry(.052, .062, .105, 14), skinMat, thinOutlineMat);
+	neckMesh.position.y = .048;
+	const head = new Group();
+	head.name = "Head";
+	head.position.set(0, .165, .008);
+	neck.add(head);
+	addWithOutline(head, createAnimeHeadGeometry(), skinMat, thinOutlineMat, true);
+	const earL = new Mesh(new SphereGeometry(.024, 10, 8), skinMat);
+	earL.scale.set(.45, 1.35, .85);
+	earL.position.set(-.112, -.006, -.012);
+	const earR = earL.clone();
+	earR.position.x = .112;
+	head.add(earL, earR);
+	const faceShellGeo = new SphereGeometry(.1205, 24, 18, -Math.PI * .28 + Math.PI * .5, Math.PI * .56, Math.PI * .24, Math.PI * .58);
+	const fPos = faceShellGeo.attributes.position;
+	for (let i = 0; i < fPos.count; i++) {
+		let x = fPos.getX(i);
+		let y = fPos.getY(i);
+		let z = fPos.getZ(i);
+		y *= 1.12;
+		if (y < 0) {
+			const t = Math.min(1, -y / .132);
+			x *= 1 - t * .42;
+			z *= 1 - t * .14;
+			if (z > .03 && t > .55) {
+				y -= (t - .55) * .025;
+				z += (t - .55) * .014;
+			}
+		} else z *= 1.04;
+		fPos.setXYZ(i, x * 1.008, y * 1.005, z * 1.012);
+	}
+	faceShellGeo.computeVertexNormals();
+	const faceMesh = new Mesh(faceShellGeo, faceMat);
+	faceMesh.name = "PedroL_Face";
+	head.add(faceMesh);
+	const hairGroup = buildPedroLHair(hairMat, thinOutlineMat);
+	head.add(hairGroup);
+	const buildArm = (side) => {
+		const shoulder = new Group();
+		shoulder.name = side === 1 ? "RightShoulder" : "LeftShoulder";
+		shoulder.position.set(side * .225, .46, 0);
+		torso.add(shoulder);
+		addWithOutline(shoulder, new SphereGeometry(.072, 14, 12), jacketSolidMat, outlineMat).scale.set(.95, 1.08, .96);
+		const upperArm = addWithOutline(shoulder, new CylinderGeometry(.062, .054, .27, 14), jacketSolidMat, outlineMat);
+		upperArm.position.y = -.145;
+		const sleeveStripe = new Mesh(new BoxGeometry(.014, .24, .026), cyanTrimMat);
+		sleeveStripe.position.set(side * .058, -.14, 0);
+		shoulder.add(sleeveStripe);
+		const pauldron = registerArmorSection(shoulder, side === 1 ? "MagneticArmor_PauldronR" : "MagneticArmor_PauldronL", .72, .92);
+		const padMain = new Mesh(new SphereGeometry(.105, 12, 10, 0, Math.PI * 2, 0, Math.PI * .58), armorPlateMat);
+		padMain.position.set(side * .015, .02, 0);
+		padMain.rotation.z = side * -.42;
+		const padRim = new Mesh(new BoxGeometry(.12, .016, .14), armorVeinMat);
+		padRim.position.set(side * .04, .01, 0);
+		padRim.rotation.z = side * -.45;
+		pauldron.add(padMain, padRim);
+		const elbow = new Group();
+		elbow.name = side === 1 ? "RightElbow" : "LeftElbow";
+		elbow.position.set(0, -.275, 0);
+		shoulder.add(elbow);
+		const forearm = addWithOutline(elbow, new CylinderGeometry(.052, .042, .245, 14), jacketSolidMat, outlineMat);
+		forearm.position.y = -.122;
+		const cuff = new Mesh(new CylinderGeometry(.046, .045, .032, 14), cyanTrimMat);
+		cuff.position.y = -.215;
+		elbow.add(cuff);
+		const bracer = registerArmorSection(elbow, side === 1 ? "MagneticArmor_BracerR" : "MagneticArmor_BracerL", .68, .9);
+		const guard = new Mesh(new CylinderGeometry(.064, .054, .23, 8), armorPlateMat);
+		guard.position.y = -.12;
+		const bracerVein = new Mesh(new BoxGeometry(.014, .2, .02), armorVeinMat);
+		bracerVein.position.set(side * .06, -.12, .015);
+		const armSpike = new Mesh(new ConeGeometry(.034, .42, 5), armorSilverEdgeMat);
+		armSpike.position.set(side * .068, -.24, .08);
+		armSpike.rotation.x = Math.PI * .88;
+		armSpike.visible = false;
+		bracer.add(guard, bracerVein, armSpike);
+		const hand5 = buildArticulated5FingerHand(side, skinMat, gloveMat, cyanTrimMat, thinOutlineMat);
+		hand5.group.position.set(0, -.252, 0);
+		elbow.add(hand5.group);
+		return {
+			shoulder,
+			elbow,
+			hand5,
+			armSpike
+		};
+	};
+	const leftArm = buildArm(-1);
+	const rightArm = buildArm(1);
+	const vsHandShards = new Group();
+	vsHandShards.name = "PedroL_HandShards";
+	const handShardMat = new MeshStandardMaterial({
+		color: "#94a3b8",
+		metalness: .9,
+		roughness: .2,
+		emissive: "#00a8e8",
+		emissiveIntensity: .45
+	});
+	for (let i = 0; i < 7; i++) {
+		const sh = new Mesh(i % 2 === 0 ? new OctahedronGeometry(.026, 0) : new BoxGeometry(.048, .014, .022), handShardMat);
+		const a = i / 7 * Math.PI * 2;
+		sh.position.set(Math.cos(a) * .16, -.05 + Math.sin(a * 2) * .05, Math.sin(a) * .16);
+		vsHandShards.add(sh);
+	}
+	vsHandShards.visible = false;
+	rightArm.hand5.group.add(vsHandShards);
+	const buildLeg = (side) => {
+		const hip = new Group();
+		hip.name = side === 1 ? "RightHip" : "LeftHip";
+		hip.position.set(side * .105, -.06, 0);
+		pelvis.add(hip);
+		const thigh = addWithOutline(hip, new CylinderGeometry(.088, .072, .44, 16), pantsMat, outlineMat);
+		thigh.position.y = -.22;
+		addWithOutline(hip, new BoxGeometry(.036, .145, .11), pantsMat, thinOutlineMat).position.set(side * .085, -.22, .005);
+		const pocketFlap = new Mesh(new BoxGeometry(.04, .04, .114), jacketSolidMat);
+		pocketFlap.position.set(side * .086, -.16, .005);
+		const snapStud = new Mesh(new CylinderGeometry(.007, .007, .01, 8), goldAccentMat);
+		snapStud.rotation.z = Math.PI / 2;
+		snapStud.position.set(side * .108, -.165, .005);
+		hip.add(pocketFlap, snapStud);
+		if (side === -1) {
+			const strap1 = new Mesh(new CylinderGeometry(.086, .084, .022, 16), strapWhiteMat);
+			strap1.position.y = -.15;
+			const strap2 = new Mesh(new CylinderGeometry(.082, .08, .022, 16), strapWhiteMat);
+			strap2.position.y = -.205;
+			hip.add(strap1, strap2);
+		}
+		const thighArmor = registerArmorSection(hip, side === 1 ? "MagneticArmor_ThighR" : "MagneticArmor_ThighL", .28, .46);
+		const tPlate = new Mesh(new CylinderGeometry(.098, .084, .34, 8), armorPlateMat);
+		tPlate.position.y = -.21;
+		const tVein = new Mesh(new BoxGeometry(.015, .3, .018), armorVeinMat);
+		tVein.position.set(side * .092, -.21, .02);
+		thighArmor.add(tPlate, tVein);
+		const knee = new Group();
+		knee.name = side === 1 ? "RightKnee" : "LeftKnee";
+		knee.position.set(0, -.44, 0);
+		hip.add(knee);
+		const kneeCap = new Mesh(new SphereGeometry(.068, 12, 10), pantsMat);
+		kneeCap.position.set(0, 0, .012);
+		knee.add(kneeCap);
+		const shinPants = addWithOutline(knee, new CylinderGeometry(.072, .056, .21, 14), pantsMat, outlineMat);
+		shinPants.position.y = -.105;
+		const bootShaft = addWithOutline(knee, new CylinderGeometry(.062, .056, .24, 14), bootMat, outlineMat);
+		bootShaft.position.y = -.32;
+		const bootCyanBand = new Mesh(new CylinderGeometry(.064, .064, .018, 14), cyanTrimMat);
+		bootCyanBand.position.y = -.23;
+		const bootStrap = new Mesh(new CylinderGeometry(.06, .06, .024, 14), gloveMat);
+		bootStrap.position.y = -.36;
+		knee.add(bootCyanBand, bootStrap);
+		const foot = new Group();
+		foot.name = side === 1 ? "RightFoot" : "LeftFoot";
+		foot.position.set(0, -.45, .035);
+		knee.add(foot);
+		addWithOutline(foot, new BoxGeometry(.098, .062, .215), bootMat, thinOutlineMat).position.set(0, -.008, .015);
+		const whiteSole = new Mesh(new BoxGeometry(.104, .028, .228), bootSoleMat);
+		whiteSole.position.set(0, -.048, .016);
+		const bootAccent = new Mesh(new BoxGeometry(.106, .014, .065), cyanTrimMat);
+		bootAccent.position.set(0, -.012, -.01);
+		foot.add(whiteSole, bootAccent);
+		const greaveArmor = registerArmorSection(knee, side === 1 ? "MagneticArmor_GreaveR" : "MagneticArmor_GreaveL", 0, .3);
+		const shinGuard = new Mesh(new CylinderGeometry(.08, .068, .36, 8), armorPlateMat);
+		shinGuard.position.y = -.22;
+		const kneeArmor = new Mesh(new OctahedronGeometry(.068, 0), armorSilverEdgeMat);
+		kneeArmor.position.set(0, -.02, .065);
+		const shinVein = new Mesh(new BoxGeometry(.016, .32, .018), armorVeinMat);
+		shinVein.position.set(0, -.22, .075);
+		greaveArmor.add(shinGuard, kneeArmor, shinVein);
+		return {
+			hip,
+			knee,
+			foot
+		};
+	};
+	const leftLeg = buildLeg(-1);
+	const rightLeg = buildLeg(1);
+	const auraRing = new Mesh(new RingGeometry(.45, .72, 28), new MeshBasicMaterial({
+		color: powerColorHex || PEDRO_L_CONFIG.powerColor,
+		transparent: true,
+		opacity: 0,
+		side: 2,
+		blending: 2,
+		depthWrite: false
+	}));
+	auraRing.rotation.x = -Math.PI / 2;
+	auraRing.position.y = .04;
+	root.add(auraRing);
+	const shieldDome = new Mesh(new IcosahedronGeometry(1.15, 1), new MeshBasicMaterial({
+		color: "#38e8ff",
+		transparent: true,
+		opacity: 0,
+		wireframe: true,
+		depthWrite: false
+	}));
+	shieldDome.position.y = 1.05;
+	root.add(shieldDome);
+	const contactShadow = new Mesh(new PlaneGeometry(1.25, 1.25), new MeshBasicMaterial({
+		map: contactShadowTex,
+		transparent: true,
+		opacity: .55,
+		depthWrite: false
+	}));
+	contactShadow.rotation.x = -Math.PI / 2;
+	contactShadow.position.y = .015;
+	root.add(contactShadow);
+	const flightAura = new Group();
+	flightAura.name = "magnetic_flight_aura";
+	const flightRingOuter = new Mesh(new TorusGeometry(.62, .022, 8, 32), new MeshBasicMaterial({
+		color: "#00e5ff",
+		transparent: true,
+		opacity: .85,
+		blending: 2,
+		depthWrite: false
+	}));
+	flightRingOuter.rotation.x = Math.PI / 2;
+	const flightRingInner = new Mesh(new TorusGeometry(.38, .018, 8, 24), new MeshBasicMaterial({
+		color: "#7dd3fc",
+		transparent: true,
+		opacity: .9,
+		blending: 2,
+		depthWrite: false
+	}));
+	flightRingInner.rotation.x = Math.PI / 2;
+	flightRingInner.position.y = .14;
+	flightAura.add(flightRingOuter, flightRingInner);
+	flightAura.visible = false;
+	root.add(flightAura);
+	const liquidIron = buildLiquidIronMorphMesh();
+	root.add(liquidIron.group);
+	const magShield = buildMagneticShieldMesh();
+	root.add(magShield.group);
+	const spheresGroup = new Group();
+	spheresGroup.name = "incandescent_sphere";
+	const spheresInstanced = new InstancedMesh(new SphereGeometry(.11, 14, 12), new MeshBasicMaterial({ color: "#ffffff" }), 100);
+	spheresInstanced.count = 0;
+	spheresInstanced.frustumCulled = false;
+	const spheresRingsInstanced = new InstancedMesh(new TorusGeometry(.155, .012, 6, 18), new MeshBasicMaterial({
+		color: "#00e5ff",
+		transparent: true,
+		opacity: .78,
+		blending: 2,
+		depthWrite: false
+	}), 100);
+	spheresRingsInstanced.count = 0;
+	spheresRingsInstanced.frustumCulled = false;
+	spheresGroup.add(spheresInstanced, spheresRingsInstanced);
+	spheresGroup.visible = false;
+	root.add(spheresGroup);
+	const urbanDomainGroup = new Group();
+	urbanDomainGroup.name = "urban_magnetic_domain";
+	const urbanDebrisInstanced = new InstancedMesh(new BoxGeometry(.55, .28, 1.05), new MeshStandardMaterial({
+		color: "#334155",
+		metalness: .85,
+		roughness: .34,
+		emissive: "#0b1220",
+		emissiveIntensity: .12
+	}), 36);
+	urbanDebrisInstanced.frustumCulled = false;
+	urbanDomainGroup.add(urbanDebrisInstanced);
+	const urbanWaveRings = [];
+	for (let i = 0; i < 3; i++) {
+		const wr = new Mesh(new RingGeometry(1.2, 1.45, 36), new MeshBasicMaterial({
+			color: "#00e5ff",
+			transparent: true,
+			opacity: .65,
+			side: 2,
+			blending: 2,
+			depthWrite: false
+		}));
+		wr.rotation.x = -Math.PI / 2;
+		wr.position.y = .08 + i * .05;
+		urbanDomainGroup.add(wr);
+		urbanWaveRings.push(wr);
+	}
+	urbanDomainGroup.visible = false;
+	root.add(urbanDomainGroup);
+	const giantIronSphereGroup = new Group();
+	giantIronSphereGroup.name = "pedro_l_earthquake_iron_sphere";
+	const giantIronSphereMesh = new Mesh(new DodecahedronGeometry(1.08, 1), new MeshStandardMaterial({
+		color: 2830652,
+		emissive: 725016,
+		emissiveIntensity: .14,
+		metalness: .88,
+		roughness: .34,
+		flatShading: true
+	}));
+	giantIronSphereMesh.visible = false;
+	giantIronSphereGroup.add(giantIronSphereMesh);
+	const earthquakeDebrisInstanced = new InstancedMesh(new DodecahedronGeometry(.11, 0), new MeshStandardMaterial({
+		color: 3817806,
+		emissive: 790811,
+		emissiveIntensity: .12,
+		metalness: .84,
+		roughness: .38,
+		flatShading: true
+	}), 64);
+	earthquakeDebrisInstanced.count = 0;
+	earthquakeDebrisInstanced.frustumCulled = false;
+	giantIronSphereGroup.add(earthquakeDebrisInstanced);
+	giantIronSphereGroup.visible = false;
+	root.add(giantIronSphereGroup);
+	const planetary = buildPlanetarySovereigntyGroup(earthTex);
+	root.add(planetary.group);
+	const state = createPedroLRuntimeState(1);
+	const setExpression = (expr) => {
+		if (state.expression === expr && faceMat.map === faceTextures[expr]) return;
+		state.expression = expr;
+		faceMat.map = faceTextures[expr];
+		faceMat.needsUpdate = true;
+	};
+	const pedroLRig = {
+		state,
+		faceMat,
+		faceTextures,
+		hairGroup,
+		jacketTails,
+		leftHand5: leftArm.hand5,
+		rightHand5: rightArm.hand5,
+		vsHandShards,
+		liquidIronGroup: liquidIron.group,
+		liquidIronMesh: liquidIron.mesh,
+		liquidIronCoreRing: liquidIron.coreRing,
+		magneticShieldGroup: magShield.group,
+		shieldDomeMesh: magShield.domeMesh,
+		shieldWireMesh: magShield.wireMesh,
+		shieldShardsGroup: magShield.shardsGroup,
+		armorSections,
+		armorArmSpikeL: leftArm.armSpike,
+		armorArmSpikeR: rightArm.armSpike,
+		armorSupremeHalos,
+		armorVeinMaterials: [armorVeinMat],
+		armorPlateMaterials: [armorPlateMat, armorSilverEdgeMat],
+		spheresGroup,
+		spheresInstanced,
+		spheresRingsInstanced,
+		urbanDomainGroup,
+		urbanDebrisInstanced,
+		urbanWaveRings,
+		giantIronSphereGroup,
+		giantIronSphereMesh,
+		earthquakeDebrisInstanced,
+		planetaryGroup: planetary.group,
+		planetGlobe: planetary.planetGlobe,
+		magnetosphereGroup: planetary.magnetosphereGroup,
+		auroraGroup: planetary.auroraGroup,
+		setExpression
+	};
+	const dispose = () => {
+		texturesToDispose.forEach((t) => t.dispose());
+		root.traverse((obj) => {
+			if (obj.isMesh) {
+				const m = obj;
+				m.geometry?.dispose();
+				if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
+				else m.material?.dispose();
+			}
+		});
+	};
+	return {
+		root,
+		pelvis,
+		torso,
+		neck,
+		head,
+		leftShoulder: leftArm.shoulder,
+		leftElbow: leftArm.elbow,
+		leftHand: leftArm.hand5.group,
+		rightShoulder: rightArm.shoulder,
+		rightElbow: rightArm.elbow,
+		rightHand: rightArm.hand5.group,
+		leftHip: leftLeg.hip,
+		leftKnee: leftLeg.knee,
+		leftFoot: leftLeg.foot,
+		rightHip: rightLeg.hip,
+		rightKnee: rightLeg.knee,
+		rightFoot: rightLeg.foot,
+		auraRing,
+		shieldDome,
+		contactShadow,
+		flightAura,
+		flightRingOuter,
+		flightRingInner,
+		liquidMetalDrop: liquidIron.mesh,
+		metalShield: magShield.group,
+		pedroLRig,
+		bodyMaterials,
+		basePelvisY,
+		height: PEDRO_L_CONFIG.heightMeters,
+		stance: "boxer",
+		texturesToDispose,
+		dispose
+	};
+}
+/**
+* Updates all Naruto Storm 3 animations, hair/cloth secondary motion, 5-finger articulation,
+* facial expressions (keeping eyes strictly BLACK), and Lv.15–100 3D magnetic VFX on Pedro L.
+*/
+function animatePedroLSpecialRig(rig, clip, elapsed, dt, airHeight, isLevitating, lanceCharge, metalShieldActive) {
+	const p = rig.pedroLRig;
+	if (!p) return;
+	const st = p.state;
+	const windFreq = isLevitating || st.isFlying ? 9.5 : clip === "run" ? 8.2 : 2.8;
+	const windAmp = isLevitating || st.isFlying ? .075 : clip === "run" ? .055 : .014;
+	p.hairGroup.rotation.x = Math.sin(elapsed * windFreq) * windAmp - (isLevitating ? .06 : 0);
+	p.hairGroup.rotation.z = Math.cos(elapsed * windFreq * .72) * windAmp * .65;
+	p.jacketTails.rotation.x = (isLevitating || st.isFlying ? .24 : clip === "run" ? .18 : .03) + Math.sin(elapsed * windFreq * 1.1) * windAmp * 1.6;
+	const isFist = clip === "punch" || clip === "heavy" || clip === "block" || clip === "victory" || st.vsConfirmed;
+	const isCasting = clip === "cast" || clip === "charge" || st.liquidIronActive || st.spheresActive || st.urbanDomainActive || st.planetaryActive;
+	const targetCurlL = isFist ? .96 : isCasting ? .22 : .68;
+	const targetCurlR = st.vsConfirmed ? 1 : isCasting ? .15 : isFist ? .98 : .65;
+	setHand5Curl(p.leftHand5, targetCurlL, isCasting ? .7 : .1, dt);
+	setHand5Curl(p.rightHand5, targetCurlR, isCasting ? .85 : .1, dt);
+	if (st.cutsceneActive && st.cutsceneType === "incandescent_spike") p.setExpression("gritando");
+	else if (st.cutsceneActive && st.cutsceneType === "earthquake_iron_sphere") p.setExpression("determinado");
+	else if (st.planetaryActive && st.planetaryPhase < .72) p.setExpression("fechado");
+	else if (st.planetaryActive) p.setExpression("determinado");
+	else if (clip === "hit" || clip === "knockdown") p.setExpression("surpreso");
+	else if (clip === "heavy" || clip === "cast" || lanceCharge > .3) p.setExpression("irritado");
+	else if (clip === "punch" || clip === "kick" || clip === "charge" || st.armorActive) p.setExpression("determinado");
+	else if (clip === "victory") p.setExpression("confiante");
+	else if (isLevitating || st.isFlying || st.shieldActive || metalShieldActive) p.setExpression("focado");
+	if (p.vsHandShards.visible) {
+		const children = p.vsHandShards.children;
+		const orbitR = st.vsConfirmed ? .055 : .155;
+		const speed = st.vsConfirmed ? 7.5 : 2.6;
+		for (let i = 0; i < children.length; i++) {
+			const a = elapsed * speed + i / children.length * Math.PI * 2;
+			const sh = children[i];
+			sh.position.x = MathUtils.damp(sh.position.x, Math.cos(a) * orbitR, 10, dt);
+			sh.position.y = MathUtils.damp(sh.position.y, -.06 + Math.sin(a * 1.8 + i) * (st.vsConfirmed ? .025 : .065), 10, dt);
+			sh.position.z = MathUtils.damp(sh.position.z, Math.sin(a) * orbitR, 10, dt);
+			sh.rotation.x += dt * 3.2;
+			sh.rotation.y += dt * 4.1;
+		}
+	}
+	const isIncandescentCutscene = st.cutsceneActive && st.cutsceneType === "incandescent_spike";
+	const effectiveMorph = isIncandescentCutscene ? 1 : Math.max(st.liquidIronMorph, lanceCharge);
+	const showLiquidIron = isIncandescentCutscene || st.liquidIronActive || lanceCharge > .01;
+	p.liquidIronGroup.visible = showLiquidIron;
+	if (showLiquidIron) {
+		const influences = p.liquidIronMesh.morphTargetInfluences;
+		const mat = p.liquidIronMesh.material;
+		if (isIncandescentCutscene) {
+			const t = st.cutsceneTimer;
+			const heat = Math.min(1, t / 2.2);
+			const thrustZ = t > 2.15 ? 1 + (t - 2.15) * 10.5 : 1;
+			p.liquidIronGroup.position.set(.08, 1.4 + airHeight, thrustZ);
+			influences[0] = 0;
+			influences[1] = 1;
+			p.liquidIronMesh.rotation.z += dt * (18 + t * 24);
+			const pulse = 1.18 + heat * .34 + Math.sin(t * 48) * .04;
+			p.liquidIronMesh.scale.set(pulse, pulse, 1.25 + heat * .25);
+			mat.roughness = .16;
+			mat.emissive.setRGB(1, heat * .65, heat * .35);
+			mat.emissiveIntensity = 1 + heat * 3.5;
+			p.liquidIronCoreRing.rotation.z -= dt * (14 + t * 18);
+			p.liquidIronCoreRing.material.color.setRGB(1, .45 + heat * .5, .15 + heat * .65);
+			const rs = 1.15 + heat * .75;
+			p.liquidIronCoreRing.scale.set(rs, rs, rs);
+			rig.rightShoulder.rotation.x = MathUtils.damp(rig.rightShoulder.rotation.x, -1.48, 12, dt);
+			rig.rightElbow.rotation.x = MathUtils.damp(rig.rightElbow.rotation.x, -.18, 12, dt);
+		} else {
+			p.liquidIronGroup.position.set(.32, 1.38 + airHeight, .66);
+			const elongateW = effectiveMorph < .5 ? effectiveMorph * 2 : Math.max(0, (1 - effectiveMorph) * 2);
+			const spikeW = Math.max(0, (effectiveMorph - .35) / .65);
+			influences[0] = elongateW;
+			influences[1] = spikeW;
+			p.liquidIronMesh.rotation.z += dt * (effectiveMorph < .85 ? 11 : 2.2);
+			const wobble = (1 - spikeW) * Math.sin(elapsed * 16) * .12;
+			p.liquidIronMesh.scale.set(1 + wobble, 1 - wobble, 1);
+			mat.roughness = MathUtils.lerp(.14, .24, spikeW);
+			mat.emissive.setHex(spikeW > .85 ? 58879 : 165063);
+			mat.emissiveIntensity = .25 + spikeW * .75;
+			p.liquidIronCoreRing.material.color.setHex(55551);
+			p.liquidIronCoreRing.rotation.z -= dt * 6.5;
+			const rs = .75 + spikeW * .55;
+			p.liquidIronCoreRing.scale.set(rs, rs, rs);
+		}
+	}
+	const shieldOn = st.shieldActive || metalShieldActive;
+	st.shieldFormation = MathUtils.damp(st.shieldFormation, shieldOn ? 1 : 0, 10, dt);
+	st.shieldImpactRipple = Math.max(0, st.shieldImpactRipple - dt * 2.8);
+	const shieldVisible = st.shieldFormation > .04;
+	rig.shieldDome.visible = false;
+	p.shieldDomeMesh.visible = false;
+	p.shieldWireMesh.visible = false;
+	p.magneticShieldGroup.visible = shieldVisible;
+	if (shieldVisible) {
+		p.magneticShieldGroup.position.y = airHeight + 1.04;
+		const ripplePulse = 1 + Math.sin(elapsed * 32) * st.shieldImpactRipple * .07;
+		const s = st.shieldFormation * ripplePulse;
+		p.magneticShieldGroup.scale.set(s, s, s);
+		p.shieldShardsGroup.rotation.y += dt * (2.8 + st.shieldImpactRipple * 4.5);
+		p.shieldShardsGroup.rotation.x = Math.sin(elapsed * 1.4) * .16;
+	}
+	const targetArmor = st.armorActive ? 1 : 0;
+	st.armorTransformProgress = MathUtils.damp(st.armorTransformProgress, targetArmor, 3.8, dt);
+	const prog = st.armorTransformProgress;
+	for (let i = 0; i < p.armorSections.length; i++) {
+		const sec = p.armorSections[i];
+		const localT = MathUtils.clamp((prog - sec.stageStart) / Math.max(.01, sec.stageEnd - sec.stageStart), 0, 1);
+		const damagedHide = st.armorDamage > .65 && i % 3 === 0 && Math.sin(elapsed * 22 + i) > .65;
+		sec.group.visible = localT > .02 && !damagedHide;
+		if (sec.group.visible) {
+			const s = .55 + localT * .45;
+			sec.group.scale.set(s, localT, s);
+		}
+	}
+	const showArmSpikes = st.armorActive && prog > .85 && (clip === "punch" || clip === "heavy" || st.liquidIronActive);
+	p.armorArmSpikeL.visible = showArmSpikes;
+	p.armorArmSpikeR.visible = showArmSpikes;
+	p.armorSupremeHalos.visible = st.armorActive && st.armorSupreme && prog > .82;
+	if (p.armorSupremeHalos.visible) p.armorSupremeHalos.rotation.z += dt * 1.4;
+	const veinPulse = .72 + Math.sin(elapsed * 6.5) * .28;
+	p.armorVeinMaterials.forEach((m) => {
+		m.color.copy(st.armorSupreme ? _colorCyan : _colorCyan).multiplyScalar(veinPulse);
+	});
+	p.spheresGroup.visible = false;
+	p.spheresInstanced.count = 0;
+	p.spheresRingsInstanced.count = 0;
+	p.urbanDomainGroup.visible = st.urbanDomainActive;
+	if (st.urbanDomainActive) {
+		const progU = Math.max(.2, st.urbanDomainProgress);
+		for (let i = 0; i < 36; i++) {
+			const a = i / 36 * Math.PI * 2 + elapsed * .32;
+			const dist = 3.2 + i % 6 * 1.45;
+			const lift = (.8 + i % 5 * .95) * progU + Math.sin(elapsed * 2.1 + i) * .3;
+			_dummy.position.set(Math.cos(a) * dist, lift, Math.sin(a) * dist);
+			_dummy.rotation.set(elapsed * .6 + i, a + elapsed * .4, Math.sin(elapsed + i) * .4);
+			const isCar = i % 3 === 0;
+			_dummy.scale.set(isCar ? 1.45 : .45, isCar ? 1.15 : .38, isCar ? 1.5 : 2.3);
+			_dummy.updateMatrix();
+			p.urbanDebrisInstanced.setMatrixAt(i, _dummy.matrix);
+		}
+		p.urbanDebrisInstanced.instanceMatrix.needsUpdate = true;
+		p.urbanWaveRings.forEach((ring, idx) => {
+			const phase = (elapsed * .85 + idx * .33) % 1;
+			const scale = .8 + phase * 7.5;
+			ring.scale.set(scale, scale, 1);
+			const rm = ring.material;
+			rm.opacity = (1 - phase) * .62;
+		});
+	}
+	const isEarthquakeCutscene = st.cutsceneActive && st.cutsceneType === "earthquake_iron_sphere";
+	p.giantIronSphereGroup.visible = isEarthquakeCutscene;
+	p.giantIronSphereMesh.visible = isEarthquakeCutscene;
+	if (isEarthquakeCutscene) {
+		const t = st.cutsceneTimer;
+		const quakeShake = t < 1.4 ? Math.sin(t * 45) * .08 : 0;
+		rig.pelvis.position.x = quakeShake * .65;
+		rig.leftShoulder.rotation.x = MathUtils.damp(rig.leftShoulder.rotation.x, -2.55, 10, dt);
+		rig.rightShoulder.rotation.x = MathUtils.damp(rig.rightShoulder.rotation.x, -2.55, 10, dt);
+		rig.leftElbow.rotation.x = MathUtils.damp(rig.leftElbow.rotation.x, -.35, 10, dt);
+		rig.rightElbow.rotation.x = MathUtils.damp(rig.rightElbow.rotation.x, -.35, 10, dt);
+		const sphereY = Math.min(3.2, 1.5 + t * 1.1) + airHeight;
+		const sphereZ = t > 1.8 ? 1 + (t - 1.8) * 14 : .8;
+		const growScale = MathUtils.clamp(.35 + t * .55, .35, 1.05);
+		p.giantIronSphereMesh.position.set(0, sphereY, sphereZ);
+		p.giantIronSphereMesh.scale.setScalar(growScale);
+		p.giantIronSphereMesh.rotation.y += dt * 7;
+		p.giantIronSphereMesh.rotation.x += dt * 3.5;
+		const activeCount = t > 1.95 ? 0 : Math.min(64, Math.max(1, Math.floor(t * 36)));
+		p.earthquakeDebrisInstanced.count = activeCount;
+		for (let i = 0; i < activeCount; i++) {
+			const angle = i / Math.max(1, activeCount) * Math.PI * 2 + t * 3;
+			const radius = Math.max(.2, 2.6 - t * 1.4);
+			_dummy.position.set(Math.cos(angle) * radius, .3 + Math.sin(t * 4 + i) * .5 + t * .9, .8 + Math.sin(angle) * radius);
+			_dummy.rotation.set(t * 4 + i, t * 5 + i, i);
+			_dummy.scale.setScalar(.7 + i % 3 * .25);
+			_dummy.updateMatrix();
+			p.earthquakeDebrisInstanced.setMatrixAt(i, _dummy.matrix);
+		}
+		p.earthquakeDebrisInstanced.instanceMatrix.needsUpdate = true;
+	} else p.earthquakeDebrisInstanced.count = 0;
+	p.planetaryGroup.visible = false;
+}
 // src/engine/characterMesh.ts
 function buildHairMesh(style, hairMat) {
 	const g = new Group();
@@ -73902,463 +76464,11 @@ function buildHairMesh(style, hairMat) {
 	return g;
 }
 /**
-* Official Custom 3D Model for Pedro Azevedo (Versão 2.0 - High-Poly PS1 Anime / Sasuke Hair)
-* Includes golden Academia Nexus jacket accents, magnetic conductor gloves,
-* magnetic levitation aura rings under boots, and liquid metal condensing sphere for Skill 6.
-*/
-function buildPedroAzevedoRig(powerColorHex, contactShadowTex) {
-	const root = new Group();
-	root.name = "PedroAzevedo_Root";
-	const matPele = applyPS1Material(new MeshStandardMaterial({
-		color: 0xf1c29b,
-		roughness: .75,
-		flatShading: true
-	}));
-	const matCabelo = applyPS1Material(new MeshStandardMaterial({
-		color: 1053468,
-		roughness: .55,
-		flatShading: true
-	}));
-	const matJaqueta = applyPS1Material(new MeshStandardMaterial({
-		color: 1122884,
-		roughness: .65,
-		flatShading: true
-	}));
-	const matJaquetaEscura = applyPS1Material(new MeshStandardMaterial({
-		color: 660521,
-		roughness: .7,
-		flatShading: true
-	}));
-	const matGola = applyPS1Material(new MeshStandardMaterial({
-		color: 660521,
-		roughness: .7,
-		flatShading: true,
-		side: 2
-	}));
-	const matOuro = applyPS1Material(new MeshStandardMaterial({
-		color: 0xffc83b,
-		metalness: .65,
-		roughness: .3,
-		flatShading: true
-	}));
-	const matCalca = applyPS1Material(new MeshStandardMaterial({
-		color: 1580070,
-		roughness: .8,
-		flatShading: true
-	}));
-	const matBota = applyPS1Material(new MeshStandardMaterial({
-		color: 856087,
-		roughness: .5,
-		flatShading: true
-	}));
-	const matMagGlow = new MeshBasicMaterial({ color: 3729663 });
-	const matOlho = new MeshBasicMaterial({ color: 1714245 });
-	const bodyMaterials = [
-		matPele,
-		matCabelo,
-		matJaqueta,
-		matJaquetaEscura,
-		matGola,
-		matOuro,
-		matCalca,
-		matBota
-	];
-	const basePelvisY = .98;
-	const contactShadow = new Mesh(new PlaneGeometry(1.18, 1.18), new MeshBasicMaterial({
-		map: contactShadowTex,
-		transparent: true,
-		depthWrite: false,
-		opacity: .58
-	}));
-	contactShadow.rotation.x = -Math.PI / 2;
-	contactShadow.position.y = .025;
-	root.add(contactShadow);
-	const auraRing = new Mesh(new RingGeometry(.46, .72, 16), new MeshBasicMaterial({
-		color: powerColorHex,
-		side: 2,
-		transparent: true,
-		opacity: 0,
-		depthWrite: false
-	}));
-	auraRing.rotation.x = -Math.PI / 2;
-	auraRing.position.y = .04;
-	root.add(auraRing);
-	const pelvis = new Group();
-	pelvis.position.y = basePelvisY;
-	root.add(pelvis);
-	const pelvisMesh = new Mesh(new CylinderGeometry(.18, .16, .18, 12), matCalca);
-	pelvisMesh.castShadow = true;
-	pelvis.add(pelvisMesh);
-	const cinto = new Mesh(new CylinderGeometry(.19, .19, .055, 14), matOuro);
-	cinto.position.y = .07;
-	pelvis.add(cinto);
-	const torso = new Group();
-	torso.position.y = .09;
-	pelvis.add(torso);
-	const peito = new Mesh(new CylinderGeometry(.24, .175, .48, 16), matJaqueta);
-	peito.position.y = .24;
-	peito.scale.set(1.08, 1, .72);
-	peito.castShadow = true;
-	torso.add(peito);
-	const ziperOuro = new Mesh(new BoxGeometry(.025, .46, .02), matOuro);
-	ziperOuro.position.set(0, .24, .168);
-	torso.add(ziperOuro);
-	const emblema = new Mesh(new OctahedronGeometry(.042, 0), matOuro);
-	emblema.position.set(.11, .36, .165);
-	emblema.scale.set(1, 1.2, .4);
-	torso.add(emblema);
-	const gola = new Mesh(new CylinderGeometry(.125, .145, .11, 14, 1, true), matGola);
-	gola.position.y = .51;
-	torso.add(gola);
-	const bordaGola = new Mesh(new TorusGeometry(.125, .012, 8, 16), matOuro);
-	bordaGola.rotation.x = Math.PI / 2;
-	bordaGola.position.y = .56;
-	torso.add(bordaGola);
-	const neck = new Group();
-	neck.position.y = .54;
-	torso.add(neck);
-	const pescoco = new Mesh(new CylinderGeometry(.065, .075, .1, 10), matPele);
-	pescoco.position.y = .03;
-	neck.add(pescoco);
-	const head = new Group();
-	neck.add(head);
-	const cranio = new Mesh(new SphereGeometry(.145, 16, 14), matPele);
-	cranio.position.y = .17;
-	cranio.scale.set(.92, 1.08, .96);
-	cranio.castShadow = true;
-	head.add(cranio);
-	const queixo = new Mesh(new ConeGeometry(.095, .11, 10), matPele);
-	queixo.rotation.x = Math.PI;
-	queixo.position.set(0, .065, .02);
-	head.add(queixo);
-	[-.048, .048].forEach((x) => {
-		const olho = new Mesh(new BoxGeometry(.034, .022, .015), matOlho);
-		olho.position.set(x, .165, .132);
-		head.add(olho);
-	});
-	const cabeloGrupo = new Group();
-	cabeloGrupo.position.y = .18;
-	head.add(cabeloGrupo);
-	const capaceteCabelo = new Mesh(new SphereGeometry(.158, 16, 14), matCabelo);
-	capaceteCabelo.position.set(0, .02, -.02);
-	capaceteCabelo.scale.set(1.02, 1.05, 1.08);
-	cabeloGrupo.add(capaceteCabelo);
-	[
-		{
-			pos: [
-				0,
-				.14,
-				-.14
-			],
-			rot: [
-				-.75,
-				0,
-				0
-			],
-			s: [
-				.09,
-				.24,
-				.07
-			]
-		},
-		{
-			pos: [
-				-.09,
-				.11,
-				-.13
-			],
-			rot: [
-				-.65,
-				-.3,
-				.35
-			],
-			s: [
-				.08,
-				.22,
-				.07
-			]
-		},
-		{
-			pos: [
-				.09,
-				.11,
-				-.13
-			],
-			rot: [
-				-.65,
-				.3,
-				-.35
-			],
-			s: [
-				.08,
-				.22,
-				.07
-			]
-		},
-		{
-			pos: [
-				-.13,
-				.03,
-				-.11
-			],
-			rot: [
-				-.45,
-				-.45,
-				.55
-			],
-			s: [
-				.075,
-				.21,
-				.065
-			]
-		},
-		{
-			pos: [
-				.13,
-				.03,
-				-.11
-			],
-			rot: [
-				-.45,
-				.45,
-				-.55
-			],
-			s: [
-				.075,
-				.21,
-				.065
-			]
-		},
-		{
-			pos: [
-				0,
-				.04,
-				-.16
-			],
-			rot: [
-				-.95,
-				0,
-				0
-			],
-			s: [
-				.095,
-				.23,
-				.07
-			]
-		}
-	].forEach((p) => {
-		const mecha = new Mesh(new ConeGeometry(1, 1, 7), matCabelo);
-		mecha.scale.set(p.s[0], p.s[1], p.s[2]);
-		mecha.position.set(p.pos[0], p.pos[1], p.pos[2]);
-		mecha.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
-		cabeloGrupo.add(mecha);
-	});
-	[-1, 1].forEach((lado) => {
-		const franjaLonga = new Mesh(new ConeGeometry(.036, .27, 7), matCabelo);
-		franjaLonga.position.set(lado * .115, -.06, .095);
-		franjaLonga.rotation.set(.18, 0, lado * -.12 + Math.PI);
-		cabeloGrupo.add(franjaLonga);
-		const franjaCurta = new Mesh(new ConeGeometry(.028, .12, 6), matCabelo);
-		franjaCurta.position.set(lado * .045, .04, .14);
-		franjaCurta.rotation.set(.35, 0, lado * -.2 + Math.PI);
-		cabeloGrupo.add(franjaCurta);
-	});
-	const criarBraco = (lado) => {
-		const ombro = new Group();
-		ombro.position.set(lado * .27, .43, 0);
-		const ombreira = new Mesh(new SphereGeometry(.085, 12, 10), matJaquetaEscura);
-		ombro.add(ombreira);
-		const frisoOmbro = new Mesh(new TorusGeometry(.082, .01, 6, 12), matOuro);
-		frisoOmbro.rotation.y = Math.PI / 2;
-		ombro.add(frisoOmbro);
-		const biceps = new Mesh(new CylinderGeometry(.068, .058, .25, 12), matJaqueta);
-		biceps.position.y = -.13;
-		biceps.castShadow = true;
-		ombro.add(biceps);
-		const cotovelo = new Group();
-		cotovelo.position.y = -.26;
-		ombro.add(cotovelo);
-		const antebraco = new Mesh(new CylinderGeometry(.056, .048, .23, 12), matJaquetaEscura);
-		antebraco.position.y = -.11;
-		antebraco.castShadow = true;
-		cotovelo.add(antebraco);
-		const luva = new Mesh(new BoxGeometry(.085, .1, .09), matBota);
-		luva.position.y = -.25;
-		cotovelo.add(luva);
-		const condutor = new Mesh(new BoxGeometry(.092, .03, .096), matMagGlow);
-		condutor.position.y = -.22;
-		cotovelo.add(condutor);
-		return {
-			shoulder: ombro,
-			elbow: cotovelo,
-			hand: luva
-		};
-	};
-	const leftArm = criarBraco(-1);
-	const rightArm = criarBraco(1);
-	torso.add(leftArm.shoulder, rightArm.shoulder);
-	const criarPerna = (lado) => {
-		const quadril = new Group();
-		quadril.position.set(lado * .105, -.05, 0);
-		const coxa = new Mesh(new CylinderGeometry(.088, .072, .42, 12), matCalca);
-		coxa.position.y = -.21;
-		coxa.castShadow = true;
-		quadril.add(coxa);
-		const joelho = new Group();
-		joelho.position.y = -.42;
-		quadril.add(joelho);
-		const joelheira = new Mesh(new SphereGeometry(.074, 10, 8), matJaquetaEscura);
-		joelho.add(joelheira);
-		const canela = new Mesh(new CylinderGeometry(.07, .056, .36, 12), matCalca);
-		canela.position.y = -.18;
-		canela.castShadow = true;
-		joelho.add(canela);
-		const bota = new Mesh(new BoxGeometry(.12, .14, .22), matBota);
-		bota.position.set(0, -.41, .035);
-		bota.castShadow = true;
-		joelho.add(bota);
-		const fivelaBota = new Mesh(new BoxGeometry(.126, .025, .14), matOuro);
-		fivelaBota.position.set(0, -.36, .01);
-		joelho.add(fivelaBota);
-		return {
-			hip: quadril,
-			knee: joelho,
-			foot: bota
-		};
-	};
-	const leftLeg = criarPerna(-1);
-	const rightLeg = criarPerna(1);
-	pelvis.add(leftLeg.hip, rightLeg.hip);
-	const flightAura = new Group();
-	flightAura.visible = false;
-	root.add(flightAura);
-	const flightRingOuter = new Mesh(new TorusGeometry(.55, .018, 8, 28), new MeshBasicMaterial({ color: 3729663 }));
-	flightRingOuter.rotation.x = Math.PI / 2;
-	flightAura.add(flightRingOuter);
-	const flightRingInner = new Mesh(new TorusGeometry(.32, .014, 8, 24), new MeshBasicMaterial({ color: 0xffc83b }));
-	flightRingInner.rotation.x = Math.PI / 2;
-	flightAura.add(flightRingInner);
-	const liquidMetalDrop = new Mesh(new OctahedronGeometry(.12, 2), new MeshStandardMaterial({
-		color: 0xd8f3ff,
-		emissive: 2003199,
-		emissiveIntensity: .85,
-		metalness: .9,
-		roughness: .1
-	}));
-	liquidMetalDrop.visible = false;
-	root.add(liquidMetalDrop);
-	const shieldDome = new Mesh(new IcosahedronGeometry(.95, 1), new MeshBasicMaterial({
-		color: powerColorHex,
-		wireframe: true,
-		transparent: true,
-		opacity: 0
-	}));
-	shieldDome.position.y = 1;
-	shieldDome.visible = false;
-	root.add(shieldDome);
-	const metalShield = new Group();
-	metalShield.name = "PedroMetalShield";
-	metalShield.visible = false;
-	metalShield.position.y = 1.05;
-	const matPlacaMetal = applyPS1Material(new MeshStandardMaterial({
-		color: 9413560,
-		metalness: .85,
-		roughness: .25,
-		emissive: 735826,
-		emissiveIntensity: .35,
-		flatShading: true
-	}));
-	const matBordaMetal = applyPS1Material(new MeshStandardMaterial({
-		color: 3359061,
-		metalness: .78,
-		roughness: .35,
-		flatShading: true
-	}));
-	const matShieldEnergy = new MeshBasicMaterial({
-		color: 3729663,
-		transparent: true,
-		opacity: .78,
-		side: 2
-	});
-	const plateCount = 6;
-	const shieldRadius = 1.02;
-	for (let i = 0; i < plateCount; i++) {
-		const ang = i / plateCount * Math.PI * 2;
-		const plateGroup = new Group();
-		plateGroup.position.set(Math.sin(ang) * shieldRadius, i % 2 === 0 ? .08 : -.06, Math.cos(ang) * shieldRadius);
-		plateGroup.rotation.y = ang;
-		const plateMain = new Mesh(new BoxGeometry(.56, .78, .07), matPlacaMetal);
-		plateMain.castShadow = true;
-		plateGroup.add(plateMain);
-		const plateFrameTop = new Mesh(new BoxGeometry(.6, .1, .09), matBordaMetal);
-		plateFrameTop.position.y = .36;
-		const plateFrameBot = new Mesh(new BoxGeometry(.6, .1, .09), matBordaMetal);
-		plateFrameBot.position.y = -.36;
-		plateGroup.add(plateFrameTop, plateFrameBot);
-		const seamGlow = new Mesh(new BoxGeometry(.06, .64, .095), matMagGlow);
-		plateGroup.add(seamGlow);
-		const goldStud = new Mesh(new OctahedronGeometry(.055, 0), matOuro);
-		goldStud.position.z = .055;
-		plateGroup.add(goldStud);
-		metalShield.add(plateGroup);
-	}
-	const shieldRingTop = new Mesh(new TorusGeometry(shieldRadius, .028, 6, 24), matShieldEnergy);
-	shieldRingTop.rotation.x = Math.PI / 2;
-	shieldRingTop.position.y = .44;
-	const shieldRingBot = new Mesh(new TorusGeometry(shieldRadius, .028, 6, 24), matShieldEnergy);
-	shieldRingBot.rotation.x = Math.PI / 2;
-	shieldRingBot.position.y = -.44;
-	metalShield.add(shieldRingTop, shieldRingBot);
-	root.add(metalShield);
-	const dispose = () => {
-		root.traverse((obj) => {
-			if (obj instanceof Mesh) {
-				obj.geometry.dispose();
-				if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-				else obj.material.dispose();
-			}
-		});
-	};
-	return {
-		root,
-		pelvis,
-		torso,
-		neck,
-		head,
-		leftShoulder: leftArm.shoulder,
-		leftElbow: leftArm.elbow,
-		leftHand: leftArm.hand,
-		rightShoulder: rightArm.shoulder,
-		rightElbow: rightArm.elbow,
-		rightHand: rightArm.hand,
-		leftHip: leftLeg.hip,
-		leftKnee: leftLeg.knee,
-		leftFoot: leftLeg.foot,
-		rightHip: rightLeg.hip,
-		rightKnee: rightLeg.knee,
-		rightFoot: rightLeg.foot,
-		auraRing,
-		shieldDome,
-		contactShadow,
-		flightAura,
-		flightRingOuter,
-		flightRingInner,
-		liquidMetalDrop,
-		metalShield,
-		bodyMaterials,
-		basePelvisY,
-		height: 1.77,
-		stance: "boxer",
-		texturesToDispose: [],
-		dispose
-	};
-}
-/**
 * Builds a complete, articulated PS1 low-poly humanoid character rig.
 * Grounded at bottom-center (y = 0) with individual proportions, hair, face, and outfit details.
 */
 function buildArticulatedCharacter(visual, powerColorHex, contactShadowTex, studentId, powerId) {
-	if (studentId === "pedro_azevedo") return buildPedroAzevedoRig(powerColorHex, contactShadowTex);
+	if (studentId === "pedro_azevedo") return buildPedroLRig(powerColorHex, contactShadowTex);
 	if (studentId === "morkai") return buildMorkaiRig(powerColorHex, contactShadowTex);
 	if (studentId === "mistushi" || powerId === "vinculo_pactual") return buildMistushiRig(powerColorHex, contactShadowTex);
 	if (studentId === "maike" || powerId === "dominio_dimensional") return buildMaikeRig(powerColorHex, contactShadowTex);
@@ -75079,7 +77189,7 @@ function animateCharacterRig(rig, clip, clipTime, elapsed, dt, airHeight, auraSt
 			rig.flightRingInner.rotation.z -= dt * 6.5;
 		}
 	}
-	if (rig.liquidMetalDrop) {
+	if (rig.liquidMetalDrop && !rig.pedroLRig) {
 		const showDrop = lanceCharge > .01;
 		rig.liquidMetalDrop.visible = showDrop;
 		if (showDrop) {
@@ -75093,7 +77203,7 @@ function animateCharacterRig(rig, clip, clipTime, elapsed, dt, airHeight, auraSt
 			dropMat.emissiveIntensity = .75 + lanceCharge * .95;
 		}
 	}
-	if (rig.metalShield) {
+	if (rig.metalShield && !rig.pedroLRig) {
 		rig.metalShield.visible = metalShieldActive;
 		if (metalShieldActive) {
 			rig.metalShield.position.y = airHeight + 1.06;
@@ -75102,6 +77212,7 @@ function animateCharacterRig(rig, clip, clipTime, elapsed, dt, airHeight, auraSt
 			rig.metalShield.scale.set(ms, ms, ms);
 		}
 	}
+	if (rig.pedroLRig) animatePedroLSpecialRig(rig, clip, elapsed, dt, airHeight, isLevitating, lanceCharge, metalShieldActive);
 	if (rig.shadowArmor) animateShadowArmor(rig.shadowArmor, shadowArmorActive, elapsed, dt, airHeight);
 	let beastShadowMult = 1;
 	let hideHumanBody = false;
@@ -75181,7 +77292,7 @@ function animateCharacterRig(rig, clip, clipTime, elapsed, dt, airHeight, auraSt
 	const aScale = (1 + Math.sin(elapsed * 8) * .08 + auraStrength * .28) * Math.max(1, beastShadowMult * .85);
 	rig.auraRing.scale.set(aScale, aScale, 1);
 	const shieldMat = rig.shieldDome.material;
-	if (shieldStrength > .02 && !metalShieldActive) {
+	if (shieldStrength > .02 && !metalShieldActive && !rig.pedroLRig) {
 		rig.shieldDome.visible = true;
 		rig.shieldDome.position.y = airHeight + (beastForm === "trex" ? 1.45 : 1.05);
 		const sDome = beastForm === "trex" ? 1.65 : beastForm === "rhino" ? 1.48 : beastForm !== "none" ? 1.32 : 1;
@@ -75224,6 +77335,7 @@ var FighterAI = class {
 		this.currentThought = "Avaliando postura e terreno...";
 		this.decisionCooldown = .25;
 		this.strafeDir = Math.random() > .5 ? 1 : -1;
+		this.lastUltimateTime = -99;
 		this.strafeSwitchTimer = 1.6;
 		this.hesitationTimer = 0;
 	}
@@ -75290,8 +77402,11 @@ var FighterAI = class {
 		const energyRatio = self.energy / self.maxEnergy;
 		const staminaRatio = self.stamina / self.maxStamina;
 		const enemyHpRatio = enemy.hp / enemy.maxHp;
+		const matchElapsed = self.matchElapsed ?? 0;
+		if (matchElapsed < 1.5) this.lastUltimateTime = -99;
+		const ultimatesLocked = matchElapsed < ULTIMATE_WARMUP_SECONDS || matchElapsed - this.lastUltimateTime < ULTIMATE_COOLDOWN_BETWEEN;
 		const unlocked = getUnlockedTechniques(self.power, self.student.rank, self.student.level || 1);
-		const readyTechs = self.power.id === "metamorfose_animal" && (self.activeBeastForm && self.activeBeastForm !== "none" || (self.beastTransformDelay ?? 0) > 0) ? [] : unlocked.filter((t) => (self.techniqueCooldowns[t.name] || 0) <= 0 && self.energy >= t.energyCost * (1 - attrs.controleEnergetico * .0025));
+		const readyTechs = self.power.id === "metamorfose_animal" && (self.activeBeastForm && self.activeBeastForm !== "none" || (self.beastTransformDelay ?? 0) > 0) ? [] : unlocked.filter((t) => (self.techniqueCooldowns[t.name] || 0) <= 0 && self.energy >= t.energyCost * (1 - attrs.controleEnergetico * .0025) && (!ultimatesLocked || !isUltimateTechnique(t)));
 		const patternAnticipation = this.memory.patternScore * .0045;
 		const dangerAwareness = attrs.reflexos / 100 * .65 + patternAnticipation - traits.arrogance * .22;
 		if (self.incomingThreat && !self.isAttacking && !self.isStunned && !self.isKnockedDown) {
@@ -75403,13 +77518,20 @@ var FighterAI = class {
 			if (self.power.id === "magnetismo") {
 				const orbitCount = self.orbitingMetalCount ?? 0;
 				const shielded = !!self.hasMetalShield;
-				if (tech.name === "Escudo de Metal") tScore += !shielded && (energyRatio < .72 || enemy.isAttacking || dist < 6.5) ? 44 : -25;
-				else if (tech.name === "Lança de Ferro Condensado") tScore += (shielded ? 62 : 42) + (dist >= 3.2 && energyRatio >= .4 ? 14 : -10);
-				else if (tech.name === "Atração Magnética") tScore += orbitCount < 3 ? 32 : -35;
-				else if (tech.name === "Repulsão Magnética") tScore += orbitCount > 0 ? 46 : -16;
-				else if (tech.name === "Jab Magnético") tScore += dist <= 3.1 ? 26 : -35;
-				else if (tech.name === "Impacto Eletromagnético") tScore += dist <= 4.3 ? 28 : -20;
-				else if (tech.name === "Projétil Metálico") tScore += dist >= 3.4 ? 22 : -8;
+				const lv = self.student.level || 1;
+				const lowHpClutch = lv >= 60 && hpRatio <= .3;
+				if (tech.name === "Ponta Incandescente Suprema") tScore += lowHpClutch && energyRatio >= .32 ? 120 : -999;
+				else if (tech.name === "Terremoto & Esfera de Ferro") tScore += lv >= 80 && energyRatio >= .52 && dist >= 2.6 ? 68 : -24;
+				else if (tech.name === "Escudo Magnético" || tech.name === "Escudo de Metal") tScore += !shielded && (energyRatio < .72 || enemy.isAttacking || dist < 6.2) ? 46 : -30;
+				else if (tech.name === "Armadura Magnética") tScore += lv >= 40 && energyRatio >= .45 && (hpRatio < .85 || dist < 6.5) ? 52 : -18;
+				else if (tech.name === "Soberania Magnética Planetária") tScore += lv >= 100 && energyRatio >= .76 && (hpRatio < .75 || enemy.hp / enemy.maxHp > .38) ? 74 : -35;
+				else if (tech.name === "Domínio Magnético Urbano") tScore += lv >= 85 && energyRatio >= .58 && dist >= 3.2 ? 60 : -22;
+				else if (tech.name === "Ponta de Ferro Líquido" || tech.name === "Lança de Ferro Condensado") tScore += lowHpClutch ? 92 : (shielded ? 52 : 38) + (dist >= 2.8 && energyRatio >= .25 ? 14 : -12);
+				else if (tech.name === "Atração Magnética") tScore += orbitCount < 3 ? 34 : -36;
+				else if (tech.name === "Repulsão Magnética") tScore += orbitCount > 0 ? 46 : -14;
+				else if (tech.name === "Jab Magnético") tScore += dist <= 3.1 ? 30 : -35;
+				else if (tech.name === "Impacto Eletromagnético") tScore += dist <= 4.6 ? 30 : -18;
+				else if (tech.name === "Projétil Metálico") tScore += dist >= 3.4 ? 26 : -8;
 			}
 			if (self.power.id === "manipulacao_espacial_desejos") {
 				if (tech.name === "Intangibilidade") tScore += enemy.isAttacking || self.incomingThreat || dist < 4 ? 48 : 10;
@@ -75668,16 +77790,28 @@ var FighterAI = class {
 			const away = nearestCover.position.clone().sub(enemy.position).setY(0).normalize();
 			moveTarget = nearestCover.position.clone().addScaledVector(away, nearestCover.radius + 1.1);
 		} else if (chosenState === "Observação" && envZoneTarget) moveTarget = envZoneTarget.clone();
+		const selectedTech = chosenState === "Ataque especial" || chosenState === "Preparação de técnica" ? bestTech : void 0;
+		if (selectedTech && isUltimateTechnique(selectedTech)) this.lastUltimateTime = matchElapsed;
 		return {
 			state: chosenState,
 			thought: this.currentThought,
-			chosenTechnique: chosenState === "Ataque especial" || chosenState === "Preparação de técnica" ? bestTech : void 0,
+			chosenTechnique: selectedTech,
 			moveTarget,
 			usePropId: chosenState === "Ataque especial" ? creativePropId : void 0,
 			strafeDir: this.strafeDir
 		};
 	}
 };
+var ULTIMATE_WARMUP_SECONDS = 22;
+var ULTIMATE_COOLDOWN_BETWEEN = 14;
+var ULTIMATE_NAME_PATTERN = /soberania|dom[ií]nio|terremoto|incandescente|possess[aã]o|explos[aã]o nuclear|expans[aã]o|vazio|port[aã]o|suprem|tit[aã]|pacto|mega|f[uú]ria|armadura magn[eé]tica|absoluto|planet[aá]ri/i;
+function isUltimateTechnique(tech) {
+	if (tech.energyCost >= 34) return true;
+	if (tech.cooldown >= 8) return true;
+	if ((tech.unlockLevel ?? 1) >= 40) return true;
+	if (tech.damageMultiplier >= 2.2) return true;
+	return ULTIMATE_NAME_PATTERN.test(tech.name);
+}
 function findNearestCoverProp(selfPos, enemyPos, props) {
 	let best = null;
 	let bestDist = 1e400;
@@ -77736,8 +79870,8 @@ var RESOLUTION_MAP = {
 var _vA = new Vector3();
 var _vB = new Vector3();
 var _vC = new Vector3();
-var _projVec = new Vector3();
-function detectSoftwareGl() {
+new Vector3();
+function detectSoftwareGl$2() {
 	try {
 		const gl = document.createElement("canvas").getContext("webgl2");
 		if (!gl) return true;
@@ -77780,6 +79914,7 @@ var CombatEngine = class {
 		this.cinematicBanner = null;
 		this.cinematicBannerTimer = 0;
 		this.possessionCutscene = null;
+		this.pedroUltimateCutscene = null;
 		this.winnerSide = null;
 		this.finishReason = null;
 		this.matchFinishEmitted = false;
@@ -77846,7 +79981,8 @@ var CombatEngine = class {
 				this.renderer.setSize(internalW, internalH, false);
 				ps1ShaderUniforms.uSnapRes.value.set(220, 140);
 			} else {
-				this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+				const isMobileDevice = typeof window !== "undefined" && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) <= 640);
+				this.renderer.setPixelRatio(isMobileDevice ? 1 : Math.min(window.devicePixelRatio, 1.5));
 				this.renderer.setSize(cw, ch, false);
 				ps1ShaderUniforms.uSnapRes.value.set(280, 180);
 			}
@@ -77855,7 +79991,7 @@ var CombatEngine = class {
 		this.graphics = { ...initialGraphics };
 		this.currentArenaId = initialArenaId;
 		this.callbacks = callbacks;
-		this.isSoftwareGl = detectSoftwareGl();
+		this.isSoftwareGl = detectSoftwareGl$2();
 		this.scene = new Scene();
 		this.scene.background = new Color("#101628");
 		this.scene.fog = new FogExp2("#101628", .015);
@@ -77879,10 +80015,13 @@ var CombatEngine = class {
 		dom.addEventListener("webglcontextlost", (e) => {
 			e.preventDefault();
 		});
-		const pmrem = new PMREMGenerator(this.renderer);
-		this.scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-		pmrem.dispose();
-		this.hemiLight = new HemisphereLight("#8cb3d4", "#26201c", 1);
+		const isMobileDevice = typeof window !== "undefined" && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) <= 640);
+		if (!isMobileDevice && !this.isSoftwareGl) {
+			const pmrem = new PMREMGenerator(this.renderer);
+			this.scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+			pmrem.dispose();
+		}
+		this.hemiLight = new HemisphereLight("#8cb3d4", "#26201c", isMobileDevice ? 1.18 : 1);
 		this.scene.add(this.hemiLight);
 		this.keyLight = new DirectionalLight("#ffdfb0", 1.65);
 		this.keyLight.position.set(8, 14, 7);
@@ -77933,7 +80072,7 @@ var CombatEngine = class {
 			this.resizeObserver.observe(this.container);
 		}
 		this.handleResize();
-		if (!this.isSoftwareGl) this.renderer.compile(this.scene, this.camera);
+		if (!this.isSoftwareGl && !isMobileDevice) this.renderer.compile(this.scene, this.camera);
 		this.lastNow = performance.now();
 		this.startLoop();
 	}
@@ -77950,12 +80089,13 @@ var CombatEngine = class {
 		const quality = settings.quality || "high";
 		soundSynth.enabled = settings.soundEnabled;
 		ps1ShaderUniforms.uJitterEnabled.value = settings.vertexJitter ? 1 : 0;
+		const isMobileDevice = typeof window !== "undefined" && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) <= 640);
 		const allowShadows = !this.isSoftwareGl && quality !== "low";
 		this.renderer.shadowMap.enabled = allowShadows;
-		this.renderer.shadowMap.type = quality === "high" || quality === "ultra" ? 2 : 0;
+		this.renderer.shadowMap.type = !isMobileDevice && (quality === "high" || quality === "ultra") ? 2 : 0;
 		this.keyLight.castShadow = allowShadows;
 		if (allowShadows) {
-			const smSize = quality === "ultra" ? 2048 : quality === "high" ? 1024 : 512;
+			const smSize = isMobileDevice ? 512 : quality === "ultra" ? 2048 : quality === "high" ? 1024 : 512;
 			if (this.keyLight.shadow.mapSize.width !== smSize) {
 				this.keyLight.shadow.mapSize.set(smSize, smSize);
 				if (this.keyLight.shadow.map) {
@@ -78137,14 +80277,39 @@ var CombatEngine = class {
 		return this.startMaikePossessionCutscene(f);
 	}
 	/**
-	* Allows skipping the paused Nhar'Zul possession cutscene straight to the 5m Titan (10x HP) state.
+	* Manually triggers Pedro L's paused 4-act 3D anime cutscene (Lv.60 Ponta Incandescente Suprema or Lv.80 Terremoto & Esfera de Ferro).
+	*/
+	commandPedroUltimate(side, type) {
+		if (!this.fighters || this.phase !== "fighting" && this.phase !== "intro") return false;
+		if (this.possessionCutscene || this.pedroUltimateCutscene) return false;
+		const f = this.fighters[side - 1];
+		if (!f || f.power.id !== "magnetismo" || f.isKO || f.isSurrendered) return false;
+		const lv = f.student.level || 1;
+		if (type === "incandescent_spike") {
+			if (lv < PEDRO_L_CONFIG.unlocks.incandescentSpike) return false;
+			if (f.hp / Math.max(1, f.maxHp) > PEDRO_L_CONFIG.lowHpThreshold) return false;
+			if (f.energy < 35) return false;
+			f.energy = Math.max(0, f.energy - 35);
+		} else {
+			if (lv < PEDRO_L_CONFIG.unlocks.earthquakeIronSphere) return false;
+			if (f.energy < 45) return false;
+			f.energy = Math.max(0, f.energy - 45);
+		}
+		return this.startPedroUltimateCutscene(f, type);
+	}
+	/**
+	* Allows skipping the active paused 3D cutscene (Maike's Possession or Pedro L's Ultimate).
 	*/
 	skipMaikePossessionCutscene() {
+		if (this.pedroUltimateCutscene) {
+			this.finishPedroUltimateCutscene();
+			return;
+		}
 		if (!this.possessionCutscene) return;
 		this.finishMaikePossessionCutscene();
 	}
 	startMaikePossessionCutscene(f) {
-		if (!f.maikeState || this.possessionCutscene) return false;
+		if (!f.maikeState || this.possessionCutscene || this.matchElapsed < 22) return false;
 		const m = f.maikeState;
 		m.baseMaxHp = f.maxHp;
 		m.hp = f.hp;
@@ -78480,6 +80645,471 @@ var CombatEngine = class {
 		});
 		if (progress >= 1) this.finishMaikePossessionCutscene();
 	}
+	startPedroUltimateCutscene(f, type) {
+		if (!this.fighters || this.possessionCutscene || this.pedroUltimateCutscene) return false;
+		if (this.matchElapsed < 22) return false;
+		const enemy = this.fighters[f.side === 1 ? 1 : 0];
+		if (!enemy || enemy.isKO || enemy.isSurrendered) return false;
+		const actorOrigin = f.position.clone();
+		actorOrigin.y = 0;
+		const targetOrigin = enemy.position.clone();
+		targetOrigin.y = 0;
+		const toTarget = targetOrigin.clone().sub(actorOrigin);
+		if (toTarget.lengthSq() < .01) toTarget.set(f.side === 1 ? 1 : -1, 0, 0);
+		const forwardDir = toTarget.normalize();
+		const rightDir = new Vector3(forwardDir.z, 0, -forwardDir.x).normalize();
+		f.facingYaw = Math.atan2(forwardDir.x, forwardDir.z);
+		f.rig.root.rotation.y = f.facingYaw;
+		f.velocity.set(0, 0, 0);
+		f.airHeight = 0;
+		f.pedroCutsceneType = type;
+		f.pedroCutsceneTimer = 0;
+		f.pedroCutsceneDamageDone = false;
+		const stageGroup = new Group();
+		stageGroup.name = `PedroL_Cutscene_${type}`;
+		const cracksGroup = new Group();
+		cracksGroup.position.copy(actorOrigin).setY(.05);
+		const crackColor = type === "incandescent_spike" ? "#ff6a00" : "#00e5ff";
+		for (let i = 0; i < 8; i++) {
+			const ang = i / 8 * Math.PI * 2 + i % 2 * .14;
+			const len = 3.2 + i % 3 * 1.4;
+			const crack = new Mesh(new PlaneGeometry(.16, len), new MeshBasicMaterial({
+				color: crackColor,
+				transparent: true,
+				opacity: .9,
+				side: 2,
+				blending: 2,
+				depthWrite: false
+			}));
+			crack.rotation.x = -Math.PI / 2;
+			crack.rotation.z = ang;
+			crack.position.set(Math.sin(ang) * (len * .5), 0, Math.cos(ang) * (len * .5));
+			cracksGroup.add(crack);
+		}
+		cracksGroup.scale.setScalar(.01);
+		stageGroup.add(cracksGroup);
+		const projectileMesh = type === "incandescent_spike" ? (() => {
+			const g = new ConeGeometry(.28, 2.5, 22);
+			g.rotateX(Math.PI / 2);
+			return new Mesh(g, new MeshStandardMaterial({
+				color: "#fffbeb",
+				emissive: "#ff6a00",
+				emissiveIntensity: 3.4,
+				metalness: .75,
+				roughness: .16
+			}));
+		})() : new Mesh(new DodecahedronGeometry(1.22, 1), new MeshStandardMaterial({
+			color: "#2b313c",
+			emissive: "#0c121e",
+			emissiveIntensity: .14,
+			metalness: .88,
+			roughness: .34,
+			flatShading: true
+		}));
+		projectileMesh.visible = false;
+		stageGroup.add(projectileMesh);
+		const beamGeo = new CylinderGeometry(type === "incandescent_spike" ? .34 : .55, type === "incandescent_spike" ? .14 : .35, 1, 14);
+		beamGeo.rotateX(Math.PI / 2);
+		const beamMesh = new Mesh(beamGeo, new MeshBasicMaterial({
+			color: type === "incandescent_spike" ? "#ff9422" : "#38e8ff",
+			transparent: true,
+			opacity: .78,
+			blending: 2,
+			depthWrite: false
+		}));
+		beamMesh.visible = false;
+		stageGroup.add(beamMesh);
+		const impactSphere = new Mesh(new SphereGeometry(1, 24, 24), new MeshBasicMaterial({
+			color: type === "incandescent_spike" ? "#ff7a00" : "#00d8ff",
+			transparent: true,
+			opacity: .88,
+			blending: 2,
+			depthWrite: false
+		}));
+		impactSphere.position.copy(targetOrigin).setY(1.2);
+		impactSphere.visible = false;
+		stageGroup.add(impactSphere);
+		const impactRing = new Mesh(new RingGeometry(.65, 1.35, 36), new MeshBasicMaterial({
+			color: type === "incandescent_spike" ? "#fffbeb" : "#67e8f9",
+			transparent: true,
+			opacity: .9,
+			side: 2,
+			blending: 2,
+			depthWrite: false
+		}));
+		impactRing.rotation.x = -Math.PI / 2;
+		impactRing.position.copy(targetOrigin).setY(.12);
+		impactRing.visible = false;
+		stageGroup.add(impactRing);
+		const spotLight = new PointLight(type === "incandescent_spike" ? "#ff7b00" : "#00d8ff", 7.5, 24);
+		spotLight.position.copy(actorOrigin).add(new Vector3(0, 2.8, 0)).addScaledVector(forwardDir, 1.6);
+		stageGroup.add(spotLight);
+		const savedBgColor = this.scene.background instanceof Color ? this.scene.background.clone() : null;
+		const savedFogColor = this.scene.fog instanceof Fog ? this.scene.fog.color.clone() : null;
+		const skyHex = type === "incandescent_spike" ? "#160507" : "#030d1e";
+		if (this.scene.background instanceof Color) this.scene.background.set(skyHex);
+		if (this.scene.fog instanceof Fog) this.scene.fog.color.set(skyHex);
+		this.scene.add(stageGroup);
+		this.pedroUltimateCutscene = {
+			fighterSide: f.side,
+			type,
+			elapsed: 0,
+			duration: type === "incandescent_spike" ? 5.4 : 5.6,
+			stageGroup,
+			cracksGroup,
+			projectileMesh,
+			beamMesh,
+			impactSphere,
+			impactRing,
+			spotLight,
+			savedBgColor,
+			savedFogColor,
+			actorOrigin,
+			targetOrigin,
+			forwardDir,
+			rightDir,
+			actIndex: 0,
+			damageApplied: false,
+			title: type === "incandescent_spike" ? "PONTA INCANDESCENTE SUPREMA · LIMITE CRÍTICO" : "TERREMOTO ELETROMAGNÉTICO · RUPTURA DA ARENA",
+			subtitle: type === "incandescent_spike" ? "Com menos de 30% de vida, Pedro L força o magnetismo ao extremo!" : "Pedro L inverte o campo magnético do solo — a arena inteira treme e racha!"
+		};
+		this.cameraShake = .38;
+		soundSynth.playPowerCast("area");
+		this.pushLog(f.student.name, type === "incandescent_spike" ? "CUTSCENE · Nv.60+ (HP ≤ 30%): Pedro L ativou a PONTA INCANDESCENTE SUPREMA!" : "CUTSCENE · Nv.80+: Pedro L iniciou o TERREMOTO ELETROMAGNÉTICO & ESFERA GIGANTE DE FERRO!", "power");
+		this.emitHud();
+		return true;
+	}
+	clearPedroUltimateCutsceneVisuals() {
+		const cs = this.pedroUltimateCutscene;
+		if (!cs) return;
+		if (cs.savedBgColor && this.scene.background instanceof Color) this.scene.background.copy(cs.savedBgColor);
+		if (cs.savedFogColor && this.scene.fog instanceof Fog) this.scene.fog.color.copy(cs.savedFogColor);
+		this.scene.remove(cs.stageGroup);
+		cs.stageGroup.traverse((obj) => {
+			if (obj instanceof Mesh) {
+				obj.geometry.dispose();
+				if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+				else obj.material.dispose();
+			}
+		});
+		if (this.fighters) {
+			const f = this.fighters[cs.fighterSide - 1];
+			if (f) {
+				f.pedroCutsceneType = null;
+				f.pedroCutsceneTimer = 0;
+				f.pedroCutsceneDamageDone = false;
+				if (f.rig.pedroLRig) {
+					f.rig.pedroLRig.state.cutsceneActive = false;
+					f.rig.pedroLRig.state.cutsceneType = null;
+					f.rig.pedroLRig.state.cutsceneTimer = 0;
+					f.rig.pedroLRig.setExpression("serio");
+				}
+			}
+		}
+		this.pedroUltimateCutscene = null;
+	}
+	/**
+	* Applies guaranteed, unblockable cinematic impact damage for Pedro L's 2 ultimate cutscenes.
+	* Fires at Act 4 detonation (or immediately if skipped early) and is guarded by cs.damageApplied.
+	*/
+	applyPedroCutsceneImpactDamage() {
+		const cs = this.pedroUltimateCutscene;
+		if (!cs || cs.damageApplied || !this.fighters) return;
+		cs.damageApplied = true;
+		const f = this.fighters[cs.fighterSide - 1];
+		const enemy = this.fighters[cs.fighterSide === 1 ? 1 : 0];
+		if (!f || !enemy || enemy.isKO || enemy.isSurrendered) return;
+		const lv = f.student.level || 1;
+		const targetPos = enemy.position.clone().setY(enemy.airHeight + 1.15);
+		const pushDir = enemy.position.clone().sub(f.position).setY(0);
+		if (pushDir.lengthSq() < .01) pushDir.copy(cs.forwardDir);
+		pushDir.normalize();
+		enemy.dodgeInvulnTimer = 0;
+		enemy.counterWindowTimer = 0;
+		enemy.shieldTimer = 0;
+		if (enemy.clip === "block") enemy.clip = "hit";
+		if (cs.type === "incandescent_spike") {
+			const impactDmg = Math.max(1, Math.round(enemy.maxHp * PEDRO_L_CONFIG.incandescentDamageRatio));
+			enemy.hp = Math.max(0, enemy.hp - impactDmg);
+			f.damageDealt += impactDmg;
+			f.comboCount += 1;
+			f.comboResetTimer = 2.8;
+			enemy.velocity.addScaledVector(pushDir, 15.5);
+			enemy.stunTimer = Math.max(enemy.stunTimer, .75);
+			enemy.knockdownTimer = Math.max(enemy.knockdownTimer, .95);
+			enemy.airVelY = Math.max(enemy.airVelY, 3.8);
+			this.vfx.spawnExplosion(targetPos, "#fffbeb", "#ff6a00", 3.6);
+			this.vfx.spawnImpactBurst(targetPos, "#ff7b00", true);
+			this.arena.spawnImpactDecal?.(enemy.position.x, enemy.position.z, 2.4, "scorch");
+			this.arena.spawnDebrisBurst?.(enemy.position.x, .5, enemy.position.z, "#f97316", 10);
+			this.spawnFloatingText(targetPos.clone().setY(2.15), `-${impactDmg}! (70% HP)`, "#fde047", true);
+			soundSynth.playHit(true);
+			this.cameraShake = .85;
+			this.crowdExcitement = 1;
+			this.cinematicBanner = `PONTA INCANDESCENTE SUPREMA · -${impactDmg} HP!`;
+			this.cinematicBannerTimer = 2.6;
+			this.pushLog(f.student.name, `PONTA INCANDESCENTE SUPREMA perfurou ${enemy.student.name} causando 70% da vida máxima (${impactDmg} de dano)!`, "power");
+		} else {
+			const sphereDmg = Math.max(1, Math.min(Math.round(enemy.maxHp * .55), Math.max(Math.round(enemy.maxHp * .45), Math.round(180 + lv * 2.2))));
+			enemy.hp = Math.max(0, enemy.hp - sphereDmg);
+			f.damageDealt += sphereDmg;
+			f.comboCount += 1;
+			f.comboResetTimer = 2.8;
+			enemy.velocity.addScaledVector(pushDir, 15);
+			enemy.stunTimer = Math.max(enemy.stunTimer, .7);
+			enemy.knockdownTimer = Math.max(enemy.knockdownTimer, .95);
+			enemy.airVelY = Math.max(enemy.airVelY, 3.5);
+			this.vfx.spawnExplosion(targetPos, "#00e5ff", "#cbd5e1", 3.8);
+			this.vfx.spawnImpactBurst(targetPos, "#00d8ff", true);
+			this.arena.spawnImpactDecal?.(enemy.position.x, enemy.position.z, 2.6, "crater");
+			this.arena.spawnDebrisBurst?.(enemy.position.x, .5, enemy.position.z, "#94a3b8", 12);
+			this.spawnFloatingText(targetPos.clone().setY(2.15), `-${sphereDmg}!`, "#38e8ff", true);
+			soundSynth.playHit(true);
+			this.cameraShake = .82;
+			this.crowdExcitement = 1;
+			this.cinematicBanner = `TERREMOTO & ESFERA DE FERRO · -${sphereDmg} HP!`;
+			this.cinematicBannerTimer = 2.6;
+			this.pushLog(f.student.name, `ESFERA GIGANTE DE FERRO esmagou ${enemy.student.name} após o terremoto eletromagnético (${sphereDmg} de dano)!`, "power");
+		}
+		if (enemy.hp <= 0) {
+			enemy.isKO = true;
+			enemy.clip = "ko";
+			enemy.velocity.addScaledVector(pushDir, 6.5);
+			enemy.airVelY = 3.8;
+		} else {
+			enemy.clip = "knockdown";
+			enemy.clipTime = 0;
+		}
+		this.emitHud();
+	}
+	finishPedroUltimateCutscene() {
+		const cs = this.pedroUltimateCutscene;
+		if (!cs || !this.fighters) {
+			this.clearPedroUltimateCutsceneVisuals();
+			return;
+		}
+		if (!cs.damageApplied) this.applyPedroCutsceneImpactDamage();
+		const f = this.fighters[cs.fighterSide - 1];
+		this.clearPedroUltimateCutsceneVisuals();
+		if (f) {
+			f.clip = "cast";
+			f.clipTime = 0;
+			f.actionLockTimer = .45;
+		}
+		this.emitHud();
+	}
+	updatePedroUltimateCutscene(rawDt) {
+		const cs = this.pedroUltimateCutscene;
+		if (!cs || !this.fighters) return;
+		const f = this.fighters[cs.fighterSide - 1];
+		const enemy = this.fighters[cs.fighterSide === 1 ? 1 : 0];
+		if (!f || !enemy) {
+			this.clearPedroUltimateCutsceneVisuals();
+			return;
+		}
+		cs.elapsed += rawDt;
+		const t = cs.elapsed;
+		const dur = cs.duration;
+		const progress = MathUtils.clamp(t / dur, 0, 1);
+		if (f.rig.pedroLRig) {
+			const ps = f.rig.pedroLRig.state;
+			ps.cutsceneActive = true;
+			ps.cutsceneType = cs.type;
+			ps.cutsceneTimer = cs.type === "incandescent_spike" ? Math.max(0, (t - .85) * 1.05) : Math.max(0, Math.min(1.78, (t - .55) * .72));
+		}
+		const distToEnemy = cs.actorOrigin.distanceTo(cs.targetOrigin);
+		if (cs.type === "incandescent_spike") {
+			if (t < 1.35) {
+				const a1 = t / 1.35;
+				cs.title = "PONTA INCANDESCENTE SUPREMA · LIMITE CRÍTICO";
+				cs.subtitle = "Com HP abaixo de 30%, Pedro L concentra todo seu magnetismo em um único ponto!";
+				cs.cracksGroup.scale.setScalar(MathUtils.lerp(.15, .85, a1));
+				cs.projectileMesh.visible = false;
+				cs.beamMesh.visible = false;
+				cs.impactSphere.visible = false;
+				cs.impactRing.visible = false;
+				if (Math.random() < .55) this.vfx.spawnTrailParticle(cs.actorOrigin.clone().add(new Vector3((Math.random() - .5) * 1.4, .8 + Math.random() * 1.4, (Math.random() - .5) * 1.4)), "#ff7a00", .7);
+				const camPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, MathUtils.lerp(1.75, 1.38, a1)).addScaledVector(cs.rightDir, MathUtils.lerp(.35, -.22, a1));
+				camPos.y = MathUtils.lerp(1.56, 1.64, a1);
+				const camLook = cs.actorOrigin.clone().setY(1.58);
+				this.camera.position.lerp(camPos, 1 - Math.exp(-7.5 * rawDt));
+				this.camLookCurrent.lerp(camLook, 1 - Math.exp(-8 * rawDt));
+				this.camera.lookAt(this.camLookCurrent);
+			} else if (t < 2.95) {
+				const a2 = (t - 1.35) / 1.6;
+				if (cs.actIndex < 1) {
+					cs.actIndex = 1;
+					this.cameraShake = .36;
+					soundSynth.playPowerCast("projectile");
+				}
+				cs.title = "INDUÇÃO TÉRMICA EXTREMA · ROTAÇÃO SUPERSÔNICA";
+				cs.subtitle = "A ponta de ferro gira em velocidade supersônica até atingir incandescência branca!";
+				cs.cracksGroup.scale.setScalar(.95 + Math.sin(t * 24) * .08);
+				cs.spotLight.intensity = 8 + a2 * 8;
+				this.cameraShake = Math.max(this.cameraShake, .12 + a2 * .22);
+				if (Math.random() < .75) this.vfx.spawnTrailParticle(cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 1).add(new Vector3((Math.random() - .5) * .9, 1.35 + (Math.random() - .5) * .6, (Math.random() - .5) * .9)), a2 > .55 ? "#fffbeb" : "#ff6a00", .85);
+				const orbitAng = a2 * Math.PI * .85 - .45;
+				const camPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, Math.cos(orbitAng) * 2.85).addScaledVector(cs.rightDir, Math.sin(orbitAng) * 2.85);
+				camPos.y = MathUtils.lerp(1.42, 1.85, a2);
+				const camLook = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, .75).setY(1.38);
+				this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+				this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7 * rawDt));
+				this.camera.lookAt(this.camLookCurrent);
+			} else if (t < 4.15) {
+				const a3 = (t - 2.95) / 1.2;
+				if (cs.actIndex < 2) {
+					cs.actIndex = 2;
+					this.cameraShake = .58;
+					this.vfx.spawnExplosion(cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 1.1).setY(1.4), "#fffbeb", "#ff6a00", 2.2);
+					soundSynth.playHit(true);
+				}
+				cs.title = "DISPARO INCANDESCENTE · 70% DA VIDA MÁXIMA";
+				cs.subtitle = "Pedro L dispara a Ponta Incandescente Suprema rasgando o ar direto contra o adversário!";
+				if (f.rig.pedroLRig) f.rig.pedroLRig.liquidIronGroup.visible = false;
+				const spearT = Math.min(1, a3 * 1.15);
+				const spearPos = cs.actorOrigin.clone().lerp(cs.targetOrigin, spearT).setY(MathUtils.lerp(1.42, 1.2, spearT));
+				cs.projectileMesh.visible = true;
+				cs.projectileMesh.position.copy(spearPos);
+				cs.projectileMesh.lookAt(cs.targetOrigin.x, 1.2, cs.targetOrigin.z);
+				cs.projectileMesh.rotation.z += rawDt * 38;
+				const beamLen = Math.max(.5, cs.actorOrigin.distanceTo(spearPos));
+				cs.beamMesh.visible = true;
+				cs.beamMesh.position.copy(cs.actorOrigin).lerp(spearPos, .5).setY(1.32);
+				cs.beamMesh.lookAt(spearPos.x, 1.32, spearPos.z);
+				cs.beamMesh.scale.set(1 + (1 - a3) * .5, 1 + (1 - a3) * .5, beamLen);
+				const camPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, MathUtils.lerp(-2.2, distToEnemy * .45, a3)).addScaledVector(cs.rightDir, MathUtils.lerp(2.2, 3.6, a3));
+				camPos.y = MathUtils.lerp(1.85, 2.35, a3);
+				const camLook = spearPos.clone().lerp(cs.targetOrigin.clone().setY(1.2), .5);
+				this.camera.position.lerp(camPos, 1 - Math.exp(-7 * rawDt));
+				this.camLookCurrent.lerp(camLook, 1 - Math.exp(-8 * rawDt));
+				this.camera.lookAt(this.camLookCurrent);
+			} else {
+				const a4 = Math.min(1, (t - 4.15) / 1.25);
+				if (cs.actIndex < 3) {
+					cs.actIndex = 3;
+					this.cameraShake = .88;
+					this.vfx.spawnExplosion(cs.targetOrigin.clone().setY(1.25), "#fffbeb", "#ff4d00", 4);
+					soundSynth.playPowerCast("area");
+					this.applyPedroCutsceneImpactDamage();
+				}
+				cs.title = "DETONAÇÃO INCANDESCENTE · IMPACTO FATAL!";
+				cs.subtitle = "A ponta branca incandescente atravessa a guarda e consome 70% da vida máxima do alvo!";
+				cs.projectileMesh.visible = false;
+				cs.beamMesh.visible = a4 < .35;
+				cs.impactSphere.visible = true;
+				cs.impactSphere.scale.setScalar(MathUtils.lerp(.6, 3.8, Math.pow(a4, .55)));
+				cs.impactSphere.material.opacity = Math.max(.08, .92 * (1 - a4 * .72));
+				cs.impactRing.visible = true;
+				cs.impactRing.scale.setScalar(MathUtils.lerp(.8, 5.4, a4));
+				cs.impactRing.material.opacity = Math.max(.05, .9 * (1 - a4));
+				const camPos = cs.targetOrigin.clone().addScaledVector(cs.forwardDir, -4.6).addScaledVector(cs.rightDir, MathUtils.lerp(4.4, 5.6, a4));
+				camPos.y = MathUtils.lerp(2.3, 3.2, a4);
+				const camLook = cs.targetOrigin.clone().setY(1.4);
+				this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+				this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6 * rawDt));
+				this.camera.lookAt(this.camLookCurrent);
+			}
+		} else if (t < 1.45) {
+			const a1 = t / 1.45;
+			cs.title = "TERREMOTO ELETROMAGNÉTICO · RUPTURA DA ARENA";
+			cs.subtitle = "Pedro L inverte o campo magnético do solo — fendas elétricas rasgam toda a arena!";
+			cs.cracksGroup.scale.setScalar(MathUtils.lerp(.08, 1.45, Math.pow(a1, .7)));
+			cs.projectileMesh.visible = false;
+			cs.beamMesh.visible = false;
+			cs.impactSphere.visible = false;
+			cs.impactRing.visible = false;
+			this.cameraShake = Math.max(this.cameraShake, .44);
+			if (Math.random() < .7) this.vfx.spawnTrailParticle(cs.actorOrigin.clone().add(new Vector3((Math.random() - .5) * 4.2, .25, (Math.random() - .5) * 4.2)), "#00e5ff", .85);
+			const camPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, MathUtils.lerp(2.2, 3.1, a1)).addScaledVector(cs.rightDir, MathUtils.lerp(-.9, 1.1, a1));
+			camPos.y = MathUtils.lerp(1.25, 1.05, a1);
+			const camLook = cs.actorOrigin.clone().setY(1.38);
+			this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+			this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7 * rawDt));
+			this.camera.lookAt(this.camLookCurrent);
+		} else if (t < 3.1) {
+			const a2 = (t - 1.45) / 1.65;
+			if (cs.actIndex < 1) {
+				cs.actIndex = 1;
+				this.cameraShake = .52;
+				this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(2.8), "#00e5ff", "#94a3b8", 2.4);
+				soundSynth.playPowerCast("area");
+			}
+			cs.title = "CONDENSAÇÃO MAGNÉTICA · ESFERA GIGANTE DE FERRO";
+			cs.subtitle = "Dezenas de detritos arrancados da arena se fundem em uma esfera colossal acima de Pedro L!";
+			cs.cracksGroup.scale.setScalar(1.45 + Math.sin(t * 16) * .08);
+			this.cameraShake = Math.max(this.cameraShake, .22);
+			const camPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, MathUtils.lerp(-2.8, -3.9, a2)).addScaledVector(cs.rightDir, MathUtils.lerp(2.8, -2.6, a2));
+			camPos.y = MathUtils.lerp(.95, 1.85, a2);
+			const camLook = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, .7).setY(MathUtils.lerp(1.8, 3.1, a2));
+			this.camera.position.lerp(camPos, 1 - Math.exp(-5.8 * rawDt));
+			this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.2 * rawDt));
+			this.camera.lookAt(this.camLookCurrent);
+		} else if (t < 4.35) {
+			const a3 = (t - 3.1) / 1.25;
+			if (cs.actIndex < 2) {
+				cs.actIndex = 2;
+				this.cameraShake = .6;
+				this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(3.1), "#00e5ff", "#ffffff", 2.4);
+				soundSynth.playHit(true);
+			}
+			cs.title = "ARREMESSO METEÓRICO · ESFERA DE FERRO";
+			cs.subtitle = "Pedro L impulsiona a esfera gigante de ferro em rota de colisão total!";
+			if (f.rig.pedroLRig) f.rig.pedroLRig.giantIronSphereGroup.visible = false;
+			const throwT = Math.min(1, Math.pow(a3, .92));
+			const startPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, .8).setY(3.25);
+			const endPos = cs.targetOrigin.clone().setY(1.25);
+			const spherePos = startPos.lerp(endPos, throwT);
+			cs.projectileMesh.visible = true;
+			cs.projectileMesh.position.copy(spherePos);
+			cs.projectileMesh.rotation.y += rawDt * 9.5;
+			cs.projectileMesh.rotation.x += rawDt * 6.5;
+			const beamLen = Math.max(.5, cs.actorOrigin.distanceTo(spherePos));
+			cs.beamMesh.visible = true;
+			cs.beamMesh.position.copy(cs.actorOrigin).setY(2.2).lerp(spherePos, .5);
+			cs.beamMesh.lookAt(spherePos);
+			cs.beamMesh.scale.set(.85, .85, beamLen);
+			const camPos = cs.actorOrigin.clone().lerp(cs.targetOrigin, a3 * .65).addScaledVector(cs.rightDir, MathUtils.lerp(4.8, 5.8, a3));
+			camPos.y = MathUtils.lerp(2.8, 2.2, a3);
+			const camLook = spherePos.clone();
+			this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+			this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7.5 * rawDt));
+			this.camera.lookAt(this.camLookCurrent);
+		} else {
+			const a4 = Math.min(1, (t - 4.35) / 1.25);
+			if (cs.actIndex < 3) {
+				cs.actIndex = 3;
+				this.cameraShake = .92;
+				this.vfx.spawnExplosion(cs.targetOrigin.clone().setY(1.25), "#00e5ff", "#94a3b8", 4.4);
+				soundSynth.playPowerCast("area");
+				this.applyPedroCutsceneImpactDamage();
+			}
+			cs.title = "IMPACTO COLOSSAL · CRATERA MAGNÉTICA!";
+			cs.subtitle = "A esfera gigante de ferro esmaga o solo gerando uma onda de choque eletromagnética!";
+			cs.projectileMesh.visible = a4 < .25;
+			cs.beamMesh.visible = false;
+			cs.impactSphere.visible = false;
+			cs.impactRing.visible = true;
+			cs.impactRing.scale.setScalar(MathUtils.lerp(1, 6.2, a4));
+			cs.impactRing.material.opacity = Math.max(.05, .92 * (1 - a4));
+			const camPos = cs.targetOrigin.clone().addScaledVector(cs.forwardDir, -5.2).addScaledVector(cs.rightDir, MathUtils.lerp(4.8, 6, a4));
+			camPos.y = MathUtils.lerp(2.6, 3.6, a4);
+			const camLook = cs.targetOrigin.clone().setY(1.4);
+			this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+			this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6 * rawDt));
+			this.camera.lookAt(this.camLookCurrent);
+		}
+		if (this.cameraShake > .005) {
+			this.camera.position.x += (Math.random() - .5) * this.cameraShake * .58;
+			this.camera.position.y += (Math.random() - .5) * this.cameraShake * .46;
+			this.cameraShake = Math.max(0, this.cameraShake - rawDt * 1.4);
+		}
+		animateCharacterRig(f.rig, "cast", t, t, rawDt, 0, 1, 0, 1, false, cs.type === "incandescent_spike" ? 1 : 0, false, false, "none");
+		if (cs.damageApplied) {
+			enemy.clipTime += rawDt;
+			animateCharacterRig(enemy.rig, enemy.isKO ? "ko" : "knockdown", t, enemy.clipTime, rawDt, enemy.airHeight, 0, 0, 1, false, 0, false, false, enemy.beastForm);
+		}
+		if (progress >= 1) this.finishPedroUltimateCutscene();
+	}
 	/**
 	* Manually toggles Maike's Kamui Intangibility in live battle (strictly Level 10+).
 	*/
@@ -78657,6 +81287,7 @@ var CombatEngine = class {
 	}
 	clearCutscene() {
 		this.clearPossessionCutsceneVisuals();
+		this.clearPedroUltimateCutsceneVisuals();
 		if (this.cutsceneRig) {
 			this.scene.remove(this.cutsceneRig.root);
 			this.cutsceneRig.dispose();
@@ -78781,7 +81412,18 @@ var CombatEngine = class {
 			lanceChargeProgress: 0,
 			metalShieldTimer: 0,
 			metalShieldHp: 0,
+			metalShieldMaxHp: 120,
 			orbitingMetals: [],
+			pedroArmorTimer: 0,
+			pedroArmorSupreme: false,
+			pedroArmorDamage: 0,
+			pedroSpheresTimer: 0,
+			pedroUrbanTimer: 0,
+			pedroPlanetaryTimer: 0,
+			pedroExhaustionTimer: 0,
+			pedroCutsceneType: null,
+			pedroCutsceneTimer: 0,
+			pedroCutsceneDamageDone: false,
 			intangibleTimer: 0,
 			shadowArmorTimer: 0,
 			beastForm: "none",
@@ -79020,6 +81662,12 @@ var CombatEngine = class {
 		this.arena.update(rawDt, this.matchElapsed, this.crowdExcitement);
 		if (this.paused) {
 			if (this.cameraMode === "orbit") this.updateFreeCamera(rawDt);
+			return;
+		}
+		if (this.pedroUltimateCutscene) {
+			this.updatePedroUltimateCutscene(rawDt);
+			this.vfx.update(rawDt);
+			this.emitHudThrottled(rawDt);
 			return;
 		}
 		if (this.possessionCutscene) {
@@ -79738,30 +82386,75 @@ var CombatEngine = class {
 		}
 		const distToEnemyHoriz = Math.hypot(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
 		if (f.power.id === "magnetismo") {
-			const canLevitate = !f.isKO && !f.isSurrendered && f.knockdownTimer <= 0 && f.stunTimer <= 0;
-			const chargingLance = f.isCharging && f.pendingTech?.name === "Lança de Ferro Condensado";
-			const recoveringInAir = f.aiState === "Recuperação de energia" || f.aiState === "Preparação de técnica";
+			const lv = f.student.level || 1;
+			if (f.pedroArmorTimer > 0) f.pedroArmorTimer = Math.max(0, f.pedroArmorTimer - dt);
+			if (f.pedroArmorTimer <= 0) {
+				f.pedroArmorSupreme = false;
+				f.pedroArmorDamage = Math.max(0, f.pedroArmorDamage - dt * .2);
+			} else f.pedroArmorDamage = Math.max(0, f.pedroArmorDamage - dt * .08);
+			f.pedroSpheresTimer = 0;
+			if (f.pedroUrbanTimer > 0) f.pedroUrbanTimer = Math.max(0, f.pedroUrbanTimer - dt);
+			if (f.pedroPlanetaryTimer > 0) f.pedroPlanetaryTimer = Math.max(0, f.pedroPlanetaryTimer - dt);
+			if (f.pedroExhaustionTimer > 0) f.pedroExhaustionTimer = Math.max(0, f.pedroExhaustionTimer - dt);
+			const canFlightUnlock = lv >= 15;
+			const canLevitate = canFlightUnlock && !f.isKO && !f.isSurrendered && f.knockdownTimer <= 0 && f.stunTimer <= 0 && f.pedroExhaustionTimer <= 0;
+			const chargingLance = f.isCharging && (f.pendingTech?.name === "Ponta de Ferro Líquido" || f.pendingTech?.name === "Lança de Ferro Condensado");
+			const recoveringInAir = canFlightUnlock && (f.aiState === "Recuperação de energia" || f.aiState === "Preparação de técnica");
 			if (!canLevitate) {
 				f.isLevitating = false;
 				f.targetAltitude = 0;
-				f.metalShieldTimer = 0;
-				f.metalShieldHp = 0;
+				if (f.isKO || f.isSurrendered || f.knockdownTimer > 0) {
+					f.metalShieldTimer = 0;
+					f.metalShieldHp = 0;
+				}
+			} else if (f.pedroCutsceneType === "earthquake_iron_sphere") {
+				f.isLevitating = false;
+				f.targetAltitude = 0;
+			} else if (f.pedroPlanetaryTimer > 0) {
+				f.isLevitating = true;
+				f.targetAltitude = 3.1;
+			} else if (f.pedroUrbanTimer > 0) {
+				f.isLevitating = true;
+				f.targetAltitude = 2.75;
 			} else if (chargingLance || metalShieldActive || recoveringInAir) {
 				f.isLevitating = true;
-				f.targetAltitude = chargingLance ? 2.45 : 2.3;
-			} else if (!f.isLevitating && f.energy > 24 && (distToEnemyHoriz > 2.9 && f.aiState !== "Ataque básico" || f.orbitingMetals.length > 0)) {
+				f.targetAltitude = chargingLance ? 2.45 : 2.25;
+			} else if (!f.isLevitating && f.energy > f.maxEnergy * .24 && (distToEnemyHoriz > 2.9 && f.aiState !== "Ataque básico" || f.orbitingMetals.length > 0)) {
 				f.isLevitating = true;
-				f.targetAltitude = 1.95 + Math.random() * .55;
-			} else if (f.isLevitating && !metalShieldActive && (f.energy < 12 || distToEnemyHoriz < 2.35 && f.aiState === "Ataque básico")) {
+				f.targetAltitude = 1.9 + Math.random() * .5;
+			} else if (f.isLevitating && !metalShieldActive && (f.energy < f.maxEnergy * .1 || distToEnemyHoriz < 2.35 && f.aiState === "Ataque básico")) {
 				f.isLevitating = false;
 				f.targetAltitude = 0;
 			}
 			if (f.isLevitating) {
-				if (!metalShieldActive && !recoveringInAir) f.energy = Math.max(0, f.energy - 2.4 * dt);
+				if (!metalShieldActive && !recoveringInAir && f.pedroPlanetaryTimer <= 0 && !f.pedroCutsceneType) f.energy = Math.max(0, f.energy - f.maxEnergy * PEDRO_L_CONFIG.flightEnergyDrainPctPerSec * dt);
 				const bob = Math.sin(this.matchElapsed * 3.8 + f.side) * .14;
 				f.airHeight = MathUtils.damp(f.airHeight, f.targetAltitude + bob, 5.6, dt);
 				f.airVelY = 0;
-				if (Math.random() < (metalShieldActive ? .45 : .28)) this.vfx.spawnTrailParticle(new Vector3(f.position.x + (Math.random() - .5) * .65, Math.max(.1, f.airHeight + (metalShieldActive ? .55 : -.05)), f.position.z + (Math.random() - .5) * .65), Math.random() > .35 ? "#38e8ff" : "#ffc83b", metalShieldActive ? .58 : .48);
+				if (Math.random() < (metalShieldActive ? .45 : .28)) this.vfx.spawnTrailParticle(new Vector3(f.position.x + (Math.random() - .5) * .65, Math.max(.1, f.airHeight + (metalShieldActive ? .55 : -.05)), f.position.z + (Math.random() - .5) * .65), "#00d8ff", metalShieldActive ? .58 : .48);
+			}
+			if (f.rig.pedroLRig) {
+				const ps = f.rig.pedroLRig.state;
+				ps.level = lv;
+				ps.isFlying = f.isLevitating;
+				ps.shieldActive = metalShieldActive;
+				ps.shieldIntegrity = f.metalShieldMaxHp > 0 ? MathUtils.clamp(f.metalShieldHp / f.metalShieldMaxHp, 0, 1) : 1;
+				ps.liquidIronActive = f.lanceChargeProgress > .01;
+				ps.liquidIronMorph = f.lanceChargeProgress;
+				ps.armorActive = f.pedroArmorTimer > 0;
+				ps.armorSupreme = f.pedroArmorSupreme;
+				ps.armorDamage = f.pedroArmorDamage;
+				ps.spheresActive = false;
+				ps.sphereCount = 0;
+				ps.sphereHeatStage = 0;
+				ps.urbanDomainActive = f.pedroUrbanTimer > 0;
+				ps.urbanDomainProgress = f.pedroUrbanTimer > 0 ? MathUtils.clamp(1 - f.pedroUrbanTimer / 4.5 + .35, .2, 1) : 0;
+				ps.planetaryActive = f.pedroPlanetaryTimer > 0;
+				ps.planetaryPhase = f.pedroPlanetaryTimer > 0 ? MathUtils.clamp(1 - f.pedroPlanetaryTimer / 5.2, .05, 1) : 0;
+				ps.exhaustionTimer = f.pedroExhaustionTimer;
+				ps.cutsceneActive = f.pedroCutsceneType !== null;
+				ps.cutsceneType = f.pedroCutsceneType;
+				ps.cutsceneTimer = f.pedroCutsceneTimer;
 			}
 		}
 		if (!f.isLevitating && (f.airHeight > 0 || f.airVelY !== 0)) {
@@ -79836,8 +82529,8 @@ var CombatEngine = class {
 			f.chargeTimer -= dt;
 			f.clip = "charge";
 			f.velocity.multiplyScalar(Math.max(0, 1 - 8 * dt));
-			if (f.pendingTech?.name === "Lança de Ferro Condensado") {
-				f.lanceChargeProgress = MathUtils.clamp(1 - f.chargeTimer / 1.8, .05, 1);
+			if (f.pendingTech?.name === "Ponta de Ferro Líquido" || f.pendingTech?.name === "Lança de Ferro Condensado") {
+				f.lanceChargeProgress = MathUtils.clamp(1 - f.chargeTimer / 1.5, .05, 1);
 				if (Math.random() < .72) {
 					const handPos = new Vector3();
 					f.rig.rightHand.getWorldPosition(handPos);
@@ -79924,15 +82617,16 @@ var CombatEngine = class {
 			case "Recuperação de energia":
 				f.velocity.lerp(dirToEnemy.clone().multiplyScalar(-baseMoveSpeed * .35), Math.min(1, 6 * dt));
 				f.clip = "charge";
-				if (f.power.id === "magnetismo") {
+				if (f.power.id === "magnetismo" && (f.student.level || 1) >= 15) {
 					f.isLevitating = true;
 					f.targetAltitude = 2.3;
 					if (f.metalShieldTimer <= .15) {
-						f.metalShieldTimer = 1.9;
-						f.metalShieldHp = Math.max(f.metalShieldHp, 85);
-						f.activeTechniqueLabel = "Escudo de Metal";
+						f.metalShieldTimer = 2;
+						f.metalShieldMaxHp = 110;
+						f.metalShieldHp = Math.max(f.metalShieldHp, 95);
+						f.activeTechniqueLabel = "Escudo Magnético";
 						f.activeTechniqueTimer = 1.6;
-						this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.1), "#38e8ff", false);
+						this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.1), "#00d8ff", false);
 					}
 				}
 				if (Math.random() < .26) this.vfx.spawnTrailParticle(f.position.clone().setY(f.airHeight + 1), f.power.colorHex, .55);
@@ -79965,44 +82659,48 @@ var CombatEngine = class {
 				break;
 			case "Preparação de técnica":
 				if (decision.chosenTechnique) {
-					const isLance = decision.chosenTechnique.name === "Lança de Ferro Condensado";
+					const isLance = decision.chosenTechnique.name === "Ponta de Ferro Líquido" || decision.chosenTechnique.name === "Lança de Ferro Condensado";
 					f.isCharging = true;
-					f.chargeTimer = isLance ? 1.8 : .48;
+					f.chargeTimer = isLance ? 1.5 : .45;
 					f.lanceChargeProgress = isLance ? .05 : 0;
 					f.pendingTech = decision.chosenTechnique;
 					f.pendingPropId = decision.usePropId || null;
 					f.clip = "charge";
 					f.clipTime = 0;
 					f.activeTechniqueLabel = decision.chosenTechnique.name;
-					f.activeTechniqueTimer = isLance ? 2.4 : 1.6;
-					if (isLance) {
+					f.activeTechniqueTimer = isLance ? 2.2 : 1.6;
+					if (isLance && (f.student.level || 1) >= 15) {
 						f.isLevitating = true;
-						f.targetAltitude = 2.45;
-						f.metalShieldTimer = 2.4;
+						f.targetAltitude = 2.4;
+						f.metalShieldTimer = 2.1;
+						f.metalShieldMaxHp = 120;
 						f.metalShieldHp = Math.max(f.metalShieldHp, 110);
-						this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), "#38e8ff", true);
-						this.pushLog(f.student.name, "Voou e ergueu o Escudo de Metal para condensar a Lança de Ferro!", "power");
+						this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), "#00d8ff", true);
+						this.pushLog(f.student.name, "Modelou ferro líquido em tempo real sob proteção do Escudo Magnético!", "power");
 					}
 				}
 				break;
 			case "Ataque especial":
 				if (decision.chosenTechnique) {
-					if (decision.chosenTechnique.name === "Lança de Ferro Condensado") {
+					if (decision.chosenTechnique.name === "Ponta de Ferro Líquido" || decision.chosenTechnique.name === "Lança de Ferro Condensado") {
 						f.isCharging = true;
-						f.chargeTimer = 1.8;
+						f.chargeTimer = 1.5;
 						f.lanceChargeProgress = .05;
 						f.pendingTech = decision.chosenTechnique;
 						f.pendingPropId = null;
 						f.clip = "charge";
 						f.clipTime = 0;
-						f.isLevitating = true;
-						f.targetAltitude = 2.45;
-						f.metalShieldTimer = 2.4;
-						f.metalShieldHp = Math.max(f.metalShieldHp, 110);
-						f.activeTechniqueLabel = "Escudo de Metal → Lança Condensada";
-						f.activeTechniqueTimer = 2.4;
-						this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), "#38e8ff", true);
-						this.pushLog(f.student.name, "Voou e ergueu o Escudo de Metal para condensar a Lança de Ferro!", "power");
+						if ((f.student.level || 1) >= 15) {
+							f.isLevitating = true;
+							f.targetAltitude = 2.4;
+							f.metalShieldTimer = 2.1;
+							f.metalShieldMaxHp = 120;
+							f.metalShieldHp = Math.max(f.metalShieldHp, 110);
+						}
+						f.activeTechniqueLabel = "Ponta de Ferro Líquido";
+						f.activeTechniqueTimer = 2.2;
+						this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), "#00d8ff", true);
+						this.pushLog(f.student.name, "Solidificou ferro líquido em uma Ponta Metálica em tempo real!", "power");
 					} else this.executePowerTechnique(f, enemy, decision.chosenTechnique, decision.usePropId || null);
 				}
 				break;
@@ -80163,16 +82861,87 @@ var CombatEngine = class {
 			handPos.y = Math.max(.95, handPos.y);
 			const targetCenter = new Vector3(enemy.position.x, enemy.airHeight + 1.05, enemy.position.z);
 			const dir3D = targetCenter.clone().sub(handPos).normalize();
-			if (tech.name === "Escudo de Metal") {
-				f.isLevitating = true;
-				f.targetAltitude = 2.4;
-				f.metalShieldTimer = 3.4;
-				f.metalShieldHp = 115;
+			if (tech.name === "Escudo Magnético" || tech.name === "Escudo de Metal") {
+				const lv = f.student.level || 1;
+				f.isLevitating = lv >= 15;
+				f.targetAltitude = lv >= 15 ? 2.35 : 0;
+				f.metalShieldTimer = lv >= 20 ? 4.4 : 3.6;
+				f.metalShieldMaxHp = lv >= 100 ? 220 : lv >= 20 ? 150 : 120;
+				f.metalShieldHp = f.metalShieldMaxHp;
 				f.shieldTimer = Math.max(f.shieldTimer, 3);
-				f.energy = Math.min(f.maxEnergy, f.energy + 22);
+				f.energy = Math.min(f.maxEnergy, f.energy + 20);
 				f.clip = "charge";
-				this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.15), "#38e8ff", "#94a3b8", 1.1);
-				this.pushLog(f.student.name, "Voou e formou um Escudo de Metal giratório para carregar seu poder!", "defense");
+				this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.15), "#00d8ff", "#94a3b8", 1.15);
+				this.pushLog(f.student.name, "Ergueu o Escudo Magnético esférico reforçado por fragmentos metálicos!", "defense");
+				return;
+			}
+			if (tech.name === "Armadura Magnética") {
+				const lv = f.student.level || 1;
+				f.pedroArmorTimer = 14;
+				f.pedroArmorSupreme = lv >= 100;
+				f.pedroArmorDamage = 0;
+				f.armorBuffTimer = Math.max(f.armorBuffTimer, 14);
+				f.clip = "charge";
+				this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.05), "#00d8ff", "#cbd5e1", 1.35);
+				this.cameraShake = .24;
+				this.pushLog(f.student.name, lv >= 100 ? "Revestiu o corpo com a ARMADURA MAGNÉTICA SUPREMA de ferro líquido!" : "Revestiu o corpo dos pés aos ombros com a ARMADURA MAGNÉTICA!", "power");
+				return;
+			}
+			if (tech.name === "Domínio Magnético Urbano") {
+				f.pedroUrbanTimer = 4.5;
+				f.isLevitating = true;
+				f.targetAltitude = 2.8;
+				f.clip = "cast";
+				this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.2), "#00d8ff", "#38bdf8", 2);
+				this.vfx.spawnAreaField({
+					ownerSide: f.side,
+					techniqueName: tech.name,
+					position: enemy.position.clone(),
+					radius: 4.8,
+					damagePerTick: powerDamage * .52,
+					duration: 3.2,
+					colorHex: "#00d8ff",
+					secondaryHex: "#7dd3fc",
+					effectTag: "pull"
+				});
+				this.cameraShake = .44;
+				if (this.cameraMode === "cinematic") {
+					this.cinematicZoomTimer = 1.6;
+					this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.3);
+				}
+				this.pushLog(f.student.name, "Ativou o DOMÍNIO MAGNÉTICO URBANO — veículos e estruturas metálicas levitam no horizonte!", "power");
+				return;
+			}
+			if (tech.name === "Soberania Magnética Planetária") {
+				f.pedroPlanetaryTimer = 5.2;
+				f.pedroArmorTimer = Math.max(f.pedroArmorTimer, 14);
+				f.pedroArmorSupreme = true;
+				f.metalShieldTimer = Math.max(f.metalShieldTimer, 4.2);
+				f.metalShieldMaxHp = 240;
+				f.metalShieldHp = 240;
+				f.isLevitating = true;
+				f.targetAltitude = 3.1;
+				f.clip = "cast";
+				f.pedroExhaustionTimer = 6.2;
+				this.vfx.spawnExplosion(enemy.position.clone().setY(1.2), "#00e5ff", "#34d399", 2.6);
+				this.vfx.spawnAreaField({
+					ownerSide: f.side,
+					techniqueName: "Tempestade Planetária",
+					position: enemy.position.clone(),
+					radius: 5.8,
+					damagePerTick: powerDamage * .62,
+					duration: 3.6,
+					colorHex: "#00e5ff",
+					secondaryHex: "#34d399",
+					effectTag: "pull"
+				});
+				this.cameraShake = .62;
+				this.crowdExcitement = 1;
+				if (this.cameraMode === "cinematic") {
+					this.cinematicZoomTimer = 2.4;
+					this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.5);
+				}
+				this.pushLog(f.student.name, "SOBERANIA MAGNÉTICA PLANETÁRIA! Auroras, magnetosfera e polos do planeta respondem a Pedro L!", "power");
 				return;
 			}
 			if (tech.name === "Jab Magnético") {
@@ -80290,32 +83059,40 @@ var CombatEngine = class {
 				this.cameraShake = .32;
 				return;
 			}
-			if (tech.name === "Lança de Ferro Condensado") {
-				const lanceDamage = Math.round(enemy.maxHp * .8);
+			if (tech.name === "Terremoto & Esfera de Ferro") {
+				this.startPedroUltimateCutscene(f, "earthquake_iron_sphere");
+				return;
+			}
+			if (tech.name === "Ponta Incandescente Suprema" || tech.name === "Ponta de Ferro Líquido" || tech.name === "Lança de Ferro Condensado") {
+				if ((f.student.level || 1) >= PEDRO_L_CONFIG.unlocks.incandescentSpike && f.hp / Math.max(1, f.maxHp) <= PEDRO_L_CONFIG.lowHpThreshold) {
+					this.startPedroUltimateCutscene(f, "incandescent_spike");
+					return;
+				}
+				const lanceDamage = Math.min(Math.round(enemy.maxHp * .55), Math.round(powerDamage * 1.48));
 				this.vfx.spawnProjectile({
 					ownerSide: f.side,
-					techniqueName: "Lança de Ferro Condensado",
+					techniqueName: tech.name,
 					origin: handPos.clone().addScaledVector(dir3D, .65),
 					direction: dir3D,
 					speed: 38,
-					radius: .44,
+					radius: .42,
 					damage: lanceDamage,
-					knockback: 11.5,
-					colorHex: "#ffc83b",
-					secondaryHex: "#38e8ff",
+					knockback: 10.5,
+					colorHex: "#00d8ff",
+					secondaryHex: "#1b2230",
 					maxLife: 1.5,
 					shape: "spear",
-					spearLength: 2,
+					spearLength: 1.85,
 					effectTag: "none"
 				});
-				this.vfx.spawnExplosion(handPos, "#ffc83b", "#38e8ff", 1.35);
-				this.cameraShake = .38;
-				this.crowdExcitement = 1;
+				this.vfx.spawnExplosion(handPos, "#00d8ff", "#cbd5e1", 1.25);
+				this.cameraShake = .34;
+				this.crowdExcitement = .9;
 				if (this.cameraMode === "cinematic") {
 					this.cinematicZoomTimer = .85;
 					this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.2);
 				}
-				this.pushLog(f.student.name, "Disparou a LANÇA DE FERRO CONDENSADO (carga máxima — 80% HP)!", "power");
+				this.pushLog(f.student.name, "Lançou a PONTA DE FERRO LÍQUIDO solidificada em alta velocidade e recuperou o metal!", "power");
 				return;
 			}
 		}
@@ -82566,30 +85343,39 @@ var CombatEngine = class {
 			this.pushLog(defender.student.name, `Aparou ${techniqueName} e contra-atacou!`, "defense");
 			return;
 		}
+		let shieldPassThroughDmg = rawDamage;
 		if (defender.metalShieldTimer > 0 && defender.metalShieldHp > 0) {
-			const absorbed = Math.min(defender.metalShieldHp, rawDamage * .85);
+			const isEnergyHit = effectTag !== "" && effectTag !== "melee" && effectTag !== "physical";
+			const reduction = getPedroLShieldReduction(defender.student.level || 1, isEnergyHit, defender.pedroPlanetaryTimer > 0);
+			const absorbed = Math.min(defender.metalShieldHp, rawDamage * reduction);
 			defender.metalShieldHp = Math.max(0, defender.metalShieldHp - absorbed);
+			shieldPassThroughDmg = Math.max(2, rawDamage - absorbed);
+			if (defender.rig.pedroLRig) defender.rig.pedroLRig.state.shieldImpactRipple = 1;
 			soundSynth.playBlock();
-			this.vfx.spawnImpactBurst(impactPos, "#38e8ff", true);
+			this.vfx.spawnImpactBurst(impactPos, "#00d8ff", true);
 			if (defender.metalShieldHp <= 0) {
 				defender.metalShieldTimer = 0;
-				this.vfx.spawnExplosion(defender.position.clone().setY(defender.airHeight + 1.1), "#94a3b8", "#38e8ff", 1.15);
-				this.pushLog(attacker.student.name, `Quebrou o Escudo de Metal de ${defender.student.name}!`, "attack");
-			} else this.pushLog(defender.student.name, `Escudo de Metal bloqueou ${techniqueName} enquanto carregava!`, "defense");
-			return;
+				this.vfx.spawnExplosion(defender.position.clone().setY(defender.airHeight + 1.1), "#94a3b8", "#00d8ff", 1.15);
+				this.pushLog(attacker.student.name, `Quebrou o Escudo Magnético de ${defender.student.name}!`, "attack");
+			} else this.pushLog(defender.student.name, `Escudo Magnético absorveu ${Math.round(reduction * 100)}% de ${techniqueName}!`, "defense");
 		}
-		const isCondensedLance = techniqueName === "Lança de Ferro Condensado";
+		const isCondensedLance = techniqueName === "Lança de Ferro Condensado" || techniqueName === "Ponta de Ferro Líquido" || techniqueName === "Ponta Incandescente Suprema";
 		const isBlocking = defender.clip === "block" || defender.shieldTimer > 0;
-		let dmg = rawDamage;
+		let dmg = shieldPassThroughDmg;
 		const defenderMahoAdapt = defender.power.id === "mahoraga_adaptacao" ? defender.matchAdaptedPowers[attacker.power.id] || 0 : 0;
 		const attackerMahoAdapt = attacker.power.id === "mahoraga_adaptacao" ? attacker.matchAdaptedPowers[defender.power.id] || 0 : 0;
 		if (!isCondensedLance) {
 			if (attacker.shadowArmorTimer > 0) dmg *= 1.18;
+			if (attacker.pedroArmorTimer > 0) dmg *= attacker.pedroArmorSupreme ? 1.32 : 1.2;
 			if (attacker.gateStage > 0) dmg *= 1 + attacker.gateStage * .08;
 			if (attackerMahoAdapt > 0) dmg *= 1 + attackerMahoAdapt * .11;
 			const durMitigation = 1 - defender.student.attributes.durabilidade * .0032;
 			dmg *= Math.max(.55, durMitigation);
 			if (defender.armorBuffTimer > 0) dmg *= .76;
+			if (defender.pedroArmorTimer > 0) {
+				dmg *= defender.pedroArmorSupreme ? .62 : .72;
+				defender.pedroArmorDamage = Math.min(1, defender.pedroArmorDamage + .16);
+			}
 			if (defender.shadowArmorTimer > 0) dmg *= .68;
 			if (defender.beastForm === "panda" || defender.beastForm === "rhino") dmg *= .72;
 			else if (defender.beastForm === "gorilla" || defender.beastForm === "trex") dmg *= .84;
@@ -83011,21 +85797,7 @@ var CombatEngine = class {
 		}
 		this.camera.lookAt(this.camLookCurrent);
 	}
-	spawnFloatingText(worldPos, text, color, isCrit) {
-		_projVec.copy(worldPos).project(this.camera);
-		const sx = MathUtils.clamp((_projVec.x + 1) * .5, .1, .9);
-		const sy = MathUtils.clamp((-_projVec.y + 1) * .5, .15, .85);
-		this.floatingDamages.push({
-			id: this.nextDamageId++,
-			text,
-			x: sx,
-			y: sy,
-			color,
-			isCrit,
-			createdAt: performance.now()
-		});
-		if (this.floatingDamages.length > 10) this.floatingDamages.shift();
-	}
+	spawnFloatingText(_worldPos, _text, _color, _isCrit) {}
 	pruneFloatingDamages() {
 		const now = performance.now();
 		this.floatingDamages = this.floatingDamages.filter((d) => now - d.createdAt < 950);
@@ -83102,10 +85874,16 @@ var CombatEngine = class {
 			winnerSide: this.winnerSide,
 			finishReason: this.finishReason,
 			cinematicBanner: this.cinematicBanner,
-			possessionCutscene: this.possessionCutscene ? {
+			possessionCutscene: this.pedroUltimateCutscene ? {
+				title: this.pedroUltimateCutscene.title,
+				subtitle: this.pedroUltimateCutscene.subtitle,
+				progress: MathUtils.clamp(this.pedroUltimateCutscene.elapsed / this.pedroUltimateCutscene.duration, 0, 1),
+				theme: this.pedroUltimateCutscene.type === "incandescent_spike" ? "fire" : "cyan"
+			} : this.possessionCutscene ? {
 				title: this.possessionCutscene.title,
 				subtitle: this.possessionCutscene.subtitle,
-				progress: MathUtils.clamp(this.possessionCutscene.elapsed / this.possessionCutscene.duration, 0, 1)
+				progress: MathUtils.clamp(this.possessionCutscene.elapsed / this.possessionCutscene.duration, 0, 1),
+				theme: "purple"
 			} : null,
 			floatingDamages: [...this.floatingDamages],
 			recentLog: [...this.combatLog.slice(0, 6)]
@@ -83738,6 +86516,28 @@ var GraduationCap = createLucideIcon("graduation-cap", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Globe = createLucideIcon("globe", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20",
+		key: "13o1zl"
+	}],
+	["path", {
+		d: "M2 12h20",
+		key: "9i4pu4"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Hand = createLucideIcon("hand", [
 	["path", {
 		d: "M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2",
@@ -83805,6 +86605,24 @@ var Layers = createLucideIcon("layers", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var LockOpen = createLucideIcon("lock-open", [["rect", {
+	width: "18",
+	height: "11",
+	x: "3",
+	y: "11",
+	rx: "2",
+	ry: "2",
+	key: "1w4ew1"
+}], ["path", {
+	d: "M7 11V7a5 5 0 0 1 9.9-1",
+	key: "1mm8w8"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Lock = createLucideIcon("lock", [["rect", {
 	width: "18",
 	height: "11",
@@ -83817,6 +86635,26 @@ var Lock = createLucideIcon("lock", [["rect", {
 	d: "M7 11V7a5 5 0 0 1 10 0v4",
 	key: "fwvmzm"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Magnet = createLucideIcon("magnet", [
+	["path", {
+		d: "m12 15 4 4",
+		key: "lnac28"
+	}],
+	["path", {
+		d: "M2.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.029-6.029a1 1 0 1 1 3 3l-6.029 6.029a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l6.365-6.367A1 1 0 0 0 8.716 4.282z",
+		key: "nlhkjb"
+	}],
+	["path", {
+		d: "m5 8 4 4",
+		key: "j6kj7e"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -84400,6 +87238,26 @@ var Trash2 = createLucideIcon("trash-2", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var TriangleAlert = createLucideIcon("triangle-alert", [
+	["path", {
+		d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+		key: "wmoenq"
+	}],
+	["path", {
+		d: "M12 9v4",
+		key: "juzpu7"
+	}],
+	["path", {
+		d: "M12 17h.01",
+		key: "p32p05"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Trophy = createLucideIcon("trophy", [
 	["path", {
 		d: "M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978",
@@ -84532,6 +87390,26 @@ var WifiOff = createLucideIcon("wifi-off", [
 	["path", {
 		d: "m2 2 20 20",
 		key: "1ooewy"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Wind = createLucideIcon("wind", [
+	["path", {
+		d: "M12.8 19.6A2 2 0 1 0 14 16H2",
+		key: "148xed"
+	}],
+	["path", {
+		d: "M17.5 8a2.5 2.5 0 1 1 2 4H2",
+		key: "1u4tom"
+	}],
+	["path", {
+		d: "M9.8 4.4A2 2 0 1 1 11 8H2",
+		key: "75valh"
 	}]
 ]);
 /**
@@ -85152,7 +88030,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/app/dist/esm/index.js
-var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-DT9MjYme.js").then((m) => new m.AppWeb()), []) });
+var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-COGZ0Czp.js").then((m) => new m.AppWeb()), []) });
 // node_modules/@capacitor/status-bar/dist/esm/definitions.js
 var Style;
 (function(Style) {
@@ -85458,7 +88336,7 @@ var QUALITY_OPTIONS = [
 		label: "Ultra"
 	}
 ];
-var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScale, cameraMode, selectedArenaId, graphics, activeTournamentMatchLabel, levelReports, isLandscapeForced, gameDay, onTogglePause, onChangeTimeScale, onChangeCamera, onChangeArena, onToggleLandscape, onUpdateGraphics, onRematch, onRandomMatch, onOpenModal, onCommandMistushiPact, onToggleMistushiManual, onCommandMaikePossession, onCommandMaikeIntangibility, onSkipPossessionCutscene, onAdvanceGameDay, onFreeCamView, onFreeCamAutoOrbit, onFreeCamFov, onFreeCamSpeed, onFreeCamInput }) => {
+var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScale, cameraMode, selectedArenaId, graphics, activeTournamentMatchLabel, levelReports, isLandscapeForced, gameDay, onTogglePause, onChangeTimeScale, onChangeCamera, onChangeArena, onToggleLandscape, onUpdateGraphics, onRematch, onRandomMatch, onOpenModal, onCommandMistushiPact, onToggleMistushiManual, onCommandMaikePossession, onCommandMaikeIntangibility, onCommandPedroUltimate, onSkipPossessionCutscene, onAdvanceGameDay, onFreeCamView, onFreeCamAutoOrbit, onFreeCamFov, onFreeCamSpeed, onFreeCamInput }) => {
 	const [dockCollapsed, setDockCollapsed] = (0, import_react.useState)(false);
 	const [showGraphicsPopover, setShowGraphicsPopover] = (0, import_react.useState)(false);
 	const [showCombatFeed, setShowCombatFeed] = (0, import_react.useState)(false);
@@ -85512,146 +88390,13 @@ var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScal
 	const p1EnPct = p1 ? Math.max(0, Math.min(100, p1.energy / p1.maxEnergy * 100)) : 100;
 	const p2EnPct = p2 ? Math.max(0, Math.min(100, p2.energy / p2.maxEnergy * 100)) : 100;
 	const currentArenaMeta = ARENA_LIST.find((a) => a.id === selectedArenaId) || ARENA_LIST[0];
-	const renderMistushiPactBar = (side, snap) => {
-		if (!snap || !snap.mistushiMaxCharges) return null;
-		const charges = snap.mistushiCharges ?? 0;
-		const maxCharges = snap.mistushiMaxCharges;
-		const pact = snap.mistushiPact ?? "human";
-		const isManual = Boolean(snap.mistushiManualPact);
-		const canAct = hud?.phase === "fighting" || hud?.phase === "intro";
-		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: `mt-1 flex flex-wrap items-center gap-1.5 border border-slate-700/80 bg-[#0d121a]/90 px-2 py-1 text-[10px] ${side === 2 ? "justify-end" : "justify-start"}`,
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: `font-display font-bold tracking-wide ${pact === "demon" ? "text-rose-400" : pact === "angel" ? "text-amber-300" : "text-purple-300"}`,
-					children: pact === "demon" ? "Pacto Demoníaco" : pact === "angel" ? "Pacto Angelical" : "Forma Humana"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-0.5",
-					title: `Cargas espirituais do Dia ${gameDay}`,
-					children: [Array.from({ length: maxCharges }).map((_, i) => {
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `inline-block h-2.5 w-3 border ${i < charges ? pact === "angel" ? "border-amber-300 bg-amber-400" : "border-rose-400 bg-rose-500" : "border-slate-700 bg-slate-900"}` }, i);
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-						className: "ml-1 font-mono-num text-slate-300",
-						children: [
-							charges,
-							"/",
-							maxCharges,
-							" · Dia ",
-							gameDay
-						]
-					})]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					onClick: () => onToggleMistushiManual(side, !isManual),
-					title: "Alternar controle de transformação entre IA automática e comando manual",
-					className: `border px-1.5 py-0.5 font-semibold transition-colors ${isManual ? "border-sky-400 bg-sky-500/20 text-sky-200" : "border-slate-700 bg-[#151e2b] text-slate-300 hover:border-slate-500"}`,
-					children: isManual ? "Manual" : "IA"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					disabled: !canAct || charges <= 0 || pact === "demon",
-					onClick: () => onCommandMistushiPact(side, "demon"),
-					className: "border border-rose-500/70 bg-rose-950/60 px-1.5 py-0.5 font-bold text-rose-200 transition-colors hover:bg-rose-800/70 disabled:cursor-not-allowed disabled:opacity-35",
-					children: "Demônio"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					disabled: !canAct || charges <= 0 || pact === "angel",
-					onClick: () => onCommandMistushiPact(side, "angel"),
-					className: "border border-amber-400/70 bg-amber-950/60 px-1.5 py-0.5 font-bold text-amber-200 transition-colors hover:bg-amber-800/70 disabled:cursor-not-allowed disabled:opacity-35",
-					children: "Anjo"
-				}),
-				charges === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					onClick: onAdvanceGameDay,
-					title: "Avançar para um novo dia e restaurar as 4 transformações diárias de Mistushi",
-					className: "border border-emerald-400/80 bg-emerald-600/25 px-1.5 py-0.5 font-bold text-emerald-200 transition-colors hover:bg-emerald-500/35",
-					children: "Novo Dia"
-				})
-			]
-		});
-	};
-	const renderMaikeStatusBar = (side, snap) => {
-		if (!snap || !snap.maikeForm) return null;
-		const alignRight = side === 2;
-		const canAct = hud?.phase === "fighting" || hud?.phase === "intro";
-		const isTitan = snap.maikeForm === "titan";
-		const isTransforming = Boolean(snap.maikeTransforming);
-		const hasPower = snap.level >= 10;
-		const canPossess = snap.level >= 100 && !isTitan && !isTransforming;
-		const equippedName = getEquipmentById(snap.maikeEquippedItem)?.name ?? null;
-		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: `mt-1 flex flex-wrap items-center gap-1.5 border border-purple-700/75 bg-[#100b1d]/92 px-2 py-1 text-[10px] ${alignRight ? "justify-end" : "justify-start"}`,
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: `font-display font-bold tracking-wide ${isTitan ? "text-fuchsia-300" : "text-emerald-300"}`,
-					children: isTransforming ? `Transformando ${Math.round((snap.maikeTransformProgress || 0) * 100)}%` : isTitan ? "Titã Nhar'Zul (5,00 m)" : hasPower ? "Maike (1,75 m)" : "Sem Poder (Nv.1–9)"
-				}),
-				hasPower && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: `border px-1.5 py-0.5 font-bold ${snap.maikeIntangible ? "border-fuchsia-400 bg-fuchsia-950/70 text-fuchsia-200" : "border-slate-700 bg-slate-900/70 text-slate-300"}`,
-					children: snap.maikeIntangible ? "Intangível" : "Tangível"
-				}),
-				equippedName && !isTitan && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "border border-emerald-700/70 bg-emerald-950/50 px-1.5 py-0.5 text-emerald-200",
-					children: equippedName
-				}),
-				snap.maikePrisonMaxHp && snap.maikePrisonMaxHp > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-					className: "border border-purple-500/70 bg-purple-950/60 px-1.5 py-0.5 font-mono-num text-purple-200",
-					children: [
-						"Prisão ",
-						Math.round(snap.maikePrisonHp || 0),
-						"/",
-						Math.round(snap.maikePrisonMaxHp),
-						" HP"
-					]
-				}),
-				hasPower && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					disabled: !canAct || isTransforming,
-					onClick: () => onCommandMaikeIntangibility(side),
-					className: "border border-purple-500/80 bg-purple-950/65 px-1.5 py-0.5 font-bold text-purple-200 transition-colors hover:bg-purple-800/70 disabled:cursor-not-allowed disabled:opacity-35",
-					children: snap.maikeIntangible ? "Materializar" : "Intangível"
-				}),
-				canPossess && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					disabled: !canAct,
-					onClick: () => onCommandMaikePossession(side),
-					className: "border border-fuchsia-400 bg-gradient-to-r from-purple-700 to-fuchsia-600 px-1.5 py-0.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35",
-					children: "Libertar Nhar'Zul (5m)"
-				})
-			]
-		});
-	};
-	const renderClarkStatusBar = (side, snap) => {
-		if (!snap || !snap.clarkGlassesState) return null;
-		const alignRight = side === 2;
-		const isSerious = snap.clarkMood === "serious";
-		const gState = snap.clarkGlassesState;
-		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: `mt-1 flex flex-wrap items-center gap-1.5 border border-[#C51B2D]/75 bg-[#1a0d12]/92 px-2 py-1 text-[10px] ${alignRight ? "justify-end" : "justify-start"}`,
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: `border px-1.5 py-0.5 font-display font-bold tracking-wide ${isSerious ? "border-red-400 bg-red-950/85 text-red-200" : "border-amber-400/80 bg-amber-950/60 text-amber-200"}`,
-					children: isSerious ? "Modo Sério" : "Descontraído"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-					className: `border px-1.5 py-0.5 font-bold ${gState === "destroyed" ? "border-red-500 bg-red-950/80 text-red-200" : gState === "dropped" ? "border-orange-500 bg-orange-950/75 text-orange-200" : gState === "cracked" ? "border-amber-500 bg-amber-950/70 text-amber-200" : gState === "misaligned" ? "border-yellow-500/80 bg-yellow-950/60 text-yellow-200" : "border-slate-600 bg-slate-900/80 text-slate-200"}`,
-					children: ["Óculos: ", CLARK_GLASSES_LABELS[gState]]
-				}),
-				snap.clarkLiftingCapacityKg && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-					className: "border border-red-800/70 bg-[#241016] px-1.5 py-0.5 font-mono-num text-amber-200",
-					children: ["Carga: ", formatMassKg(snap.clarkLiftingCapacityKg)]
-				}),
-				snap.clarkHeldObjectName && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-					className: "border border-amber-400 bg-amber-900/75 px-1.5 py-0.5 font-bold text-white",
-					children: [
-						"Segurando: ",
-						snap.clarkHeldObjectName,
-						" (",
-						formatMassKg(snap.clarkHeldObjectKg || 0),
-						")"
-					]
-				})
-			]
-		});
-	};
 	const activeCutscene = hud?.possessionCutscene ?? null;
+	const csTheme = activeCutscene?.theme ?? "purple";
+	const csBorder = csTheme === "fire" ? "border-orange-500/80" : csTheme === "cyan" ? "border-cyan-400/80" : "border-purple-700/70";
+	const csBadge = csTheme === "fire" ? "border-orange-400/90 bg-red-950/80 text-amber-300" : csTheme === "cyan" ? "border-cyan-400/90 bg-cyan-950/80 text-cyan-200" : "border-fuchsia-500/80 bg-fuchsia-950/70 text-fuchsia-300";
+	const csTitleColor = csTheme === "fire" ? "text-amber-200" : csTheme === "cyan" ? "text-cyan-200" : "text-purple-200";
+	const csBarBg = csTheme === "fire" ? "bg-red-950" : csTheme === "cyan" ? "bg-cyan-950" : "bg-purple-950";
+	const csBarFill = csTheme === "fire" ? "from-red-600 via-orange-400 to-yellow-200" : csTheme === "cyan" ? "from-sky-500 via-cyan-300 to-white" : "from-purple-500 via-fuchsia-400 to-purple-300";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "pointer-events-none fixed inset-0 z-10 flex flex-col justify-between select-none",
 		children: [
@@ -85659,30 +88404,30 @@ var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScal
 			activeCutscene && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "pointer-events-none fixed inset-0 z-30 flex flex-col justify-between",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "pointer-events-auto flex h-12 items-center justify-between border-b border-purple-700/70 bg-black px-4 sm:h-14 sm:px-6",
+					className: `pointer-events-auto flex h-12 items-center justify-between border-b ${csBorder} bg-black px-4 sm:h-14 sm:px-6`,
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex items-center gap-2.5",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "border border-fuchsia-500/80 bg-fuchsia-950/70 px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest text-fuchsia-300 uppercase",
+							className: `border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase ${csBadge}`,
 							children: "CUTSCENE · JOGO PAUSADO"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "font-display text-xs font-bold tracking-wider text-purple-200 sm:text-sm",
+							className: `font-display text-xs font-bold tracking-wider sm:text-sm ${csTitleColor}`,
 							children: activeCutscene.title
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						onClick: onSkipPossessionCutscene,
-						className: "border border-purple-500/70 bg-purple-950/60 px-3 py-1 text-xs font-semibold text-purple-100 transition-colors hover:border-fuchsia-400 hover:bg-purple-800/70 whitespace-nowrap",
+						className: `border ${csBorder} bg-white/5 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/15 whitespace-nowrap`,
 						children: "Pular Cutscene"
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-col items-center justify-center border-t border-purple-700/70 bg-black px-4 py-3 text-center sm:py-4",
+					className: `flex flex-col items-center justify-center border-t ${csBorder} bg-black px-4 py-3 text-center sm:py-4`,
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "max-w-3xl font-display text-sm font-bold tracking-wide text-white sm:text-lg",
 						children: activeCutscene.subtitle
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "mt-2 h-1.5 w-full max-w-md overflow-hidden bg-purple-950",
+						className: `mt-2 h-1.5 w-full max-w-md overflow-hidden ${csBarBg}`,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "h-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-purple-300",
+							className: `h-full bg-gradient-to-r ${csBarFill}`,
 							style: { width: `${Math.min(100, Math.max(0, activeCutscene.progress * 100))}%` }
 						})
 					})]
@@ -85802,10 +88547,7 @@ var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScal
 													]
 												})] })
 											]
-										}),
-										renderMistushiPactBar(1, p1),
-										renderMaikeStatusBar(1, p1),
-										renderClarkStatusBar(1, p1)
+										})
 									]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -85909,10 +88651,7 @@ var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScal
 													children: p2?.powerName || "Despertar"
 												})
 											]
-										}),
-										renderMistushiPactBar(2, p2),
-										renderMaikeStatusBar(2, p2),
-										renderClarkStatusBar(2, p2)
+										})
 									]
 								})
 							]
@@ -85938,29 +88677,6 @@ var BattleHUD = import_react.memo(({ hud, p1Student, p2Student, paused, timeScal
 							}, entry.id))
 						})
 					]
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none fixed inset-0 overflow-hidden",
-				children: hud?.floatingDamages.map((d) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: `damage-pop absolute font-display font-bold ${d.isCrit ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"}`,
-					style: {
-						left: `${d.x * 100}%`,
-						top: `${d.y * 100}%`,
-						color: d.color,
-						transform: "translate(-50%, -50%)"
-					},
-					children: d.text
-				}, d.id))
-			}),
-			hud?.cinematicBanner && hud.phase !== "finished" && !activeCutscene && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none fixed inset-x-0 top-1/3 z-20 flex justify-center px-4",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "border-y-2 border-amber-400/90 bg-[#0b0f17]/90 px-8 py-3 text-center",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "font-display text-2xl font-bold tracking-widest text-amber-300 sm:text-4xl",
-						children: hud.cinematicBanner
-					})
 				})
 			}),
 			hud?.phase === "finished" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -86600,6 +89316,15 @@ var MAIN_MENU_GIFS = [
 	"/assets/aistudio/file_000000000c78820ea82c09ce922c4054_517f9b75.gif",
 	"/assets/aistudio/file_000000001500820e9974d1761638213b_1b991742.gif"
 ];
+var MAIN_MENU_MOBILE_BACKDROPS = [
+	"/assets/ui/versus/academia_nexus_bg.png",
+	"/assets/ui/modes/combate_livre.png",
+	"/assets/ui/modes/torneio.png"
+];
+function isCompactMobileDevice() {
+	if (typeof window === "undefined") return false;
+	return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) <= 640;
+}
 var MENU_ITEMS = [
 	{
 		id: "story",
@@ -86639,7 +89364,7 @@ var MENU_ITEMS = [
 ];
 var MainMenuScreen = ({ gifIndex, hasActiveBattle, gameDay, isFullscreen = false, onToggleFullscreen, onSelectMode }) => {
 	const safeIndex = (gifIndex % MAIN_MENU_GIFS.length + MAIN_MENU_GIFS.length) % MAIN_MENU_GIFS.length;
-	const activeGif = MAIN_MENU_GIFS[safeIndex];
+	const activeBackdrop = isCompactMobileDevice() ? MAIN_MENU_MOBILE_BACKDROPS[safeIndex] : MAIN_MENU_GIFS[safeIndex];
 	const isNative = isNativeAndroidApk();
 	const handleModeTap = (dest) => {
 		vibrateAndroid(12);
@@ -86649,11 +89374,12 @@ var MainMenuScreen = ({ gifIndex, hasActiveBattle, gameDay, isFullscreen = false
 		className: "safe-area-pad fixed inset-0 z-40 flex h-full w-full overflow-hidden bg-[#080a10] text-slate-100 select-none",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-				src: activeGif,
+				src: activeBackdrop,
 				alt: "Academia Nexus",
 				referrerPolicy: "no-referrer",
+				decoding: "async",
 				className: "pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-			}, activeGif),
+			}, activeBackdrop),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute inset-0 bg-gradient-to-r from-[#070910]/94 via-[#0a0e18]/68 to-[#070910]/18" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070910]/85 via-transparent to-[#070910]/45" }),
 			!isNative && onToggleFullscreen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -86745,695 +89471,96 @@ var MainMenuScreen = ({ gifIndex, hasActiveBattle, gameDay, isFullscreen = false
 		]
 	});
 };
-// src/engine/menuShowcaseRenderer.ts
-function disposeObjectTree(root) {
-	root.traverse((obj) => {
-		if (obj instanceof Mesh || obj instanceof Line || obj instanceof Points) {
-			obj.geometry?.dispose();
-			const mat = obj.material;
-			if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-			else if (mat) mat.dispose();
-		}
-	});
-}
+// src/utils/menuControls.ts
 /**
-* Builds signature per-character & per-power 3D selection VFX that animate around
-* the fighter when highlighted or confirmed in Mode Select / VS Select.
+* Lightweight Gamepad API navigation hook for fighting-game menus.
+* Only starts polling after a physical gamepad actually connects (`gamepadconnected`),
+* avoiding idle 60fps IPC loops on mobile/desktop without a controller.
 */
-function buildCharacterSelectionVfx(student, powerColorHex, archetype) {
-	const group = new Group();
-	const baseColor = new Color(powerColorHex || "#38bdf8");
-	const animatedNodes = [];
-	const auraRing = new Mesh(new RingGeometry(.46, .72, 24), new MeshBasicMaterial({
-		color: baseColor,
-		transparent: true,
-		opacity: .55,
-		side: 2,
-		blending: 2,
-		depthWrite: false
-	}));
-	auraRing.rotation.x = -Math.PI / 2;
-	auraRing.position.y = .03;
-	group.add(auraRing);
-	animatedNodes.push({
-		mesh: auraRing,
-		kind: "aura_ring",
-		phase: 0,
-		radius: 0,
-		baseY: .03,
-		speed: 1.6
-	});
-	const id = student.id;
-	const pid = student.powerId;
-	if (id === "pedro_azevedo" || pid === "magnetismo") {
-		const metalMat = new MeshStandardMaterial({
-			color: "#cbd5e1",
-			emissive: "#0284c7",
-			emissiveIntensity: .65,
-			metalness: .85,
-			roughness: .25,
-			flatShading: true
-		});
-		for (let i = 0; i < 8; i++) {
-			const shard = new Mesh(new OctahedronGeometry(.065 + i % 3 * .02, 0), metalMat);
-			group.add(shard);
-			animatedNodes.push({
-				mesh: shard,
-				kind: "magnetic_hand_orbit",
-				phase: i / 8 * Math.PI * 2,
-				radius: .24 + i % 3 * .08,
-				baseY: 1.15 + i % 2 * .14,
-				speed: 2.8 + i % 3 * .5
-			});
-		}
-		const magRing = new Mesh(new TorusGeometry(.28, .016, 6, 20), new MeshBasicMaterial({
-			color: "#38bdf8",
-			transparent: true,
-			opacity: .85,
-			blending: 2
-		}));
-		magRing.position.set(.42, 1.18, .26);
-		group.add(magRing);
-		animatedNodes.push({
-			mesh: magRing,
-			kind: "spin_ring",
-			phase: 0,
-			radius: 0,
-			baseY: 1.18,
-			speed: 3.4
-		});
-	} else if (id === "william_duarte" || pid === "manipulacao_sombras") {
-		const shadowMat = new MeshBasicMaterial({
-			color: "#6b21a8",
-			transparent: true,
-			opacity: .72,
-			blending: 2,
-			depthWrite: false
-		});
-		const darkCoreMat = new MeshStandardMaterial({
-			color: "#1e1033",
-			emissive: "#7e22ce",
-			emissiveIntensity: .7,
-			roughness: .6,
-			flatShading: true
-		});
-		for (let i = 0; i < 7; i++) {
-			const wisp = new Mesh(new ConeGeometry(.14 + i % 2 * .06, .95 + i % 3 * .35, 5), i % 2 === 0 ? shadowMat : darkCoreMat);
-			group.add(wisp);
-			animatedNodes.push({
-				mesh: wisp,
-				kind: "shadow_tendril",
-				phase: i / 7 * Math.PI * 2,
-				radius: .45 + i % 2 * .16,
-				baseY: .55 + i % 3 * .36,
-				speed: 1.9 + i % 3 * .35
-			});
-		}
-	} else if (id === "arthur_montenegro") {
-		const shockMat = new MeshBasicMaterial({
-			color: "#ef4444",
-			transparent: true,
-			opacity: .65,
-			side: 2,
-			blending: 2,
-			depthWrite: false
-		});
-		for (let i = 0; i < 2; i++) {
-			const shock = new Mesh(new TorusGeometry(.58 + i * .22, .024, 6, 24), shockMat);
-			shock.rotation.x = Math.PI / 2;
-			shock.position.y = .08 + i * .14;
-			group.add(shock);
-			animatedNodes.push({
-				mesh: shock,
-				kind: "pulse_shock",
-				phase: i * 1.4,
-				radius: 0,
-				baseY: .08 + i * .14,
-				speed: 2.2
-			});
-		}
-	} else if (id === "luke" || pid === "manipulacao_espacial") {
-		const warpMat = new MeshBasicMaterial({
-			color: "#a855f7",
-			transparent: true,
-			opacity: .78,
-			blending: 2,
-			depthWrite: false
-		});
-		for (let i = 0; i < 3; i++) {
-			const ring = new Mesh(new TorusGeometry(.64 + i * .16, .02, 6, 28), warpMat);
-			ring.position.y = 1.05;
-			ring.rotation.set(.45 + i * .65, i * .9, .35 * i);
-			group.add(ring);
-			animatedNodes.push({
-				mesh: ring,
-				kind: "spatial_ring",
-				phase: i * 1.1,
-				radius: 0,
-				baseY: 1.05,
-				speed: 1.8 + i * .55
-			});
-		}
-		const cubeMat = new MeshStandardMaterial({
-			color: "#e9d5ff",
-			emissive: "#9333ea",
-			emissiveIntensity: .95,
-			flatShading: true
-		});
-		for (let c = 0; c < 6; c++) {
-			const shard = new Mesh(new BoxGeometry(.08, .08, .08), cubeMat);
-			group.add(shard);
-			animatedNodes.push({
-				mesh: shard,
-				kind: "body_orbit",
-				phase: c / 6 * Math.PI * 2,
-				radius: .72,
-				baseY: .7 + c % 3 * .35,
-				speed: 1.7 + c % 2 * .5
-			});
-		}
-	} else if (id === "dante_ferreira" || pid === "pirocinese") {
-		const flameOuter = new MeshBasicMaterial({
-			color: "#f97316",
-			transparent: true,
-			opacity: .85,
-			blending: 2,
-			depthWrite: false
-		});
-		const flameCore = new MeshBasicMaterial({
-			color: "#fde047",
-			transparent: true,
-			opacity: .9,
-			blending: 2,
-			depthWrite: false
-		});
-		for (const side of [-1, 1]) for (let k = 0; k < 3; k++) {
-			const fl = new Mesh(new ConeGeometry(.095 - k * .015, .32 + k * .06, 5), k === 0 ? flameCore : flameOuter);
-			fl.position.set(side * .42, 1.05 + k * .06, .25);
-			group.add(fl);
-			animatedNodes.push({
-				mesh: fl,
-				kind: "hand_flame",
-				phase: k * 1.8 + (side > 0 ? 0 : 2.1),
-				radius: side * .42,
-				baseY: 1.06 + k * .05,
-				speed: 7.5 + k * 1.4
-			});
-		}
-	} else if (id === "helena_vasconcelos" || pid === "criocinese") {
-		const iceMat = new MeshStandardMaterial({
-			color: "#bae6fd",
-			emissive: "#38bdf8",
-			emissiveIntensity: .6,
-			roughness: .15,
-			metalness: .25,
-			transparent: true,
-			opacity: .88,
-			flatShading: true
-		});
-		for (let i = 0; i < 8; i++) {
-			const ang = i / 8 * Math.PI * 2;
-			const spire = new Mesh(new ConeGeometry(.08 + i % 2 * .035, .42 + i % 3 * .16, 5), iceMat);
-			spire.position.set(Math.cos(ang) * .62, .18, Math.sin(ang) * .62);
-			spire.rotation.set(Math.sin(ang) * .28, ang, -Math.cos(ang) * .28);
-			group.add(spire);
-			animatedNodes.push({
-				mesh: spire,
-				kind: "ice_spire",
-				phase: i * .45,
-				radius: .62,
-				baseY: .18,
-				speed: 2
-			});
-		}
-	} else if (id === "maike" || pid === "dominio_dimensional") {
-		const portalGroup = new Group();
-		portalGroup.position.set(0, 1.15, -.58);
-		const outer = new Mesh(new TorusGeometry(.76, .065, 8, 28), new MeshBasicMaterial({
-			color: "#a855f7",
-			transparent: true,
-			opacity: .9,
-			blending: 2
-		}));
-		const inner = new Mesh(new TorusGeometry(.56, .035, 6, 24), new MeshBasicMaterial({
-			color: "#38bdf8",
-			transparent: true,
-			opacity: .85,
-			blending: 2
-		}));
-		const core = new Mesh(new CircleGeometry(.55, 22), new MeshBasicMaterial({
-			color: "#090314",
-			transparent: true,
-			opacity: .88,
-			side: 2
-		}));
-		portalGroup.add(outer, inner, core);
-		group.add(portalGroup);
-		animatedNodes.push({
-			mesh: portalGroup,
-			kind: "portal_spin",
-			phase: 0,
-			radius: 0,
-			baseY: 1.15,
-			speed: 1.8
-		});
-	} else {
-		const orbMat = new MeshBasicMaterial({
-			color: baseColor,
-			transparent: true,
-			opacity: .82,
-			blending: 2,
-			depthWrite: false
-		});
-		const count = archetype === "defensive_shield" ? 3 : 6;
-		for (let i = 0; i < count; i++) {
-			let geo;
-			if (archetype === "defensive_shield" || archetype === "time_prob") geo = new TorusGeometry(.56 + i * .1, .018, 6, archetype === "defensive_shield" ? 6 : 24);
-			else if (archetype === "terrain_prop" || archetype === "melee_enhance") geo = new DodecahedronGeometry(.075, 0);
-			else geo = new OctahedronGeometry(.07, 0);
-			const mesh = new Mesh(geo, orbMat);
-			group.add(mesh);
-			animatedNodes.push({
-				mesh,
-				kind: archetype === "defensive_shield" || archetype === "time_prob" ? "spatial_ring" : "body_orbit",
-				phase: i / count * Math.PI * 2,
-				radius: .65 + i % 2 * .14,
-				baseY: .68 + i % 3 * .34,
-				speed: 1.85 + i % 3 * .35
-			});
-		}
-	}
-	const update = (elapsed, selectElapsed, _dt) => {
-		const introPop = MathUtils.clamp(selectElapsed / .42, 0, 1);
-		const ease = 1 - Math.pow(1 - introPop, 3);
-		for (const item of animatedNodes) {
-			const m = item.mesh;
-			if (item.kind === "aura_ring") {
-				const sc = ease * (1 + Math.sin(elapsed * 3.1) * .07);
-				m.scale.setScalar(Math.max(.01, sc));
-				m.rotation.z = elapsed * .9;
-			} else if (item.kind === "magnetic_hand_orbit") {
-				const a = elapsed * item.speed + item.phase;
-				m.position.set(.42 + Math.cos(a) * item.radius * ease, item.baseY + Math.sin(a * 1.4) * .12, .26 + Math.sin(a) * item.radius * ease);
-				m.rotation.set(a, a * 1.3, 0);
-				m.scale.setScalar(ease);
-			} else if (item.kind === "spin_ring") {
-				m.rotation.x = elapsed * 2.2;
-				m.rotation.y = elapsed * 3.1;
-				m.scale.setScalar(ease);
-			} else if (item.kind === "shadow_tendril") {
-				const a = elapsed * item.speed + item.phase;
-				m.position.set(Math.cos(a * .7) * item.radius, item.baseY + Math.sin(a) * .18, -.36 + Math.sin(a * .6) * .18);
-				m.rotation.z = Math.sin(a) * .32;
-				m.scale.set(ease, ease * (.85 + Math.sin(a * 1.6) * .25), ease);
-			} else if (item.kind === "pulse_shock") {
-				const cyc = (elapsed * .85 + item.phase) % 1;
-				m.scale.setScalar(.65 + cyc * .95);
-				m.position.y = item.baseY + cyc * .45;
-			} else if (item.kind === "spatial_ring") {
-				m.rotation.x += .018 * item.speed;
-				m.rotation.y += .024 * item.speed;
-				m.position.y = item.baseY + Math.sin(elapsed * 2.1 + item.phase) * .08;
-				m.scale.setScalar(ease);
-			} else if (item.kind === "hand_flame") {
-				const flick = .85 + Math.sin(elapsed * item.speed + item.phase) * .35;
-				m.scale.set(ease * .9, ease * flick, ease * .9);
-				m.position.y = item.baseY + Math.sin(elapsed * 6 + item.phase) * .03;
-			} else if (item.kind === "ice_spire") {
-				const pop = MathUtils.clamp((selectElapsed - item.phase * .05) / .3, 0, 1);
-				m.scale.set(pop, pop * (.95 + Math.sin(elapsed * 2.4 + item.phase) * .08), pop);
-			} else if (item.kind === "portal_spin") {
-				m.rotation.z = elapsed * item.speed;
-				m.scale.setScalar(ease * (.96 + Math.sin(elapsed * 2.6) * .05));
-			} else if (item.kind === "body_orbit") {
-				const a = elapsed * item.speed + item.phase;
-				m.position.set(Math.cos(a) * item.radius * ease, item.baseY + Math.sin(a * 1.5) * .14, Math.sin(a) * item.radius * ease);
-				m.rotation.set(a, a * .7, 0);
-				m.scale.setScalar(ease);
-			}
-		}
-	};
-	return {
-		group,
-		update,
-		dispose: () => disposeObjectTree(group)
-	};
-}
-/**
-* Builds a gleaming 3D Golden Nexus Tournament Trophy for the Tournament Mode showcase.
-*/
-function buildGoldenTrophyProp() {
-	const g = new Group();
-	const goldMat = new MeshStandardMaterial({
-		color: "#fbbf24",
-		emissive: "#b45309",
-		emissiveIntensity: .42,
-		metalness: .88,
-		roughness: .22,
-		flatShading: true
-	});
-	const baseMat = new MeshStandardMaterial({
-		color: "#1e1b4b",
-		metalness: .4,
-		roughness: .5,
-		flatShading: true
-	});
-	const ped = new Mesh(new CylinderGeometry(.32, .42, .22, 8), baseMat);
-	ped.position.y = .11;
-	const stem = new Mesh(new CylinderGeometry(.1, .16, .44, 8), goldMat);
-	stem.position.y = .42;
-	const cup = new Mesh(new CylinderGeometry(.38, .16, .58, 10), goldMat);
-	cup.position.y = .9;
-	const rim = new Mesh(new TorusGeometry(.38, .038, 6, 16), goldMat);
-	rim.rotation.x = Math.PI / 2;
-	rim.position.y = 1.18;
-	for (const side of [-1, 1]) {
-		const handle = new Mesh(new TorusGeometry(.18, .032, 6, 12, Math.PI), goldMat);
-		handle.position.set(side * .36, .92, 0);
-		handle.rotation.z = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-		g.add(handle);
-	}
-	g.add(ped, stem, cup, rim);
-	return g;
-}
-/**
-* Transparent-background Three.js 3D Character Showcase Stage for both Mode Select
-* and Naruto Storm 3-style VS Character Select.
-* Loads ONLY the 1-2 highlighted characters (never all 40!) and pauses cleanly when hidden.
-*/
-var MenuShowcaseRenderer = class {
-	constructor(container, layout) {
-		this.renderer = null;
-		this.trophyProp = null;
-		this.slots = [null, null];
-		this.frameId = 0;
-		this.elapsed = 0;
-		this.lastNow = 0;
-		this.disposed = false;
-		this.paused = false;
-		this.isSoftwareGl = false;
-		this.resizeObserver = null;
-		this.pointerX = 0;
-		this.pointerY = 0;
-		this.cameraZoomPulse = 0;
-		this.container = container;
-		this.layout = layout;
-		this.scene = new Scene();
-		this.stageRoot = new Group();
-		this.scene.add(this.stageRoot);
-		this.camera = new PerspectiveCamera(34, 16 / 9, .1, 40);
-		if (layout === "versus") {
-			this.camera.position.set(0, 1.32, 4.45);
-			this.camera.lookAt(0, 1.15, 0);
-		} else {
-			this.camera.position.set(0, 1.32, 4.55);
-			this.camera.lookAt(.25, 1.05, 0);
-		}
-		const canvas = document.createElement("canvas");
-		canvas.width = 64;
-		canvas.height = 64;
-		const ctx = canvas.getContext("2d");
-		if (ctx) {
-			const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-			grad.addColorStop(0, "rgba(0,0,0,0.55)");
-			grad.addColorStop(1, "rgba(0,0,0,0)");
-			ctx.fillStyle = grad;
-			ctx.fillRect(0, 0, 64, 64);
-		}
-		this.contactShadowTex = new CanvasTexture(canvas);
-		this.contactShadowTex.colorSpace = SRGBColorSpace;
-		const ambient = new AmbientLight("#dce8ff", .85);
-		const hemi = new HemisphereLight("#d6ebff", "#1e1b2e", 1.35);
-		this.keyLight = new DirectionalLight("#fff3df", 1.85);
-		this.keyLight.position.set(2.8, 5.2, 4.4);
-		this.rimLightLeft = new DirectionalLight("#00bfff", 1.55);
-		this.rimLightLeft.position.set(-4.5, 3.2, -2);
-		this.rimLightRight = new DirectionalLight("#ff1744", 1.55);
-		this.rimLightRight.position.set(4.5, 3.2, -2);
-		this.scene.add(ambient, hemi, this.keyLight, this.rimLightLeft, this.rimLightRight);
-		const isMobileGpu = typeof window !== "undefined" && (window.innerWidth <= 960 || (navigator.maxTouchPoints ?? 0) > 0);
-		try {
-			this.renderer = new WebGLRenderer({
-				antialias: !isMobileGpu,
-				alpha: true,
-				stencil: false,
-				preserveDrawingBuffer: false,
-				powerPreference: isMobileGpu ? "low-power" : "default",
-				failIfMajorPerformanceCaveat: false
-			});
-			this.renderer.setClearColor(0, 0);
-			this.renderer.outputColorSpace = SRGBColorSpace;
-			this.renderer.toneMapping = 4;
-			this.renderer.toneMappingExposure = 1.2;
+function useGamepadMenu(enabled, handlers) {
+	const handlersRef = (0, import_react.useRef)(handlers);
+	handlersRef.current = handlers;
+	(0, import_react.useEffect)(() => {
+		if (!enabled || typeof window === "undefined" || typeof navigator === "undefined") return;
+		if (typeof navigator.getGamepads !== "function") return;
+		let rafId = 0;
+		let active = false;
+		let lastDirTime = 0;
+		let prevA = false;
+		let prevB = false;
+		let prevX = false;
+		let prevLB = false;
+		let prevRB = false;
+		const hasConnectedPad = () => {
 			try {
-				const gl = this.renderer.getContext();
-				const ext = gl.getExtension("WEBGL_debug_renderer_info");
-				const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-				const gpu = String(gl.getParameter(param) || "");
-				this.isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-			} catch {
-				this.isSoftwareGl = false;
-			}
-			const dom = this.renderer.domElement;
-			dom.className = "w-full h-full block pointer-events-none";
-			dom.style.width = "100%";
-			dom.style.height = "100%";
-			this.container.innerHTML = "";
-			this.container.appendChild(dom);
-			dom.addEventListener("webglcontextlost", (e) => {
-				e.preventDefault();
-				this.paused = true;
-			});
-			dom.addEventListener("webglcontextrestored", () => {
-				this.paused = false;
-				this.lastNow = performance.now();
-			});
-			this.resize();
-			if (typeof ResizeObserver !== "undefined") {
-				this.resizeObserver = new ResizeObserver(() => this.resize());
-				this.resizeObserver.observe(this.container);
-			}
-			this.lastNow = performance.now();
-			this.loop();
-		} catch {
-			this.renderer = null;
-		}
-	}
-	setPointerParallax(nx, ny) {
-		this.pointerX = MathUtils.clamp(nx, -1, 1);
-		this.pointerY = MathUtils.clamp(ny, -1, 1);
-	}
-	setPaused(p) {
-		this.paused = p;
-		if (!p) this.lastNow = performance.now();
-	}
-	setLightingColors(leftHex, rightHex) {
-		this.rimLightLeft.color.set(leftHex);
-		this.rimLightRight.color.set(rightHex);
-	}
-	setTrophyVisible(visible) {
-		if (visible && !this.trophyProp) {
-			this.trophyProp = buildGoldenTrophyProp();
-			this.trophyProp.position.set(1.02, .08, .35);
-			this.trophyProp.scale.setScalar(.88);
-			this.stageRoot.add(this.trophyProp);
-		} else if (!visible && this.trophyProp) {
-			this.stageRoot.remove(this.trophyProp);
-			disposeObjectTree(this.trophyProp);
-			this.trophyProp = null;
-		}
-	}
-	setSlotLocked(slotIndex, locked) {
-		const slot = this.slots[slotIndex];
-		if (slot) {
-			slot.locked = locked;
-			if (locked) {
-				slot.selectElapsed = 0;
-				this.cameraZoomPulse = .28;
-			}
-		}
-	}
-	/**
-	* Updates one of the two 3D showcase fighter slots (0 = left/primary, 1 = right/secondary).
-	* Reuses the existing character rig if the same student is already mounted.
-	*/
-	setSlotCharacter(slotIndex, student, opts) {
-		if (!this.renderer || this.disposed) return;
-		const existing = this.slots[slotIndex];
-		if (!student) {
-			if (existing) this.disposeSlot(slotIndex);
-			return;
-		}
-		if (existing && existing.studentId === student.id && existing.powerId === student.powerId) {
-			existing.targetPos.set(opts.pos[0], opts.pos[1], opts.pos[2]);
-			existing.baseYaw = opts.yaw;
-			existing.locked = Boolean(opts.locked);
-			if (opts.scale) existing.container.scale.setScalar(opts.scale);
-			return;
-		}
-		if (existing) this.disposeSlot(slotIndex);
-		try {
-			const power = getPowerById(student.powerId);
-			const container = new Group();
-			const rig = buildArticulatedCharacter(student.visual, power.colorHex, this.contactShadowTex, student.id, student.powerId);
-			container.add(rig.root);
-			let kaijuRig = null;
-			if (student.id === "morkai" || student.powerId === "vinculo_kaiju" || opts.showShoulderKaiju) {
-				kaijuRig = buildKaijuRig(0, false);
-				kaijuRig.root.scale.setScalar(.42);
-				kaijuRig.root.position.set(slotIndex === 0 ? -.44 : .44, 1.32, .08);
-				container.add(kaijuRig.root);
-			}
-			const vfx = buildCharacterSelectionVfx(student, power.colorHex, power.archetype);
-			container.add(vfx.group);
-			if (opts.scale) container.scale.setScalar(opts.scale);
-			container.position.set(opts.pos[0] + opts.entryOffsetX, opts.pos[1], opts.pos[2]);
-			container.rotation.y = opts.yaw;
-			this.stageRoot.add(container);
-			this.slots[slotIndex] = {
-				studentId: student.id,
-				powerId: student.powerId,
-				archetype: power.archetype,
-				container,
-				rig,
-				kaijuRig,
-				vfx,
-				targetPos: new Vector3(opts.pos[0], opts.pos[1], opts.pos[2]),
-				entryOffsetX: opts.entryOffsetX,
-				baseYaw: opts.yaw,
-				selectElapsed: 0,
-				locked: Boolean(opts.locked)
-			};
-			this.cameraZoomPulse = .22;
-		} catch {}
-	}
-	disposeSlot(slotIndex) {
-		const s = this.slots[slotIndex];
-		if (!s) return;
-		this.stageRoot.remove(s.container);
-		try {
-			s.rig.dispose();
-			s.kaijuRig?.dispose();
-			s.vfx.dispose();
-		} catch {}
-		this.slots[slotIndex] = null;
-	}
-	resize() {
-		if (!this.renderer || this.disposed) return;
-		const w = Math.max(240, this.container.clientWidth || 640);
-		const h = Math.max(160, this.container.clientHeight || 360);
-		this.camera.aspect = w / h;
-		this.camera.updateProjectionMatrix();
-		const isMobileGpu = typeof window !== "undefined" && (window.innerWidth <= 960 || (navigator.maxTouchPoints ?? 0) > 0);
-		const dpr = this.isSoftwareGl ? .65 : isMobileGpu ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
-		this.renderer.setPixelRatio(dpr);
-		this.renderer.setSize(w, h, false);
-	}
-	loop() {
-		const step = () => {
-			if (this.disposed) return;
-			if (document.hidden || this.paused) {
-				this.lastNow = performance.now();
-				this.frameId = window.setTimeout(step, 180);
-				return;
-			}
-			const now = performance.now();
-			const dt = Math.min(.06, Math.max(.001, (now - this.lastNow) / 1e3));
-			this.lastNow = now;
-			this.elapsed += dt;
-			this.cameraZoomPulse = MathUtils.damp(this.cameraZoomPulse, 0, 3.8, dt);
-			const breathZ = Math.sin(this.elapsed * .65) * .12;
-			const breathX = Math.sin(this.elapsed * .42) * .09;
-			const baseCamZ = this.layout === "versus" ? 4.45 : 4.55;
-			const baseCamY = this.layout === "versus" ? 1.32 : 1.32;
-			this.camera.position.x = MathUtils.damp(this.camera.position.x, breathX + this.pointerX * .24, 3.5, dt);
-			this.camera.position.y = MathUtils.damp(this.camera.position.y, baseCamY - this.pointerY * .14 + Math.sin(this.elapsed * .8) * .04, 3.5, dt);
-			this.camera.position.z = MathUtils.damp(this.camera.position.z, baseCamZ + breathZ - this.cameraZoomPulse, 4.2, dt);
-			this.camera.lookAt(this.layout === "versus" ? 0 : .22, this.layout === "versus" ? 1.12 : 1.05, 0);
-			if (this.trophyProp) {
-				this.trophyProp.rotation.y += dt * .85;
-				this.trophyProp.position.y = .1 + Math.sin(this.elapsed * 2.1) * .05;
-			}
-			for (let i = 0; i < 2; i++) {
-				const slot = this.slots[i];
-				if (!slot) continue;
-				slot.selectElapsed += dt;
-				const slideT = MathUtils.clamp(slot.selectElapsed / .45, 0, 1);
-				const ease = 1 - Math.pow(1 - slideT, 3);
-				const curX = slot.targetPos.x + slot.entryOffsetX * (1 - ease);
-				slot.container.position.set(curX, slot.targetPos.y, slot.targetPos.z);
-				slot.container.rotation.y = slot.baseYaw + Math.sin(this.elapsed * .9 + i * 2.1) * .08 + this.pointerX * .1;
-				const inIntroPose = slot.selectElapsed < .95;
-				const animClip = slot.studentId === "arthur_montenegro" ? inIntroPose ? "victory" : "idle" : inIntroPose ? "cast" : "idle";
-				const isWilliam = slot.studentId === "william_duarte" || slot.powerId === "manipulacao_sombras";
-				const isJack = slot.studentId === "prof_jack" || slot.powerId === "ilimitado_seis_olhos";
-				const isMaike = slot.studentId === "maike" || slot.powerId === "dominio_dimensional";
-				animateCharacterRig(slot.rig, animClip, slot.selectElapsed, this.elapsed + i * 1.3, dt, 0, slot.locked ? .92 : inIntroPose ? .8 : .48, 0, 1, false, 0, false, isWilliam && (inIntroPose || slot.locked), "none", {
-					infinityActive: isJack,
-					maikePortalActive: isMaike,
-					maikePortalPurpose: isMaike ? "absorb" : "none",
-					maikePresencePulse: isMaike ? .65 : 0,
-					clarkGlassesState: "intact"
-				});
-				if (slot.studentId === "arthur_montenegro" && slot.selectElapsed < 1.35) {
-					const t = Math.sin(Math.min(1, slot.selectElapsed / 1.1) * Math.PI);
-					slot.rig.rightShoulder.rotation.x = -1.25 * t;
-					slot.rig.rightShoulder.rotation.z = -.28 * t;
-					slot.rig.rightElbow.rotation.x = -1.15 * t;
-					slot.rig.leftShoulder.rotation.x = -.68 * t;
-					slot.rig.leftShoulder.rotation.z = .48 * t;
-					slot.rig.leftElbow.rotation.x = -.85 * t;
-				}
-				if (slot.kaijuRig) {
-					animateKaijuRig(slot.kaijuRig, {
-						stage: 0,
-						isMega: false,
-						clip: slot.selectElapsed < 1.2 || slot.locked ? "roar" : "idle",
-						clipTime: slot.selectElapsed,
-						elapsed: this.elapsed,
-						dt,
-						hitFlash: false,
-						electricityEnabled: true
-					});
-					slot.kaijuRig.root.rotation.y = Math.sin(this.elapsed * 2.4) * .35 + (slot.selectElapsed < .9 ? .25 : 0);
-					slot.kaijuRig.root.position.y = 1.32 + Math.sin(this.elapsed * 3.5) * .04;
-				}
-				slot.vfx.update(this.elapsed, slot.selectElapsed, dt);
-			}
-			try {
-				this.renderer?.render(this.scene, this.camera);
-			} catch {
-				this.paused = true;
-			}
-			if (this.isSoftwareGl) this.frameId = window.setTimeout(step, 38);
-			else this.frameId = requestAnimationFrame(step);
-		};
-		if (this.isSoftwareGl) this.frameId = window.setTimeout(step, 16);
-		else this.frameId = requestAnimationFrame(step);
-	}
-	dispose() {
-		this.disposed = true;
-		cancelAnimationFrame(this.frameId);
-		clearTimeout(this.frameId);
-		this.resizeObserver?.disconnect();
-		this.resizeObserver = null;
-		this.disposeSlot(0);
-		this.disposeSlot(1);
-		if (this.trophyProp) {
-			disposeObjectTree(this.trophyProp);
-			this.trophyProp = null;
-		}
-		this.contactShadowTex.dispose();
-		if (this.renderer) {
-			try {
-				this.renderer.dispose();
-				this.renderer.forceContextLoss();
+				const pads = navigator.getGamepads();
+				for (let i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) return pads[i];
 			} catch {}
-			if (this.renderer.domElement.parentNode === this.container) this.container.removeChild(this.renderer.domElement);
-			this.renderer = null;
-		}
-	}
-};
+			return null;
+		};
+		const poll = () => {
+			if (!active) return;
+			if (!document.hidden) {
+				const pad = hasConnectedPad();
+				if (!pad) {
+					active = false;
+					return;
+				}
+				const now = performance.now();
+				const axX = pad.axes[0] ?? 0;
+				const axY = pad.axes[1] ?? 0;
+				const dUp = Boolean(pad.buttons[12]?.pressed) || axY < -.55;
+				const dDown = Boolean(pad.buttons[13]?.pressed) || axY > .55;
+				const dLeft = Boolean(pad.buttons[14]?.pressed) || axX < -.55;
+				const dRight = Boolean(pad.buttons[15]?.pressed) || axX > .55;
+				if ((dUp || dDown || dLeft || dRight) && now - lastDirTime >= 180) {
+					lastDirTime = now;
+					if (dUp) handlersRef.current.onUp?.();
+					else if (dDown) handlersRef.current.onDown?.();
+					else if (dLeft) handlersRef.current.onLeft?.();
+					else if (dRight) handlersRef.current.onRight?.();
+				}
+				const btnA = Boolean(pad.buttons[0]?.pressed) || Boolean(pad.buttons[9]?.pressed);
+				const btnB = Boolean(pad.buttons[1]?.pressed);
+				const btnX = Boolean(pad.buttons[2]?.pressed);
+				const btnLB = Boolean(pad.buttons[4]?.pressed);
+				const btnRB = Boolean(pad.buttons[5]?.pressed);
+				if (btnA && !prevA) handlersRef.current.onConfirm?.();
+				if (btnB && !prevB) handlersRef.current.onBack?.();
+				if (btnX && !prevX) handlersRef.current.onRandom?.();
+				if (btnLB && !prevLB) handlersRef.current.onPrevTab?.();
+				if (btnRB && !prevRB) handlersRef.current.onNextTab?.();
+				prevA = btnA;
+				prevB = btnB;
+				prevX = btnX;
+				prevLB = btnLB;
+				prevRB = btnRB;
+			}
+			rafId = requestAnimationFrame(poll);
+		};
+		const startPolling = () => {
+			if (active) return;
+			active = true;
+			rafId = requestAnimationFrame(poll);
+		};
+		const onConnected = () => startPolling();
+		const onDisconnected = () => {
+			if (!hasConnectedPad()) {
+				active = false;
+				cancelAnimationFrame(rafId);
+			}
+		};
+		window.addEventListener("gamepadconnected", onConnected);
+		window.addEventListener("gamepaddisconnected", onDisconnected);
+		if (hasConnectedPad()) startPolling();
+		return () => {
+			active = false;
+			cancelAnimationFrame(rafId);
+			window.removeEventListener("gamepadconnected", onConnected);
+			window.removeEventListener("gamepaddisconnected", onDisconnected);
+		};
+	}, [enabled]);
+}
 // src/utils/characterPortrait.ts
 var POWER_ARCHETYPE_LABELS = {
 	melee_enhance: "Combate Físico",
@@ -87540,967 +89667,1427 @@ function getCharacterPortraitDataUrl(student, power) {
 	portraitCache.set(key, url);
 	return url;
 }
-// src/utils/uiAssets.ts
-var UI_VERSUS_BACKGROUNDS = {
-	courtyard: "/assets/ui/versus/academia_nexus_bg.png",
-	tournament: "/assets/ui/versus/torneio_arena_bg.png"
-};
-// src/utils/menuControls.ts
+// src/components/vs/vsData.ts
 /**
-* Detects compact mobile phones / low-memory WebViews where avoiding extra
-* background WebGL contexts on menus prevents Android Chrome Aw, Snap OOM crashes.
+* Exact 20 fighters shown on Page 1 of Equipe A (Left 4x5 grid).
+* Row 1: Pedro, William, Clark Kenny, Helena
+* Row 2: Gabriel, Isadora, Miguel, Bianca
+* Row 3: Enzo, Clara, Samuel, Aurora
+* Row 4: Heitor, Serena, Theo, Naomi
+* Row 5: Prof. Jack, Lee, Malakor, Brutus
 */
-function isMobileMenuViewport() {
+var TEAM_A_INITIAL_IDS = [
+	"pedro_azevedo",
+	"william_duarte",
+	"arthur_montenegro",
+	"helena_vasconcelos",
+	"gabriel_rocha",
+	"isadora_black",
+	"miguel_torres",
+	"bianca_reis",
+	"enzo_ribeiro",
+	"clara_fernandes",
+	"samuel_costa",
+	"aurora_klein",
+	"heitor_barbosa",
+	"serena_valente",
+	"theo_cardoso",
+	"naomi_silva",
+	"prof_jack",
+	"lee_oito_portoes",
+	"vilao_mahoraga",
+	"brutus_colosso"
+];
+/**
+* Exact 20 fighters shown on Page 1 of Equipe B (Right 4x5 grid).
+* Row 1: Dante, Luna, Victor, Sofia
+* Row 2: Nicolas, Vitória, Rafael, Alice
+* Row 3: Diego, Maya, Leonardo, Yumi
+* Row 4: Oliver, Akira, Luke, Bill
+* Row 5: Lucio Jonatham, Morkai, Mistushi, Maike
+*/
+var TEAM_B_INITIAL_IDS = [
+	"dante_ferreira",
+	"luna_martins",
+	"victor_almeida",
+	"sofia_nakamura",
+	"nicolas_sato",
+	"vitoria_campos",
+	"rafael_mendes",
+	"alice_moura",
+	"diego_lopes",
+	"maya_oliveira",
+	"leonardo_cruz",
+	"yumi_tanaka",
+	"oliver_santos",
+	"akira_moretti",
+	"luke",
+	"bill",
+	"lucio_jonatham",
+	"morkai",
+	"mistushi",
+	"maike"
+];
+/**
+* Exact 14-arena sequence for the 7x2 Arena Selection grid, mapped to original game IDs.
+*/
+var VS_ARENA_ORDER = [
+	"grand_tournament",
+	"industrial",
+	"rooftop_academy",
+	"subterranean_ruins",
+	"cidade_clandestina",
+	"campus_externo",
+	"cidade_metropole",
+	"cidade_destruida",
+	"super_torneio",
+	"campo_treinamento",
+	"patio_escola",
+	"vulcao_ilha",
+	"floresta_ilha",
+	"dimensao_vazio"
+];
+var VS_ARENA_IMAGES = {
+	grand_tournament: "/assets/ui/arenas/grand_tournament_7d870fd6.png",
+	industrial: "/assets/ui/arenas/industrial_3f1d1fcf.png",
+	rooftop_academy: "/assets/ui/arenas/rooftop_academy_9df603c3.png",
+	subterranean_ruins: "/assets/ui/arenas/subterranean_ruins_card.png",
+	cidade_clandestina: "/assets/ui/arenas/cidade_clandestina_74f66269.png",
+	campus_externo: "/assets/ui/arenas/campus_externo_ef3572ee.png",
+	cidade_metropole: "/assets/ui/arenas/cidade_metropole_2f31f394.png",
+	cidade_destruida: "/assets/ui/arenas/cidade_destruida_a446cadf.png",
+	super_torneio: "/assets/ui/arenas/super_torneio_310ecb5b.png",
+	campo_treinamento: "/assets/ui/arenas/campo_treinamento_e54ebbf6.png",
+	patio_escola: "/assets/ui/arenas/patio_escola_119444f4.png",
+	vulcao_ilha: "/assets/ui/arenas/vulcao_ilha_83c53ca2.png",
+	floresta_ilha: "/assets/ui/arenas/floresta_ilha_5d7d0ad4.png",
+	dimensao_vazio: "/assets/ui/arenas/dimensao_vazio_d885bfc5.png"
+};
+var VS_FACADE_BG = "/assets/ui/versus/academia_nexus_bg.png";
+function getOrderedVsArenas() {
+	const byId = /* @__PURE__ */ new Map();
+	ARENA_LIST.forEach((a) => byId.set(a.id, a));
+	return VS_ARENA_ORDER.map((id) => byId.get(id)).filter((a) => Boolean(a));
+}
+function getVsArenaImage(arenaId) {
+	return VS_ARENA_IMAGES[arenaId] || VS_ARENA_IMAGES.grand_tournament;
+}
+function isCompactMobileViewport() {
 	if (typeof window === "undefined") return false;
-	const minSide = Math.min(window.innerWidth, window.innerHeight);
-	const touch = (navigator.maxTouchPoints ?? 0) > 0;
-	const mem = navigator.deviceMemory;
-	return minSide < 620 || touch && window.innerWidth < 1024 || typeof mem === "number" && mem <= 4;
+	return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || Math.min(window.innerWidth, window.innerHeight) <= 640;
+}
+var vsPreloadStarted = false;
+/**
+* Preloads the 40 portrait PNGs and 14 arena thumbnails asynchronously on desktop.
+* Skipped on mobile/Android WebView so images decode lazily on demand without spiking RAM.
+*/
+function preloadVsModeAssets() {
+	if (vsPreloadStarted || typeof window === "undefined" || isCompactMobileViewport()) return;
+	vsPreloadStarted = true;
+	const urls = [
+		VS_FACADE_BG,
+		...Object.values(VS_ARENA_IMAGES),
+		...Object.values(OFFICIAL_CHARACTER_PORTRAITS)
+	];
+	const batchSize = 6;
+	let index = 0;
+	const loadBatch = () => {
+		const end = Math.min(urls.length, index + batchSize);
+		for (let i = index; i < end; i++) {
+			const img = new Image();
+			img.decoding = "async";
+			img.src = urls[i];
+		}
+		index = end;
+		if (index < urls.length) window.setTimeout(loadBatch, 90);
+	};
+	loadBatch();
+}
+function preloadSingleImage(url) {
+	return new Promise((resolve) => {
+		if (!url || typeof window === "undefined") {
+			resolve();
+			return;
+		}
+		const img = new Image();
+		img.decoding = "async";
+		img.onload = () => resolve();
+		img.onerror = () => resolve();
+		img.src = url;
+	});
 }
 /**
-* Lightweight Gamepad API navigation hook for fighting-game menus.
-* Only starts polling after a physical gamepad actually connects (`gamepadconnected`),
-* avoiding idle 60fps IPC loops on mobile/desktop without a controller.
+* Ensures the selected fighters' portraits and arena image are decoded before transitioning into 3D combat.
 */
-function useGamepadMenu(enabled, handlers) {
-	const handlersRef = (0, import_react.useRef)(handlers);
-	handlersRef.current = handlers;
+async function loadBattleAssets(params) {
+	const urls = [
+		OFFICIAL_CHARACTER_PORTRAITS[params.fighterA] || "",
+		OFFICIAL_CHARACTER_PORTRAITS[params.fighterB] || "",
+		getVsArenaImage(params.arena)
+	];
+	params.onProgress?.(20);
+	await preloadSingleImage(urls[0]);
+	params.onProgress?.(50);
+	await preloadSingleImage(urls[1]);
+	params.onProgress?.(80);
+	await preloadSingleImage(urls[2]);
+	params.onProgress?.(100);
+}
+// src/components/vs/VsPedroLPreview3D.tsx
+function detectSoftwareGl$1() {
+	try {
+		const gl = document.createElement("canvas").getContext("webgl2");
+		if (!gl) return true;
+		const ext = gl.getExtension("WEBGL_debug_renderer_info");
+		const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+		const gpu = String(gl.getParameter(param));
+		gl.getExtension("WEBGL_lose_context")?.loseContext();
+		return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+	} catch {
+		return true;
+	}
+}
+/**
+* Full-body real 3D Naruto Storm 3 preview of Pedro L inside the VS Character Select screen.
+* Shows breathing, subtle hair motion, black eyes, orbiting metallic hand shards,
+* and snaps into a clenched-fist boxing combat stance when confirmed!
+*/
+var VsPedroLPreview3D = ({ confirmed, level, side }) => {
+	const mountRef = (0, import_react.useRef)(null);
+	const confirmedRef = (0, import_react.useRef)(confirmed);
+	confirmedRef.current = confirmed;
+	const levelRef = (0, import_react.useRef)(level);
+	levelRef.current = level;
+	const sideRef = (0, import_react.useRef)(side);
+	sideRef.current = side;
 	(0, import_react.useEffect)(() => {
-		if (!enabled || typeof window === "undefined" || typeof navigator === "undefined") return;
-		if (typeof navigator.getGamepads !== "function") return;
-		let rafId = 0;
-		let active = false;
-		let lastDirTime = 0;
-		let prevA = false;
-		let prevB = false;
-		let prevX = false;
-		let prevLB = false;
-		let prevRB = false;
-		const hasConnectedPad = () => {
-			try {
-				const pads = navigator.getGamepads();
-				for (let i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) return pads[i];
-			} catch {}
-			return null;
+		const container = mountRef.current;
+		if (!container) return;
+		const isSoft = detectSoftwareGl$1();
+		const scene = new Scene();
+		const camera = new PerspectiveCamera(34, .72, .1, 30);
+		camera.position.set(0, 1.18, 3.05);
+		camera.lookAt(0, .96, 0);
+		const renderer = new WebGLRenderer({
+			antialias: !isSoft,
+			alpha: true,
+			powerPreference: "high-performance"
+		});
+		renderer.outputColorSpace = SRGBColorSpace;
+		renderer.toneMapping = 4;
+		renderer.toneMappingExposure = 1.12;
+		renderer.setPixelRatio(isSoft ? 1 : Math.min(window.devicePixelRatio, 1.5));
+		const dom = renderer.domElement;
+		dom.style.width = "100%";
+		dom.style.height = "100%";
+		dom.style.display = "block";
+		container.innerHTML = "";
+		container.appendChild(dom);
+		const hemi = new HemisphereLight("#bfe4ff", "#161b2c", 1.15);
+		const key = new DirectionalLight("#fff2de", 1.75);
+		key.position.set(2.4, 3.8, 3.4);
+		const rim = new DirectionalLight("#00d8ff", 1.35);
+		rim.position.set(-2.6, 2.2, -2.5);
+		scene.add(hemi, key, rim);
+		const shadowTex = createContactShadowTexture$1();
+		const rig = buildPedroLRig("#00d8ff", shadowTex);
+		rig.root.position.set(0, 0, 0);
+		if (rig.pedroLRig) {
+			rig.pedroLRig.vsHandShards.visible = true;
+			rig.pedroLRig.setExpression("serio");
+		}
+		scene.add(rig.root);
+		const syncSize = () => {
+			const w = Math.max(80, container.clientWidth);
+			const h = Math.max(110, container.clientHeight);
+			camera.aspect = w / h;
+			camera.updateProjectionMatrix();
+			renderer.setSize(w, h, false);
 		};
-		const poll = () => {
-			if (!active) return;
-			if (!document.hidden) {
-				const pad = hasConnectedPad();
-				if (!pad) {
-					active = false;
+		syncSize();
+		const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncSize) : null;
+		ro?.observe(container);
+		let frameId = 0;
+		let disposed = false;
+		let lastNow = performance.now();
+		let elapsed = 0;
+		const afterDraw = (cb) => {
+			if (disposed) return;
+			const gl = renderer.getContext();
+			if (!gl || typeof gl.fenceSync !== "function") {
+				frameId = window.setTimeout(cb, 65);
+				return;
+			}
+			const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+			gl.flush();
+			const poll = () => {
+				if (disposed) {
+					if (sync) gl.deleteSync(sync);
 					return;
 				}
-				const now = performance.now();
-				const axX = pad.axes[0] ?? 0;
-				const axY = pad.axes[1] ?? 0;
-				const dUp = Boolean(pad.buttons[12]?.pressed) || axY < -.55;
-				const dDown = Boolean(pad.buttons[13]?.pressed) || axY > .55;
-				const dLeft = Boolean(pad.buttons[14]?.pressed) || axX < -.55;
-				const dRight = Boolean(pad.buttons[15]?.pressed) || axX > .55;
-				if ((dUp || dDown || dLeft || dRight) && now - lastDirTime >= 180) {
-					lastDirTime = now;
-					if (dUp) handlersRef.current.onUp?.();
-					else if (dDown) handlersRef.current.onDown?.();
-					else if (dLeft) handlersRef.current.onLeft?.();
-					else if (dRight) handlersRef.current.onRight?.();
+				if ((sync && gl.getSyncParameter(sync, gl.SYNC_STATUS)) === gl.UNSIGNALED) frameId = window.setTimeout(poll, 8);
+				else {
+					if (sync) gl.deleteSync(sync);
+					frameId = window.setTimeout(cb, 65);
 				}
-				const btnA = Boolean(pad.buttons[0]?.pressed) || Boolean(pad.buttons[9]?.pressed);
-				const btnB = Boolean(pad.buttons[1]?.pressed);
-				const btnX = Boolean(pad.buttons[2]?.pressed);
-				const btnLB = Boolean(pad.buttons[4]?.pressed);
-				const btnRB = Boolean(pad.buttons[5]?.pressed);
-				if (btnA && !prevA) handlersRef.current.onConfirm?.();
-				if (btnB && !prevB) handlersRef.current.onBack?.();
-				if (btnX && !prevX) handlersRef.current.onRandom?.();
-				if (btnLB && !prevLB) handlersRef.current.onPrevTab?.();
-				if (btnRB && !prevRB) handlersRef.current.onNextTab?.();
-				prevA = btnA;
-				prevB = btnB;
-				prevX = btnX;
-				prevLB = btnLB;
-				prevRB = btnRB;
+			};
+			frameId = window.setTimeout(poll, 8);
+		};
+		const tick = () => {
+			if (disposed) return;
+			const now = performance.now();
+			const dt = Math.min(.05, Math.max(.004, (now - lastNow) / 1e3));
+			lastNow = now;
+			elapsed += dt;
+			const isConf = confirmedRef.current;
+			const targetYaw = (sideRef.current === "A" ? .24 : -.24) + Math.sin(elapsed * .7) * .08;
+			rig.root.rotation.y = MathUtils.damp(rig.root.rotation.y, targetYaw, 6, dt);
+			if (rig.pedroLRig) {
+				rig.pedroLRig.state.level = levelRef.current;
+				rig.pedroLRig.state.vsConfirmed = isConf;
+				rig.pedroLRig.vsHandShards.visible = true;
+				rig.pedroLRig.setExpression(isConf ? "determinado" : "serio");
 			}
-			rafId = requestAnimationFrame(poll);
-		};
-		const startPolling = () => {
-			if (active) return;
-			active = true;
-			rafId = requestAnimationFrame(poll);
-		};
-		const onConnected = () => startPolling();
-		const onDisconnected = () => {
-			if (!hasConnectedPad()) {
-				active = false;
-				cancelAnimationFrame(rafId);
+			animateCharacterRig(rig, isConf ? "block" : "idle", elapsed, elapsed, dt, 0, isConf ? .8 : .25, 0, 1, false, 0, false, false, "none");
+			if (isConf) {
+				rig.rightShoulder.rotation.x = MathUtils.damp(rig.rightShoulder.rotation.x, -1.05, 10, dt);
+				rig.rightElbow.rotation.x = MathUtils.damp(rig.rightElbow.rotation.x, -.65, 10, dt);
 			}
+			renderer.render(scene, camera);
+			if (isSoft) afterDraw(tick);
+			else frameId = requestAnimationFrame(tick);
 		};
-		window.addEventListener("gamepadconnected", onConnected);
-		window.addEventListener("gamepaddisconnected", onDisconnected);
-		if (hasConnectedPad()) startPolling();
+		frameId = requestAnimationFrame(tick);
 		return () => {
-			active = false;
-			cancelAnimationFrame(rafId);
-			window.removeEventListener("gamepadconnected", onConnected);
-			window.removeEventListener("gamepaddisconnected", onDisconnected);
+			disposed = true;
+			cancelAnimationFrame(frameId);
+			clearTimeout(frameId);
+			ro?.disconnect();
+			rig.dispose();
+			shadowTex.dispose();
+			renderer.dispose();
+			container.innerHTML = "";
 		};
-	}, [enabled]);
-}
-// src/components/VsCharacterSelectModal.tsx
-var GRID_COLS = 10;
-var VS_SPARKS = Array.from({ length: 14 }, (_, i) => ({
-	id: i,
-	left: `${i < 7 ? 4 + i * 6 : 56 + (i - 7) * 6}%`,
-	top: `${14 + i * 21 % 62}%`,
-	size: 2.5 + i % 3 * 1.5,
-	duration: `${3.6 + i % 4 * .9}s`,
-	delay: `${-(i * .55 % 3.5)}s`,
-	color: i < 7 ? "#00bfff" : "#ff1744"
-}));
-function getArenaThumbPath(arenaId) {
-	return {
-		grand_tournament: "/assets/ui/arenas/grand_tournament_7d870fd6.png",
-		industrial: "/assets/ui/arenas/industrial_3f1d1fcf.png",
-		rooftop_academy: "/assets/ui/arenas/rooftop_academy_9df603c3.png",
-		subterranean_ruins: "/assets/ui/arenas/subterranean_ruins_card.png",
-		cidade_clandestina: "/assets/ui/arenas/cidade_clandestina_74f66269.png",
-		campus_externo: "/assets/ui/arenas/campus_externo_ef3572ee.png",
-		patio_escola: "/assets/ui/arenas/patio_escola_119444f4.png",
-		floresta_ilha: "/assets/ui/arenas/floresta_ilha_5d7d0ad4.png",
-		campo_treinamento: "/assets/ui/arenas/campo_treinamento_e54ebbf6.png",
-		vulcao_ilha: "/assets/ui/arenas/vulcao_ilha_83c53ca2.png",
-		cidade_destruida: "/assets/ui/arenas/cidade_destruida_a446cadf.png",
-		cidade_metropole: "/assets/ui/arenas/cidade_metropole_2f31f394.png",
-		dimensao_vazio: "/assets/ui/arenas/dimensao_vazio_d885bfc5.png",
-		super_torneio: "/assets/ui/arenas/super_torneio_310ecb5b.png"
-	}[arenaId] || "/assets/ui/arenas/patio_escola_119444f4.png";
-}
-var VsCharacterSelectModal = ({ students, p1Id, p2Id, selectedArenaId, onSelectP1, onSelectP2, onChangeArena, onStartDuel, onBack }) => {
-	const orderedRoster = (0, import_react.useMemo)(() => [...students].sort((a, b) => a.number - b.number), [students]);
-	const byId = (0, import_react.useMemo)(() => {
-		const map = /* @__PURE__ */ new Map();
-		orderedRoster.forEach((s) => map.set(s.id, s));
-		return map;
-	}, [orderedRoster]);
-	const [p1Locked, setP1Locked] = (0, import_react.useState)(false);
-	const [p2Locked, setP2Locked] = (0, import_react.useState)(false);
-	const [activeSlot, setActiveSlot] = (0, import_react.useState)(1);
-	const [cursorId, setCursorId] = (0, import_react.useState)(p1Id || orderedRoster[0]?.id || "");
-	const [hoveredId, setHoveredId] = (0, import_react.useState)(null);
-	const [arenaDrawerOpen, setArenaDrawerOpen] = (0, import_react.useState)(false);
-	const [parallax, setParallax] = (0, import_react.useState)({
-		x: 0,
-		y: 0
-	});
-	const stageRef = (0, import_react.useRef)(null);
-	const showcaseRef = (0, import_react.useRef)(null);
-	const p1 = byId.get(p1Id) || orderedRoster[0];
-	const p2 = byId.get(p2Id) || orderedRoster[1] || orderedRoster[0];
-	const p1Power = (0, import_react.useMemo)(() => getPowerById(p1.powerId), [p1.powerId]);
-	const p2Power = (0, import_react.useMemo)(() => getPowerById(p2.powerId), [p2.powerId]);
-	const p1Rarity = (0, import_react.useMemo)(() => getRarityMeta(p1Power.rarity), [p1Power.rarity]);
-	const p2Rarity = (0, import_react.useMemo)(() => getRarityMeta(p2Power.rarity), [p2Power.rarity]);
-	const inspected = (0, import_react.useMemo)(() => {
-		const id = hoveredId || cursorId || (activeSlot === 1 ? p1.id : p2.id);
-		return byId.get(id) || p1;
-	}, [
-		activeSlot,
-		byId,
-		cursorId,
-		hoveredId,
-		p1,
-		p2
-	]);
-	const inspectedPower = (0, import_react.useMemo)(() => getPowerById(inspected.powerId), [inspected.powerId]);
-	const selectedArena = (0, import_react.useMemo)(() => ARENA_LIST.find((a) => a.id === selectedArenaId) || ARENA_LIST[0], [selectedArenaId]);
-	const canFight = Boolean(p1 && p2 && p1.id !== p2.id);
-	const [enable3dStage, setEnable3dStage] = (0, import_react.useState)(() => !isMobileMenuViewport());
-	const [rendererReady, setRendererReady] = (0, import_react.useState)(0);
-	(0, import_react.useEffect)(() => {
-		if (!enable3dStage) {
-			showcaseRef.current?.dispose();
-			showcaseRef.current = null;
-			return;
-		}
-		const el = stageRef.current;
-		if (!el) return;
-		let renderer = null;
-		let cancelled = false;
-		const raf = window.requestAnimationFrame(() => {
-			if (cancelled) return;
-			try {
-				renderer = new MenuShowcaseRenderer(el, "versus");
-				renderer.setLightingColors("#00bfff", "#ff1744");
-				showcaseRef.current = renderer;
-				setRendererReady((n) => n + 1);
-			} catch {
-				showcaseRef.current = null;
-			}
-		});
-		return () => {
-			cancelled = true;
-			window.cancelAnimationFrame(raf);
-			renderer?.dispose();
-			showcaseRef.current = null;
-		};
-	}, [enable3dStage]);
-	(0, import_react.useEffect)(() => {
-		if (!enable3dStage) return;
-		const renderer = showcaseRef.current;
-		if (!renderer || !p1 || !p2) return;
-		renderer.setSlotCharacter(0, p1, {
-			pos: [
-				-1.42,
-				-.06,
-				.14
-			],
-			yaw: .56,
-			entryOffsetX: -1.35,
-			scale: 1.08,
-			locked: p1Locked
-		});
-		renderer.setSlotCharacter(1, p2, {
-			pos: [
-				1.42,
-				-.06,
-				.14
-			],
-			yaw: -.56,
-			entryOffsetX: 1.35,
-			scale: 1.08,
-			locked: p2Locked
-		});
-	}, [
-		p1,
-		p2,
-		p1Locked,
-		p2Locked,
-		rendererReady,
-		enable3dStage
-	]);
-	const cycleArena = (0, import_react.useCallback)((dir) => {
-		const next = (ARENA_LIST.findIndex((a) => a.id === selectedArenaId) + dir + ARENA_LIST.length) % ARENA_LIST.length;
-		soundSynth.playNav();
-		onChangeArena(ARENA_LIST[next].id);
-	}, [onChangeArena, selectedArenaId]);
-	const pickRandomMatchup = (0, import_react.useCallback)(() => {
-		if (orderedRoster.length < 2) return;
-		const i1 = Math.floor(Math.random() * orderedRoster.length);
-		let i2 = Math.floor(Math.random() * orderedRoster.length);
-		if (i2 === i1) i2 = (i1 + 1) % orderedRoster.length;
-		const f1 = orderedRoster[i1];
-		const f2 = orderedRoster[i2];
-		const randArena = ARENA_LIST[Math.floor(Math.random() * ARENA_LIST.length)];
-		soundSynth.playModeWhoosh();
-		soundSynth.playConfirm();
-		onSelectP1(f1.id);
-		onSelectP2(f2.id);
-		onChangeArena(randArena.id);
-		setCursorId(f2.id);
-		setP1Locked(true);
-		setP2Locked(true);
-		showcaseRef.current?.setSlotLocked(0, true);
-		showcaseRef.current?.setSlotLocked(1, true);
-	}, [
-		onChangeArena,
-		onSelectP1,
-		onSelectP2,
-		orderedRoster
-	]);
-	const launchBattle = (0, import_react.useCallback)(() => {
-		if (!canFight) return;
-		soundSynth.playBattleStart();
-		onStartDuel(p1.id, p2.id, selectedArenaId);
-	}, [
-		canFight,
-		onStartDuel,
-		p1.id,
-		p2.id,
-		selectedArenaId
-	]);
-	const confirmCharacter = (0, import_react.useCallback)((studentId) => {
-		setCursorId(studentId);
-		if (activeSlot === 1 && !p1Locked) {
-			onSelectP1(studentId);
-			setP1Locked(true);
-			showcaseRef.current?.setSlotLocked(0, true);
-			soundSynth.playConfirm();
-			if (!p2Locked) {
-				setActiveSlot(2);
-				setCursorId(p2.id === studentId ? orderedRoster.find((s) => s.id !== studentId)?.id || p2.id : p2.id);
-			}
-			return;
-		}
-		if (activeSlot === 2 && !p2Locked) {
-			if (studentId === p1.id) {
-				soundSynth.playCancel();
-				return;
-			}
-			onSelectP2(studentId);
-			setP2Locked(true);
-			showcaseRef.current?.setSlotLocked(1, true);
-			soundSynth.playConfirm();
-			return;
-		}
-		if (activeSlot === 1) {
-			if (studentId === p2.id) {
-				soundSynth.playCancel();
-				return;
-			}
-			onSelectP1(studentId);
-			setP1Locked(true);
-			showcaseRef.current?.setSlotLocked(0, true);
-			soundSynth.playConfirm();
-		} else {
-			if (studentId === p1.id) {
-				soundSynth.playCancel();
-				return;
-			}
-			onSelectP2(studentId);
-			setP2Locked(true);
-			showcaseRef.current?.setSlotLocked(1, true);
-			soundSynth.playConfirm();
-		}
-	}, [
-		activeSlot,
-		onSelectP1,
-		onSelectP2,
-		orderedRoster,
-		p1.id,
-		p1Locked,
-		p2.id,
-		p2Locked
-	]);
-	const moveCursor = (0, import_react.useCallback)((dRow, dCol) => {
-		if (orderedRoster.length === 0) return;
-		const idx = Math.max(0, orderedRoster.findIndex((s) => s.id === cursorId));
-		const row = Math.floor(idx / GRID_COLS);
-		const col = idx % GRID_COLS;
-		const totalRows = Math.ceil(orderedRoster.length / GRID_COLS);
-		const nextRow = (row + dRow + totalRows) % totalRows;
-		const nextCol = (col + dCol + GRID_COLS) % GRID_COLS;
-		const nextIdx = Math.min(orderedRoster.length - 1, nextRow * GRID_COLS + nextCol);
-		const nextStudent = orderedRoster[nextIdx];
-		if (!nextStudent) return;
-		setCursorId(nextStudent.id);
-		setHoveredId(null);
-		soundSynth.playNav();
-		if (activeSlot === 1 && !p1Locked && nextStudent.id !== p2.id) onSelectP1(nextStudent.id);
-		else if (activeSlot === 2 && !p2Locked && nextStudent.id !== p1.id) onSelectP2(nextStudent.id);
-	}, [
-		activeSlot,
-		cursorId,
-		onSelectP1,
-		onSelectP2,
-		orderedRoster,
-		p1.id,
-		p1Locked,
-		p2.id,
-		p2Locked
-	]);
-	const handleBackAction = (0, import_react.useCallback)(() => {
-		if (arenaDrawerOpen) {
-			soundSynth.playCancel();
-			setArenaDrawerOpen(false);
-			return;
-		}
-		if (p2Locked) {
-			soundSynth.playCancel();
-			setP2Locked(false);
-			setActiveSlot(2);
-			setCursorId(p2.id);
-			showcaseRef.current?.setSlotLocked(1, false);
-			return;
-		}
-		if (p1Locked) {
-			soundSynth.playCancel();
-			setP1Locked(false);
-			setActiveSlot(1);
-			setCursorId(p1.id);
-			showcaseRef.current?.setSlotLocked(0, false);
-			return;
-		}
-		soundSynth.playCancel();
-		onBack();
-	}, [
-		arenaDrawerOpen,
-		onBack,
-		p1.id,
-		p1Locked,
-		p2.id,
-		p2Locked
-	]);
-	const handleConfirmKey = (0, import_react.useCallback)(() => {
-		if (arenaDrawerOpen) {
-			soundSynth.playConfirm();
-			setArenaDrawerOpen(false);
-			return;
-		}
-		if (p1Locked && p2Locked) {
-			launchBattle();
-			return;
-		}
-		confirmCharacter(cursorId || (activeSlot === 1 ? p1.id : p2.id));
-	}, [
-		activeSlot,
-		arenaDrawerOpen,
-		confirmCharacter,
-		cursorId,
-		launchBattle,
-		p1.id,
-		p1Locked,
-		p2.id,
-		p2Locked
-	]);
-	(0, import_react.useEffect)(() => {
-		const onKeyDown = (e) => {
-			if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-			const k = e.key;
-			if (k === "Escape") {
-				e.preventDefault();
-				handleBackAction();
-			} else if (k === "Enter" || k === " ") {
-				e.preventDefault();
-				handleConfirmKey();
-			} else if (k === "f" || k === "F") {
-				e.preventDefault();
-				pickRandomMatchup();
-			} else if (k === "q" || k === "Q") {
-				e.preventDefault();
-				cycleArena(-1);
-			} else if (k === "e" || k === "E") {
-				e.preventDefault();
-				cycleArena(1);
-			} else if (k === "ArrowRight" || k === "d" || k === "D") {
-				e.preventDefault();
-				if (arenaDrawerOpen) cycleArena(1);
-				else moveCursor(0, 1);
-			} else if (k === "ArrowLeft" || k === "a" || k === "A") {
-				e.preventDefault();
-				if (arenaDrawerOpen) cycleArena(-1);
-				else moveCursor(0, -1);
-			} else if (k === "ArrowDown" || k === "s" || k === "S") {
-				e.preventDefault();
-				if (!arenaDrawerOpen) moveCursor(1, 0);
-			} else if (k === "ArrowUp" || k === "w" || k === "W") {
-				e.preventDefault();
-				if (!arenaDrawerOpen) moveCursor(-1, 0);
-			}
-		};
-		window.addEventListener("keydown", onKeyDown);
-		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [
-		arenaDrawerOpen,
-		cycleArena,
-		handleBackAction,
-		handleConfirmKey,
-		moveCursor,
-		pickRandomMatchup
-	]);
-	useGamepadMenu(true, {
-		onUp: () => !arenaDrawerOpen && moveCursor(-1, 0),
-		onDown: () => !arenaDrawerOpen && moveCursor(1, 0),
-		onLeft: () => arenaDrawerOpen ? cycleArena(-1) : moveCursor(0, -1),
-		onRight: () => arenaDrawerOpen ? cycleArena(1) : moveCursor(0, 1),
-		onConfirm: handleConfirmKey,
-		onBack: handleBackAction,
-		onRandom: pickRandomMatchup,
-		onPrevTab: () => cycleArena(-1),
-		onNextTab: () => cycleArena(1)
-	});
-	const handlePointerMove = (0, import_react.useCallback)((e) => {
-		const rect = e.currentTarget.getBoundingClientRect();
-		const nx = (e.clientX - rect.left) / Math.max(1, rect.width) * 2 - 1;
-		const ny = (e.clientY - rect.top) / Math.max(1, rect.height) * 2 - 1;
-		setParallax({
-			x: nx,
-			y: ny
-		});
-		showcaseRef.current?.setPointerParallax(nx, ny);
 	}, []);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		ref: mountRef,
+		"aria-label": "Modelo 3D de Pedro L",
+		className: "pointer-events-none h-full w-full"
+	});
+};
+// src/components/vs/VsCharacterSelectView.tsx
+var SIDE_SPARKS = Array.from({ length: 12 }, (_, idx) => ({
+	id: idx,
+	isLeft: idx < 6,
+	top: `${10 + idx * 17 % 80}%`,
+	offset: `${4 + idx % 3 * 8}px`,
+	size: 2.5 + idx % 3 * 1.2,
+	duration: `${2.8 + idx % 4 * .7}s`,
+	delay: `${-(idx * .45 % 2.8)}s`
+}));
+var VsCharacterSelectView = ({ teamAPageStudents, teamBPageStudents, teamAPage, teamBPage, activeTeam, cursorTeam, cursorIndex, fighterA, fighterB, fighterAConfirmed, fighterBConfirmed, recentPulseId, inspectedStudent, onChangeTeamAPage, onChangeTeamBPage, onHoverCard, onConfirmCard, onUnlockTeam, onRandomTeam, onRandomBoth, onProceedToArena, onBack }) => {
+	const inspectedPower = (0, import_react.useMemo)(() => getPowerById(inspectedStudent.powerId), [inspectedStudent.powerId]);
+	const inspectedRarity = (0, import_react.useMemo)(() => getRarityMeta(inspectedPower.rarity), [inspectedPower.rarity]);
+	const fighterAPower = (0, import_react.useMemo)(() => fighterA ? getPowerById(fighterA.powerId) : null, [fighterA]);
+	const fighterBPower = (0, import_react.useMemo)(() => fighterB ? getPowerById(fighterB.powerId) : null, [fighterB]);
+	const bothConfirmed = Boolean(fighterA && fighterB && fighterAConfirmed && fighterBConfirmed && fighterA.id !== fighterB.id);
+	const isMobile = isCompactMobileViewport();
+	const pedroPreviewMeta = (0, import_react.useMemo)(() => {
+		if (isMobile) return null;
+		if (inspectedStudent.id === "pedro_azevedo") return {
+			student: inspectedStudent,
+			side: fighterB?.id === "pedro_azevedo" ? "B" : fighterA?.id === "pedro_azevedo" ? "A" : activeTeam,
+			confirmed: fighterA?.id === "pedro_azevedo" && fighterAConfirmed || fighterB?.id === "pedro_azevedo" && fighterBConfirmed
+		};
+		if (fighterA?.id === "pedro_azevedo") return {
+			student: fighterA,
+			side: "A",
+			confirmed: fighterAConfirmed
+		};
+		if (fighterB?.id === "pedro_azevedo") return {
+			student: fighterB,
+			side: "B",
+			confirmed: fighterBConfirmed
+		};
+		return null;
+	}, [
+		isMobile,
+		inspectedStudent,
+		fighterA,
+		fighterB,
+		fighterAConfirmed,
+		fighterBConfirmed,
+		activeTeam
+	]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		onPointerMove: handlePointerMove,
-		className: "fixed inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-[#06080f] text-slate-100 select-none",
+		className: "vs-screen safe-area-pad fixed inset-0 z-50 flex h-full w-full flex-col select-none",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none absolute -inset-4 z-0 overflow-hidden",
-				style: {
-					transform: `translate3d(${(-parallax.x * 10).toFixed(1)}px, ${(-parallax.y * 6).toFixed(1)}px, 0)`,
-					transition: "transform 180ms ease-out"
-				},
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-					src: UI_VERSUS_BACKGROUNDS.courtyard,
-					alt: "Academia Nexus",
-					className: "mode-background h-full w-full object-cover object-center opacity-70"
-				})
+				"aria-hidden": "true",
+				className: "pointer-events-none absolute inset-0 z-0",
+				style: { background: "radial-gradient(circle at 12% 50%, rgba(0,191,255,0.22) 0%, transparent 40%), radial-gradient(circle at 88% 50%, rgba(255,36,77,0.22) 0%, transparent 40%), radial-gradient(circle at 50% 35%, rgba(124,58,237,0.24) 0%, #080b18 68%)" }
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none absolute inset-0 z-[1]",
-				style: { background: "radial-gradient(circle at 18% 42%, rgba(0,191,255,0.28) 0%, transparent 46%), radial-gradient(circle at 82% 42%, rgba(255,23,68,0.28) 0%, transparent 46%)" }
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-[#060912]/88 via-[#070a14]/25 to-[#05070e]/96" }),
-			enable3dStage ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				ref: stageRef,
-				className: "pointer-events-none absolute inset-x-0 top-6 bottom-[36%] z-[4] sm:top-8 sm:bottom-[34%]"
-			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pointer-events-none absolute inset-x-4 top-10 bottom-[42%] z-[4] flex items-center justify-between px-2",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "fighter-left relative h-full max-h-[150px] w-[124px] -skew-x-8 overflow-hidden border-2 border-[#00bfff] bg-[#081326] shadow-[0_0_24px_rgba(0,191,255,0.5)]",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-						src: getCharacterPortraitDataUrl(p1, p1Power),
-						alt: p1.name,
-						decoding: "async",
-						className: "h-full w-full skew-x-8 scale-110 object-cover object-top"
-					})
-				}, `p1-hero-${p1.id}`), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "fighter-right relative h-full max-h-[150px] w-[124px] skew-x-8 overflow-hidden border-2 border-[#ff1744] bg-[#210912] shadow-[0_0_24px_rgba(255,23,68,0.5)]",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-						src: getCharacterPortraitDataUrl(p2, p2Power),
-						alt: p2.name,
-						decoding: "async",
-						className: "h-full w-full -skew-x-8 scale-110 object-cover object-top"
-					})
-				}, `p2-hero-${p2.id}`)]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none absolute inset-0 z-[5] overflow-hidden",
-				children: (enable3dStage ? VS_SPARKS : VS_SPARKS.slice(0, 6)).map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "menu-particle absolute rounded-full",
+			!isMobile && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				"aria-hidden": "true",
+				className: "pointer-events-none absolute inset-0 z-[1] overflow-hidden",
+				children: SIDE_SPARKS.map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute rounded-full",
 					style: {
-						left: sp.left,
 						top: sp.top,
+						left: sp.isLeft ? sp.offset : void 0,
+						right: sp.isLeft ? void 0 : sp.offset,
 						width: `${sp.size}px`,
 						height: `${sp.size}px`,
-						backgroundColor: sp.color,
-						boxShadow: `0 0 ${sp.size * 3.5}px ${sp.color}`,
-						animationDuration: sp.duration,
-						animationDelay: sp.delay
+						backgroundColor: sp.isLeft ? "#00bfff" : "#ff244d",
+						animation: `vsParticleRise ${sp.duration} linear ${sp.delay} infinite`
 					}
 				}, sp.id))
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
-				className: "relative z-20 flex shrink-0 items-center justify-between gap-2 px-3 pt-2 pb-1 sm:px-6 sm:pt-2.5",
+				className: "relative z-20 grid shrink-0 grid-cols-[minmax(0,43fr)_minmax(0,14fr)_minmax(0,43fr)] items-center gap-1.5 px-2 pt-1.5 pb-1 sm:px-3 sm:pt-2",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: handleBackAction,
-							className: "flex -skew-x-10 items-center gap-1 border border-white/20 bg-black/65 px-2.5 py-1 text-[11px] font-bold text-slate-200 transition-colors hover:border-amber-400 hover:text-amber-300",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-3.5 w-3.5 skew-x-10" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden skew-x-10 sm:inline",
-								children: "Voltar"
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => {
-								soundSynth.playNav();
-								setActiveSlot(1);
-								setP1Locked(false);
-								setCursorId(p1.id);
-								showcaseRef.current?.setSlotLocked(0, false);
-							},
-							className: `flex -skew-x-12 items-center gap-2 border-l-4 border-y border-r px-3 py-1 transition-all ${activeSlot === 1 && !p1Locked ? "border-[#00bfff] bg-[#00bfff]/25 text-white shadow-[0_0_16px_rgba(0,191,255,0.4)]" : "border-sky-500/40 bg-[#0b1324]/80 text-sky-200 hover:border-sky-400"}`,
+						className: `flex items-center justify-between gap-1.5 rounded-sm border bg-gradient-to-r from-[#091c38]/95 via-[#0e2244]/90 to-[#0a1326]/90 px-2 py-1 transition-all sm:px-3 ${activeTeam === "A" && !fighterAConfirmed ? "border-[#00bfff] shadow-[0_0_16px_rgba(0,191,255,0.5)]" : "border-sky-500/45"}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex min-w-0 items-center gap-2",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "skew-x-12 font-display text-xs font-black italic tracking-wider uppercase sm:text-sm",
-								children: "1P · Combatente 1"
-							}), p1Locked && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "h-3 w-3 skew-x-12 text-sky-300" })]
+								className: "font-display text-xs font-black italic tracking-wider text-sky-200 uppercase drop-shadow-[0_0_8px_rgba(0,191,255,0.75)] sm:text-base whitespace-nowrap shrink-0",
+								children: "Equipe A"
+							}), fighterA && fighterAConfirmed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => onUnlockTeam("A"),
+								title: "Alterar combatente da Equipe A",
+								className: "hidden items-center gap-1 rounded-xs border border-amber-400/70 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 transition-colors hover:bg-amber-400 hover:text-slate-950 md:flex whitespace-nowrap",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3 w-3 text-amber-300" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "max-w-[110px] truncate",
+										children: fighterA.name
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LockOpen, { className: "h-2.5 w-2.5 opacity-80" })
+								]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex shrink-0 items-center gap-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => onRandomTeam("A"),
+								title: "Sortear combatente da Equipe A",
+								className: "flex h-6 items-center gap-1 rounded-xs border border-sky-400/50 bg-sky-500/15 px-1.5 text-[10px] font-bold text-sky-200 transition-colors hover:bg-sky-400 hover:text-slate-950 whitespace-nowrap",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shuffle, { className: "h-3 w-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "hidden lg:inline",
+									children: "Aleatório A"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center border border-sky-400/40 bg-[#071124]/90",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-label": "Página anterior Equipe A",
+										onClick: () => onChangeTeamAPage(teamAPage === 0 ? 1 : 0),
+										className: "flex h-6 w-6 items-center justify-center text-sky-200 transition-colors hover:bg-sky-500/30 hover:text-white",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "h-3.5 w-3.5" })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-mono-num px-1 text-[10px] font-bold text-sky-200 whitespace-nowrap",
+										children: [teamAPage + 1, "/2"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-label": "Próxima página Equipe A",
+										onClick: () => onChangeTeamAPage(teamAPage === 0 ? 1 : 0),
+										className: "flex h-6 w-6 items-center justify-center text-sky-200 transition-colors hover:bg-sky-500/30 hover:text-white",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5" })
+									})
+								]
+							})]
 						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "hidden flex-col items-center text-center md:flex",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "flex items-center gap-2",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "font-mono-num text-[10px] font-bold tracking-[0.22em] text-amber-300 uppercase",
-								children: "Academia Nexus · Combate Livre"
-							})
+						className: "flex flex-col items-center justify-center text-center",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-center gap-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+								viewBox: "0 0 36 36",
+								"aria-hidden": "true",
+								className: "h-5 w-5 shrink-0 drop-shadow-[0_0_8px_rgba(245,158,11,0.75)] sm:h-7 sm:w-7",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", {
+										id: "nexusGold",
+										x1: "0",
+										y1: "0",
+										x2: "1",
+										y2: "1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+												offset: "0%",
+												stopColor: "#fef08a"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+												offset: "50%",
+												stopColor: "#f59e0b"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", {
+												offset: "100%",
+												stopColor: "#b45309"
+											})
+										]
+									}) }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+										d: "M18 3 L30 7.5 V18.5 C30 25.5 24.5 30.8 18 33 C11.5 30.8 6 25.5 6 18.5 V7.5 Z",
+										fill: "#140d04",
+										stroke: "url(#nexusGold)",
+										strokeWidth: "2.4"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+										x: "18",
+										y: "23",
+										textAnchor: "middle",
+										fill: "url(#nexusGold)",
+										fontSize: "16",
+										fontWeight: "900",
+										fontFamily: "serif",
+										children: "N"
+									})
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "hidden leading-none sm:block",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "font-display text-[11px] font-black tracking-[0.14em] text-white uppercase lg:text-sm whitespace-nowrap",
+									children: "Academia Nexus"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-0.5 text-[8px] font-bold tracking-[0.12em] text-amber-300/95 uppercase lg:text-[9px] whitespace-nowrap",
+									children: "Seleção de Personagens"
+								})]
+							})]
 						})
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-2",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						className: `flex items-center justify-between gap-1.5 rounded-sm border bg-gradient-to-l from-[#360915]/95 via-[#2c0d1b]/90 to-[#180a16]/90 px-2 py-1 transition-all sm:px-3 ${activeTeam === "B" && !fighterBConfirmed ? "border-[#ff244d] shadow-[0_0_16px_rgba(255,36,77,0.5)]" : "border-rose-500/45"}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex shrink-0 items-center gap-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center border border-rose-400/40 bg-[#1e0711]/90",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-label": "Página anterior Equipe B",
+										onClick: () => onChangeTeamBPage(teamBPage === 0 ? 1 : 0),
+										className: "flex h-6 w-6 items-center justify-center text-rose-200 transition-colors hover:bg-rose-500/30 hover:text-white",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "h-3.5 w-3.5" })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-mono-num px-1 text-[10px] font-bold text-rose-200 whitespace-nowrap",
+										children: [teamBPage + 1, "/2"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										"aria-label": "Próxima página Equipe B",
+										onClick: () => onChangeTeamBPage(teamBPage === 0 ? 1 : 0),
+										className: "flex h-6 w-6 items-center justify-center text-rose-200 transition-colors hover:bg-rose-500/30 hover:text-white",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5" })
+									})
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
-								onClick: () => {
-									soundSynth.playNav();
-									setActiveSlot(2);
-									setP2Locked(false);
-									setCursorId(p2.id);
-									showcaseRef.current?.setSlotLocked(1, false);
-								},
-								className: `flex -skew-x-12 items-center gap-2 border-r-4 border-y border-l px-3 py-1 transition-all ${activeSlot === 2 && !p2Locked ? "border-[#ff1744] bg-[#ff1744]/25 text-white shadow-[0_0_16px_rgba(255,23,68,0.4)]" : "border-rose-500/40 bg-[#1c0b14]/80 text-rose-200 hover:border-rose-400"}`,
-								children: [p2Locked && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "h-3 w-3 skew-x-12 text-rose-300" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "skew-x-12 font-display text-xs font-black italic tracking-wider uppercase sm:text-sm",
-									children: "2P · Combatente 2"
+								onClick: () => onRandomTeam("B"),
+								title: "Sortear combatente da Equipe B",
+								className: "flex h-6 items-center gap-1 rounded-xs border border-rose-400/50 bg-rose-500/15 px-1.5 text-[10px] font-bold text-rose-200 transition-colors hover:bg-rose-500 hover:text-white whitespace-nowrap",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shuffle, { className: "h-3 w-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "hidden lg:inline",
+									children: "Aleatório B"
 								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex min-w-0 items-center justify-end gap-2",
+							children: [fighterB && fighterBConfirmed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
-								onClick: () => setEnable3dStage((v) => !v),
-								title: "Alternar modelos 3D na seleção",
-								className: "flex -skew-x-10 items-center border border-white/25 bg-black/55 px-2 py-1 font-mono-num text-[10px] font-bold text-slate-200 transition-colors hover:border-amber-400 hover:text-amber-200",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "skew-x-10",
-									children: enable3dStage ? "3D" : "2D"
-								})
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: pickRandomMatchup,
-								title: "Sortear lutadores e arena (F)",
-								className: "flex -skew-x-10 items-center gap-1 border border-amber-400/55 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-colors hover:bg-amber-400 hover:text-slate-950",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shuffle, { className: "h-3.5 w-3.5 skew-x-10" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "hidden skew-x-10 sm:inline",
-									children: "Aleatório"
-								})]
-							})
-						]
+								onClick: () => onUnlockTeam("B"),
+								title: "Alterar combatente da Equipe B",
+								className: "hidden items-center gap-1 rounded-xs border border-amber-400/70 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 transition-colors hover:bg-amber-400 hover:text-slate-950 md:flex whitespace-nowrap",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3 w-3 text-amber-300" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "max-w-[110px] truncate",
+										children: fighterB.name
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LockOpen, { className: "h-2.5 w-2.5 opacity-80" })
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-display text-xs font-black italic tracking-wider text-rose-200 uppercase drop-shadow-[0_0_8px_rgba(255,36,77,0.75)] sm:text-base whitespace-nowrap shrink-0",
+								children: "Equipe B"
+							})]
+						})]
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-				className: "relative z-10 flex min-h-0 flex-1 items-end justify-between px-3 pb-2 sm:px-6 sm:pb-3",
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+				className: "vs-layout relative z-10 min-h-0 flex-1 px-2 py-1 sm:px-3",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "fighter-left pointer-events-auto flex max-w-[34%] flex-col items-start gap-1",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-1.5",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "bg-[#00bfff] px-1.5 py-0.5 font-mono-num text-[10px] font-black text-slate-950",
-										children: "P1"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "font-mono-num text-[10px] font-bold text-sky-200",
-										children: [
-											"Nv.",
-											p1.level,
-											" · Rank ",
-											p1.rank
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "hidden border px-1.5 py-0.5 text-[9px] font-bold uppercase sm:inline",
-										style: {
-											borderColor: p1Rarity.color,
-											color: p1Rarity.color
-										},
-										children: p1Rarity.rarity
-									}),
-									p1Locked && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "flex items-center gap-0.5 bg-sky-400/25 px-1.5 py-0.5 text-[9px] font-extrabold text-sky-200 uppercase",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-2.5 w-2.5" }), " Pronto"]
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "storm-brush-text truncate font-display text-lg leading-none font-black italic tracking-tight text-white sm:text-3xl lg:text-4xl",
-								children: p1.name
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex flex-wrap items-center gap-1.5 border-l-3 border-[#00bfff] bg-[#070d1c]/82 px-2 py-1 backdrop-blur-[2px]",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "h-2 w-2 shrink-0 rounded-full",
-										style: {
-											backgroundColor: p1Power.colorHex,
-											boxShadow: `0 0 8px ${p1Power.colorHex}`
-										}
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "truncate font-display text-[11px] font-bold text-white sm:text-xs",
-										children: p1Power.name
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "hidden text-[10px] text-sky-300/90 sm:inline",
-										children: ["· ", POWER_ARCHETYPE_LABELS[p1Power.archetype]]
-									})
-								]
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+						"aria-label": "Equipe A",
+						className: `team-a vs-energy-border-blue relative flex min-h-0 flex-col rounded-md border bg-[#070f22]/82 p-1.5 sm:p-2 ${activeTeam === "A" ? "border-[#00bfff]" : "border-[#00bfff]/55"}`,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "character-grid min-h-0 flex-1",
+							children: teamAPageStudents.map((student, idx) => {
+								const power = getPowerById(student.powerId);
+								const isSelectedA = fighterA?.id === student.id;
+								const isConfirmedA = isSelectedA && fighterAConfirmed;
+								const isTakenByB = fighterB?.id === student.id && fighterBConfirmed;
+								const isCursor = cursorTeam === "A" && cursorIndex === idx;
+								const isPulsing = recentPulseId === `A:${student.id}`;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onMouseEnter: () => onHoverCard("A", idx, student),
+									onFocus: () => onHoverCard("A", idx, student),
+									onClick: () => onConfirmCard("A", student),
+									"aria-label": `Equipe A: ${student.name}`,
+									className: `character-card h-full w-full border border-sky-400/30 ${isCursor || isSelectedA && !isConfirmedA ? "selected" : ""} ${isConfirmedA ? "confirmed" : ""} ${isPulsing ? "confirm-pulse" : ""} ${isTakenByB ? "opacity-45" : ""}`,
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+											src: getCharacterPortraitDataUrl(student, power),
+											alt: student.name,
+											referrerPolicy: "no-referrer",
+											loading: "lazy",
+											decoding: "async"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											"aria-hidden": "true",
+											className: "pointer-events-none absolute inset-0 rounded-[5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.65)]"
+										}),
+										isConfirmedA && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "pointer-events-none absolute top-0.5 left-0.5 flex items-center gap-0.5 rounded-xs bg-amber-400 px-1 py-[1px] font-mono-num text-[8px] font-black text-slate-950 shadow sm:text-[9px]",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-2.5 w-2.5" }), " A"]
+										}),
+										isTakenByB && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "pointer-events-none absolute top-0.5 right-0.5 rounded-xs bg-[#ff244d] px-1 py-[1px] font-mono-num text-[8px] font-black text-white",
+											children: "B"
+										})
+									]
+								}, `A-${teamAPage}-${student.id}`);
 							})
-						]
-					}, `p1-info-${p1.id}`),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto flex flex-col items-center gap-1.5 sm:gap-2",
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+						"aria-label": "Confronto VS",
+						className: "relative flex min-h-0 flex-col items-center justify-between overflow-hidden rounded-md border border-purple-500/35 bg-[#090918]/90 px-1 py-1.5",
 						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: VS_FACADE_BG,
+								alt: "Fachada da Academia Nexus",
+								referrerPolicy: "no-referrer",
+								className: "pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50"
+							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "vs-badge-pulse relative flex items-center justify-center",
+								"aria-hidden": "true",
+								className: "pointer-events-none absolute inset-0",
+								style: { background: "linear-gradient(90deg, rgba(0,191,255,0.28) 0%, rgba(12,10,28,0.58) 28%, rgba(12,10,28,0.58) 72%, rgba(255,36,77,0.28) 100%), linear-gradient(180deg, rgba(8,11,24,0.7) 0%, rgba(8,11,24,0.18) 45%, rgba(8,11,24,0.88) 100%)" }
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+								"aria-hidden": "true",
+								viewBox: "0 0 120 400",
+								preserveAspectRatio: "none",
+								className: "pointer-events-none absolute inset-0 h-full w-full opacity-80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polyline", {
+									points: "8,0 16,65 5,130 19,205 6,285 15,355 9,400",
+									fill: "none",
+									stroke: "#00bfff",
+									strokeWidth: "2.4",
+									strokeLinecap: "round",
+									strokeLinejoin: "round"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("polyline", {
+									points: "112,0 104,70 115,140 101,210 114,290 105,360 111,400",
+									fill: "none",
+									stroke: "#ff244d",
+									strokeWidth: "2.4",
+									strokeLinecap: "round",
+									strokeLinejoin: "round"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "relative z-10 text-center",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "storm-brush-text bg-gradient-to-b from-amber-200 via-yellow-400 to-orange-600 bg-clip-text font-display text-3xl leading-none font-black italic tracking-tighter text-transparent sm:text-5xl",
-									style: { filter: "drop-shadow(0 0 16px rgba(245,158,11,0.65))" },
+									className: `block font-display text-[9px] font-black tracking-wider uppercase sm:text-[10px] ${bothConfirmed ? "text-amber-300" : activeTeam === "A" ? "text-sky-300" : "text-rose-300"}`,
+									children: bothConfirmed ? "Pronto!" : activeTeam === "A" ? "Etapa 1 · A" : "Etapa 2 · B"
+								})
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center",
+								children: pedroPreviewMeta ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "relative flex h-full w-full flex-col items-center justify-center",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "h-full w-full min-h-[150px]",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VsPedroLPreview3D, {
+												confirmed: pedroPreviewMeta.confirmed,
+												level: pedroPreviewMeta.student.level,
+												side: pedroPreviewMeta.side
+											})
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 font-display text-[9px] font-black tracking-widest text-cyan-300 uppercase drop-shadow-[0_0_8px_rgba(0,216,255,0.9)] whitespace-nowrap",
+											children: "Pedro L · 3D"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 opacity-45",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "vs-symbol font-display scale-75",
+												children: "VS"
+											})
+										})
+									]
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "vs-symbol font-display",
 									children: "VS"
 								})
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-1 border border-white/20 bg-[#080d18]/88 px-1.5 py-1 shadow-lg",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								className: "relative z-10 flex w-full flex-col items-center gap-1.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid w-full grid-cols-2 gap-1 px-0.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
-										"aria-label": "Arena anterior",
-										onClick: () => cycleArena(-1),
-										className: "flex h-6 w-6 items-center justify-center text-slate-300 transition-colors hover:bg-white/10 hover:text-amber-300",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "h-3.5 w-3.5" })
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										onClick: () => fighterAConfirmed && onUnlockTeam("A"),
+										title: fighterA ? `Equipe A: ${fighterA.name}` : "Escolha Equipe A",
+										className: `relative aspect-square w-full overflow-hidden rounded-xs border bg-[#061228] ${fighterAConfirmed ? "border-amber-400 shadow-[0_0_8px_rgba(255,215,0,0.6)]" : "border-sky-400/50"}`,
+										children: fighterA && fighterAPower ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+											src: getCharacterPortraitDataUrl(fighterA, fighterAPower),
+											alt: fighterA.name,
+											referrerPolicy: "no-referrer",
+											className: "h-full w-full object-contain"
+										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "flex h-full w-full items-center justify-center font-display text-xs font-black text-sky-400/60",
+											children: "A"
+										})
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
-										onClick: () => {
-											soundSynth.playNav();
-											setArenaDrawerOpen(true);
-										},
-										className: "flex items-center gap-1.5 px-1 text-left transition-colors hover:text-amber-300",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-											src: getArenaThumbPath(selectedArena.id),
-											alt: selectedArena.name,
-											className: "h-6 w-10 shrink-0 border border-amber-400/50 object-cover"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "max-w-[110px] sm:max-w-[155px]",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: "flex items-center gap-1 text-[8px] font-bold tracking-wider text-amber-300/90 uppercase",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, { className: "h-2.5 w-2.5" }), "Arena 3D"]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: "truncate font-display text-[10px] leading-tight font-extrabold text-white sm:text-xs",
-												children: selectedArena.name
-											})]
-										})]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										"aria-label": "Próxima arena",
-										onClick: () => cycleArena(1),
-										className: "flex h-6 w-6 items-center justify-center text-slate-300 transition-colors hover:bg-white/10 hover:text-amber-300",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5" })
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								disabled: !canFight,
-								onClick: launchBattle,
-								className: `flex -skew-x-12 items-center gap-2 border-2 px-4 py-1.5 font-display text-xs font-black tracking-widest uppercase transition-all sm:px-6 sm:py-2 sm:text-sm ${p1Locked && p2Locked && canFight ? "border-amber-200 bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 text-slate-950 shadow-[0_0_26px_rgba(251,191,36,0.75)] hover:scale-105" : canFight ? "border-amber-400/80 bg-[#141a2b]/90 text-amber-200 hover:bg-amber-400 hover:text-slate-950" : "cursor-not-allowed border-slate-700 bg-slate-900/70 text-slate-500"}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Swords, { className: "h-3.5 w-3.5 skew-x-12 sm:h-4 sm:w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "skew-x-12",
-									children: p1Locked && p2Locked ? "Iniciar Batalha!" : "Lutar Agora"
+										onClick: () => fighterBConfirmed && onUnlockTeam("B"),
+										title: fighterB ? `Equipe B: ${fighterB.name}` : "Escolha Equipe B",
+										className: `relative aspect-square w-full overflow-hidden rounded-xs border bg-[#240712] ${fighterBConfirmed ? "border-amber-400 shadow-[0_0_8px_rgba(255,215,0,0.6)]" : "border-rose-400/50"}`,
+										children: fighterB && fighterBPower ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+											src: getCharacterPortraitDataUrl(fighterB, fighterBPower),
+											alt: fighterB.name,
+											referrerPolicy: "no-referrer",
+											className: "h-full w-full object-contain"
+										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "flex h-full w-full items-center justify-center font-display text-xs font-black text-rose-400/60",
+											children: "B"
+										})
+									})]
+								}), bothConfirmed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: onProceedToArena,
+									className: "flex w-full items-center justify-center gap-1 rounded-xs border-2 border-amber-200 bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 px-1.5 py-1.5 font-display text-[10px] font-black tracking-wider text-slate-950 uppercase shadow-[0_0_20px_rgba(245,158,11,0.85)] transition-transform active:scale-95 hover:scale-105 sm:text-xs whitespace-nowrap",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "truncate",
+										children: "Confirmar"
+									})]
 								})]
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "fighter-right pointer-events-auto flex max-w-[34%] flex-col items-end gap-1 text-right",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-end gap-1.5",
-								children: [
-									p2Locked && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "flex items-center gap-0.5 bg-rose-500/25 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-200 uppercase",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-2.5 w-2.5" }), " Pronto"]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "hidden border px-1.5 py-0.5 text-[9px] font-bold uppercase sm:inline",
-										style: {
-											borderColor: p2Rarity.color,
-											color: p2Rarity.color
-										},
-										children: p2Rarity.rarity
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "font-mono-num text-[10px] font-bold text-rose-200",
-										children: [
-											"Nv.",
-											p2.level,
-											" · Rank ",
-											p2.rank
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "bg-[#ff1744] px-1.5 py-0.5 font-mono-num text-[10px] font-black text-white",
-										children: "P2"
-									})
-								]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "storm-brush-text truncate font-display text-lg leading-none font-black italic tracking-tight text-white sm:text-3xl lg:text-4xl",
-								children: p2.name
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex flex-wrap items-center justify-end gap-1.5 border-r-3 border-[#ff1744] bg-[#1a0710]/82 px-2 py-1 backdrop-blur-[2px]",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "hidden text-[10px] text-rose-300/90 sm:inline",
-										children: [POWER_ARCHETYPE_LABELS[p2Power.archetype], " ·"]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "truncate font-display text-[11px] font-bold text-white sm:text-xs",
-										children: p2Power.name
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "h-2 w-2 shrink-0 rounded-full",
-										style: {
-											backgroundColor: p2Power.colorHex,
-											boxShadow: `0 0 8px ${p2Power.colorHex}`
-										}
-									})
-								]
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+						"aria-label": "Equipe B",
+						className: `team-b vs-energy-border-red relative flex min-h-0 flex-col rounded-md border bg-[#1c0712]/82 p-1.5 sm:p-2 ${activeTeam === "B" ? "border-[#ff244d]" : "border-[#ff244d]/55"}`,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "character-grid min-h-0 flex-1",
+							children: teamBPageStudents.map((student, idx) => {
+								const power = getPowerById(student.powerId);
+								const isSelectedB = fighterB?.id === student.id;
+								const isConfirmedB = isSelectedB && fighterBConfirmed;
+								const isTakenByA = fighterA?.id === student.id && fighterAConfirmed;
+								const isCursor = cursorTeam === "B" && cursorIndex === idx;
+								const isPulsing = recentPulseId === `B:${student.id}`;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onMouseEnter: () => onHoverCard("B", idx, student),
+									onFocus: () => onHoverCard("B", idx, student),
+									onClick: () => onConfirmCard("B", student),
+									"aria-label": `Equipe B: ${student.name}`,
+									className: `character-card h-full w-full border border-rose-400/30 ${isCursor || isSelectedB && !isConfirmedB ? "selected" : ""} ${isConfirmedB ? "confirmed" : ""} ${isPulsing ? "confirm-pulse" : ""} ${isTakenByA ? "opacity-45" : ""}`,
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+											src: getCharacterPortraitDataUrl(student, power),
+											alt: student.name,
+											referrerPolicy: "no-referrer",
+											loading: "lazy",
+											decoding: "async"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											"aria-hidden": "true",
+											className: "pointer-events-none absolute inset-0 rounded-[5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),inset_0_-1px_0_rgba(0,0,0,0.65)]"
+										}),
+										isConfirmedB && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "pointer-events-none absolute top-0.5 right-0.5 flex items-center gap-0.5 rounded-xs bg-amber-400 px-1 py-[1px] font-mono-num text-[8px] font-black text-slate-950 shadow sm:text-[9px]",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-2.5 w-2.5" }), " B"]
+										}),
+										isTakenByA && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "pointer-events-none absolute top-0.5 left-0.5 rounded-xs bg-[#00bfff] px-1 py-[1px] font-mono-num text-[8px] font-black text-slate-950",
+											children: "A"
+										})
+									]
+								}, `B-${teamBPage}-${student.id}`);
 							})
-						]
-					}, `p2-info-${p2.id}`)
+						})
+					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-				className: "relative z-20 shrink-0 border-t border-white/15 bg-gradient-to-b from-[#080c18]/94 to-[#05070e]/98 px-2.5 pt-1.5 pb-2 sm:px-5 sm:pt-2 sm:pb-2.5",
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("footer", {
+				className: "relative z-20 flex shrink-0 items-center justify-between gap-2 border-t border-white/12 bg-[#060914]/94 px-2.5 py-1.5 sm:px-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mb-1.5 flex items-center justify-between gap-2 px-0.5",
+					className: "flex min-w-0 items-center gap-1.5 text-[11px] sm:gap-2 sm:text-xs",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate font-display font-black tracking-wide text-white uppercase",
+							children: inspectedStudent.name
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							"aria-hidden": "true",
+							className: "text-slate-500",
+							children: "·"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-mono-num shrink-0 font-bold text-slate-200",
+							children: ["Nv.", inspectedStudent.level]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							"aria-hidden": "true",
+							className: "text-slate-500",
+							children: "·"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate font-semibold text-sky-200",
+							children: inspectedPower.name
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "hidden text-slate-400 lg:inline whitespace-nowrap",
+							children: [
+								"(",
+								POWER_ARCHETYPE_LABELS[inspectedPower.archetype],
+								")"
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							"aria-hidden": "true",
+							className: "hidden text-slate-500 sm:inline",
+							children: "·"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "hidden shrink-0 font-bold uppercase sm:inline whitespace-nowrap",
+							style: { color: inspectedRarity.color },
+							children: inspectedRarity.rarity
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex shrink-0 items-center gap-1.5 sm:gap-2",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: onBack,
+							className: "flex items-center gap-1 rounded-xs border border-white/20 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-slate-200 transition-colors hover:border-amber-400 hover:text-amber-300 whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Voltar" })]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: onRandomBoth,
+							title: "Sortear os dois combatentes (F)",
+							className: "flex items-center gap-1 rounded-xs border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 transition-colors hover:bg-amber-400 hover:text-slate-950 whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shuffle, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Aleatório A+B" })]
+						}),
+						bothConfirmed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: onProceedToArena,
+							className: "flex items-center gap-1.5 rounded-xs border-2 border-amber-200 bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 px-3.5 py-1 font-display text-xs font-black tracking-wide text-slate-950 uppercase shadow-[0_0_18px_rgba(245,158,11,0.75)] transition-transform active:scale-95 hover:scale-105 whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Confirmar · Escolher Mapa" })]
+						})
+					]
+				})]
+			})
+		]
+	});
+};
+// src/components/vs/VsArenaParticles.tsx
+var ARENA_PARTICLE_PRESETS = {
+	vulcao_ilha: {
+		kind: "rise",
+		colors: [
+			"#ff5500",
+			"#ff9900",
+			"#ffd166"
+		],
+		count: 20,
+		shape: "dot"
+	},
+	floresta_ilha: {
+		kind: "pulse",
+		colors: [
+			"#4ade80",
+			"#bef264",
+			"#fde047"
+		],
+		count: 18,
+		shape: "petal"
+	},
+	dimensao_vazio: {
+		kind: "pulse",
+		colors: [
+			"#c026d3",
+			"#a855f7",
+			"#e879f9"
+		],
+		count: 20,
+		shape: "shard"
+	},
+	cidade_clandestina: {
+		kind: "neon",
+		colors: [
+			"#ec4899",
+			"#00e5ff",
+			"#f43f5e"
+		],
+		count: 16,
+		shape: "streak"
+	},
+	subterranean_ruins: {
+		kind: "rise",
+		colors: [
+			"#2dd4bf",
+			"#5eead4",
+			"#38bdf8"
+		],
+		count: 18,
+		shape: "shard"
+	},
+	grand_tournament: {
+		kind: "rise",
+		colors: [
+			"#f59e0b",
+			"#fde047",
+			"#ffffff"
+		],
+		count: 18,
+		shape: "dot"
+	},
+	super_torneio: {
+		kind: "rise",
+		colors: [
+			"#facc15",
+			"#38bdf8",
+			"#fde047"
+		],
+		count: 20,
+		shape: "shard"
+	},
+	patio_escola: {
+		kind: "fall",
+		colors: [
+			"#f9a8d4",
+			"#fbcfe8",
+			"#f472b6"
+		],
+		count: 18,
+		shape: "petal"
+	},
+	campus_externo: {
+		kind: "fall",
+		colors: [
+			"#fbcfe8",
+			"#86efac",
+			"#fde68a"
+		],
+		count: 14,
+		shape: "petal"
+	},
+	industrial: {
+		kind: "rise",
+		colors: [
+			"#38bdf8",
+			"#fb923c",
+			"#bae6fd"
+		],
+		count: 14,
+		shape: "dot"
+	},
+	rooftop_academy: {
+		kind: "rise",
+		colors: [
+			"#fb923c",
+			"#fde68a",
+			"#f97316"
+		],
+		count: 14,
+		shape: "dot"
+	},
+	cidade_metropole: {
+		kind: "pulse",
+		colors: [
+			"#38bdf8",
+			"#e0f2fe",
+			"#facc15"
+		],
+		count: 14,
+		shape: "dot"
+	},
+	cidade_destruida: {
+		kind: "rise",
+		colors: [
+			"#f97316",
+			"#ef4444",
+			"#fca5a5"
+		],
+		count: 18,
+		shape: "dot"
+	},
+	campo_treinamento: {
+		kind: "rise",
+		colors: [
+			"#38bdf8",
+			"#60a5fa",
+			"#e0f2fe"
+		],
+		count: 14,
+		shape: "shard"
+	}
+};
+var VsArenaParticles = ({ arenaId }) => {
+	const preset = ARENA_PARTICLE_PRESETS[arenaId] || ARENA_PARTICLE_PRESETS.grand_tournament;
+	const isMobile = isCompactMobileViewport();
+	const particleCount = isMobile ? Math.min(6, preset.count) : preset.count;
+	const particles = (0, import_react.useMemo)(() => {
+		return Array.from({ length: particleCount }, (_, idx) => {
+			const seed = (idx * 37 + arenaId.length * 13) % 100;
+			return {
+				idx,
+				color: preset.colors[idx % preset.colors.length],
+				left: `${4 + (idx * 19 + seed) % 92}%`,
+				top: preset.kind === "rise" ? `${58 + idx * 13 % 40}%` : preset.kind === "fall" ? `${idx * 9 % 34}%` : `${10 + (idx * 17 + seed) % 78}%`,
+				duration: `${3.2 + idx % 5 * .85}s`,
+				delay: `${-(idx * .48 % 3.6)}s`,
+				driftX: `${(idx % 2 === 0 ? 1 : -1) * (14 + idx % 4 * 10)}px`,
+				size: preset.shape === "streak" ? 2 : preset.shape === "petal" ? 6 + idx % 3 * 2 : preset.shape === "shard" ? 4 + idx % 3 * 2 : 3 + idx % 3 * 1.5
+			};
+		});
+	}, [
+		arenaId,
+		preset,
+		particleCount
+	]);
+	const animationName = preset.kind === "rise" ? "vsParticleRise" : preset.kind === "fall" ? "vsParticleFall" : preset.kind === "neon" ? "vsParticleFall" : "vsParticlePulse";
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		"aria-hidden": "true",
+		className: "pointer-events-none absolute inset-0 z-[4] overflow-hidden",
+		children: particles.map((p) => {
+			const shapeStyle = preset.shape === "petal" ? {
+				width: `${p.size}px`,
+				height: `${Math.round(p.size * .62)}px`,
+				borderRadius: "70% 30% 70% 30%"
+			} : preset.shape === "shard" ? {
+				width: `${p.size}px`,
+				height: `${p.size}px`,
+				borderRadius: "1px",
+				transform: "rotate(45deg)"
+			} : preset.shape === "streak" ? {
+				width: "2px",
+				height: `${24 + p.idx % 3 * 14}px`,
+				borderRadius: "9999px"
+			} : {
+				width: `${p.size}px`,
+				height: `${p.size}px`,
+				borderRadius: "9999px"
+			};
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "absolute",
+				style: {
+					left: p.left,
+					top: p.top,
+					backgroundColor: p.color,
+					boxShadow: isMobile ? void 0 : `0 0 ${preset.shape === "streak" ? 10 : 8}px ${p.color}`,
+					animation: `${animationName} ${p.duration} linear ${p.delay} infinite`,
+					"--drift-x": p.driftX,
+					...shapeStyle
+				}
+			}, `${arenaId}-p-${p.idx}`);
+		})
+	});
+};
+// src/components/vs/VsArenaSelectView.tsx
+var VsArenaSelectView = ({ arenas, selectedArena, fighterA, fighterB, onSelectArena, onRandomArena, onConfirmArena, onBack }) => {
+	const powerA = (0, import_react.useMemo)(() => getPowerById(fighterA.powerId), [fighterA.powerId]);
+	const powerB = (0, import_react.useMemo)(() => getPowerById(fighterB.powerId), [fighterB.powerId]);
+	const previewUrl = getVsArenaImage(selectedArena.id);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "arena-screen safe-area-pad fixed inset-0 z-50 flex h-full w-full flex-col select-none",
+		style: { "--arena-color": selectedArena.accentHex },
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+			className: "relative min-h-0 flex-[1.45] overflow-hidden border-b border-white/15 bg-[#060913]",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: previewUrl,
+					alt: selectedArena.name,
+					referrerPolicy: "no-referrer",
+					className: "arena-preview pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+				}, selectedArena.id),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					"aria-hidden": "true",
+					className: "pointer-events-none absolute inset-0 z-[2] transition-all duration-500",
+					style: { background: `radial-gradient(circle at 50% 35%, ${selectedArena.accentHex}33 0%, transparent 62%)` }
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					"aria-hidden": "true",
+					className: "pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-[#060914]/82 via-transparent to-[#060914]/95"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(VsArenaParticles, { arenaId: selectedArena.id }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "relative z-10 flex items-start justify-between gap-2 px-3 pt-2.5 sm:px-5 sm:pt-3",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2 rounded-sm border border-[#00bfff]/80 bg-[#071124]/88 p-1 pr-2.5 shadow-[0_0_16px_rgba(0,191,255,0.35)]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: getCharacterPortraitDataUrl(fighterA, powerA),
+								alt: fighterA.name,
+								referrerPolicy: "no-referrer",
+								className: "h-9 w-9 shrink-0 rounded-xs object-contain bg-[#060d1c] sm:h-11 sm:w-11"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0 leading-tight",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "font-mono-num text-[9px] font-bold text-sky-300 uppercase",
+									children: ["Equipe A · Nv.", fighterA.level]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "max-w-[115px] truncate font-display text-xs font-black text-white sm:max-w-[160px] sm:text-sm",
+									children: fighterA.name
+								})]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "hidden flex-col items-center text-center md:flex",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-display text-xs font-black tracking-[0.2em] text-white uppercase drop-shadow sm:text-sm",
+								children: "Seleção de Arena"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-mono-num text-[10px] font-semibold text-slate-300",
+								children: "14 Cenários 3D · Academia Nexus"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2 rounded-sm border border-[#ff244d]/80 bg-[#1e0711]/88 p-1 pl-2.5 text-right shadow-[0_0_16px_rgba(255,36,77,0.35)]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0 leading-tight",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "font-mono-num text-[9px] font-bold text-rose-300 uppercase",
+									children: [
+										"Nv.",
+										fighterB.level,
+										" · Equipe B"
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "max-w-[115px] truncate font-display text-xs font-black text-white sm:max-w-[160px] sm:text-sm",
+									children: fighterB.name
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: getCharacterPortraitDataUrl(fighterB, powerB),
+								alt: fighterB.name,
+								referrerPolicy: "no-referrer",
+								className: "h-9 w-9 shrink-0 rounded-xs object-contain bg-[#1a0710] sm:h-11 sm:w-11"
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-end justify-between gap-2 px-3 pb-2.5 sm:flex-nowrap sm:px-5 sm:pb-3.5",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex min-w-0 items-center gap-2",
+						className: "min-w-0 flex-1",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: `shrink-0 px-1.5 py-0.5 font-display text-[10px] font-black uppercase ${activeSlot === 1 ? "bg-[#00bfff] text-slate-950" : "bg-[#ff1744] text-white"}`,
-								children: p1Locked && p2Locked ? "Pronto para Lutar" : activeSlot === 1 ? "Escolhendo P1" : "Escolhendo P2"
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									"aria-hidden": "true",
+									className: "h-2.5 w-2.5 shrink-0 rounded-xs",
+									style: {
+										backgroundColor: selectedArena.accentHex,
+										boxShadow: `0 0 12px ${selectedArena.accentHex}`
+									}
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono-num text-[10px] font-bold tracking-wider uppercase text-slate-200",
+									children: ["Arena Selecionada · ", selectedArena.accentHex]
+								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "truncate font-display text-xs font-black tracking-wide text-white uppercase sm:text-sm",
-								children: [
-									"#",
-									String(inspected.number).padStart(2, "0"),
-									" ",
-									inspected.name
-								]
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								className: "mt-0.5 truncate font-display text-lg font-black tracking-wide text-white uppercase drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-3xl",
+								children: selectedArena.name
+							}, `title-${selectedArena.id}`),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-0.5 line-clamp-1 text-xs text-slate-200/95 sm:text-sm",
+								children: selectedArena.subtitle
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "hidden truncate text-[11px] text-slate-300 sm:inline",
-								children: [
-									"— ",
-									inspectedPower.name,
-									" (",
-									POWER_ARCHETYPE_LABELS[inspectedPower.archetype],
-									") · Nv.",
-									inspected.level
-								]
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "hidden text-[11px] text-slate-300/85 md:block",
+								children: selectedArena.environmentSummary
 							})
 						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "hidden shrink-0 font-mono-num text-[10px] text-slate-400 md:inline",
-						children: "Setas/D-Pad: Mover · Enter/A: Confirmar · Esc/B: Desfazer · F/X: Aleatório · Q/E: Arena"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex shrink-0 items-center gap-1.5 sm:gap-2",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: onBack,
+								className: "flex items-center gap-1.5 rounded-xs border border-white/25 bg-[#0a1020]/85 px-3 py-1.5 text-xs font-bold text-slate-100 transition-colors hover:border-amber-400 hover:text-amber-300 whitespace-nowrap shrink-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Voltar" })]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: onRandomArena,
+								title: "Sortear uma das 14 arenas (F)",
+								className: "flex items-center gap-1.5 rounded-xs border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-amber-400 hover:bg-amber-500/20 hover:text-amber-200 whitespace-nowrap shrink-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shuffle, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Arena Aleatória" })]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: onConfirmArena,
+								style: {
+									borderColor: selectedArena.accentHex,
+									boxShadow: `0 0 20px ${selectedArena.accentHex}66`
+								},
+								className: "flex items-center gap-1.5 rounded-xs border-2 bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 px-4 py-1.5 font-display text-xs font-black tracking-wider text-slate-950 uppercase transition-transform active:scale-95 hover:scale-105 sm:px-5 sm:text-sm whitespace-nowrap shrink-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Confirmar Arena" })]
+							})
+						]
 					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "mx-auto grid max-w-[1160px] grid-cols-10 gap-1 sm:gap-1.5",
-					children: orderedRoster.map((student) => {
-						const isP1 = student.id === p1.id;
-						const isP2 = student.id === p2.id;
-						const isCursor = student.id === cursorId;
-						const firstName = student.name.split(" ")[0];
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onMouseEnter: () => {
-								setHoveredId(student.id);
-								setCursorId(student.id);
-								soundSynth.playNav();
-								if (activeSlot === 1 && !p1Locked && student.id !== p2.id) onSelectP1(student.id);
-								else if (activeSlot === 2 && !p2Locked && student.id !== p1.id) onSelectP2(student.id);
-							},
-							onMouseLeave: () => setHoveredId(null),
-							onClick: () => confirmCharacter(student.id),
-							className: `character-portrait group relative aspect-[1.28/1] w-full overflow-hidden bg-[#0e1526] text-left focus:outline-none sm:aspect-[1.45/1] ${isP1 && isP2 ? "selected-both" : isP1 ? "selected-p1" : isP2 ? "selected-p2" : isCursor ? "outline-1 outline-amber-300/90" : "border border-white/15"}`,
-							title: `${student.name} · Nv.${student.level}`,
+				})
+			]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+			"aria-label": "Grade das 14 Arenas",
+			className: "relative z-10 flex min-h-0 flex-1 flex-col justify-center bg-[#070b17] px-2.5 py-2 sm:px-5 sm:py-2.5",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "arena-grid mx-auto h-full max-h-[240px] w-full max-w-[1360px]",
+				children: arenas.map((arena, idx) => {
+					const isSelected = arena.id === selectedArena.id;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onMouseEnter: () => onSelectArena(arena.id),
+						onFocus: () => onSelectArena(arena.id),
+						onClick: () => {
+							if (isSelected) onConfirmArena();
+							else onSelectArena(arena.id);
+						},
+						onDoubleClick: onConfirmArena,
+						style: { "--arena-color": arena.accentHex },
+						"aria-label": `${idx + 1}. ${arena.name}`,
+						className: `arena-card group h-full w-full text-left ${isSelected ? "selected" : ""}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+							src: getVsArenaImage(arena.id),
+							alt: arena.name,
+							referrerPolicy: "no-referrer",
+							decoding: "async"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-1.5 pt-3 pb-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-1",
+								children: [isSelected && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, {
+									className: "h-2.5 w-2.5 shrink-0",
+									style: { color: arena.accentHex }
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate font-display text-[9px] leading-tight font-extrabold text-white sm:text-[10px]",
+									children: arena.name
+								})]
+							})
+						})]
+					}, arena.id);
+				})
+			})
+		})]
+	});
+};
+// src/components/vs/VsBattleIntroView.tsx
+var VsBattleIntroView = ({ fighterA, fighterB, arena, progress, errorMessage, onRetry, onLaunchNow, onBack }) => {
+	const powerA = (0, import_react.useMemo)(() => getPowerById(fighterA.powerId), [fighterA.powerId]);
+	const powerB = (0, import_react.useMemo)(() => getPowerById(fighterB.powerId), [fighterB.powerId]);
+	const rarityA = (0, import_react.useMemo)(() => getRarityMeta(powerA.rarity), [powerA.rarity]);
+	const rarityB = (0, import_react.useMemo)(() => getRarityMeta(powerB.rarity), [powerB.rarity]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "vs-intro-screen safe-area-pad fixed inset-0 z-50 flex h-full w-full flex-col justify-between overflow-hidden select-none",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+				src: getVsArenaImage(arena.id),
+				alt: arena.name,
+				referrerPolicy: "no-referrer",
+				className: "arena-preview pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				"aria-hidden": "true",
+				className: "pointer-events-none absolute inset-0 z-[2]",
+				style: { background: "linear-gradient(90deg, rgba(4,16,38,0.88) 0%, rgba(7,10,22,0.52) 48%, rgba(36,6,18,0.88) 100%), linear-gradient(180deg, rgba(6,9,18,0.78) 0%, rgba(6,9,18,0.28) 50%, rgba(6,9,18,0.92) 100%)" }
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(VsArenaParticles, { arenaId: arena.id }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+				className: "relative z-10 flex items-center justify-between px-4 pt-3 sm:px-7 sm:pt-4",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onBack,
+						className: "flex items-center gap-1.5 rounded-xs border border-white/25 bg-black/55 px-3 py-1 text-xs font-bold text-slate-200 transition-colors hover:border-amber-400 hover:text-amber-300 whitespace-nowrap",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Trocar Arena" })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "text-center",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "font-mono-num text-[10px] font-bold tracking-[0.2em] text-amber-300 uppercase",
+							children: "Arena Confirmada"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "font-display text-sm font-black tracking-wide text-white uppercase sm:text-lg",
+							children: arena.name
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onLaunchNow,
+						className: "flex items-center gap-1.5 rounded-xs border border-amber-300 bg-amber-400/90 px-3 py-1 font-display text-xs font-black tracking-wider text-slate-950 uppercase transition-colors hover:bg-amber-300 whitespace-nowrap",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Swords, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Iniciar" })]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+				className: "relative z-10 grid min-h-0 flex-1 grid-cols-[minmax(0,40fr)_minmax(0,20fr)_minmax(0,40fr)] items-center gap-2 px-4 py-2 sm:gap-4 sm:px-8",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "team-a flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "vs-energy-border-blue relative aspect-square w-28 shrink-0 overflow-hidden rounded-md border-2 border-[#00bfff] bg-[#071329] sm:w-44 lg:w-52",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: getCharacterPortraitDataUrl(fighterA, powerA),
+								alt: fighterA.name,
+								referrerPolicy: "no-referrer",
+								className: "h-full w-full object-contain"
+							})
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "min-w-0 text-center sm:text-left",
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-									src: getCharacterPortraitDataUrl(student, getPowerById(student.powerId)),
-									alt: student.name,
-									loading: "lazy",
-									decoding: "async",
-									className: "h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "font-mono-num text-[10px] font-bold text-sky-300 uppercase sm:text-xs",
+									children: [
+										"Equipe A · Nv.",
+										fighterA.level,
+										" · Rank ",
+										fighterA.rank
+									]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									"aria-hidden": "true",
-									className: "pointer-events-none absolute inset-0 border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(0,0,0,0.7)]"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									className: "mt-0.5 truncate font-display text-lg font-black italic tracking-wide text-white uppercase drop-shadow-[0_3px_12px_rgba(0,191,255,0.65)] sm:text-3xl",
+									children: fighterA.name
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-1 pt-2 pb-0.5",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "block truncate font-display text-[8px] leading-none font-extrabold tracking-wide text-white uppercase sm:text-[10px]",
-										children: firstName
-									})
+									className: "mt-1 text-xs font-bold text-sky-100 sm:text-sm",
+									children: powerA.name
 								}),
-								isP1 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "pointer-events-none absolute top-0.5 left-0.5 flex items-center gap-0.5 bg-[#00bfff] px-1 py-[1px] font-mono-num text-[8px] leading-none font-black text-slate-950",
-									children: ["1P", p1Locked ? "✓" : ""]
-								}),
-								isP2 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "pointer-events-none absolute top-0.5 right-0.5 flex items-center gap-0.5 bg-[#ff1744] px-1 py-[1px] font-mono-num text-[8px] leading-none font-black text-white",
-									children: ["2P", p2Locked ? "✓" : ""]
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] sm:justify-start",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-slate-300",
+											children: POWER_ARCHETYPE_LABELS[powerA.archetype]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											"aria-hidden": "true",
+											className: "text-slate-500",
+											children: "·"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-bold uppercase",
+											style: { color: rarityA.color },
+											children: rarityA.rarity
+										})
+									]
 								})
 							]
-						}, student.id);
-					})
-				})]
-			}),
-			arenaDrawerOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "fixed inset-0 z-50 flex items-center justify-center bg-black/78 p-3 backdrop-blur-xs",
-				onClick: () => setArenaDrawerOpen(false),
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden border border-amber-400/50 bg-[#0b101e] shadow-2xl",
-					onClick: (e) => e.stopPropagation(),
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between border-b border-white/10 px-4 py-2.5",
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex flex-col items-center justify-center",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "vs-symbol font-display",
+							children: "VS"
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "team-b flex flex-col-reverse items-center gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-4",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, { className: "h-4 w-4 text-amber-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
-								className: "font-display text-sm font-black tracking-wider text-white uppercase sm:text-base",
-								children: [
-									"Selecionar Arena 3D (",
-									ARENA_LIST.length,
-									" Cenários)"
-								]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: () => {
-									const pick = ARENA_LIST[Math.floor(Math.random() * ARENA_LIST.length)];
-									soundSynth.playConfirm();
-									onChangeArena(pick.id);
-									setArenaDrawerOpen(false);
-								},
-								className: "flex items-center gap-1 border border-amber-400/60 bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-400 hover:text-slate-950",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shuffle, { className: "h-3.5 w-3.5" }), "Aleatória"]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => setArenaDrawerOpen(false),
-								className: "flex h-7 w-7 items-center justify-center border border-white/20 text-slate-300 hover:border-white hover:text-white",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
-							})]
+							className: "min-w-0 text-center sm:text-right",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "font-mono-num text-[10px] font-bold text-rose-300 uppercase sm:text-xs",
+									children: [
+										"Rank ",
+										fighterB.rank,
+										" · Nv.",
+										fighterB.level,
+										" · Equipe B"
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									className: "mt-0.5 truncate font-display text-lg font-black italic tracking-wide text-white uppercase drop-shadow-[0_3px_12px_rgba(255,36,77,0.65)] sm:text-3xl",
+									children: fighterB.name
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1 text-xs font-bold text-rose-100 sm:text-sm",
+									children: powerB.name
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mt-0.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] sm:justify-end",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-bold uppercase",
+											style: { color: rarityB.color },
+											children: rarityB.rarity
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											"aria-hidden": "true",
+											className: "text-slate-500",
+											children: "·"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-slate-300",
+											children: POWER_ARCHETYPE_LABELS[powerB.archetype]
+										})
+									]
+								})
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "vs-energy-border-red relative aspect-square w-28 shrink-0 overflow-hidden rounded-md border-2 border-[#ff244d] bg-[#210712] sm:w-44 lg:w-52",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: getCharacterPortraitDataUrl(fighterB, powerB),
+								alt: fighterB.name,
+								referrerPolicy: "no-referrer",
+								className: "h-full w-full object-contain"
+							})
+						})]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", {
+				className: "relative z-10 px-4 pb-3 sm:px-10 sm:pb-5",
+				children: errorMessage ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mx-auto flex max-w-lg items-center justify-between gap-3 rounded-sm border border-rose-500/70 bg-rose-950/85 px-4 py-2 text-xs text-rose-100",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "h-4 w-4 shrink-0 text-rose-300" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: errorMessage })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onRetry,
+						className: "flex items-center gap-1 rounded-xs bg-rose-500 px-3 py-1 font-bold text-white hover:bg-rose-400 whitespace-nowrap",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCw, { className: "h-3.5 w-3.5" }), "Tentar novamente"]
+					})]
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mx-auto max-w-xl",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-1 flex items-center justify-between font-mono-num text-[11px] font-bold text-slate-200",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Preparando arena 3D e combatentes..." }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-amber-300",
+							children: [Math.round(progress), "%"]
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "grid grid-cols-2 gap-2 overflow-y-auto p-3 sm:grid-cols-4 md:grid-cols-5",
-						children: ARENA_LIST.map((arena) => {
-							const active = arena.id === selectedArenaId;
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: () => {
-									soundSynth.playConfirm();
-									onChangeArena(arena.id);
-									setArenaDrawerOpen(false);
-								},
-								className: `group relative overflow-hidden border text-left transition-all ${active ? "border-amber-400 ring-2 ring-amber-400/70" : "border-white/15 hover:border-amber-300/70"}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "aspect-[16/10] w-full overflow-hidden bg-slate-900",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-										src: getArenaThumbPath(arena.id),
-										alt: arena.name,
-										className: "h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-									})
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "bg-[#090d18] px-2 py-1.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "truncate font-display text-[11px] font-extrabold text-white",
-										children: arena.name
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "truncate text-[9px] text-slate-400",
-										children: arena.subtitle
-									})]
-								})]
-							}, arena.id);
+						className: "h-2 w-full overflow-hidden rounded-full bg-white/15",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "h-full rounded-full bg-gradient-to-r from-[#00bfff] via-amber-400 to-[#ff244d] transition-all duration-200",
+							style: { width: `${Math.max(8, Math.min(100, progress))}%` }
 						})
 					})]
 				})
@@ -88508,8 +91095,528 @@ var VsCharacterSelectModal = ({ students, p1Id, p2Id, selectedArenaId, onSelectP
 		]
 	});
 };
+// src/components/VsCharacterSelectModal.tsx
+var GRID_COLS = 4;
+var GRID_ROWS = 5;
+var ARENA_COLS = 7;
+var VsCharacterSelectModal = ({ students, p1Id, p2Id, selectedArenaId, onSelectP1, onSelectP2, onChangeArena, onStartDuel, onBack, hardwareBackRef }) => {
+	const byId = (0, import_react.useMemo)(() => {
+		const map = /* @__PURE__ */ new Map();
+		students.forEach((s) => map.set(s.id, s));
+		return map;
+	}, [students]);
+	const orderedArenas = (0, import_react.useMemo)(() => getOrderedVsArenas(), []);
+	const teamAGroup = (0, import_react.useMemo)(() => {
+		const mapped = TEAM_A_INITIAL_IDS.map((id) => byId.get(id)).filter((s) => Boolean(s));
+		return mapped.length >= 20 ? mapped : students.slice(0, 20);
+	}, [byId, students]);
+	const teamBGroup = (0, import_react.useMemo)(() => {
+		const mapped = TEAM_B_INITIAL_IDS.map((id) => byId.get(id)).filter((s) => Boolean(s));
+		return mapped.length >= 20 ? mapped : students.slice(20, 40);
+	}, [byId, students]);
+	const [screen, setScreen] = (0, import_react.useState)("character_select");
+	const [activeTeam, setActiveTeam] = (0, import_react.useState)("A");
+	const [teamAPage, setTeamAPage] = (0, import_react.useState)(0);
+	const [teamBPage, setTeamBPage] = (0, import_react.useState)(0);
+	const [fighterAId, setFighterAId] = (0, import_react.useState)(p1Id || teamAGroup[0]?.id || students[0]?.id || "");
+	const [fighterBId, setFighterBId] = (0, import_react.useState)(p2Id || teamBGroup[0]?.id || students[1]?.id || "");
+	const [fighterAConfirmed, setFighterAConfirmed] = (0, import_react.useState)(false);
+	const [fighterBConfirmed, setFighterBConfirmed] = (0, import_react.useState)(false);
+	const [arenaId, setArenaId] = (0, import_react.useState)(selectedArenaId || orderedArenas[0]?.id || "grand_tournament");
+	const [cursorTeam, setCursorTeam] = (0, import_react.useState)("A");
+	const [cursorIndex, setCursorIndex] = (0, import_react.useState)(0);
+	const [inspectedId, setInspectedId] = (0, import_react.useState)(p1Id || teamAGroup[0]?.id || "");
+	const [recentPulseId, setRecentPulseId] = (0, import_react.useState)(null);
+	const [loadProgress, setLoadProgress] = (0, import_react.useState)(0);
+	const [loadError, setLoadError] = (0, import_react.useState)(null);
+	const [introAttempt, setIntroAttempt] = (0, import_react.useState)(0);
+	const advanceTimerRef = (0, import_react.useRef)(null);
+	const pulseTimerRef = (0, import_react.useRef)(null);
+	const launchedRef = (0, import_react.useRef)(false);
+	const teamAPageStudents = teamAPage === 0 ? teamAGroup : teamBGroup;
+	const teamBPageStudents = teamBPage === 0 ? teamBGroup : teamAGroup;
+	const fighterA = byId.get(fighterAId) || teamAGroup[0] || students[0];
+	const fighterB = byId.get(fighterBId) || teamBGroup[0] || students[1] || students[0];
+	const inspectedStudent = byId.get(inspectedId) || (activeTeam === "A" ? fighterA : fighterB);
+	const currentArena = orderedArenas.find((a) => a.id === arenaId) || orderedArenas[0];
+	(0, import_react.useEffect)(() => {
+		preloadVsModeAssets();
+	}, []);
+	(0, import_react.useEffect)(() => {
+		return () => {
+			if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+			if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+		};
+	}, []);
+	const triggerPulse = (0, import_react.useCallback)((key) => {
+		if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current);
+		setRecentPulseId(key);
+		pulseTimerRef.current = window.setTimeout(() => {
+			setRecentPulseId(null);
+		}, 460);
+	}, []);
+	const handleHoverCard = (0, import_react.useCallback)((team, index, student) => {
+		if (inspectedId !== student.id || cursorTeam !== team || cursorIndex !== index) soundSynth.playNav();
+		setCursorTeam(team);
+		setCursorIndex(index);
+		setInspectedId(student.id);
+		if (team === "A" && !fighterAConfirmed) {
+			setFighterAId(student.id);
+			onSelectP1(student.id);
+		} else if (team === "B" && !fighterBConfirmed) {
+			setFighterBId(student.id);
+			onSelectP2(student.id);
+		}
+	}, [
+		cursorIndex,
+		cursorTeam,
+		fighterAConfirmed,
+		fighterBConfirmed,
+		inspectedId,
+		onSelectP1,
+		onSelectP2
+	]);
+	const confirmFighter = (0, import_react.useCallback)((team, student) => {
+		if (screen !== "character_select") return;
+		if (team === "A") {
+			if (fighterBConfirmed && student.id === fighterBId) {
+				soundSynth.playCancel();
+				return;
+			}
+			setFighterAId(student.id);
+			onSelectP1(student.id);
+			setFighterAConfirmed(true);
+			setInspectedId(student.id);
+			triggerPulse(`A:${student.id}`);
+			soundSynth.playConfirm();
+			vibrateAndroid(14);
+			if (!fighterBConfirmed) {
+				setActiveTeam("B");
+				setCursorTeam("B");
+				const bIdx = teamBPageStudents.findIndex((s) => s.id === fighterBId);
+				setCursorIndex(bIdx >= 0 ? bIdx : 0);
+			}
+			return;
+		}
+		if (fighterAConfirmed && student.id === fighterAId) {
+			soundSynth.playCancel();
+			return;
+		}
+		setFighterBId(student.id);
+		onSelectP2(student.id);
+		setFighterBConfirmed(true);
+		setInspectedId(student.id);
+		triggerPulse(`B:${student.id}`);
+		soundSynth.playConfirm();
+		vibrateAndroid(18);
+		if (!fighterAConfirmed) {
+			setActiveTeam("A");
+			setCursorTeam("A");
+			const aIdx = teamAPageStudents.findIndex((s) => s.id === fighterAId);
+			setCursorIndex(aIdx >= 0 ? aIdx : 0);
+		}
+	}, [
+		fighterAConfirmed,
+		fighterAId,
+		fighterBConfirmed,
+		fighterBId,
+		onSelectP1,
+		onSelectP2,
+		screen,
+		teamAPageStudents,
+		teamBPageStudents,
+		triggerPulse
+	]);
+	const handleUnlockTeam = (0, import_react.useCallback)((team) => {
+		if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+		soundSynth.playCancel();
+		vibrateAndroid(10);
+		if (team === "A") {
+			setFighterAConfirmed(false);
+			setActiveTeam("A");
+			setCursorTeam("A");
+		} else {
+			setFighterBConfirmed(false);
+			setActiveTeam("B");
+			setCursorTeam("B");
+		}
+	}, []);
+	const handleRandomTeam = (0, import_react.useCallback)((team) => {
+		if (students.length < 2) return;
+		const otherId = team === "A" ? fighterBId : fighterAId;
+		const pool = students.filter((s) => s.id !== otherId);
+		const picked = pool[Math.floor(Math.random() * pool.length)] || students[0];
+		if (!picked) return;
+		if (team === "A") {
+			const inA = teamAGroup.some((s) => s.id === picked.id);
+			setTeamAPage(inA ? 0 : 1);
+		} else {
+			const inB = teamBGroup.some((s) => s.id === picked.id);
+			setTeamBPage(inB ? 0 : 1);
+		}
+		confirmFighter(team, picked);
+	}, [
+		confirmFighter,
+		fighterAId,
+		fighterBId,
+		students,
+		teamAGroup,
+		teamBGroup
+	]);
+	const handleRandomBoth = (0, import_react.useCallback)(() => {
+		if (students.length < 2) return;
+		if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+		const idxA = Math.floor(Math.random() * students.length);
+		let idxB = Math.floor(Math.random() * students.length);
+		if (idxB === idxA) idxB = (idxA + 1) % students.length;
+		const pickA = students[idxA];
+		const pickB = students[idxB];
+		setTeamAPage(teamAGroup.some((s) => s.id === pickA.id) ? 0 : 1);
+		setTeamBPage(teamBGroup.some((s) => s.id === pickB.id) ? 0 : 1);
+		setFighterAId(pickA.id);
+		setFighterBId(pickB.id);
+		onSelectP1(pickA.id);
+		onSelectP2(pickB.id);
+		setFighterAConfirmed(true);
+		setFighterBConfirmed(true);
+		setInspectedId(pickB.id);
+		triggerPulse(`B:${pickB.id}`);
+		soundSynth.playConfirm();
+		vibrateAndroid([
+			12,
+			24,
+			14
+		]);
+	}, [
+		onSelectP1,
+		onSelectP2,
+		students,
+		teamAGroup,
+		teamBGroup,
+		triggerPulse
+	]);
+	const handleProceedToArena = (0, import_react.useCallback)(() => {
+		if (!fighterA || !fighterB || fighterA.id === fighterB.id) return;
+		if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+		setFighterAConfirmed(true);
+		setFighterBConfirmed(true);
+		soundSynth.playModeWhoosh();
+		setScreen("arena_select");
+	}, [fighterA, fighterB]);
+	const handleSelectArena = (0, import_react.useCallback)((nextId) => {
+		if (nextId !== arenaId) {
+			soundSynth.playNav();
+			setArenaId(nextId);
+			onChangeArena(nextId);
+		}
+	}, [arenaId, onChangeArena]);
+	const handleRandomArena = (0, import_react.useCallback)(() => {
+		if (orderedArenas.length === 0) return;
+		const pool = orderedArenas.filter((a) => a.id !== arenaId);
+		const pick = pool[Math.floor(Math.random() * pool.length)] || orderedArenas[0];
+		soundSynth.playConfirm();
+		vibrateAndroid(12);
+		setArenaId(pick.id);
+		onChangeArena(pick.id);
+	}, [
+		arenaId,
+		onChangeArena,
+		orderedArenas
+	]);
+	const handleConfirmArena = (0, import_react.useCallback)(() => {
+		if (!fighterA || !fighterB) return;
+		soundSynth.playConfirm();
+		soundSynth.playModeWhoosh();
+		vibrateAndroid(18);
+		launchedRef.current = false;
+		setLoadProgress(12);
+		setLoadError(null);
+		setScreen("battle_intro");
+	}, [fighterA, fighterB]);
+	const finalizeBattleLaunch = (0, import_react.useCallback)(() => {
+		if (launchedRef.current || !fighterA || !fighterB) return;
+		launchedRef.current = true;
+		soundSynth.playBattleStart();
+		vibrateAndroid([
+			16,
+			28,
+			22
+		]);
+		onStartDuel(fighterA.id, fighterB.id, arenaId);
+	}, [
+		arenaId,
+		fighterA,
+		fighterB,
+		onStartDuel
+	]);
+	(0, import_react.useEffect)(() => {
+		if (screen !== "battle_intro") return;
+		if (!fighterA || !fighterB) return;
+		let cancelled = false;
+		let launchTimer = null;
+		const run = async () => {
+			setLoadError(null);
+			setLoadProgress(15);
+			try {
+				const minDisplayDelay = new Promise((resolve) => {
+					launchTimer = window.setTimeout(resolve, 1350);
+				});
+				await Promise.all([loadBattleAssets({
+					fighterA: fighterA.id,
+					fighterB: fighterB.id,
+					arena: arenaId,
+					onProgress: (pct) => {
+						if (!cancelled) setLoadProgress(pct);
+					}
+				}), minDisplayDelay]);
+				if (!cancelled) {
+					setLoadProgress(100);
+					finalizeBattleLaunch();
+				}
+			} catch {
+				if (!cancelled) setLoadError("Falha ao preparar os recursos da batalha.");
+			}
+		};
+		run();
+		return () => {
+			cancelled = true;
+			if (launchTimer !== null) window.clearTimeout(launchTimer);
+		};
+	}, [
+		arenaId,
+		fighterA,
+		fighterB,
+		finalizeBattleLaunch,
+		introAttempt,
+		screen
+	]);
+	const goBack = (0, import_react.useCallback)(() => {
+		if (advanceTimerRef.current !== null) {
+			window.clearTimeout(advanceTimerRef.current);
+			advanceTimerRef.current = null;
+		}
+		soundSynth.playCancel();
+		vibrateAndroid(10);
+		if (screen === "battle_intro" || screen === "loading") {
+			launchedRef.current = false;
+			setScreen("arena_select");
+			return;
+		}
+		if (screen === "arena_select") {
+			setScreen("character_select");
+			setActiveTeam("B");
+			setCursorTeam("B");
+			setFighterBConfirmed(false);
+			return;
+		}
+		if (fighterBConfirmed) {
+			setFighterBConfirmed(false);
+			setActiveTeam("B");
+			setCursorTeam("B");
+			return;
+		}
+		if (activeTeam === "B" || fighterAConfirmed) {
+			setFighterAConfirmed(false);
+			setActiveTeam("A");
+			setCursorTeam("A");
+			return;
+		}
+		onBack();
+	}, [
+		activeTeam,
+		fighterAConfirmed,
+		fighterBConfirmed,
+		onBack,
+		screen
+	]);
+	(0, import_react.useEffect)(() => {
+		if (!hardwareBackRef) return;
+		hardwareBackRef.current = goBack;
+		return () => {
+			if (hardwareBackRef.current === goBack) hardwareBackRef.current = null;
+		};
+	}, [goBack, hardwareBackRef]);
+	const moveGridCursor = (0, import_react.useCallback)((dRow, dCol) => {
+		if (screen === "character_select") {
+			const list = cursorTeam === "A" ? teamAPageStudents : teamBPageStudents;
+			if (list.length === 0) return;
+			const row = Math.floor(cursorIndex / GRID_COLS);
+			const col = cursorIndex % GRID_COLS;
+			const nextRow = (row + dRow + GRID_ROWS) % GRID_ROWS;
+			const nextCol = (col + dCol + GRID_COLS) % GRID_COLS;
+			const nextIdx = Math.min(list.length - 1, nextRow * GRID_COLS + nextCol);
+			const student = list[nextIdx];
+			if (student) handleHoverCard(cursorTeam, nextIdx, student);
+			return;
+		}
+		if (screen === "arena_select") {
+			const curIdx = Math.max(0, orderedArenas.findIndex((a) => a.id === arenaId));
+			const row = Math.floor(curIdx / ARENA_COLS);
+			const col = curIdx % ARENA_COLS;
+			const totalRows = Math.ceil(orderedArenas.length / ARENA_COLS);
+			const nextRow = (row + dRow + totalRows) % totalRows;
+			const nextCol = (col + dCol + ARENA_COLS) % ARENA_COLS;
+			const nextIdx = Math.min(orderedArenas.length - 1, nextRow * ARENA_COLS + nextCol);
+			const nextArena = orderedArenas[nextIdx];
+			if (nextArena) handleSelectArena(nextArena.id);
+		}
+	}, [
+		arenaId,
+		cursorIndex,
+		cursorTeam,
+		handleHoverCard,
+		handleSelectArena,
+		orderedArenas,
+		screen,
+		teamAPageStudents,
+		teamBPageStudents
+	]);
+	const handleConfirmAction = (0, import_react.useCallback)(() => {
+		if (screen === "character_select") {
+			if (fighterAConfirmed && fighterBConfirmed) {
+				handleProceedToArena();
+				return;
+			}
+			const student = (cursorTeam === "A" ? teamAPageStudents : teamBPageStudents)[cursorIndex] || (activeTeam === "A" ? fighterA : fighterB);
+			if (student) confirmFighter(cursorTeam, student);
+			return;
+		}
+		if (screen === "arena_select") {
+			handleConfirmArena();
+			return;
+		}
+		if (screen === "battle_intro") finalizeBattleLaunch();
+	}, [
+		activeTeam,
+		confirmFighter,
+		cursorIndex,
+		cursorTeam,
+		fighterA,
+		fighterAConfirmed,
+		fighterB,
+		fighterBConfirmed,
+		finalizeBattleLaunch,
+		handleConfirmArena,
+		handleProceedToArena,
+		screen,
+		teamAPageStudents,
+		teamBPageStudents
+	]);
+	const flipActivePagination = (0, import_react.useCallback)(() => {
+		if (screen !== "character_select") return;
+		soundSynth.playNav();
+		if (cursorTeam === "A") setTeamAPage((p) => p === 0 ? 1 : 0);
+		else setTeamBPage((p) => p === 0 ? 1 : 0);
+	}, [cursorTeam, screen]);
+	(0, import_react.useEffect)(() => {
+		const onKeyDown = (e) => {
+			if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+			const k = e.key;
+			if (k === "Escape") {
+				e.preventDefault();
+				goBack();
+			} else if (k === "Enter" || k === " ") {
+				e.preventDefault();
+				handleConfirmAction();
+			} else if (k === "f" || k === "F") {
+				e.preventDefault();
+				if (screen === "character_select") handleRandomBoth();
+				else if (screen === "arena_select") handleRandomArena();
+			} else if (k === "q" || k === "Q" || k === "e" || k === "E") {
+				e.preventDefault();
+				flipActivePagination();
+			} else if (k === "ArrowRight" || k === "d" || k === "D") {
+				e.preventDefault();
+				moveGridCursor(0, 1);
+			} else if (k === "ArrowLeft" || k === "a" || k === "A") {
+				e.preventDefault();
+				moveGridCursor(0, -1);
+			} else if (k === "ArrowDown" || k === "s" || k === "S") {
+				e.preventDefault();
+				moveGridCursor(1, 0);
+			} else if (k === "ArrowUp" || k === "w" || k === "W") {
+				e.preventDefault();
+				moveGridCursor(-1, 0);
+			}
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [
+		flipActivePagination,
+		goBack,
+		handleConfirmAction,
+		handleRandomArena,
+		handleRandomBoth,
+		moveGridCursor,
+		screen
+	]);
+	useGamepadMenu(true, {
+		onUp: () => moveGridCursor(-1, 0),
+		onDown: () => moveGridCursor(1, 0),
+		onLeft: () => moveGridCursor(0, -1),
+		onRight: () => moveGridCursor(0, 1),
+		onConfirm: handleConfirmAction,
+		onBack: goBack,
+		onRandom: () => {
+			if (screen === "character_select") handleRandomBoth();
+			else if (screen === "arena_select") handleRandomArena();
+		},
+		onPrevTab: flipActivePagination,
+		onNextTab: flipActivePagination
+	});
+	if (screen === "arena_select" && fighterA && fighterB && currentArena) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VsArenaSelectView, {
+		arenas: orderedArenas,
+		selectedArena: currentArena,
+		fighterA,
+		fighterB,
+		onSelectArena: handleSelectArena,
+		onRandomArena: handleRandomArena,
+		onConfirmArena: handleConfirmArena,
+		onBack: goBack
+	});
+	if ((screen === "battle_intro" || screen === "loading") && fighterA && fighterB && currentArena) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VsBattleIntroView, {
+		fighterA,
+		fighterB,
+		arena: currentArena,
+		progress: loadProgress,
+		errorMessage: loadError,
+		onRetry: () => setIntroAttempt((n) => n + 1),
+		onLaunchNow: finalizeBattleLaunch,
+		onBack: goBack
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VsCharacterSelectView, {
+		teamAPageStudents,
+		teamBPageStudents,
+		teamAPage,
+		teamBPage,
+		activeTeam,
+		cursorTeam,
+		cursorIndex,
+		fighterA,
+		fighterB,
+		fighterAConfirmed,
+		fighterBConfirmed,
+		recentPulseId,
+		inspectedStudent,
+		onChangeTeamAPage: (page) => {
+			soundSynth.playNav();
+			setTeamAPage(page);
+		},
+		onChangeTeamBPage: (page) => {
+			soundSynth.playNav();
+			setTeamBPage(page);
+		},
+		onHoverCard: handleHoverCard,
+		onConfirmCard: confirmFighter,
+		onUnlockTeam: handleUnlockTeam,
+		onRandomTeam: handleRandomTeam,
+		onRandomBoth: handleRandomBoth,
+		onProceedToArena: handleProceedToArena,
+		onBack: goBack
+	});
+};
 // src/components/TestModeModal.tsx
-var TestModeModal = ({ onOpenClarkViewer, onOpenMaikeViewer, onOpenMorkaiViewer, onOpenCatalog, onBack }) => {
+var TestModeModal = ({ onOpenPedroLViewer, onOpenClarkViewer, onOpenMaikeViewer, onOpenMorkaiViewer, onOpenCatalog, onBack }) => {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "fixed inset-0 z-40 flex items-center justify-center bg-[#070a12]/94 p-3 sm:p-6",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -88530,6 +91637,26 @@ var TestModeModal = ({ onOpenClarkViewer, onOpenMaikeViewer, onOpenMorkaiViewer,
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "grid grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-5",
 				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						onClick: onOpenPedroLViewer,
+						className: "flex flex-col items-start justify-between gap-3 border border-cyan-400/85 bg-[#0a1828] p-4 text-left transition-colors hover:border-amber-400 hover:bg-[#0f243b] sm:col-span-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "flex h-10 w-10 items-center justify-center border border-amber-400/80 bg-cyan-600 text-white",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Magnet, { className: "h-5 w-5" })
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "font-display text-sm font-extrabold text-white",
+								children: "Pedro L 3D — Magnetismo (Estilo Storm 3)"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "text-[11px] text-cyan-300",
+								children: "1,83 m · 78 kg · Nv. 1–100 · Armadura, 100 Esferas Incandescentes, Planetário & Exportar .GLB"
+							})] })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs leading-relaxed text-slate-300",
+							children: "Inspecione Pedro L em 360° com cel-shading anime, olhos pretos em todos os níveis, 8 expressões faciais, Voo, Escudo Magnético, Ponta de Ferro Líquido em morph real, Armadura Magnética, Esferas Incandescentes, Domínio Urbano e Soberania Planetária."
+						})]
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						onClick: onOpenClarkViewer,
 						className: "flex flex-col items-start justify-between gap-3 border border-[#C51B2D]/80 bg-[#1b0e14] p-4 text-left transition-colors hover:border-amber-400 hover:bg-[#261119]",
@@ -93412,6 +96539,2962 @@ var ClarkViewerModal = ({ clarkLevel, onClose }) => {
 		})
 	});
 };
+// node_modules/three/examples/jsm/exporters/GLTFExporter.js
+/**
+* The KHR_mesh_quantization extension allows these extra attribute component types
+*
+* @see https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_mesh_quantization/README.md#extending-mesh-attributes
+*/
+var KHR_mesh_quantization_ExtraAttrTypes = {
+	POSITION: [
+		"byte",
+		"byte normalized",
+		"unsigned byte",
+		"unsigned byte normalized",
+		"short",
+		"short normalized",
+		"unsigned short",
+		"unsigned short normalized"
+	],
+	NORMAL: ["byte normalized", "short normalized"],
+	TANGENT: ["byte normalized", "short normalized"],
+	TEXCOORD: [
+		"byte",
+		"byte normalized",
+		"unsigned byte",
+		"short",
+		"short normalized",
+		"unsigned short"
+	]
+};
+/**
+* An exporter for `glTF` 2.0.
+*
+* glTF (GL Transmission Format) is an [open format specification](https://github.com/KhronosGroup/glTF/tree/master/specification/2.0)
+* for efficient delivery and loading of 3D content. Assets may be provided either in JSON (.gltf)
+* or binary (.glb) format. External files store textures (.jpg, .png) and additional binary
+* data (.bin). A glTF asset may deliver one or more scenes, including meshes, materials,
+* textures, skins, skeletons, morph targets, animations, lights, and/or cameras.
+*
+* GLTFExporter supports the [glTF 2.0 extensions](https://github.com/KhronosGroup/glTF/tree/master/extensions/):
+*
+* - KHR_lights_punctual
+* - KHR_materials_clearcoat
+* - KHR_materials_dispersion
+* - KHR_materials_emissive_strength
+* - KHR_materials_ior
+* - KHR_materials_iridescence
+* - KHR_materials_specular
+* - KHR_materials_sheen
+* - KHR_materials_transmission
+* - KHR_materials_unlit
+* - KHR_materials_volume
+* - KHR_mesh_quantization
+* - KHR_texture_transform
+* - EXT_materials_bump
+* - EXT_mesh_gpu_instancing
+* - EXT_texture_webp
+*
+* The following glTF 2.0 extension is supported by an external user plugin:
+*
+* - [KHR_materials_variants](https://github.com/takahirox/three-gltf-extensions)
+*
+* ```js
+* const exporter = new GLTFExporter();
+* const data = await exporter.parseAsync( scene, options );
+* ```
+*
+* @three_import import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+*/
+var GLTFExporter = class {
+	/**
+	* Constructs a new glTF exporter.
+	*/
+	constructor() {
+		/**
+		* A reference to a texture utils module.
+		*
+		* @type {?(WebGLTextureUtils|WebGPUTextureUtils)}
+		* @default null
+		*/
+		this.textureUtils = null;
+		this.pluginCallbacks = [];
+		this.register(function(writer) {
+			return new GLTFLightExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsUnlitExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsTransmissionExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsVolumeExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsIorExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsSpecularExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsClearcoatExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsDispersionExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsIridescenceExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsSheenExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsAnisotropyExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsEmissiveStrengthExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMaterialsBumpExtension(writer);
+		});
+		this.register(function(writer) {
+			return new GLTFMeshGpuInstancing(writer);
+		});
+	}
+	/**
+	* Registers a plugin callback. This API is internally used to implement the various
+	* glTF extensions but can also used by third-party code to add additional logic
+	* to the exporter.
+	*
+	* @param {function(writer:GLTFWriter)} callback - The callback function to register.
+	* @return {GLTFExporter} A reference to this exporter.
+	*/
+	register(callback) {
+		if (this.pluginCallbacks.indexOf(callback) === -1) this.pluginCallbacks.push(callback);
+		return this;
+	}
+	/**
+	* Unregisters a plugin callback.
+	*
+	* @param {Function} callback - The callback function to unregister.
+	* @return {GLTFExporter} A reference to this exporter.
+	*/
+	unregister(callback) {
+		if (this.pluginCallbacks.indexOf(callback) !== -1) this.pluginCallbacks.splice(this.pluginCallbacks.indexOf(callback), 1);
+		return this;
+	}
+	/**
+	* Sets the texture utils for this exporter. Only relevant when compressed textures have to be exported.
+	*
+	* Depending on whether you use {@link WebGLRenderer} or {@link WebGPURenderer}, you must inject the
+	* corresponding texture utils {@link module:WebGLTextureUtils} or {@link module:WebGPUTextureUtils}.
+	*
+	* @param {WebGLTextureUtils|WebGPUTextureUtils} utils - The texture utils.
+	* @return {GLTFExporter} A reference to this exporter.
+	*/
+	setTextureUtils(utils) {
+		this.textureUtils = utils;
+		return this;
+	}
+	/**
+	* Parses the given scenes and generates the glTF output.
+	*
+	* @param {Scene|Array<Scene>} input - A scene or an array of scenes.
+	* @param {GLTFExporter~OnDone} onDone - A callback function that is executed when the export has finished.
+	* @param {GLTFExporter~OnError} onError - A callback function that is executed when an error happens.
+	* @param {GLTFExporter~Options} options - options
+	*/
+	parse(input, onDone, onError, options) {
+		const writer = new GLTFWriter();
+		const plugins = [];
+		for (let i = 0, il = this.pluginCallbacks.length; i < il; i++) plugins.push(this.pluginCallbacks[i](writer));
+		writer.setPlugins(plugins);
+		writer.setTextureUtils(this.textureUtils);
+		writer.writeAsync(input, onDone, options).catch(onError);
+	}
+	/**
+	* Async version of {@link GLTFExporter#parse}.
+	*
+	* @param {Scene|Array<Scene>} input - A scene or an array of scenes.
+	* @param {GLTFExporter~Options} options - options.
+	* @return {Promise<ArrayBuffer|string>} A Promise that resolved with the exported glTF data.
+	*/
+	parseAsync(input, options) {
+		const scope = this;
+		return new Promise(function(resolve, reject) {
+			scope.parse(input, resolve, reject, options);
+		});
+	}
+};
+var WEBGL_CONSTANTS = {
+	POINTS: 0,
+	LINES: 1,
+	LINE_LOOP: 2,
+	LINE_STRIP: 3,
+	TRIANGLES: 4,
+	TRIANGLE_STRIP: 5,
+	TRIANGLE_FAN: 6,
+	BYTE: 5120,
+	UNSIGNED_BYTE: 5121,
+	SHORT: 5122,
+	UNSIGNED_SHORT: 5123,
+	INT: 5124,
+	UNSIGNED_INT: 5125,
+	FLOAT: 5126,
+	ARRAY_BUFFER: 34962,
+	ELEMENT_ARRAY_BUFFER: 34963,
+	NEAREST: 9728,
+	LINEAR: 9729,
+	NEAREST_MIPMAP_NEAREST: 9984,
+	LINEAR_MIPMAP_NEAREST: 9985,
+	NEAREST_MIPMAP_LINEAR: 9986,
+	LINEAR_MIPMAP_LINEAR: 9987,
+	CLAMP_TO_EDGE: 33071,
+	MIRRORED_REPEAT: 33648,
+	REPEAT: 10497
+};
+var KHR_MESH_QUANTIZATION = "KHR_mesh_quantization";
+var THREE_TO_WEBGL = {};
+THREE_TO_WEBGL[NearestFilter] = WEBGL_CONSTANTS.NEAREST;
+THREE_TO_WEBGL[NearestMipmapNearestFilter] = WEBGL_CONSTANTS.NEAREST_MIPMAP_NEAREST;
+THREE_TO_WEBGL[NearestMipmapLinearFilter] = WEBGL_CONSTANTS.NEAREST_MIPMAP_LINEAR;
+THREE_TO_WEBGL[LinearFilter] = WEBGL_CONSTANTS.LINEAR;
+THREE_TO_WEBGL[LinearMipmapNearestFilter] = WEBGL_CONSTANTS.LINEAR_MIPMAP_NEAREST;
+THREE_TO_WEBGL[LinearMipmapLinearFilter] = WEBGL_CONSTANTS.LINEAR_MIPMAP_LINEAR;
+THREE_TO_WEBGL[ClampToEdgeWrapping] = WEBGL_CONSTANTS.CLAMP_TO_EDGE;
+THREE_TO_WEBGL[RepeatWrapping] = WEBGL_CONSTANTS.REPEAT;
+THREE_TO_WEBGL[MirroredRepeatWrapping] = WEBGL_CONSTANTS.MIRRORED_REPEAT;
+var PATH_PROPERTIES = {
+	scale: "scale",
+	position: "translation",
+	quaternion: "rotation",
+	morphTargetInfluences: "weights"
+};
+var DEFAULT_SPECULAR_COLOR = new Color();
+var GLB_HEADER_BYTES = 12;
+var GLB_HEADER_MAGIC = 0x46546c67;
+var GLB_VERSION = 2;
+var GLB_CHUNK_PREFIX_BYTES = 8;
+var GLB_CHUNK_TYPE_JSON = 0x4e4f534a;
+var GLB_CHUNK_TYPE_BIN = 5130562;
+/**
+* Compare two arrays
+*
+* @private
+* @param {Array} array1 Array 1 to compare
+* @param {Array} array2 Array 2 to compare
+* @return {boolean}        Returns true if both arrays are equal
+*/
+function equalArray(array1, array2) {
+	return array1.length === array2.length && array1.every(function(element, index) {
+		return element === array2[index];
+	});
+}
+/**
+* Converts a string to an ArrayBuffer.
+*
+* @private
+* @param {string} text
+* @return {ArrayBuffer}
+*/
+function stringToArrayBuffer(text) {
+	return new TextEncoder().encode(text).buffer;
+}
+/**
+* Is identity matrix
+*
+* @private
+* @param {Matrix4} matrix
+* @returns {boolean} Returns true, if parameter is identity matrix
+*/
+function isIdentityMatrix(matrix) {
+	return equalArray(matrix.elements, [
+		1,
+		0,
+		0,
+		0,
+		0,
+		1,
+		0,
+		0,
+		0,
+		0,
+		1,
+		0,
+		0,
+		0,
+		0,
+		1
+	]);
+}
+/**
+* Get the min and max vectors from the given attribute
+*
+* @private
+* @param {BufferAttribute} attribute Attribute to find the min/max in range from start to start + count
+* @param {number} start Start index
+* @param {number} count Range to cover
+* @return {Object} Object containing the `min` and `max` values (As an array of attribute.itemSize components)
+*/
+function getMinMax(attribute, start, count) {
+	const output = {
+		min: new Array(attribute.itemSize).fill(Number.POSITIVE_INFINITY),
+		max: new Array(attribute.itemSize).fill(Number.NEGATIVE_INFINITY)
+	};
+	for (let i = start; i < start + count; i++) for (let a = 0; a < attribute.itemSize; a++) {
+		let value;
+		if (attribute.itemSize > 4) value = attribute.array[i * attribute.itemSize + a];
+		else {
+			if (a === 0) value = attribute.getX(i);
+			else if (a === 1) value = attribute.getY(i);
+			else if (a === 2) value = attribute.getZ(i);
+			else if (a === 3) value = attribute.getW(i);
+			if (attribute.normalized === true) value = MathUtils.normalize(value, attribute.array);
+		}
+		output.min[a] = Math.min(output.min[a], value);
+		output.max[a] = Math.max(output.max[a], value);
+	}
+	return output;
+}
+/**
+* Get the required size + padding for a buffer, rounded to the next 4-byte boundary.
+* https://github.com/KhronosGroup/glTF/tree/master/specification/2.0#data-alignment
+*
+* @private
+* @param {number} bufferSize The size the original buffer. Should be an integer.
+* @returns {number} new buffer size with required padding as an integer.
+*
+*/
+function getPaddedBufferSize(bufferSize) {
+	return Math.ceil(bufferSize / 4) * 4;
+}
+/**
+* Returns a buffer aligned to 4-byte boundary.
+*
+* @private
+* @param {ArrayBuffer} arrayBuffer Buffer to pad
+* @param {number} [paddingByte=0] Should be an integer
+* @returns {ArrayBuffer} The same buffer if it's already aligned to 4-byte boundary or a new buffer
+*/
+function getPaddedArrayBuffer(arrayBuffer, paddingByte = 0) {
+	const paddedLength = getPaddedBufferSize(arrayBuffer.byteLength);
+	if (paddedLength !== arrayBuffer.byteLength) {
+		const array = new Uint8Array(paddedLength);
+		array.set(new Uint8Array(arrayBuffer));
+		if (paddingByte !== 0) for (let i = arrayBuffer.byteLength; i < paddedLength; i++) array[i] = paddingByte;
+		return array.buffer;
+	}
+	return arrayBuffer;
+}
+function getCanvas() {
+	if (typeof document === "undefined" && typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(1, 1);
+	return document.createElement("canvas");
+}
+function getToBlobPromise(canvas, mimeType) {
+	if (typeof OffscreenCanvas !== "undefined" && canvas instanceof OffscreenCanvas) {
+		let quality;
+		if (mimeType === "image/jpeg") quality = .92;
+		else if (mimeType === "image/webp") quality = .8;
+		return canvas.convertToBlob({
+			type: mimeType,
+			quality
+		});
+	} else return new Promise((resolve) => canvas.toBlob(resolve, mimeType));
+}
+/**
+* Writer
+*
+* @private
+*/
+var GLTFWriter = class {
+	constructor() {
+		this.plugins = [];
+		this.options = {};
+		this.pending = [];
+		this.buffers = [];
+		this.byteOffset = 0;
+		this.buffers = [];
+		this.nodeMap = /* @__PURE__ */ new Map();
+		this.skins = [];
+		this.extensionsUsed = {};
+		this.extensionsRequired = {};
+		this.uids = /* @__PURE__ */ new Map();
+		this.uid = 0;
+		this.json = { asset: {
+			version: "2.0",
+			generator: "THREE.GLTFExporter r187"
+		} };
+		this.cache = {
+			meshes: /* @__PURE__ */ new Map(),
+			attributes: /* @__PURE__ */ new Map(),
+			attributesNormalized: /* @__PURE__ */ new Map(),
+			materials: /* @__PURE__ */ new Map(),
+			textures: /* @__PURE__ */ new Map(),
+			images: /* @__PURE__ */ new Map(),
+			normalMaps: /* @__PURE__ */ new Map()
+		};
+		this.textureUtils = null;
+	}
+	setPlugins(plugins) {
+		this.plugins = plugins;
+	}
+	setTextureUtils(utils) {
+		this.textureUtils = utils;
+	}
+	/**
+	* Parse scenes and generate GLTF output
+	*
+	* @param {Scene|Array<Scene>} input Scene or Array of THREE.Scenes
+	* @param {Function} onDone Callback on completed
+	* @param {Object} options options
+	*/
+	async writeAsync(input, onDone, options = {}) {
+		this.options = Object.assign({
+			binary: false,
+			trs: false,
+			onlyVisible: true,
+			maxTextureSize: 1e400,
+			animations: [],
+			includeCustomExtensions: false,
+			copyright: null
+		}, options);
+		if (this.options.animations.length > 0) this.options.trs = true;
+		await this.processInputAsync(input);
+		await Promise.all(this.pending);
+		const writer = this;
+		const buffers = writer.buffers;
+		const json = writer.json;
+		options = writer.options;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionsRequired = writer.extensionsRequired;
+		const blob = new Blob(buffers, { type: "application/octet-stream" });
+		const extensionsUsedList = Object.keys(extensionsUsed);
+		const extensionsRequiredList = Object.keys(extensionsRequired);
+		if (extensionsUsedList.length > 0) json.extensionsUsed = extensionsUsedList;
+		if (extensionsRequiredList.length > 0) json.extensionsRequired = extensionsRequiredList;
+		if (json.buffers && json.buffers.length > 0) json.buffers[0].byteLength = blob.size;
+		if (options.copyright) json.asset.copyright = options.copyright;
+		if (options.binary === true) {
+			const reader = new FileReader();
+			reader.readAsArrayBuffer(blob);
+			reader.onloadend = function() {
+				const binaryChunk = getPaddedArrayBuffer(reader.result);
+				const binaryChunkPrefix = new DataView(new ArrayBuffer(GLB_CHUNK_PREFIX_BYTES));
+				binaryChunkPrefix.setUint32(0, binaryChunk.byteLength, true);
+				binaryChunkPrefix.setUint32(4, GLB_CHUNK_TYPE_BIN, true);
+				const jsonChunk = getPaddedArrayBuffer(stringToArrayBuffer(JSON.stringify(json)), 32);
+				const jsonChunkPrefix = new DataView(new ArrayBuffer(GLB_CHUNK_PREFIX_BYTES));
+				jsonChunkPrefix.setUint32(0, jsonChunk.byteLength, true);
+				jsonChunkPrefix.setUint32(4, GLB_CHUNK_TYPE_JSON, true);
+				const header = new ArrayBuffer(GLB_HEADER_BYTES);
+				const headerView = new DataView(header);
+				headerView.setUint32(0, GLB_HEADER_MAGIC, true);
+				headerView.setUint32(4, GLB_VERSION, true);
+				const totalByteLength = GLB_HEADER_BYTES + jsonChunkPrefix.byteLength + jsonChunk.byteLength + binaryChunkPrefix.byteLength + binaryChunk.byteLength;
+				headerView.setUint32(8, totalByteLength, true);
+				const glbBlob = new Blob([
+					header,
+					jsonChunkPrefix,
+					jsonChunk,
+					binaryChunkPrefix,
+					binaryChunk
+				], { type: "application/octet-stream" });
+				const glbReader = new FileReader();
+				glbReader.readAsArrayBuffer(glbBlob);
+				glbReader.onloadend = function() {
+					onDone(glbReader.result);
+				};
+			};
+		} else if (json.buffers && json.buffers.length > 0) {
+			const reader = new FileReader();
+			reader.readAsDataURL(blob);
+			reader.onloadend = function() {
+				const base64data = reader.result;
+				json.buffers[0].uri = base64data;
+				onDone(json);
+			};
+		} else onDone(json);
+	}
+	/**
+	* Serializes a userData.
+	*
+	* @param {THREE.Object3D|THREE.Material|THREE.BufferGeometry|THREE.AnimationClip} object
+	* @param {Object} objectDef
+	*/
+	serializeUserData(object, objectDef) {
+		if (Object.keys(object.userData).length === 0) return;
+		const options = this.options;
+		const extensionsUsed = this.extensionsUsed;
+		try {
+			const json = JSON.parse(JSON.stringify(object.userData));
+			if (options.includeCustomExtensions && json.gltfExtensions) {
+				if (objectDef.extensions === void 0) objectDef.extensions = {};
+				for (const extensionName in json.gltfExtensions) {
+					objectDef.extensions[extensionName] = json.gltfExtensions[extensionName];
+					extensionsUsed[extensionName] = true;
+				}
+				delete json.gltfExtensions;
+			}
+			if (Object.keys(json).length > 0) objectDef.extras = json;
+		} catch (error) {
+			console.warn("THREE.GLTFExporter: userData of '" + object.name + "' won't be serialized because of JSON.stringify error - " + error.message);
+		}
+	}
+	/**
+	* Returns ids for buffer attributes.
+	*
+	* @param {Object} attribute
+	* @param {boolean} [isRelativeCopy=false]
+	* @return {number} An integer
+	*/
+	getUID(attribute, isRelativeCopy = false) {
+		if (this.uids.has(attribute) === false) {
+			const uids = /* @__PURE__ */ new Map();
+			uids.set(true, this.uid++);
+			uids.set(false, this.uid++);
+			this.uids.set(attribute, uids);
+		}
+		return this.uids.get(attribute).get(isRelativeCopy);
+	}
+	/**
+	* Checks if normal attribute values are normalized.
+	*
+	* @param {BufferAttribute} normal
+	* @returns {boolean}
+	*/
+	isNormalizedNormalAttribute(normal) {
+		if (this.cache.attributesNormalized.has(normal)) return false;
+		const v = new Vector3();
+		for (let i = 0, il = normal.count; i < il; i++) if (Math.abs(v.fromBufferAttribute(normal, i).length() - 1) > 5e-4) return false;
+		return true;
+	}
+	/**
+	* Creates normalized normal buffer attribute.
+	*
+	* @param {BufferAttribute} normal
+	* @returns {BufferAttribute}
+	*
+	*/
+	createNormalizedNormalAttribute(normal) {
+		const cache = this.cache;
+		if (cache.attributesNormalized.has(normal)) return cache.attributesNormalized.get(normal);
+		const attribute = normal.clone();
+		const v = new Vector3();
+		for (let i = 0, il = attribute.count; i < il; i++) {
+			v.fromBufferAttribute(attribute, i);
+			if (v.x === 0 && v.y === 0 && v.z === 0) v.setX(1);
+			else v.normalize();
+			attribute.setXYZ(i, v.x, v.y, v.z);
+		}
+		cache.attributesNormalized.set(normal, attribute);
+		return attribute;
+	}
+	/**
+	* Applies a texture transform, if present, to the map definition. Requires
+	* the KHR_texture_transform extension.
+	*
+	* @param {Object} mapDef
+	* @param {THREE.Texture} texture
+	*/
+	applyTextureTransform(mapDef, texture) {
+		let didTransform = false;
+		const transformDef = {};
+		if (texture.offset.x !== 0 || texture.offset.y !== 0) {
+			transformDef.offset = texture.offset.toArray();
+			didTransform = true;
+		}
+		if (texture.rotation !== 0) {
+			transformDef.rotation = texture.rotation;
+			didTransform = true;
+		}
+		if (texture.repeat.x !== 1 || texture.repeat.y !== 1) {
+			transformDef.scale = texture.repeat.toArray();
+			didTransform = true;
+		}
+		if (didTransform) {
+			mapDef.extensions = mapDef.extensions || {};
+			mapDef.extensions["KHR_texture_transform"] = transformDef;
+			this.extensionsUsed["KHR_texture_transform"] = true;
+		}
+	}
+	async buildMetalRoughTextureAsync(metalnessMap, roughnessMap) {
+		if (metalnessMap === roughnessMap) return metalnessMap;
+		function getEncodingConversion(map) {
+			if (map.colorSpace === "srgb") return function SRGBToLinear(c) {
+				return c < .04045 ? c * .0773993808 : Math.pow(c * .9478672986 + .0521327014, 2.4);
+			};
+			return function LinearToLinear(c) {
+				return c;
+			};
+		}
+		if (metalnessMap instanceof CompressedTexture) metalnessMap = await this.decompressTextureAsync(metalnessMap);
+		if (roughnessMap instanceof CompressedTexture) roughnessMap = await this.decompressTextureAsync(roughnessMap);
+		const metalness = metalnessMap ? metalnessMap.image : null;
+		const roughness = roughnessMap ? roughnessMap.image : null;
+		const width = Math.max(metalness ? metalness.width : 0, roughness ? roughness.width : 0);
+		const height = Math.max(metalness ? metalness.height : 0, roughness ? roughness.height : 0);
+		const canvas = getCanvas();
+		canvas.width = width;
+		canvas.height = height;
+		const context = canvas.getContext("2d", { willReadFrequently: true });
+		context.fillStyle = "#00ffff";
+		context.fillRect(0, 0, width, height);
+		const composite = context.getImageData(0, 0, width, height);
+		if (metalness) {
+			context.drawImage(metalness, 0, 0, width, height);
+			const convert = getEncodingConversion(metalnessMap);
+			const data = context.getImageData(0, 0, width, height).data;
+			for (let i = 2; i < data.length; i += 4) composite.data[i] = convert(data[i] / 256) * 256;
+		}
+		if (roughness) {
+			context.drawImage(roughness, 0, 0, width, height);
+			const convert = getEncodingConversion(roughnessMap);
+			const data = context.getImageData(0, 0, width, height).data;
+			for (let i = 1; i < data.length; i += 4) composite.data[i] = convert(data[i] / 256) * 256;
+		}
+		context.putImageData(composite, 0, 0);
+		const texture = (metalnessMap || roughnessMap).clone();
+		texture.source = new TextureSource(canvas);
+		texture.colorSpace = "";
+		texture.channel = (metalnessMap || roughnessMap).channel;
+		if (metalnessMap && roughnessMap && metalnessMap.channel !== roughnessMap.channel) console.warn("THREE.GLTFExporter: UV channels for metalnessMap and roughnessMap textures must match.");
+		console.warn("THREE.GLTFExporter: Merged metalnessMap and roughnessMap textures.");
+		return texture;
+	}
+	/**
+	* Builds a copy of the given normal map with the red and/or green channels
+	* inverted (`color = 255 - color`). This is used to bake the sign of
+	* `material.normalScale` and the tangent-space convention into the texture,
+	* since glTF only supports OpenGL-style normal maps with a univariate,
+	* positive scale.
+	*
+	* @param {THREE.Texture} normalMap The source normal map.
+	* @param {boolean} flipX Whether to invert the red channel (normal X).
+	* @param {boolean} flipY Whether to invert the green channel (normal Y).
+	* @return {Promise<THREE.Texture>} The derived normal map texture.
+	*/
+	async buildNormalMapTextureAsync(normalMap, flipX, flipY) {
+		if (normalMap instanceof CompressedTexture) normalMap = await this.decompressTextureAsync(normalMap);
+		const image = normalMap.image;
+		const canvas = getCanvas();
+		canvas.width = image.width;
+		canvas.height = image.height;
+		const context = canvas.getContext("2d", { willReadFrequently: true });
+		context.drawImage(image, 0, 0, canvas.width, canvas.height);
+		const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+		const data = imageData.data;
+		for (let i = 0; i < data.length; i += 4) {
+			if (flipX) data[i + 0] = 255 - data[i + 0];
+			if (flipY) data[i + 1] = 255 - data[i + 1];
+		}
+		context.putImageData(imageData, 0, 0);
+		const texture = normalMap.clone();
+		texture.source = new TextureSource(canvas);
+		return texture;
+	}
+	async decompressTextureAsync(texture, maxTextureSize = 1e400) {
+		if (this.textureUtils === null) throw new Error("THREE.GLTFExporter: setTextureUtils() must be called to process compressed textures.");
+		return await this.textureUtils.decompress(texture, maxTextureSize);
+	}
+	/**
+	* Process a buffer to append to the default one.
+	* @param {ArrayBuffer} buffer
+	* @return {0}
+	*/
+	processBuffer(buffer) {
+		const json = this.json;
+		const buffers = this.buffers;
+		if (!json.buffers) json.buffers = [{ byteLength: 0 }];
+		buffers.push(buffer);
+		return 0;
+	}
+	/**
+	* Process and generate a BufferView
+	* @param {BufferAttribute} attribute
+	* @param {number} componentType
+	* @param {number} start
+	* @param {number} count
+	* @param {number} [target] Target usage of the BufferView
+	* @return {Object}
+	*/
+	processBufferView(attribute, componentType, start, count, target) {
+		const json = this.json;
+		if (!json.bufferViews) json.bufferViews = [];
+		let componentSize;
+		switch (componentType) {
+			case WEBGL_CONSTANTS.BYTE:
+			case WEBGL_CONSTANTS.UNSIGNED_BYTE:
+				componentSize = 1;
+				break;
+			case WEBGL_CONSTANTS.SHORT:
+			case WEBGL_CONSTANTS.UNSIGNED_SHORT:
+				componentSize = 2;
+				break;
+			default: componentSize = 4;
+		}
+		let byteStride = attribute.itemSize * componentSize;
+		if (target === WEBGL_CONSTANTS.ARRAY_BUFFER) byteStride = Math.ceil(byteStride / 4) * 4;
+		const byteLength = getPaddedBufferSize(count * byteStride);
+		const dataView = new DataView(new ArrayBuffer(byteLength));
+		let offset = 0;
+		for (let i = start; i < start + count; i++) {
+			for (let a = 0; a < attribute.itemSize; a++) {
+				let value;
+				if (attribute.itemSize > 4) value = attribute.array[i * attribute.itemSize + a];
+				else {
+					if (a === 0) value = attribute.getX(i);
+					else if (a === 1) value = attribute.getY(i);
+					else if (a === 2) value = attribute.getZ(i);
+					else if (a === 3) value = attribute.getW(i);
+					if (attribute.normalized === true) value = MathUtils.normalize(value, attribute.array);
+				}
+				if (componentType === WEBGL_CONSTANTS.FLOAT) dataView.setFloat32(offset, value, true);
+				else if (componentType === WEBGL_CONSTANTS.INT) dataView.setInt32(offset, value, true);
+				else if (componentType === WEBGL_CONSTANTS.UNSIGNED_INT) dataView.setUint32(offset, value, true);
+				else if (componentType === WEBGL_CONSTANTS.SHORT) dataView.setInt16(offset, value, true);
+				else if (componentType === WEBGL_CONSTANTS.UNSIGNED_SHORT) dataView.setUint16(offset, value, true);
+				else if (componentType === WEBGL_CONSTANTS.BYTE) dataView.setInt8(offset, value);
+				else if (componentType === WEBGL_CONSTANTS.UNSIGNED_BYTE) dataView.setUint8(offset, value);
+				offset += componentSize;
+			}
+			if (offset % byteStride !== 0) offset += byteStride - offset % byteStride;
+		}
+		const bufferViewDef = {
+			buffer: this.processBuffer(dataView.buffer),
+			byteOffset: this.byteOffset,
+			byteLength
+		};
+		if (target !== void 0) bufferViewDef.target = target;
+		if (target === WEBGL_CONSTANTS.ARRAY_BUFFER) bufferViewDef.byteStride = byteStride;
+		this.byteOffset += byteLength;
+		json.bufferViews.push(bufferViewDef);
+		return {
+			id: json.bufferViews.length - 1,
+			byteLength: 0
+		};
+	}
+	/**
+	* Process and generate a BufferView from an image Blob.
+	* @param {Blob} blob
+	* @return {Promise<number>} An integer
+	*/
+	processBufferViewImage(blob) {
+		const writer = this;
+		const json = writer.json;
+		if (!json.bufferViews) json.bufferViews = [];
+		return new Promise(function(resolve) {
+			const reader = new FileReader();
+			reader.readAsArrayBuffer(blob);
+			reader.onloadend = function() {
+				const buffer = getPaddedArrayBuffer(reader.result);
+				const bufferViewDef = {
+					buffer: writer.processBuffer(buffer),
+					byteOffset: writer.byteOffset,
+					byteLength: buffer.byteLength
+				};
+				writer.byteOffset += buffer.byteLength;
+				resolve(json.bufferViews.push(bufferViewDef) - 1);
+			};
+		});
+	}
+	/**
+	* Process attribute to generate an accessor
+	* @param {BufferAttribute} attribute Attribute to process
+	* @param {?BufferGeometry} [geometry] Geometry used for truncated draw range
+	* @param {number} [start=0]
+	* @param {number} [count=Infinity]
+	* @return {?number} Index of the processed accessor on the "accessors" array
+	*/
+	processAccessor(attribute, geometry, start, count) {
+		const json = this.json;
+		const types = {
+			1: "SCALAR",
+			2: "VEC2",
+			3: "VEC3",
+			4: "VEC4",
+			9: "MAT3",
+			16: "MAT4"
+		};
+		let componentType;
+		if (attribute.array.constructor === Float32Array) componentType = WEBGL_CONSTANTS.FLOAT;
+		else if (attribute.array.constructor === Int32Array) componentType = WEBGL_CONSTANTS.INT;
+		else if (attribute.array.constructor === Uint32Array) componentType = WEBGL_CONSTANTS.UNSIGNED_INT;
+		else if (attribute.array.constructor === Int16Array) componentType = WEBGL_CONSTANTS.SHORT;
+		else if (attribute.array.constructor === Uint16Array) componentType = WEBGL_CONSTANTS.UNSIGNED_SHORT;
+		else if (attribute.array.constructor === Int8Array) componentType = WEBGL_CONSTANTS.BYTE;
+		else if (attribute.array.constructor === Uint8Array) componentType = WEBGL_CONSTANTS.UNSIGNED_BYTE;
+		else throw new Error("THREE.GLTFExporter: Unsupported bufferAttribute component type: " + attribute.array.constructor.name);
+		if (start === void 0) start = 0;
+		if (count === void 0 || count === 1e400) count = attribute.count;
+		if (count === 0) return null;
+		const minMax = getMinMax(attribute, start, count);
+		let bufferViewTarget;
+		if (geometry !== void 0) bufferViewTarget = attribute === geometry.index ? WEBGL_CONSTANTS.ELEMENT_ARRAY_BUFFER : WEBGL_CONSTANTS.ARRAY_BUFFER;
+		const bufferView = this.processBufferView(attribute, componentType, start, count, bufferViewTarget);
+		const accessorDef = {
+			bufferView: bufferView.id,
+			byteOffset: bufferView.byteOffset,
+			componentType,
+			count,
+			max: minMax.max,
+			min: minMax.min,
+			type: types[attribute.itemSize]
+		};
+		if (attribute.normalized === true) accessorDef.normalized = true;
+		if (!json.accessors) json.accessors = [];
+		return json.accessors.push(accessorDef) - 1;
+	}
+	/**
+	* Process image
+	* @param {Image} image to process
+	* @param {number} format Identifier of the format (RGBAFormat)
+	* @param {boolean} flipY before writing out the image
+	* @param {string} mimeType export format
+	* @return {number}     Index of the processed texture in the "images" array
+	*/
+	processImage(image, format, flipY, mimeType = "image/png") {
+		if (image !== null) {
+			const writer = this;
+			const cache = writer.cache;
+			const json = writer.json;
+			const options = writer.options;
+			const pending = writer.pending;
+			if (!cache.images.has(image)) cache.images.set(image, {});
+			const cachedImages = cache.images.get(image);
+			const key = mimeType + ":flipY/" + flipY.toString();
+			if (cachedImages[key] !== void 0) return cachedImages[key];
+			if (!json.images) json.images = [];
+			const imageDef = { mimeType };
+			const canvas = getCanvas();
+			canvas.width = Math.min(image.width, options.maxTextureSize);
+			canvas.height = Math.min(image.height, options.maxTextureSize);
+			const ctx = canvas.getContext("2d", { willReadFrequently: true });
+			if (flipY === true) {
+				ctx.translate(0, canvas.height);
+				ctx.scale(1, -1);
+			}
+			if (image.data !== void 0) {
+				if (format !== 1023) console.error("GLTFExporter: Only RGBAFormat is supported.", format);
+				if (image.width > options.maxTextureSize || image.height > options.maxTextureSize) console.warn("GLTFExporter: Image size is bigger than maxTextureSize", image);
+				const data = new Uint8ClampedArray(image.height * image.width * 4);
+				for (let i = 0; i < data.length; i += 4) {
+					data[i + 0] = image.data[i + 0];
+					data[i + 1] = image.data[i + 1];
+					data[i + 2] = image.data[i + 2];
+					data[i + 3] = image.data[i + 3];
+				}
+				ctx.putImageData(new ImageData(data, image.width, image.height), 0, 0);
+			} else if (typeof HTMLImageElement !== "undefined" && image instanceof HTMLImageElement || typeof HTMLCanvasElement !== "undefined" && image instanceof HTMLCanvasElement || typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap || typeof OffscreenCanvas !== "undefined" && image instanceof OffscreenCanvas) ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+			else throw new Error("THREE.GLTFExporter: Invalid image type. Use HTMLImageElement, HTMLCanvasElement, ImageBitmap or OffscreenCanvas.");
+			if (options.binary === true) pending.push(getToBlobPromise(canvas, mimeType).then((blob) => writer.processBufferViewImage(blob)).then((bufferViewIndex) => {
+				imageDef.bufferView = bufferViewIndex;
+			}));
+			else imageDef.uri = ImageUtils.getDataURL(canvas, mimeType);
+			const index = json.images.push(imageDef) - 1;
+			cachedImages[key] = index;
+			return index;
+		} else throw new Error("THREE.GLTFExporter: No valid image data found. Unable to process texture.");
+	}
+	/**
+	* Process sampler
+	* @param {Texture} map Texture to process
+	* @return {number}      Index of the processed texture in the "samplers" array
+	*/
+	processSampler(map) {
+		const json = this.json;
+		if (!json.samplers) json.samplers = [];
+		const samplerDef = {
+			magFilter: THREE_TO_WEBGL[map.magFilter],
+			minFilter: THREE_TO_WEBGL[map.minFilter],
+			wrapS: THREE_TO_WEBGL[map.wrapS],
+			wrapT: THREE_TO_WEBGL[map.wrapT]
+		};
+		return json.samplers.push(samplerDef) - 1;
+	}
+	/**
+	* Process texture
+	* @param {Texture} map Map to process
+	* @return {Promise<number>} Index of the processed texture in the "textures" array
+	*/
+	async processTextureAsync(map) {
+		const options = this.options;
+		const cache = this.cache;
+		const json = this.json;
+		if (cache.textures.has(map)) return cache.textures.get(map);
+		if (!json.textures) json.textures = [];
+		if (map instanceof CompressedTexture) map = await this.decompressTextureAsync(map, options.maxTextureSize);
+		const mimeType = map.userData.mimeType;
+		const imageIndex = this.processImage(map.image, map.format, map.flipY, mimeType);
+		const textureDef = { sampler: this.processSampler(map) };
+		if (mimeType === "image/webp") {
+			textureDef.extensions = textureDef.extensions || {};
+			textureDef.extensions["EXT_texture_webp"] = { source: imageIndex };
+			this.extensionsUsed["EXT_texture_webp"] = true;
+			this.extensionsRequired["EXT_texture_webp"] = true;
+		} else textureDef.source = imageIndex;
+		if (map.name) textureDef.name = map.name;
+		await this._invokeAllAsync(async function(ext) {
+			ext.writeTexture && await ext.writeTexture(map, textureDef);
+		});
+		const index = json.textures.push(textureDef) - 1;
+		cache.textures.set(map, index);
+		return index;
+	}
+	/**
+	* Process material
+	* @param {THREE.Material} material Material to process
+	* @param {THREE.BufferGeometry} [geometry] Geometry the material is used with.
+	* @return {Promise<?number>} Index of the processed material in the "materials" array
+	*/
+	async processMaterialAsync(material, geometry) {
+		const cache = this.cache;
+		const json = this.json;
+		const hasTangent = geometry !== void 0 && geometry.hasAttribute("tangent");
+		const cacheKey = material.normalMap ? material.uuid + ":" + hasTangent : material.uuid;
+		if (cache.materials.has(cacheKey)) return cache.materials.get(cacheKey);
+		if (material.isShaderMaterial) {
+			console.warn("GLTFExporter: THREE.ShaderMaterial not supported.");
+			return null;
+		}
+		if (!json.materials) json.materials = [];
+		const materialDef = { pbrMetallicRoughness: {} };
+		if (material.isMeshStandardMaterial !== true && material.isMeshBasicMaterial !== true) console.warn("GLTFExporter: Use MeshStandardMaterial or MeshBasicMaterial for best results.");
+		const color = material.color.toArray().concat([material.opacity]);
+		if (!equalArray(color, [
+			1,
+			1,
+			1,
+			1
+		])) materialDef.pbrMetallicRoughness.baseColorFactor = color;
+		if (material.isMeshStandardMaterial) {
+			materialDef.pbrMetallicRoughness.metallicFactor = material.metalness;
+			materialDef.pbrMetallicRoughness.roughnessFactor = material.roughness;
+		} else {
+			materialDef.pbrMetallicRoughness.metallicFactor = 0;
+			materialDef.pbrMetallicRoughness.roughnessFactor = 1;
+		}
+		if (material.metalnessMap || material.roughnessMap) {
+			const metalRoughTexture = await this.buildMetalRoughTextureAsync(material.metalnessMap, material.roughnessMap);
+			const metalRoughMapDef = {
+				index: await this.processTextureAsync(metalRoughTexture),
+				texCoord: metalRoughTexture.channel
+			};
+			this.applyTextureTransform(metalRoughMapDef, metalRoughTexture);
+			materialDef.pbrMetallicRoughness.metallicRoughnessTexture = metalRoughMapDef;
+		}
+		if (material.map) {
+			const baseColorMapDef = {
+				index: await this.processTextureAsync(material.map),
+				texCoord: material.map.channel
+			};
+			this.applyTextureTransform(baseColorMapDef, material.map);
+			materialDef.pbrMetallicRoughness.baseColorTexture = baseColorMapDef;
+		}
+		if (material.emissive) {
+			const emissive = material.emissive;
+			if (Math.max(emissive.r, emissive.g, emissive.b) > 0) materialDef.emissiveFactor = material.emissive.toArray();
+			if (material.emissiveMap) {
+				const emissiveMapDef = {
+					index: await this.processTextureAsync(material.emissiveMap),
+					texCoord: material.emissiveMap.channel
+				};
+				this.applyTextureTransform(emissiveMapDef, material.emissiveMap);
+				materialDef.emissiveTexture = emissiveMapDef;
+			}
+		}
+		if (material.normalMap) {
+			const normalScale = material.normalScale;
+			const flipX = normalScale.x < 0;
+			const flipY = hasTangent ? normalScale.y < 0 : normalScale.y > 0;
+			let normalMap = material.normalMap;
+			if (flipX || flipY) {
+				if (cache.normalMaps.has(material.normalMap) === false) cache.normalMaps.set(material.normalMap, {});
+				const cachedVariants = cache.normalMaps.get(material.normalMap);
+				const cacheKey = `${flipX}:${flipY}`;
+				if (cachedVariants[cacheKey] === void 0) cachedVariants[cacheKey] = await this.buildNormalMapTextureAsync(material.normalMap, flipX, flipY);
+				normalMap = cachedVariants[cacheKey];
+			}
+			const normalMapDef = {
+				index: await this.processTextureAsync(normalMap),
+				texCoord: material.normalMap.channel
+			};
+			if (Math.abs(normalScale.x) !== 1) normalMapDef.scale = Math.abs(normalScale.x);
+			this.applyTextureTransform(normalMapDef, material.normalMap);
+			materialDef.normalTexture = normalMapDef;
+		}
+		if (material.aoMap) {
+			const occlusionMapDef = {
+				index: await this.processTextureAsync(material.aoMap),
+				texCoord: material.aoMap.channel
+			};
+			if (material.aoMapIntensity !== 1) occlusionMapDef.strength = material.aoMapIntensity;
+			this.applyTextureTransform(occlusionMapDef, material.aoMap);
+			materialDef.occlusionTexture = occlusionMapDef;
+		}
+		if (material.transparent) materialDef.alphaMode = "BLEND";
+		else if (material.alphaTest > 0) {
+			materialDef.alphaMode = "MASK";
+			materialDef.alphaCutoff = material.alphaTest;
+		}
+		if (material.side === 2) materialDef.doubleSided = true;
+		if (material.name !== "") materialDef.name = material.name;
+		this.serializeUserData(material, materialDef);
+		await this._invokeAllAsync(async function(ext) {
+			ext.writeMaterialAsync && await ext.writeMaterialAsync(material, materialDef);
+		});
+		const index = json.materials.push(materialDef) - 1;
+		cache.materials.set(cacheKey, index);
+		return index;
+	}
+	/**
+	* Process mesh
+	* @param {THREE.Mesh} mesh Mesh to process
+	* @return {Promise<?number>} Index of the processed mesh in the "meshes" array
+	*/
+	async processMeshAsync(mesh) {
+		const cache = this.cache;
+		const json = this.json;
+		const meshCacheKeyParts = [mesh.geometry.uuid];
+		if (Array.isArray(mesh.material)) for (let i = 0, l = mesh.material.length; i < l; i++) meshCacheKeyParts.push(mesh.material[i].uuid);
+		else meshCacheKeyParts.push(mesh.material.uuid);
+		const meshCacheKey = meshCacheKeyParts.join(":");
+		if (cache.meshes.has(meshCacheKey)) return cache.meshes.get(meshCacheKey);
+		const geometry = mesh.geometry;
+		let mode;
+		if (mesh.isLineSegments) mode = WEBGL_CONSTANTS.LINES;
+		else if (mesh.isLineLoop) mode = WEBGL_CONSTANTS.LINE_LOOP;
+		else if (mesh.isLine) mode = WEBGL_CONSTANTS.LINE_STRIP;
+		else if (mesh.isPoints) mode = WEBGL_CONSTANTS.POINTS;
+		else mode = mesh.material.wireframe ? WEBGL_CONSTANTS.LINES : WEBGL_CONSTANTS.TRIANGLES;
+		const meshDef = {};
+		const attributes = {};
+		const primitives = [];
+		const targets = [];
+		const nameConversion = {
+			uv: "TEXCOORD_0",
+			uv1: "TEXCOORD_1",
+			uv2: "TEXCOORD_2",
+			uv3: "TEXCOORD_3",
+			color: "COLOR_0",
+			skinWeight: "WEIGHTS_0",
+			skinIndex: "JOINTS_0"
+		};
+		const originalNormal = geometry.getAttribute("normal");
+		if (originalNormal !== void 0 && !this.isNormalizedNormalAttribute(originalNormal)) {
+			console.warn("THREE.GLTFExporter: Creating normalized normal attribute from the non-normalized one.");
+			geometry.setAttribute("normal", this.createNormalizedNormalAttribute(originalNormal));
+		}
+		let modifiedAttribute = null;
+		for (let attributeName in geometry.attributes) {
+			if (attributeName.slice(0, 5) === "morph") continue;
+			const attribute = geometry.attributes[attributeName];
+			attributeName = nameConversion[attributeName] || attributeName.toUpperCase();
+			if (!/^(POSITION|NORMAL|TANGENT|TEXCOORD_\d+|COLOR_\d+|JOINTS_\d+|WEIGHTS_\d+)$/.test(attributeName) && !attributeName.startsWith("_")) attributeName = "_" + attributeName;
+			if (cache.attributes.has(this.getUID(attribute))) {
+				attributes[attributeName] = cache.attributes.get(this.getUID(attribute));
+				continue;
+			}
+			modifiedAttribute = null;
+			const array = attribute.array;
+			if (attributeName === "JOINTS_0" && !(array instanceof Uint16Array) && !(array instanceof Uint8Array)) {
+				console.warn("GLTFExporter: Attribute \"skinIndex\" converted to type UNSIGNED_SHORT.");
+				modifiedAttribute = GLTFExporter.Utils.toTypedBufferAttribute(attribute, Uint16Array);
+			} else if ((array instanceof Uint32Array || array instanceof Int32Array) && !attributeName.startsWith("_")) {
+				console.warn(`GLTFExporter: Attribute "${attributeName}" converted to type FLOAT.`);
+				modifiedAttribute = GLTFExporter.Utils.toTypedBufferAttribute(attribute, Float32Array);
+			}
+			const accessor = this.processAccessor(modifiedAttribute || attribute, geometry);
+			if (accessor !== null) {
+				if (!attributeName.startsWith("_")) this.detectMeshQuantization(attributeName, attribute);
+				attributes[attributeName] = accessor;
+				cache.attributes.set(this.getUID(attribute), accessor);
+			}
+		}
+		if (originalNormal !== void 0) geometry.setAttribute("normal", originalNormal);
+		if (Object.keys(attributes).length === 0) return null;
+		if (mesh.morphTargetInfluences !== void 0 && mesh.morphTargetInfluences.length > 0) {
+			const weights = [];
+			const targetNames = [];
+			const reverseDictionary = {};
+			if (mesh.morphTargetDictionary !== void 0) for (const key in mesh.morphTargetDictionary) reverseDictionary[mesh.morphTargetDictionary[key]] = key;
+			for (let i = 0; i < mesh.morphTargetInfluences.length; ++i) {
+				const target = {};
+				let warned = false;
+				for (const attributeName in geometry.morphAttributes) {
+					if (attributeName !== "position" && attributeName !== "normal") {
+						if (!warned) {
+							console.warn("GLTFExporter: Only POSITION and NORMAL morph are supported.");
+							warned = true;
+						}
+						continue;
+					}
+					const attribute = geometry.morphAttributes[attributeName][i];
+					const gltfAttributeName = attributeName.toUpperCase();
+					const baseAttribute = geometry.attributes[attributeName];
+					if (cache.attributes.has(this.getUID(attribute, true))) {
+						target[gltfAttributeName] = cache.attributes.get(this.getUID(attribute, true));
+						continue;
+					}
+					const relativeAttribute = attribute.clone();
+					if (!geometry.morphTargetsRelative) for (let j = 0, jl = attribute.count; j < jl; j++) for (let a = 0; a < attribute.itemSize; a++) {
+						if (a === 0) relativeAttribute.setX(j, attribute.getX(j) - baseAttribute.getX(j));
+						if (a === 1) relativeAttribute.setY(j, attribute.getY(j) - baseAttribute.getY(j));
+						if (a === 2) relativeAttribute.setZ(j, attribute.getZ(j) - baseAttribute.getZ(j));
+						if (a === 3) relativeAttribute.setW(j, attribute.getW(j) - baseAttribute.getW(j));
+					}
+					target[gltfAttributeName] = this.processAccessor(relativeAttribute, geometry);
+					cache.attributes.set(this.getUID(baseAttribute, true), target[gltfAttributeName]);
+				}
+				targets.push(target);
+				weights.push(mesh.morphTargetInfluences[i]);
+				if (mesh.morphTargetDictionary !== void 0) targetNames.push(reverseDictionary[i]);
+			}
+			meshDef.weights = weights;
+			if (targetNames.length > 0) {
+				meshDef.extras = {};
+				meshDef.extras.targetNames = targetNames;
+			}
+		}
+		const isMultiMaterial = Array.isArray(mesh.material);
+		if (isMultiMaterial && geometry.groups.length === 0) return null;
+		let didForceIndices = false;
+		if (isMultiMaterial && geometry.index === null) {
+			const indices = [];
+			for (let i = 0, il = geometry.attributes.position.count; i < il; i++) indices[i] = i;
+			geometry.setIndex(indices);
+			didForceIndices = true;
+		}
+		const materials = isMultiMaterial ? mesh.material : [mesh.material];
+		const groups = isMultiMaterial ? geometry.groups : [{
+			materialIndex: 0,
+			start: void 0,
+			count: void 0
+		}];
+		for (let i = 0, il = groups.length; i < il; i++) {
+			const primitive = {
+				mode,
+				attributes
+			};
+			this.serializeUserData(geometry, primitive);
+			if (targets.length > 0) primitive.targets = targets;
+			if (geometry.index !== null) {
+				let cacheKey = this.getUID(geometry.index);
+				if (groups[i].start !== void 0 || groups[i].count !== void 0) cacheKey += ":" + groups[i].start + ":" + groups[i].count;
+				if (cache.attributes.has(cacheKey)) primitive.indices = cache.attributes.get(cacheKey);
+				else {
+					primitive.indices = this.processAccessor(geometry.index, geometry, groups[i].start, groups[i].count);
+					cache.attributes.set(cacheKey, primitive.indices);
+				}
+				if (primitive.indices === null) delete primitive.indices;
+			}
+			const material = await this.processMaterialAsync(materials[groups[i].materialIndex], geometry);
+			if (material !== null) primitive.material = material;
+			primitives.push(primitive);
+		}
+		if (didForceIndices === true) geometry.setIndex(null);
+		meshDef.primitives = primitives;
+		if (!json.meshes) json.meshes = [];
+		await this._invokeAllAsync(function(ext) {
+			ext.writeMesh && ext.writeMesh(mesh, meshDef);
+		});
+		const index = json.meshes.push(meshDef) - 1;
+		cache.meshes.set(meshCacheKey, index);
+		return index;
+	}
+	/**
+	* If a vertex attribute with a
+	* [non-standard data type](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes-overview)
+	* is used, it is checked whether it is a valid data type according to the
+	* [KHR_mesh_quantization](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_mesh_quantization/README.md)
+	* extension.
+	* In this case the extension is automatically added to the list of used extensions.
+	*
+	* @param {string} attributeName
+	* @param {THREE.BufferAttribute} attribute
+	*/
+	detectMeshQuantization(attributeName, attribute) {
+		if (this.extensionsUsed[KHR_MESH_QUANTIZATION]) return;
+		let attrType = void 0;
+		switch (attribute.array.constructor) {
+			case Int8Array:
+				attrType = "byte";
+				break;
+			case Uint8Array:
+				attrType = "unsigned byte";
+				break;
+			case Int16Array:
+				attrType = "short";
+				break;
+			case Uint16Array:
+				attrType = "unsigned short";
+				break;
+			default: return;
+		}
+		if (attribute.normalized) attrType += " normalized";
+		const attrNamePrefix = attributeName.split("_", 1)[0];
+		if (KHR_mesh_quantization_ExtraAttrTypes[attrNamePrefix] && KHR_mesh_quantization_ExtraAttrTypes[attrNamePrefix].includes(attrType)) {
+			this.extensionsUsed[KHR_MESH_QUANTIZATION] = true;
+			this.extensionsRequired[KHR_MESH_QUANTIZATION] = true;
+		}
+	}
+	/**
+	* Process camera
+	* @param {THREE.Camera} camera Camera to process
+	* @return {number} Index of the processed mesh in the "camera" array
+	*/
+	processCamera(camera) {
+		const json = this.json;
+		if (!json.cameras) json.cameras = [];
+		const isOrtho = camera.isOrthographicCamera;
+		const cameraDef = { type: isOrtho ? "orthographic" : "perspective" };
+		if (isOrtho) cameraDef.orthographic = {
+			xmag: camera.right,
+			ymag: camera.top,
+			zfar: camera.far <= 0 ? .001 : camera.far,
+			znear: camera.near < 0 ? 0 : camera.near
+		};
+		else cameraDef.perspective = {
+			aspectRatio: camera.aspect,
+			yfov: MathUtils.degToRad(camera.fov),
+			zfar: camera.far <= 0 ? .001 : camera.far,
+			znear: camera.near < 0 ? 0 : camera.near
+		};
+		if (camera.name !== "") cameraDef.name = camera.type;
+		return json.cameras.push(cameraDef) - 1;
+	}
+	/**
+	* Creates glTF animation entry from AnimationClip object.
+	*
+	* Status:
+	* - Only properties listed in PATH_PROPERTIES may be animated.
+	*
+	* @param {THREE.AnimationClip} clip
+	* @param {THREE.Object3D} root
+	* @return {?number}
+	*/
+	processAnimation(clip, root) {
+		const json = this.json;
+		const nodeMap = this.nodeMap;
+		if (!json.animations) json.animations = [];
+		clip = GLTFExporter.Utils.mergeMorphTargetTracks(clip.clone(), root);
+		const tracks = clip.tracks;
+		const channels = [];
+		const samplers = [];
+		for (let i = 0; i < tracks.length; ++i) {
+			const track = tracks[i];
+			const trackBinding = PropertyBinding.parseTrackName(track.name);
+			let trackNode = PropertyBinding.findNode(root, trackBinding.nodeName);
+			const trackProperty = PATH_PROPERTIES[trackBinding.propertyName];
+			if (trackBinding.objectName === "bones") {
+				if (trackNode.isSkinnedMesh === true) trackNode = trackNode.skeleton.getBoneByName(trackBinding.objectIndex);
+				else trackNode = void 0;
+			}
+			if (!trackNode || !trackProperty) {
+				console.warn("THREE.GLTFExporter: Could not export animation track \"%s\".", track.name);
+				continue;
+			}
+			const inputItemSize = 1;
+			let outputItemSize = track.values.length / track.times.length;
+			if (trackProperty === PATH_PROPERTIES.morphTargetInfluences) outputItemSize /= trackNode.morphTargetInfluences.length;
+			let interpolation;
+			if (track.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline === true) {
+				interpolation = "CUBICSPLINE";
+				outputItemSize /= 3;
+			} else if (track.getInterpolation() === 2300) interpolation = "STEP";
+			else interpolation = "LINEAR";
+			samplers.push({
+				input: this.processAccessor(new BufferAttribute(track.times, inputItemSize)),
+				output: this.processAccessor(new BufferAttribute(track.values, outputItemSize)),
+				interpolation
+			});
+			channels.push({
+				sampler: samplers.length - 1,
+				target: {
+					node: nodeMap.get(trackNode),
+					path: trackProperty
+				}
+			});
+		}
+		const animationDef = {
+			name: clip.name || "clip_" + json.animations.length,
+			samplers,
+			channels
+		};
+		this.serializeUserData(clip, animationDef);
+		json.animations.push(animationDef);
+		return json.animations.length - 1;
+	}
+	/**
+	* @param {THREE.Object3D} object
+	* @return {?number}
+	*/
+	processSkin(object) {
+		const json = this.json;
+		const nodeMap = this.nodeMap;
+		const node = json.nodes[nodeMap.get(object)];
+		const skeleton = object.skeleton;
+		if (skeleton === void 0) return null;
+		const rootJoint = object.skeleton.bones[0];
+		if (rootJoint === void 0) return null;
+		const joints = [];
+		const inverseBindMatrices = new Float32Array(skeleton.bones.length * 16);
+		const temporaryBoneInverse = new Matrix4();
+		for (let i = 0; i < skeleton.bones.length; ++i) {
+			joints.push(nodeMap.get(skeleton.bones[i]));
+			temporaryBoneInverse.copy(skeleton.boneInverses[i]);
+			temporaryBoneInverse.multiply(object.bindMatrix).toArray(inverseBindMatrices, i * 16);
+		}
+		if (json.skins === void 0) json.skins = [];
+		json.skins.push({
+			inverseBindMatrices: this.processAccessor(new BufferAttribute(inverseBindMatrices, 16)),
+			joints,
+			skeleton: nodeMap.get(rootJoint)
+		});
+		return node.skin = json.skins.length - 1;
+	}
+	/**
+	* Process Object3D node
+	* @param {THREE.Object3D} object Object3D to processNodeAsync
+	* @return {Promise<number>} Index of the node in the nodes list
+	*/
+	async processNodeAsync(object) {
+		const json = this.json;
+		const options = this.options;
+		const nodeMap = this.nodeMap;
+		if (!json.nodes) json.nodes = [];
+		if (object.pivot !== null) return await this._processNodeWithPivotAsync(object);
+		const nodeDef = {};
+		if (options.trs) {
+			const rotation = object.quaternion.toArray();
+			const position = object.position.toArray();
+			const scale = object.scale.toArray();
+			if (!equalArray(rotation, [
+				0,
+				0,
+				0,
+				1
+			])) nodeDef.rotation = rotation;
+			if (!equalArray(position, [
+				0,
+				0,
+				0
+			])) nodeDef.translation = position;
+			if (!equalArray(scale, [
+				1,
+				1,
+				1
+			])) nodeDef.scale = scale;
+		} else {
+			if (object.matrixAutoUpdate) object.updateMatrix();
+			if (isIdentityMatrix(object.matrix) === false) nodeDef.matrix = object.matrix.elements;
+		}
+		if (object.name !== "") nodeDef.name = String(object.name);
+		this.serializeUserData(object, nodeDef);
+		if (object.isMesh || object.isLine || object.isPoints) {
+			const meshIndex = await this.processMeshAsync(object);
+			if (meshIndex !== null) nodeDef.mesh = meshIndex;
+		} else if (object.isCamera) nodeDef.camera = this.processCamera(object);
+		if (object.isSkinnedMesh) this.skins.push(object);
+		const nodeIndex = json.nodes.push(nodeDef) - 1;
+		nodeMap.set(object, nodeIndex);
+		if (object.children.length > 0) {
+			const children = [];
+			for (let i = 0, l = object.children.length; i < l; i++) {
+				const child = object.children[i];
+				if (child.visible || options.onlyVisible === false) {
+					const childNodeIndex = await this.processNodeAsync(child);
+					if (childNodeIndex !== null) children.push(childNodeIndex);
+				}
+			}
+			if (children.length > 0) nodeDef.children = children;
+		}
+		await this._invokeAllAsync(function(ext) {
+			ext.writeNode && ext.writeNode(object, nodeDef);
+		});
+		return nodeIndex;
+	}
+	/**
+	* Process Object3D node with pivot using container approach
+	* @param {THREE.Object3D} object Object3D with pivot
+	* @return {Promise<number>} Index of the container node
+	*/
+	async _processNodeWithPivotAsync(object) {
+		const json = this.json;
+		const options = this.options;
+		const nodeMap = this.nodeMap;
+		const pivot = object.pivot;
+		const containerDef = {};
+		const rotation = object.quaternion.toArray();
+		const position = [
+			object.position.x + pivot.x,
+			object.position.y + pivot.y,
+			object.position.z + pivot.z
+		];
+		const scale = object.scale.toArray();
+		if (!equalArray(rotation, [
+			0,
+			0,
+			0,
+			1
+		])) containerDef.rotation = rotation;
+		if (!equalArray(position, [
+			0,
+			0,
+			0
+		])) containerDef.translation = position;
+		if (!equalArray(scale, [
+			1,
+			1,
+			1
+		])) containerDef.scale = scale;
+		containerDef.extras = { pivot: pivot.toArray() };
+		if (object.name !== "") containerDef.name = String(object.name);
+		this.serializeUserData(object, containerDef);
+		const containerIndex = json.nodes.push(containerDef) - 1;
+		nodeMap.set(object, containerIndex);
+		const childDef = {};
+		const childPosition = [
+			-pivot.x,
+			-pivot.y,
+			-pivot.z
+		];
+		if (!equalArray(childPosition, [
+			0,
+			0,
+			0
+		])) childDef.translation = childPosition;
+		if (object.isMesh || object.isLine || object.isPoints) {
+			const meshIndex = await this.processMeshAsync(object);
+			if (meshIndex !== null) childDef.mesh = meshIndex;
+		} else if (object.isCamera) childDef.camera = this.processCamera(object);
+		if (object.isSkinnedMesh) this.skins.push(object);
+		const containerChildren = [json.nodes.push(childDef) - 1];
+		if (object.children.length > 0) {
+			const grandchildren = [];
+			for (let i = 0, l = object.children.length; i < l; i++) {
+				const child = object.children[i];
+				if (child.visible || options.onlyVisible === false) {
+					const childNodeIndex = await this.processNodeAsync(child);
+					if (childNodeIndex !== null) grandchildren.push(childNodeIndex);
+				}
+			}
+			if (grandchildren.length > 0) childDef.children = grandchildren;
+		}
+		containerDef.children = containerChildren;
+		await this._invokeAllAsync(function(ext) {
+			ext.writeNode && ext.writeNode(object, containerDef);
+		});
+		return containerIndex;
+	}
+	/**
+	* Process Scene
+	* @param {Scene} scene Scene to process
+	*/
+	async processSceneAsync(scene) {
+		const json = this.json;
+		const options = this.options;
+		if (!json.scenes) {
+			json.scenes = [];
+			json.scene = 0;
+		}
+		const sceneDef = {};
+		if (scene.name !== "") sceneDef.name = scene.name;
+		json.scenes.push(sceneDef);
+		const nodes = [];
+		for (let i = 0, l = scene.children.length; i < l; i++) {
+			const child = scene.children[i];
+			if (child.visible || options.onlyVisible === false) {
+				const nodeIndex = await this.processNodeAsync(child);
+				if (nodeIndex !== null) nodes.push(nodeIndex);
+			}
+		}
+		if (nodes.length > 0) sceneDef.nodes = nodes;
+		this.serializeUserData(scene, sceneDef);
+	}
+	/**
+	* Creates a Scene to hold a list of objects and parse it
+	* @param {Array<THREE.Object3D>} objects List of objects to process
+	*/
+	async processObjectsAsync(objects) {
+		const scene = new Scene();
+		scene.name = "AuxScene";
+		for (let i = 0; i < objects.length; i++) scene.children.push(objects[i]);
+		await this.processSceneAsync(scene);
+	}
+	/**
+	* @param {THREE.Object3D|Array<THREE.Object3D>} input
+	*/
+	async processInputAsync(input) {
+		const options = this.options;
+		input = input instanceof Array ? input : [input];
+		await this._invokeAllAsync(function(ext) {
+			ext.beforeParse && ext.beforeParse(input);
+		});
+		const objectsWithoutScene = [];
+		for (let i = 0; i < input.length; i++) if (input[i] instanceof Scene) await this.processSceneAsync(input[i]);
+		else objectsWithoutScene.push(input[i]);
+		if (objectsWithoutScene.length > 0) await this.processObjectsAsync(objectsWithoutScene);
+		for (let i = 0; i < this.skins.length; ++i) this.processSkin(this.skins[i]);
+		if (input.length === 1) for (let i = 0; i < options.animations.length; ++i) this.processAnimation(options.animations[i], input[0]);
+		else for (let i = 0; i < input.length; i++) {
+			const animations = options.animations[i] || [];
+			for (let j = 0; j < animations.length; ++j) this.processAnimation(animations[j], input[i]);
+		}
+		await this._invokeAllAsync(function(ext) {
+			ext.afterParse && ext.afterParse(input);
+		});
+	}
+	async _invokeAllAsync(func) {
+		for (let i = 0, il = this.plugins.length; i < il; i++) await func(this.plugins[i]);
+	}
+};
+/**
+* Punctual Lights Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_lights_punctual
+*
+* @private
+*/
+var GLTFLightExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_lights_punctual";
+	}
+	writeNode(light, nodeDef) {
+		if (!light.isLight) return;
+		if (!light.isDirectionalLight && !light.isPointLight && !light.isSpotLight) {
+			console.warn("THREE.GLTFExporter: Only directional, point, and spot lights are supported.", light);
+			return;
+		}
+		const writer = this.writer;
+		const json = writer.json;
+		const extensionsUsed = writer.extensionsUsed;
+		const lightDef = {};
+		if (light.name) lightDef.name = light.name;
+		lightDef.color = light.color.toArray();
+		lightDef.intensity = light.intensity;
+		if (light.isDirectionalLight) lightDef.type = "directional";
+		else if (light.isPointLight) {
+			lightDef.type = "point";
+			if (light.distance > 0) lightDef.range = light.distance;
+		} else if (light.isSpotLight) {
+			lightDef.type = "spot";
+			if (light.distance > 0) lightDef.range = light.distance;
+			lightDef.spot = {};
+			lightDef.spot.innerConeAngle = (1 - light.penumbra) * light.angle;
+			lightDef.spot.outerConeAngle = light.angle;
+		}
+		if (light.decay !== void 0 && light.decay !== 2) console.warn("THREE.GLTFExporter: Light decay may be lost. glTF is physically-based, and expects light.decay=2.");
+		if (light.target && (light.target.parent !== light || light.target.position.x !== 0 || light.target.position.y !== 0 || light.target.position.z !== -1)) console.warn("THREE.GLTFExporter: Light direction may be lost. For best results, make light.target a child of the light with position 0,0,-1.");
+		if (!extensionsUsed[this.name]) {
+			json.extensions = json.extensions || {};
+			json.extensions[this.name] = { lights: [] };
+			extensionsUsed[this.name] = true;
+		}
+		const lights = json.extensions[this.name].lights;
+		lights.push(lightDef);
+		nodeDef.extensions = nodeDef.extensions || {};
+		nodeDef.extensions[this.name] = { light: lights.length - 1 };
+	}
+};
+/**
+* Unlit Materials Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_unlit
+*
+* @private
+*/
+var GLTFMaterialsUnlitExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_unlit";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshBasicMaterial) return;
+		const extensionsUsed = this.writer.extensionsUsed;
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = {};
+		extensionsUsed[this.name] = true;
+		materialDef.pbrMetallicRoughness.metallicFactor = 0;
+		materialDef.pbrMetallicRoughness.roughnessFactor = .9;
+	}
+};
+/**
+* Clearcoat Materials Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_clearcoat
+*
+* @private
+*/
+var GLTFMaterialsClearcoatExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_clearcoat";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.clearcoat === 0) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.clearcoatFactor = material.clearcoat;
+		if (material.clearcoatMap) {
+			const clearcoatMapDef = {
+				index: await writer.processTextureAsync(material.clearcoatMap),
+				texCoord: material.clearcoatMap.channel
+			};
+			writer.applyTextureTransform(clearcoatMapDef, material.clearcoatMap);
+			extensionDef.clearcoatTexture = clearcoatMapDef;
+		}
+		extensionDef.clearcoatRoughnessFactor = material.clearcoatRoughness;
+		if (material.clearcoatRoughnessMap) {
+			const clearcoatRoughnessMapDef = {
+				index: await writer.processTextureAsync(material.clearcoatRoughnessMap),
+				texCoord: material.clearcoatRoughnessMap.channel
+			};
+			writer.applyTextureTransform(clearcoatRoughnessMapDef, material.clearcoatRoughnessMap);
+			extensionDef.clearcoatRoughnessTexture = clearcoatRoughnessMapDef;
+		}
+		if (material.clearcoatNormalMap) {
+			const clearcoatNormalMapDef = {
+				index: await writer.processTextureAsync(material.clearcoatNormalMap),
+				texCoord: material.clearcoatNormalMap.channel
+			};
+			if (material.clearcoatNormalScale.x !== 1) clearcoatNormalMapDef.scale = material.clearcoatNormalScale.x;
+			writer.applyTextureTransform(clearcoatNormalMapDef, material.clearcoatNormalMap);
+			extensionDef.clearcoatNormalTexture = clearcoatNormalMapDef;
+		}
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Materials dispersion Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_dispersion
+*
+* @private
+*/
+var GLTFMaterialsDispersionExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_dispersion";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.dispersion === 0) return;
+		const extensionsUsed = this.writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.dispersion = material.dispersion;
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Iridescence Materials Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_iridescence
+*
+* @private
+*/
+var GLTFMaterialsIridescenceExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_iridescence";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.iridescence === 0) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.iridescenceFactor = material.iridescence;
+		if (material.iridescenceMap) {
+			const iridescenceMapDef = {
+				index: await writer.processTextureAsync(material.iridescenceMap),
+				texCoord: material.iridescenceMap.channel
+			};
+			writer.applyTextureTransform(iridescenceMapDef, material.iridescenceMap);
+			extensionDef.iridescenceTexture = iridescenceMapDef;
+		}
+		extensionDef.iridescenceIor = material.iridescenceIOR;
+		extensionDef.iridescenceThicknessMinimum = material.iridescenceThicknessMinimum;
+		extensionDef.iridescenceThicknessMaximum = material.iridescenceThicknessMaximum;
+		if (material.iridescenceThicknessMap) {
+			const iridescenceThicknessMapDef = {
+				index: await writer.processTextureAsync(material.iridescenceThicknessMap),
+				texCoord: material.iridescenceThicknessMap.channel
+			};
+			writer.applyTextureTransform(iridescenceThicknessMapDef, material.iridescenceThicknessMap);
+			extensionDef.iridescenceThicknessTexture = iridescenceThicknessMapDef;
+		}
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Transmission Materials Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_transmission
+*
+* @private
+*/
+var GLTFMaterialsTransmissionExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_transmission";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.transmission === 0) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.transmissionFactor = material.transmission;
+		if (material.transmissionMap) {
+			const transmissionMapDef = {
+				index: await writer.processTextureAsync(material.transmissionMap),
+				texCoord: material.transmissionMap.channel
+			};
+			writer.applyTextureTransform(transmissionMapDef, material.transmissionMap);
+			extensionDef.transmissionTexture = transmissionMapDef;
+		}
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Materials Volume Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_volume
+*
+* @private
+*/
+var GLTFMaterialsVolumeExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_volume";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.transmission === 0) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.thicknessFactor = material.thickness;
+		if (material.thicknessMap) {
+			const thicknessMapDef = {
+				index: await writer.processTextureAsync(material.thicknessMap),
+				texCoord: material.thicknessMap.channel
+			};
+			writer.applyTextureTransform(thicknessMapDef, material.thicknessMap);
+			extensionDef.thicknessTexture = thicknessMapDef;
+		}
+		if (material.attenuationDistance !== 1e400) extensionDef.attenuationDistance = material.attenuationDistance;
+		extensionDef.attenuationColor = material.attenuationColor.toArray();
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Materials ior Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_ior
+*
+* @private
+*/
+var GLTFMaterialsIorExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_ior";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.ior === 1.5) return;
+		const extensionsUsed = this.writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.ior = material.ior;
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Materials specular Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_materials_specular
+*
+* @private
+*/
+var GLTFMaterialsSpecularExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_specular";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.specularIntensity === 1 && material.specularColor.equals(DEFAULT_SPECULAR_COLOR) && !material.specularIntensityMap && !material.specularColorMap) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		if (material.specularIntensityMap) {
+			const specularIntensityMapDef = {
+				index: await writer.processTextureAsync(material.specularIntensityMap),
+				texCoord: material.specularIntensityMap.channel
+			};
+			writer.applyTextureTransform(specularIntensityMapDef, material.specularIntensityMap);
+			extensionDef.specularTexture = specularIntensityMapDef;
+		}
+		if (material.specularColorMap) {
+			const specularColorMapDef = {
+				index: await writer.processTextureAsync(material.specularColorMap),
+				texCoord: material.specularColorMap.channel
+			};
+			writer.applyTextureTransform(specularColorMapDef, material.specularColorMap);
+			extensionDef.specularColorTexture = specularColorMapDef;
+		}
+		extensionDef.specularFactor = material.specularIntensity;
+		extensionDef.specularColorFactor = material.specularColor.toArray();
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Sheen Materials Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_sheen
+*
+* @private
+*/
+var GLTFMaterialsSheenExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_sheen";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.sheen == 0) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		if (material.sheenRoughnessMap) {
+			const sheenRoughnessMapDef = {
+				index: await writer.processTextureAsync(material.sheenRoughnessMap),
+				texCoord: material.sheenRoughnessMap.channel
+			};
+			writer.applyTextureTransform(sheenRoughnessMapDef, material.sheenRoughnessMap);
+			extensionDef.sheenRoughnessTexture = sheenRoughnessMapDef;
+		}
+		if (material.sheenColorMap) {
+			const sheenColorMapDef = {
+				index: await writer.processTextureAsync(material.sheenColorMap),
+				texCoord: material.sheenColorMap.channel
+			};
+			writer.applyTextureTransform(sheenColorMapDef, material.sheenColorMap);
+			extensionDef.sheenColorTexture = sheenColorMapDef;
+		}
+		extensionDef.sheenRoughnessFactor = material.sheenRoughness;
+		extensionDef.sheenColorFactor = material.sheenColor.toArray();
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Anisotropy Materials Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_anisotropy
+*
+* @private
+*/
+var GLTFMaterialsAnisotropyExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_anisotropy";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshPhysicalMaterial || material.anisotropy == 0) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		if (material.anisotropyMap) {
+			const anisotropyMapDef = { index: await writer.processTextureAsync(material.anisotropyMap) };
+			writer.applyTextureTransform(anisotropyMapDef, material.anisotropyMap);
+			extensionDef.anisotropyTexture = anisotropyMapDef;
+		}
+		extensionDef.anisotropyStrength = material.anisotropy;
+		extensionDef.anisotropyRotation = material.anisotropyRotation;
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Materials Emissive Strength Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/blob/5768b3ce0ef32bc39cdf1bef10b948586635ead3/extensions/2.0/Khronos/KHR_materials_emissive_strength/README.md
+*
+* @private
+*/
+var GLTFMaterialsEmissiveStrengthExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "KHR_materials_emissive_strength";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshStandardMaterial || material.emissiveIntensity === 1) return;
+		const extensionsUsed = this.writer.extensionsUsed;
+		const extensionDef = {};
+		extensionDef.emissiveStrength = material.emissiveIntensity;
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* Materials bump Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/EXT_materials_bump
+*
+* @private
+*/
+var GLTFMaterialsBumpExtension = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "EXT_materials_bump";
+	}
+	async writeMaterialAsync(material, materialDef) {
+		if (!material.isMeshStandardMaterial || material.bumpScale === 1 && !material.bumpMap) return;
+		const writer = this.writer;
+		const extensionsUsed = writer.extensionsUsed;
+		const extensionDef = {};
+		if (material.bumpMap) {
+			const bumpMapDef = {
+				index: await writer.processTextureAsync(material.bumpMap),
+				texCoord: material.bumpMap.channel
+			};
+			writer.applyTextureTransform(bumpMapDef, material.bumpMap);
+			extensionDef.bumpTexture = bumpMapDef;
+		}
+		extensionDef.bumpFactor = material.bumpScale;
+		materialDef.extensions = materialDef.extensions || {};
+		materialDef.extensions[this.name] = extensionDef;
+		extensionsUsed[this.name] = true;
+	}
+};
+/**
+* GPU Instancing Extension
+*
+* Specification: https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Vendor/EXT_mesh_gpu_instancing
+*
+* @private
+*/
+var GLTFMeshGpuInstancing = class {
+	constructor(writer) {
+		this.writer = writer;
+		this.name = "EXT_mesh_gpu_instancing";
+	}
+	writeNode(object, nodeDef) {
+		if (!object.isInstancedMesh) return;
+		const writer = this.writer;
+		const mesh = object;
+		const translationAttr = new Float32Array(mesh.count * 3);
+		const rotationAttr = new Float32Array(mesh.count * 4);
+		const scaleAttr = new Float32Array(mesh.count * 3);
+		const matrix = new Matrix4();
+		const position = new Vector3();
+		const quaternion = new Quaternion();
+		const scale = new Vector3();
+		for (let i = 0; i < mesh.count; i++) {
+			mesh.getMatrixAt(i, matrix);
+			matrix.decompose(position, quaternion, scale);
+			position.toArray(translationAttr, i * 3);
+			quaternion.toArray(rotationAttr, i * 4);
+			scale.toArray(scaleAttr, i * 3);
+		}
+		const attributes = {
+			TRANSLATION: writer.processAccessor(new BufferAttribute(translationAttr, 3)),
+			ROTATION: writer.processAccessor(new BufferAttribute(rotationAttr, 4)),
+			SCALE: writer.processAccessor(new BufferAttribute(scaleAttr, 3))
+		};
+		if (mesh.instanceColor) attributes._COLOR_0 = writer.processAccessor(mesh.instanceColor);
+		nodeDef.extensions = nodeDef.extensions || {};
+		nodeDef.extensions[this.name] = { attributes };
+		writer.extensionsUsed[this.name] = true;
+		writer.extensionsRequired[this.name] = true;
+	}
+};
+/**
+* Static utility functions
+*
+* @private
+*/
+GLTFExporter.Utils = {
+	insertKeyframe: function(track, time) {
+		const tolerance = .001;
+		const valueSize = track.getValueSize();
+		const times = new track.TimeBufferType(track.times.length + 1);
+		const values = new track.ValueBufferType(track.values.length + valueSize);
+		const interpolant = track.createInterpolant(new track.ValueBufferType(valueSize));
+		let index;
+		if (track.times.length === 0) {
+			times[0] = time;
+			for (let i = 0; i < valueSize; i++) values[i] = 0;
+			index = 0;
+		} else if (time < track.times[0]) {
+			if (Math.abs(track.times[0] - time) < tolerance) return 0;
+			times[0] = time;
+			times.set(track.times, 1);
+			values.set(interpolant.evaluate(time), 0);
+			values.set(track.values, valueSize);
+			index = 0;
+		} else if (time > track.times[track.times.length - 1]) {
+			if (Math.abs(track.times[track.times.length - 1] - time) < tolerance) return track.times.length - 1;
+			times[times.length - 1] = time;
+			times.set(track.times, 0);
+			values.set(track.values, 0);
+			values.set(interpolant.evaluate(time), track.values.length);
+			index = times.length - 1;
+		} else for (let i = 0; i < track.times.length; i++) {
+			if (Math.abs(track.times[i] - time) < tolerance) return i;
+			if (track.times[i] < time && track.times[i + 1] > time) {
+				times.set(track.times.slice(0, i + 1), 0);
+				times[i + 1] = time;
+				times.set(track.times.slice(i + 1), i + 2);
+				values.set(track.values.slice(0, (i + 1) * valueSize), 0);
+				values.set(interpolant.evaluate(time), (i + 1) * valueSize);
+				values.set(track.values.slice((i + 1) * valueSize), (i + 2) * valueSize);
+				index = i + 1;
+				break;
+			}
+		}
+		track.times = times;
+		track.values = values;
+		return index;
+	},
+	mergeMorphTargetTracks: function(clip, root) {
+		const tracks = [];
+		const mergedTracks = {};
+		const sourceTracks = clip.tracks;
+		for (let i = 0; i < sourceTracks.length; ++i) {
+			let sourceTrack = sourceTracks[i];
+			const sourceTrackBinding = PropertyBinding.parseTrackName(sourceTrack.name);
+			const sourceTrackNode = PropertyBinding.findNode(root, sourceTrackBinding.nodeName);
+			if (sourceTrackBinding.propertyName !== "morphTargetInfluences" || sourceTrackBinding.propertyIndex === void 0) {
+				tracks.push(sourceTrack);
+				continue;
+			}
+			if (sourceTrack.createInterpolant !== sourceTrack.InterpolantFactoryMethodDiscrete && sourceTrack.createInterpolant !== sourceTrack.InterpolantFactoryMethodLinear) {
+				if (sourceTrack.createInterpolant.isInterpolantFactoryMethodGLTFCubicSpline) throw new Error("THREE.GLTFExporter: Cannot merge tracks with glTF CUBICSPLINE interpolation.");
+				console.warn("THREE.GLTFExporter: Morph target interpolation mode not yet supported. Using LINEAR instead.");
+				sourceTrack = sourceTrack.clone();
+				sourceTrack.setInterpolation(InterpolateLinear);
+			}
+			const targetCount = sourceTrackNode.morphTargetInfluences.length;
+			const targetIndex = sourceTrackNode.morphTargetDictionary[sourceTrackBinding.propertyIndex];
+			if (targetIndex === void 0) throw new Error("THREE.GLTFExporter: Morph target name not found: " + sourceTrackBinding.propertyIndex);
+			let mergedTrack;
+			if (mergedTracks[sourceTrackNode.uuid] === void 0) {
+				mergedTrack = sourceTrack.clone();
+				const values = new mergedTrack.ValueBufferType(targetCount * mergedTrack.times.length);
+				for (let j = 0; j < mergedTrack.times.length; j++) values[j * targetCount + targetIndex] = mergedTrack.values[j];
+				mergedTrack.name = (sourceTrackBinding.nodeName || "") + ".morphTargetInfluences";
+				mergedTrack.values = values;
+				mergedTracks[sourceTrackNode.uuid] = mergedTrack;
+				tracks.push(mergedTrack);
+				continue;
+			}
+			const sourceInterpolant = sourceTrack.createInterpolant(new sourceTrack.ValueBufferType(1));
+			mergedTrack = mergedTracks[sourceTrackNode.uuid];
+			for (let j = 0; j < mergedTrack.times.length; j++) mergedTrack.values[j * targetCount + targetIndex] = sourceInterpolant.evaluate(mergedTrack.times[j]);
+			for (let j = 0; j < sourceTrack.times.length; j++) {
+				const keyframeIndex = this.insertKeyframe(mergedTrack, sourceTrack.times[j]);
+				mergedTrack.values[keyframeIndex * targetCount + targetIndex] = sourceTrack.values[j];
+			}
+		}
+		clip.tracks = tracks;
+		return clip;
+	},
+	toTypedBufferAttribute: function(srcAttribute, TypedArray) {
+		const dstAttribute = new BufferAttribute(new TypedArray(srcAttribute.count * srcAttribute.itemSize), srcAttribute.itemSize, false);
+		if (!srcAttribute.normalized && !srcAttribute.isInterleavedBufferAttribute) {
+			dstAttribute.array.set(srcAttribute.array);
+			return dstAttribute;
+		}
+		for (let i = 0, il = srcAttribute.count; i < il; i++) for (let j = 0; j < srcAttribute.itemSize; j++) dstAttribute.setComponent(i, j, srcAttribute.getComponent(i, j));
+		return dstAttribute;
+	}
+};
+// src/components/PedroLViewerModal.tsx
+var COMBAT_CLIPS = [
+	{
+		clip: "idle",
+		label: "Idle / Boxe"
+	},
+	{
+		clip: "run",
+		label: "Corrida"
+	},
+	{
+		clip: "punch",
+		label: "Soco / Jab"
+	},
+	{
+		clip: "heavy",
+		label: "Uppercut / Gancho"
+	},
+	{
+		clip: "kick",
+		label: "Chute"
+	},
+	{
+		clip: "block",
+		label: "Bloqueio"
+	},
+	{
+		clip: "dodge",
+		label: "Esquiva"
+	},
+	{
+		clip: "charge",
+		label: "Concentração"
+	},
+	{
+		clip: "cast",
+		label: "Disparo Magnético"
+	},
+	{
+		clip: "victory",
+		label: "Vitória"
+	}
+];
+function detectSoftwareGl() {
+	try {
+		const gl = document.createElement("canvas").getContext("webgl2");
+		if (!gl) return true;
+		const ext = gl.getExtension("WEBGL_debug_renderer_info");
+		const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+		const gpu = String(gl.getParameter(param));
+		gl.getExtension("WEBGL_lose_context")?.loseContext();
+		return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+	} catch {
+		return true;
+	}
+}
+var PedroLViewerModal = ({ initialLevel, onClose }) => {
+	const mountRef = (0, import_react.useRef)(null);
+	const rigRef = (0, import_react.useRef)(null);
+	const cameraRef = (0, import_react.useRef)(null);
+	const controlsRef = (0, import_react.useRef)(null);
+	const camTargetPosRef = (0, import_react.useRef)(null);
+	const camTargetLookRef = (0, import_react.useRef)(null);
+	const [level, setLevel] = (0, import_react.useState)(Math.max(1, Math.min(100, initialLevel || 15)));
+	const [activeTab, setActiveTab] = (0, import_react.useState)("powers");
+	const [dockCollapsed, setDockCollapsed] = (0, import_react.useState)(false);
+	const [expression, setExpression] = (0, import_react.useState)("serio");
+	const [animClip, setAnimClip] = (0, import_react.useState)("idle");
+	const [isFlying, setIsFlying] = (0, import_react.useState)(false);
+	const [shieldActive, setShieldActive] = (0, import_react.useState)(false);
+	const [liquidIronActive, setLiquidIronActive] = (0, import_react.useState)(false);
+	const [liquidIronMorph, setLiquidIronMorph] = (0, import_react.useState)(.85);
+	const [armorActive, setArmorActive] = (0, import_react.useState)(false);
+	const [armorDamage, setArmorDamage] = (0, import_react.useState)(0);
+	const [spheresActive, setSpheresActive] = (0, import_react.useState)(false);
+	const [sphereHeat, setSphereHeat] = (0, import_react.useState)(.85);
+	const [sphereMode, setSphereMode] = (0, import_react.useState)("orbital");
+	const [urbanActive, setUrbanActive] = (0, import_react.useState)(false);
+	const [planetaryActive, setPlanetaryActive] = (0, import_react.useState)(false);
+	const [vsConfirmPose, setVsConfirmPose] = (0, import_react.useState)(false);
+	const [cutsceneType, setCutsceneType] = (0, import_react.useState)(null);
+	const [cutsceneHud, setCutsceneHud] = (0, import_react.useState)(null);
+	const [exportStatus, setExportStatus] = (0, import_react.useState)(null);
+	const liveRef = (0, import_react.useRef)({
+		level,
+		expression,
+		animClip,
+		isFlying,
+		shieldActive,
+		liquidIronActive,
+		liquidIronMorph,
+		armorActive,
+		armorDamage,
+		spheresActive,
+		sphereHeat,
+		sphereMode,
+		urbanActive,
+		planetaryActive,
+		vsConfirmPose,
+		planetaryElapsed: 0,
+		cutsceneType: null,
+		cutsceneTimer: 0
+	});
+	liveRef.current.level = level;
+	liveRef.current.expression = expression;
+	liveRef.current.animClip = animClip;
+	liveRef.current.isFlying = isFlying;
+	liveRef.current.shieldActive = shieldActive;
+	liveRef.current.liquidIronActive = liquidIronActive;
+	liveRef.current.liquidIronMorph = liquidIronMorph;
+	liveRef.current.armorActive = armorActive;
+	liveRef.current.armorDamage = armorDamage;
+	liveRef.current.spheresActive = spheresActive;
+	liveRef.current.sphereHeat = sphereHeat;
+	liveRef.current.sphereMode = sphereMode;
+	liveRef.current.urbanActive = urbanActive;
+	liveRef.current.planetaryActive = planetaryActive;
+	liveRef.current.vsConfirmPose = vsConfirmPose;
+	liveRef.current.cutsceneType = cutsceneType;
+	const unlockedMilestones = (0, import_react.useMemo)(() => getUnlockedPedroLMilestones(level), [level]);
+	(0, import_react.useMemo)(() => getMaxIncandescentSpheres(level), [level]);
+	const moveCameraTo = (preset) => {
+		switch (preset) {
+			case "face":
+				camTargetPosRef.current = new Vector3(.08, 1.66, .92);
+				camTargetLookRef.current = new Vector3(0, 1.62, 0);
+				break;
+			case "side":
+				camTargetPosRef.current = new Vector3(2.9, 1.18, .35);
+				camTargetLookRef.current = new Vector3(0, 1, 0);
+				break;
+			case "back":
+				camTargetPosRef.current = new Vector3(0, 1.25, -3.1);
+				camTargetLookRef.current = new Vector3(0, 1, 0);
+				break;
+			case "planetary":
+				camTargetPosRef.current = new Vector3(.6, 2.75, 7.6);
+				camTargetLookRef.current = new Vector3(0, 1.9, -1.2);
+				break;
+			default:
+				camTargetPosRef.current = new Vector3(.45, 1.32, 3.45);
+				camTargetLookRef.current = new Vector3(0, .98, 0);
+		}
+	};
+	const handleTriggerPlanetary = () => {
+		const next = !planetaryActive;
+		setPlanetaryActive(next);
+		if (next) {
+			setLevel(100);
+			setIsFlying(true);
+			setArmorActive(true);
+			setShieldActive(true);
+			setUrbanActive(false);
+			liveRef.current.planetaryElapsed = 0;
+			moveCameraTo("planetary");
+		} else moveCameraTo("full");
+	};
+	const handleTriggerUrban = () => {
+		const next = !urbanActive;
+		setUrbanActive(next);
+		if (next) {
+			if (level < 85) setLevel(85);
+			setIsFlying(true);
+			setPlanetaryActive(false);
+			setCutsceneType(null);
+			moveCameraTo("planetary");
+		} else moveCameraTo("full");
+	};
+	const handleTriggerCutscene = (type) => {
+		if (cutsceneType === type) {
+			setCutsceneType(null);
+			setCutsceneHud(null);
+			liveRef.current.cutsceneTimer = 0;
+			moveCameraTo("full");
+			return;
+		}
+		if (type === "incandescent_spike" && level < 60) setLevel(60);
+		if (type === "earthquake_iron_sphere" && level < 80) setLevel(80);
+		setPlanetaryActive(false);
+		setUrbanActive(false);
+		setIsFlying(false);
+		setExpression(type === "incandescent_spike" ? "gritando" : "determinado");
+		liveRef.current.cutsceneTimer = 0;
+		setCutsceneType(type);
+		setCutsceneHud({
+			title: type === "incandescent_spike" ? "PONTA INCANDESCENTE SUPREMA · LIMITE CRÍTICO" : "TERREMOTO ELETROMAGNÉTICO · RUPTURA DA ARENA",
+			subtitle: type === "incandescent_spike" ? "Com HP ≤ 30%, Pedro L concentra todo o magnetismo em um giro supersônico!" : "Pedro L inverte o campo magnético do solo — fendas elétricas rasgam a arena!",
+			progress: 0,
+			theme: type === "incandescent_spike" ? "fire" : "cyan"
+		});
+	};
+	const handleStopCutscene = () => {
+		liveRef.current.cutsceneTimer = 0;
+		liveRef.current.cutsceneType = null;
+		setCutsceneType(null);
+		setCutsceneHud(null);
+		setExpression("serio");
+		moveCameraTo("full");
+	};
+	const handleShieldHitTest = () => {
+		if (!shieldActive) setShieldActive(true);
+		if (rigRef.current?.pedroLRig) {
+			rigRef.current.pedroLRig.state.shieldImpactRipple = 1;
+			rigRef.current.pedroLRig.state.shieldIntegrity = Math.max(.2, rigRef.current.pedroLRig.state.shieldIntegrity - .18);
+		}
+	};
+	const handleExportGlb = () => {
+		if (!rigRef.current) return;
+		setExportStatus("Gerando pedro_l.glb...");
+		try {
+			new GLTFExporter().parse(rigRef.current.root, (result) => {
+				const blob = result instanceof ArrayBuffer ? new Blob([result], { type: "model/gltf-binary" }) : new Blob([JSON.stringify(result)], { type: "application/json" });
+				const url = URL.createObjectURL(blob);
+				const a = document.createElement("a");
+				a.href = url;
+				a.download = result instanceof ArrayBuffer ? "pedro_l.glb" : "pedro_l.gltf";
+				a.click();
+				window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+				setExportStatus("pedro_l.glb exportado!");
+				window.setTimeout(() => setExportStatus(null), 2600);
+			}, () => {
+				setExportStatus("Erro ao exportar GLB.");
+				window.setTimeout(() => setExportStatus(null), 2600);
+			}, { binary: true });
+		} catch {
+			setExportStatus("Exportação indisponível neste navegador.");
+			window.setTimeout(() => setExportStatus(null), 2600);
+		}
+	};
+	(0, import_react.useEffect)(() => {
+		const container = mountRef.current;
+		if (!container) return;
+		const isSoft = detectSoftwareGl();
+		const scene = new Scene();
+		scene.background = new Color("#090e1c");
+		scene.fog = new FogExp2("#090e1c", .042);
+		const camera = new PerspectiveCamera(40, 16 / 9, .08, 90);
+		camera.position.set(.45, 1.32, 3.45);
+		cameraRef.current = camera;
+		const renderer = new WebGLRenderer({
+			antialias: !isSoft,
+			powerPreference: "high-performance"
+		});
+		renderer.outputColorSpace = SRGBColorSpace;
+		renderer.toneMapping = 4;
+		renderer.toneMappingExposure = 1.12;
+		renderer.setPixelRatio(isSoft ? 1 : Math.min(window.devicePixelRatio, 2));
+		renderer.shadowMap.enabled = !isSoft;
+		renderer.shadowMap.type = 2;
+		const dom = renderer.domElement;
+		dom.style.width = "100%";
+		dom.style.height = "100%";
+		dom.style.display = "block";
+		container.innerHTML = "";
+		container.appendChild(dom);
+		const pmrem = new PMREMGenerator(renderer);
+		scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+		pmrem.dispose();
+		const hemi = new HemisphereLight("#a8d8ff", "#161c2e", 1.1);
+		const keyLight = new DirectionalLight("#fff0d8", 1.75);
+		keyLight.position.set(3.5, 6.2, 4.5);
+		keyLight.castShadow = !isSoft;
+		keyLight.shadow.mapSize.set(1024, 1024);
+		keyLight.shadow.bias = -5e-4;
+		keyLight.shadow.normalBias = .02;
+		const rimLight = new DirectionalLight("#00d8ff", 1.35);
+		rimLight.position.set(-4, 3.4, -4);
+		scene.add(hemi, keyLight, rimLight);
+		const stageFloor = new Mesh(new CylinderGeometry(3.8, 4.1, .14, 48), new MeshStandardMaterial({
+			color: "#10182b",
+			metalness: .45,
+			roughness: .55
+		}));
+		stageFloor.position.y = -.07;
+		stageFloor.receiveShadow = true;
+		const stageRing = new Mesh(new RingGeometry(2.1, 2.22, 48), new MeshBasicMaterial({
+			color: "#00d8ff",
+			transparent: true,
+			opacity: .65,
+			side: 2
+		}));
+		stageRing.rotation.x = -Math.PI / 2;
+		stageRing.position.y = .008;
+		const grid = new GridHelper(22, 22, "#0ea5e9", "#172542");
+		grid.position.y = -.004;
+		scene.add(stageFloor, stageRing, grid);
+		const shadowTex = createContactShadowTexture$1();
+		const rig = buildPedroLRig("#00d8ff", shadowTex);
+		rigRef.current = rig;
+		if (rig.pedroLRig) rig.pedroLRig.vsHandShards.visible = true;
+		scene.add(rig.root);
+		const cutsceneStage = new Group();
+		const cracksGroup = new Group();
+		cracksGroup.position.y = .02;
+		const crackMats = [];
+		for (let i = 0; i < 8; i++) {
+			const ang = i / 8 * Math.PI * 2 + i % 2 * .14;
+			const len = 3 + i % 3 * 1.25;
+			const cMat = new MeshBasicMaterial({
+				color: "#00e5ff",
+				transparent: true,
+				opacity: .9,
+				side: 2,
+				blending: 2,
+				depthWrite: false
+			});
+			crackMats.push(cMat);
+			const crack = new Mesh(new PlaneGeometry(.15, len), cMat);
+			crack.rotation.x = -Math.PI / 2;
+			crack.rotation.z = ang;
+			crack.position.set(Math.sin(ang) * (len * .5), 0, Math.cos(ang) * (len * .5));
+			cracksGroup.add(crack);
+		}
+		const impactFlash = new Mesh(new SphereGeometry(1, 22, 22), new MeshBasicMaterial({
+			color: "#ff7a00",
+			transparent: true,
+			opacity: .85,
+			blending: 2,
+			depthWrite: false
+		}));
+		impactFlash.position.set(0, 1.3, 5.2);
+		impactFlash.visible = false;
+		const cutsceneSpot = new PointLight("#ff7b00", 0, 18);
+		cutsceneSpot.position.set(.6, 2.4, 2.2);
+		cutsceneStage.add(cracksGroup, impactFlash, cutsceneSpot);
+		cutsceneStage.visible = false;
+		scene.add(cutsceneStage);
+		let lastHudSync = 0;
+		const controls = new OrbitControls(camera, dom);
+		controls.enableDamping = !isSoft;
+		controls.dampingFactor = .08;
+		controls.target.set(0, .98, 0);
+		controls.minDistance = .65;
+		controls.maxDistance = 14;
+		controls.maxPolarAngle = Math.PI * .52;
+		controls.addEventListener("start", () => {
+			camTargetPosRef.current = null;
+			camTargetLookRef.current = null;
+		});
+		controlsRef.current = controls;
+		const handleResize = () => {
+			const w = Math.max(160, container.clientWidth);
+			const h = Math.max(160, container.clientHeight);
+			camera.aspect = w / h;
+			camera.updateProjectionMatrix();
+			renderer.setSize(w, h, false);
+		};
+		handleResize();
+		const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+		ro?.observe(container);
+		let frameId = 0;
+		let disposed = false;
+		let lastNow = performance.now();
+		let elapsed = 0;
+		let airHeight = 0;
+		const afterDraw = (cb) => {
+			if (disposed) return;
+			const gl = renderer.getContext();
+			if (!gl || typeof gl.fenceSync !== "function") {
+				frameId = window.setTimeout(cb, 65);
+				return;
+			}
+			const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+			gl.flush();
+			const poll = () => {
+				if (disposed) {
+					if (sync) gl.deleteSync(sync);
+					return;
+				}
+				if ((sync && gl.getSyncParameter(sync, gl.SYNC_STATUS)) === gl.UNSIGNALED) frameId = window.setTimeout(poll, 6);
+				else {
+					if (sync) gl.deleteSync(sync);
+					frameId = window.setTimeout(cb, 65);
+				}
+			};
+			frameId = window.setTimeout(poll, 6);
+		};
+		const tick = () => {
+			if (disposed) return;
+			const now = performance.now();
+			const dt = Math.min(.05, Math.max(.004, (now - lastNow) / 1e3));
+			lastNow = now;
+			elapsed += dt;
+			const cur = liveRef.current;
+			if (camTargetPosRef.current && camTargetLookRef.current) {
+				camera.position.x = MathUtils.damp(camera.position.x, camTargetPosRef.current.x, 5.5, dt);
+				camera.position.y = MathUtils.damp(camera.position.y, camTargetPosRef.current.y, 5.5, dt);
+				camera.position.z = MathUtils.damp(camera.position.z, camTargetPosRef.current.z, 5.5, dt);
+				controls.target.x = MathUtils.damp(controls.target.x, camTargetLookRef.current.x, 5.5, dt);
+				controls.target.y = MathUtils.damp(controls.target.y, camTargetLookRef.current.y, 5.5, dt);
+				controls.target.z = MathUtils.damp(controls.target.z, camTargetLookRef.current.z, 5.5, dt);
+				if (camera.position.distanceTo(camTargetPosRef.current) < .04) {
+					camTargetPosRef.current = null;
+					camTargetLookRef.current = null;
+				}
+			}
+			const targetAir = cur.planetaryActive ? 1.35 + Math.sin(elapsed * 2.4) * .1 : cur.urbanActive ? 1.15 + Math.sin(elapsed * 2.6) * .1 : cur.isFlying ? .92 + Math.sin(elapsed * 3.1) * .11 : 0;
+			airHeight = MathUtils.damp(airHeight, targetAir, 5.5, dt);
+			const skyHex = cur.cutsceneType === "incandescent_spike" ? "#160507" : cur.cutsceneType === "earthquake_iron_sphere" ? "#030d1e" : cur.planetaryActive ? "#030612" : "#090e1c";
+			scene.background = new Color(skyHex);
+			cutsceneStage.visible = cur.cutsceneType !== null;
+			if (cur.cutsceneType) {
+				cur.cutsceneTimer += dt;
+				const t = cur.cutsceneTimer;
+				const limit = cur.cutsceneType === "incandescent_spike" ? 5.4 : 5.6;
+				const prog = MathUtils.clamp(t / limit, 0, 1);
+				let title = "";
+				let subtitle = "";
+				const isInc = cur.cutsceneType === "incandescent_spike";
+				crackMats.forEach((m) => m.color.set(isInc ? "#ff6a00" : "#00e5ff"));
+				cutsceneSpot.color.set(isInc ? "#ff7b00" : "#00d8ff");
+				cutsceneSpot.intensity = 6.5;
+				if (isInc) {
+					if (t < 1.35) {
+						const a1 = t / 1.35;
+						title = "PONTA INCANDESCENTE SUPREMA · LIMITE CRÍTICO";
+						subtitle = "Com menos de 30% de vida, Pedro L força o magnetismo ao extremo!";
+						cracksGroup.scale.setScalar(MathUtils.lerp(.15, .85, a1));
+						impactFlash.visible = false;
+						camera.position.lerp(new Vector3(MathUtils.lerp(.28, -.16, a1), MathUtils.lerp(1.56, 1.63, a1), MathUtils.lerp(1.42, 1.05, a1)), 1 - Math.exp(-7 * dt));
+						controls.target.lerp(new Vector3(0, 1.58, 0), 1 - Math.exp(-8 * dt));
+					} else if (t < 3) {
+						const a2 = (t - 1.35) / 1.65;
+						title = "INDUÇÃO TÉRMICA EXTREMA · ROTAÇÃO SUPERSÔNICA";
+						subtitle = "A ponta de ferro gira em velocidade supersônica até atingir incandescência branca!";
+						cracksGroup.scale.setScalar(.95 + Math.sin(t * 24) * .08);
+						impactFlash.visible = false;
+						const ang = a2 * Math.PI * .88 - .35;
+						camera.position.lerp(new Vector3(Math.sin(ang) * 2.55, MathUtils.lerp(1.4, 1.75, a2), Math.cos(ang) * 2.55), 1 - Math.exp(-6.5 * dt));
+						controls.target.lerp(new Vector3(.08, 1.38, .65), 1 - Math.exp(-7 * dt));
+						camera.position.x += (Math.random() - .5) * .04;
+						camera.position.y += (Math.random() - .5) * .03;
+					} else if (t < 4.2) {
+						const a3 = (t - 3) / 1.2;
+						title = "DISPARO INCANDESCENTE · 70% DA VIDA MÁXIMA";
+						subtitle = "A Ponta Incandescente Suprema rasga o ar em linha reta contra o adversário!";
+						impactFlash.visible = false;
+						camera.position.lerp(new Vector3(MathUtils.lerp(1.85, 2.9, a3), MathUtils.lerp(1.75, 2, a3), MathUtils.lerp(-1.85, 1.6, a3)), 1 - Math.exp(-6.5 * dt));
+						controls.target.lerp(new Vector3(0, 1.35, MathUtils.lerp(1.4, 4.8, a3)), 1 - Math.exp(-7.5 * dt));
+					} else {
+						const a4 = Math.min(1, (t - 4.2) / 1.2);
+						title = "DETONAÇÃO INCANDESCENTE · 70% DO HP MÁXIMO!";
+						subtitle = "Explosão térmica devastadora — 70% da vida máxima do alvo consumida!";
+						impactFlash.visible = true;
+						impactFlash.material.color.set("#ff7a00");
+						impactFlash.material.opacity = Math.max(.08, .9 * (1 - a4 * .72));
+						impactFlash.scale.setScalar(MathUtils.lerp(.6, 3.6, Math.pow(a4, .55)));
+						camera.position.lerp(new Vector3(3.8, 2.35, 1.2), 1 - Math.exp(-5.5 * dt));
+						controls.target.lerp(new Vector3(0, 1.35, 4.5), 1 - Math.exp(-6 * dt));
+						camera.position.x += (Math.random() - .5) * (1 - a4) * .28;
+						camera.position.y += (Math.random() - .5) * (1 - a4) * .22;
+					}
+				} else if (t < 1.45) {
+					const a1 = t / 1.45;
+					title = "TERREMOTO ELETROMAGNÉTICO · RUPTURA DA ARENA";
+					subtitle = "Pedro L inverte o campo magnético do solo — fendas elétricas rasgam toda a arena!";
+					cracksGroup.scale.setScalar(MathUtils.lerp(.08, 1.4, Math.pow(a1, .7)));
+					impactFlash.visible = false;
+					camera.position.lerp(new Vector3(MathUtils.lerp(-.8, .95, a1), MathUtils.lerp(1.18, 1, a1), MathUtils.lerp(2, 2.75, a1)), 1 - Math.exp(-6.5 * dt));
+					controls.target.lerp(new Vector3(0, 1.38, 0), 1 - Math.exp(-7 * dt));
+					camera.position.x += Math.sin(t * 58) * .08;
+					camera.position.y += Math.cos(t * 48) * .06;
+				} else if (t < 3.15) {
+					const a2 = (t - 1.45) / 1.7;
+					title = "CONDENSAÇÃO MAGNÉTICA · ESFERA GIGANTE DE FERRO";
+					subtitle = "Dezenas de detritos metálicos sobem em espiral formando uma esfera colossal acima de Pedro L!";
+					cracksGroup.scale.setScalar(1.4 + Math.sin(t * 18) * .08);
+					impactFlash.visible = false;
+					camera.position.lerp(new Vector3(MathUtils.lerp(2.6, -2.5, a2), MathUtils.lerp(1.05, 1.85, a2), MathUtils.lerp(-2.5, -3.5, a2)), 1 - Math.exp(-5.8 * dt));
+					controls.target.lerp(new Vector3(0, MathUtils.lerp(1.85, 3, a2), .7), 1 - Math.exp(-6.5 * dt));
+					camera.position.x += (Math.random() - .5) * .05;
+				} else if (t < 4.4) {
+					const a3 = (t - 3.15) / 1.25;
+					title = "ARREMESSO METEÓRICO · ESFERA DE FERRO";
+					subtitle = "Pedro L impulsiona a esfera gigante de ferro em rota de colisão total!";
+					impactFlash.visible = false;
+					camera.position.lerp(new Vector3(4.5, MathUtils.lerp(2.5, 2.1, a3), MathUtils.lerp(.6, 3.6, a3)), 1 - Math.exp(-6 * dt));
+					controls.target.lerp(new Vector3(0, MathUtils.lerp(2.7, 1.5, a3), MathUtils.lerp(1.4, 5.4, a3)), 1 - Math.exp(-7 * dt));
+				} else {
+					const a4 = Math.min(1, (t - 4.4) / 1.2);
+					title = "IMPACTO COLOSSAL · CRATERA MAGNÉTICA!";
+					subtitle = "A esfera gigante de ferro esmaga o solo gerando uma onda de choque eletromagnética!";
+					impactFlash.visible = true;
+					impactFlash.material.color.set("#00e5ff");
+					impactFlash.material.opacity = Math.max(.08, .88 * (1 - a4 * .72));
+					impactFlash.scale.setScalar(MathUtils.lerp(.8, 4.1, Math.pow(a4, .55)));
+					camera.position.lerp(new Vector3(4.4, 2.8, 1.2), 1 - Math.exp(-5.5 * dt));
+					controls.target.lerp(new Vector3(0, 1.4, 5), 1 - Math.exp(-6 * dt));
+					camera.position.x += (Math.random() - .5) * (1 - a4) * .3;
+					camera.position.y += (Math.random() - .5) * (1 - a4) * .24;
+				}
+				if (elapsed - lastHudSync > .08 || prog >= .99) {
+					lastHudSync = elapsed;
+					setCutsceneHud({
+						title,
+						subtitle,
+						progress: prog,
+						theme: isInc ? "fire" : "cyan"
+					});
+				}
+				if (t >= limit) {
+					cur.cutsceneTimer = 0;
+					cur.cutsceneType = null;
+					setCutsceneType(null);
+					setCutsceneHud(null);
+					setExpression("serio");
+					moveCameraTo("full");
+				}
+			}
+			if (rig.pedroLRig) {
+				const st = rig.pedroLRig.state;
+				st.level = cur.level;
+				st.isFlying = cur.isFlying || cur.urbanActive || cur.planetaryActive;
+				st.shieldActive = cur.shieldActive;
+				st.liquidIronActive = cur.liquidIronActive;
+				st.liquidIronMorph = cur.liquidIronMorph;
+				st.armorActive = cur.armorActive;
+				st.armorSupreme = cur.armorActive && cur.level >= 100;
+				st.armorDamage = cur.armorDamage;
+				st.spheresActive = false;
+				st.sphereCount = 0;
+				st.sphereHeatStage = 0;
+				st.urbanDomainActive = cur.urbanActive;
+				st.urbanDomainProgress = cur.urbanActive ? 1 : 0;
+				st.planetaryActive = cur.planetaryActive;
+				st.cutsceneActive = cur.cutsceneType !== null;
+				st.cutsceneType = cur.cutsceneType;
+				st.cutsceneTimer = cur.cutsceneType === "incandescent_spike" ? Math.max(0, (cur.cutsceneTimer - .85) * .82) : cur.cutsceneType === "earthquake_iron_sphere" ? Math.max(0, (cur.cutsceneTimer - .55) * .58) : 0;
+				if (cur.planetaryActive) {
+					cur.planetaryElapsed += dt;
+					st.planetaryPhase = Math.min(1, cur.planetaryElapsed / 3.8);
+				} else st.planetaryPhase = 0;
+				st.vsConfirmed = cur.vsConfirmPose;
+				rig.pedroLRig.vsHandShards.visible = !cur.liquidIronActive && !cur.cutsceneType;
+				rig.pedroLRig.setExpression(cur.cutsceneType === "incandescent_spike" ? "gritando" : cur.cutsceneType === "earthquake_iron_sphere" ? "determinado" : cur.planetaryActive && st.planetaryPhase < .68 ? "fechado" : cur.expression);
+			}
+			animateCharacterRig(rig, cur.cutsceneType ? "cast" : cur.vsConfirmPose ? "block" : cur.animClip, elapsed, elapsed, dt, airHeight, cur.isFlying || cur.armorActive || cur.planetaryActive || Boolean(cur.cutsceneType) ? .72 : .2, 0, 1, cur.isFlying || cur.urbanActive || cur.planetaryActive, cur.liquidIronActive ? cur.liquidIronMorph : 0, cur.shieldActive, false, "none");
+			if (rig.pedroLRig && !cur.cutsceneType && !(cur.planetaryActive && rig.pedroLRig.state.planetaryPhase < .68)) rig.pedroLRig.setExpression(cur.expression);
+			controls.update();
+			renderer.render(scene, camera);
+			if (isSoft) afterDraw(tick);
+			else frameId = requestAnimationFrame(tick);
+		};
+		frameId = requestAnimationFrame(tick);
+		return () => {
+			disposed = true;
+			cancelAnimationFrame(frameId);
+			clearTimeout(frameId);
+			ro?.disconnect();
+			controls.dispose();
+			rig.dispose();
+			shadowTex.dispose();
+			renderer.dispose();
+			container.innerHTML = "";
+		};
+	}, []);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "safe-area-pad fixed inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-[#060914] text-slate-100 select-none",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				ref: mountRef,
+				className: "absolute inset-0 h-full w-full"
+			}),
+			cutsceneHud && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "pointer-events-none fixed inset-0 z-30 flex flex-col justify-between",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: `pointer-events-auto flex h-12 items-center justify-between border-b bg-black px-4 sm:h-14 sm:px-6 ${cutsceneHud.theme === "fire" ? "border-orange-500/80" : "border-cyan-400/80"}`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: `border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase ${cutsceneHud.theme === "fire" ? "border-orange-400/90 bg-red-950/80 text-amber-300" : "border-cyan-400/90 bg-cyan-950/80 text-cyan-200"}`,
+							children: "CUTSCENE · MODO CINEMA"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: `font-display text-xs font-bold tracking-wider sm:text-sm ${cutsceneHud.theme === "fire" ? "text-amber-200" : "text-cyan-200"}`,
+							children: cutsceneHud.title
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: handleStopCutscene,
+						className: "border border-white/30 bg-white/10 px-3 py-1 text-xs font-semibold text-white hover:bg-white/20 whitespace-nowrap",
+						children: "Pular Cutscene"
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: `flex flex-col items-center justify-center border-t bg-black px-4 py-3 text-center sm:py-4 ${cutsceneHud.theme === "fire" ? "border-orange-500/80" : "border-cyan-400/80"}`,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "max-w-3xl font-display text-sm font-bold tracking-wide text-white sm:text-lg",
+						children: cutsceneHud.subtitle
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: `mt-2 h-1.5 w-full max-w-md overflow-hidden ${cutsceneHud.theme === "fire" ? "bg-red-950" : "bg-cyan-950"}`,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: `h-full bg-gradient-to-r ${cutsceneHud.theme === "fire" ? "from-red-600 via-orange-400 to-yellow-200" : "from-sky-500 via-cyan-300 to-white"}`,
+							style: { width: `${Math.min(100, Math.max(0, cutsceneHud.progress * 100))}%` }
+						})
+					})]
+				})]
+			}),
+			!cutsceneHud && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+				className: "pointer-events-none relative z-10 flex items-start justify-between gap-2 p-3 sm:p-4",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "pointer-events-auto border border-sky-400/50 bg-[#070d1c]/88 px-3 py-2 shadow-lg",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Magnet, { className: "h-4 w-4 text-sky-400" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
+								className: "font-display text-sm font-black tracking-wider text-white uppercase sm:text-base",
+								children: [PEDRO_L_CONFIG.name, " · 3D Storm 3"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "font-mono-num text-[11px] font-bold text-sky-300",
+								children: [
+									"Nv.",
+									level,
+									"/100"
+								]
+							})
+						]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-0.5 text-[10px] text-slate-300 sm:text-[11px]",
+						children: "1,83 m · 78 kg · 20 anos · Olhos Pretos · Magnetismo (Nv.1–100)"
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "pointer-events-auto flex items-center gap-1.5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: handleExportGlb,
+						className: "flex items-center gap-1.5 border border-sky-400/60 bg-[#0b1830]/90 px-2.5 py-1.5 text-[11px] font-bold text-sky-200 hover:bg-sky-500 hover:text-slate-950 whitespace-nowrap",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: exportStatus || "Exportar .GLB" })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: onClose,
+						className: "flex items-center gap-1 border border-white/25 bg-[#0e1526]/90 px-2.5 py-1.5 text-xs font-bold text-slate-100 hover:border-amber-400 hover:text-amber-300 whitespace-nowrap",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fechar" })]
+					})]
+				})]
+			}),
+			!cutsceneHud && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "pointer-events-none absolute inset-x-0 bottom-2 z-20 flex flex-col items-center px-2 sm:bottom-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setDockCollapsed((v) => !v),
+					className: "pointer-events-auto mb-1 flex items-center gap-1 border border-sky-400/45 bg-[#0a1326]/92 px-3 py-1 text-[10px] font-bold text-sky-200 uppercase tracking-wider hover:border-amber-400",
+					children: [dockCollapsed ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronUp, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: dockCollapsed ? "Mostrar Controles 3D" : "Ocultar Controles" })]
+				}), !dockCollapsed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "pointer-events-auto w-full max-w-[940px] border border-sky-500/40 bg-[#080f1f]/94 p-2.5 shadow-2xl",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "flex items-center gap-1",
+								children: [
+									["powers", "Poderes (Nv.1–100)"],
+									["expressions", "Expressões (9)"],
+									["animations", "Animações"],
+									["progression", "Tabela Nv.1–100"]
+								].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setActiveTab(id),
+									className: `px-2.5 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === id ? "bg-sky-500 text-slate-950" : "bg-white/5 text-slate-300 hover:bg-white/15"}`,
+									children: label
+								}, id))
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, { className: "h-3.5 w-3.5 text-slate-400" }), [
+									["full", "Corpo"],
+									["face", "Rosto"],
+									["side", "Perfil"],
+									["back", "Costas"],
+									["planetary", "Escala"]
+								].map(([preset, lbl]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => moveCameraTo(preset),
+									className: "border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-sky-400",
+									children: lbl
+								}, preset))]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-2 flex flex-wrap items-center gap-2 text-[11px]",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono-num font-bold text-sky-300",
+									children: ["Nível ", level]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "range",
+									min: 1,
+									max: 100,
+									value: level,
+									onChange: (e) => setLevel(Number(e.target.value)),
+									className: "h-1.5 min-w-[120px] flex-1 accent-sky-400"
+								}),
+								[
+									1,
+									15,
+									40,
+									50,
+									85,
+									100
+								].map((lv) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setLevel(lv),
+									className: `font-mono-num border px-1.5 py-0.5 text-[10px] font-bold ${level === lv ? "border-amber-400 bg-amber-400 text-slate-950" : "border-white/15 bg-white/5 text-slate-300 hover:border-sky-400"}`,
+									children: ["Nv.", lv]
+								}, lv))
+							]
+						}),
+						activeTab === "powers" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-2 space-y-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap gap-1.5",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => {
+											if (!isFlying && level < 15) setLevel(15);
+											setIsFlying((v) => !v);
+										},
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${isFlying ? "border-sky-300 bg-sky-500 text-slate-950" : "border-sky-500/40 bg-sky-500/10 text-sky-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wind, { className: "h-3.5 w-3.5" }), " Voo (Nv.15)"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => {
+											if (!shieldActive && level < 15) setLevel(15);
+											setShieldActive((v) => !v);
+										},
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${shieldActive ? "border-cyan-300 bg-cyan-400 text-slate-950" : "border-cyan-500/40 bg-cyan-500/10 text-cyan-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Shield, { className: "h-3.5 w-3.5" }), " Escudo (Nv.15)"]
+									}),
+									shieldActive && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: handleShieldHitTest,
+										className: "border border-amber-400/60 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-400 hover:text-slate-950",
+										children: "Testar Impacto"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => {
+											if (!liquidIronActive && level < 15) setLevel(15);
+											setLiquidIronActive((v) => !v);
+										},
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${liquidIronActive ? "border-slate-200 bg-slate-200 text-slate-950" : "border-slate-500/50 bg-slate-500/15 text-slate-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Swords, { className: "h-3.5 w-3.5" }), " Ferro Líquido (Nv.15)"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => {
+											if (!armorActive && level < 40) setLevel(40);
+											setArmorActive((v) => !v);
+										},
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${armorActive ? "border-amber-300 bg-amber-400 text-slate-950" : "border-amber-500/40 bg-amber-500/10 text-amber-200"}`,
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3.5 w-3.5" }),
+											" Armadura ",
+											level >= 100 ? "Suprema" : "(Nv.40)"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => handleTriggerCutscene("incandescent_spike"),
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${cutsceneType === "incandescent_spike" ? "border-rose-300 bg-rose-500 text-white" : "border-rose-500/55 bg-rose-500/15 text-rose-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flame, { className: "h-3.5 w-3.5" }), " Ponta Incandescente (Nv.60 · 70% HP)"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => handleTriggerCutscene("earthquake_iron_sphere"),
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${cutsceneType === "earthquake_iron_sphere" ? "border-cyan-200 bg-cyan-400 text-slate-950" : "border-cyan-500/55 bg-cyan-500/15 text-cyan-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Magnet, { className: "h-3.5 w-3.5" }), " Terremoto & Esfera (Nv.80)"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: handleTriggerUrban,
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${urbanActive ? "border-sky-300 bg-sky-400 text-slate-950" : "border-sky-500/40 bg-sky-500/10 text-sky-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Zap, { className: "h-3.5 w-3.5" }), " Domínio Urbano (Nv.85)"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: handleTriggerPlanetary,
+										className: `flex items-center gap-1 border px-2.5 py-1 text-[11px] font-bold ${planetaryActive ? "border-emerald-300 bg-emerald-400 text-slate-950" : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Globe, { className: "h-3.5 w-3.5" }), " Soberania Planetária (Nv.100)"]
+									})
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap items-center gap-4 text-[10px] text-slate-300",
+								children: [liquidIronActive && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+									className: "flex items-center gap-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+										"Morph Ferro → Ponta (",
+										Math.round(liquidIronMorph * 100),
+										"%)"
+									] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "range",
+										min: 0,
+										max: 1,
+										step: .02,
+										value: liquidIronMorph,
+										onChange: (e) => setLiquidIronMorph(Number(e.target.value)),
+										className: "w-24 accent-sky-400"
+									})]
+								}), armorActive && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+									className: "flex items-center gap-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+										"Dano Armadura (",
+										Math.round(armorDamage * 100),
+										"%)"
+									] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "range",
+										min: 0,
+										max: 1,
+										step: .05,
+										value: armorDamage,
+										onChange: (e) => setArmorDamage(Number(e.target.value)),
+										className: "w-24 accent-amber-400"
+									})]
+								})]
+							})]
+						}),
+						activeTab === "expressions" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-2 flex flex-wrap items-center gap-1.5",
+							children: Object.keys(PEDRO_L_EXPRESSION_LABELS).map((expr) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									setExpression(expr);
+									moveCameraTo("face");
+								},
+								className: `border px-2.5 py-1 text-[11px] font-bold ${expression === expr ? "border-amber-300 bg-amber-400 text-slate-950" : "border-white/15 bg-white/5 text-slate-200 hover:border-sky-400"}`,
+								children: PEDRO_L_EXPRESSION_LABELS[expr]
+							}, expr))
+						}),
+						activeTab === "animations" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-2 flex flex-wrap items-center gap-1.5",
+							children: [COMBAT_CLIPS.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									setVsConfirmPose(false);
+									setAnimClip(item.clip);
+								},
+								className: `border px-2.5 py-1 text-[11px] font-bold ${!vsConfirmPose && animClip === item.clip ? "border-sky-300 bg-sky-400 text-slate-950" : "border-white/15 bg-white/5 text-slate-200 hover:border-sky-400"}`,
+								children: item.label
+							}, item.clip)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setVsConfirmPose((v) => !v),
+								className: `border px-2.5 py-1 text-[11px] font-bold ${vsConfirmPose ? "border-amber-300 bg-amber-400 text-slate-950" : "border-amber-500/40 bg-amber-500/10 text-amber-200"}`,
+								children: "Confirmação VS (Punho Fechado)"
+							})]
+						}),
+						activeTab === "progression" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-2 grid max-h-28 grid-cols-2 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-3",
+							children: unlockedMilestones.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "border border-sky-500/30 bg-[#0d182d] px-2 py-1 text-[10px]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "font-mono-num font-bold text-sky-300",
+									children: [
+										"Nv.",
+										m.level,
+										" · ",
+										m.title
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "line-clamp-1 text-slate-300",
+									children: m.summary
+								})]
+							}, m.level))
+						})
+					]
+				})]
+			})
+		]
+	});
+};
 // src/data/campusSchedule.ts
 var ISLAND_LOCATIONS = [
 	{
@@ -93959,7 +100042,7 @@ function getStudentDialogue(student, powerName, locationId, period, affinity, is
 		if (locationId === "sala_aula" && isClassTime) return `Bem na hora, Pedro! Sente-se em sua carteira ou interaja com o quadro para acompanhar a aula. Seu magnetismo combinado com física tem um potencial raro na ilha.`;
 		return `E aí, Pedro! Aproveitando o tempo livre em ${locName}? Quando quiser testar seus limites contra o Ilimitado, é só me chamar para um duelo!`;
 	}
-	if (student.id === "william_duarte") return affinity >= 2 ? `Hmpf... tenho que admitir, Pedro, você não é tão fraco quanto eu pensava. Que tal um duelo para ver se seu ${powerName} segura minhas sombras?` : `Olha só quem apareceu em ${locName}... Pedro Azevedo. Se não sair da minha frente, vou ter que te dar uma aula prática na arena.`;
+	if (student.id === "william_duarte") return affinity >= 2 ? `Hmpf... tenho que admitir, Pedro, você não é tão fraco quanto eu pensava. Que tal um duelo para ver se seu ${powerName} segura minhas sombras?` : `Olha só quem apareceu em ${locName}... Pedro L. Se não sair da minha frente, vou ter que te dar uma aula prática na arena.`;
 	if (student.id === "helena_vasconcelos") return isClassTime && locationId === "sala_aula" ? `Silêncio, Pedro. A demonstração do Prof. Jack sobre controle energético é útil demais para perdermos com conversa paralela.` : `Pedro. Estava analisando os dados dos últimos combates da ilha. Sua disciplina tática chama atenção — gostaria de fazer um sparring comigo?`;
 	if (student.id === "arthur_montenegro") return affinity >= 2 ? `E aí, Pedro! *ajusta os óculos escuros com um sorriso* A galera em ${locName} tá olhando — bora pra Arena dar um show e ver quanto peso eu levanto hoje? Só tenta não acertar meus óculos!` : `Fala, Pedro! *dá uma piscada confiante* Clark Kenny na área! Se quiser ver a verdadeira Superforça em ação aqui na Academia Nexus, me chama pra um duelo — prometo pegar leve... até você mexer nos meus óculos!`;
 	if (student.id === "maike") return affinity >= 2 ? `O-oi, Pedro! Obrigado por conversar comigo... Às vezes sinto algo gigante se mexendo lá na outra dimensão, mas aqui em ${locName} fico mais calmo.` : `A-ah! Desculpa, Pedro, quase tropecei na minha própria mochila! Você também veio explorar ${locName}?`;
@@ -97432,6 +103515,7 @@ function App() {
 	const [menuGifIndex, setMenuGifIndex] = (0, import_react.useState)(0);
 	const [hasActiveBattle, setHasActiveBattle] = (0, import_react.useState)(false);
 	const modalOriginRef = (0, import_react.useRef)("menu");
+	const vsBackHandlerRef = (0, import_react.useRef)(null);
 	const [cutsceneChampionId, setCutsceneChampionId] = (0, import_react.useState)(null);
 	const [wishUnlockedMoves, setWishUnlockedMoves] = (0, import_react.useState)([]);
 	const [isPortraitViewport, setIsPortraitViewport] = (0, import_react.useState)(() => typeof window !== "undefined" && window.innerHeight > window.innerWidth);
@@ -97439,6 +103523,12 @@ function App() {
 	const isLandscapeForced = isPortraitViewport && preferLandscape;
 	const canvasMountRef = (0, import_react.useRef)(null);
 	const engineRef = (0, import_react.useRef)(null);
+	const graphicsRef = (0, import_react.useRef)(graphics);
+	graphicsRef.current = graphics;
+	const selectedArenaRef = (0, import_react.useRef)(selectedArenaId);
+	selectedArenaRef.current = selectedArenaId;
+	const handleMatchFinishRef = (0, import_react.useRef)(() => {});
+	const handlePactChargeChangeRef = (0, import_react.useRef)(() => {});
 	const activeTournamentMatchRef = (0, import_react.useRef)(null);
 	activeTournamentMatchRef.current = activeTournamentMatchId;
 	const studentsRef = (0, import_react.useRef)(students);
@@ -97471,7 +103561,11 @@ function App() {
 	}, [openMainMenu]);
 	const handleNavigateBack = (0, import_react.useCallback)(() => {
 		if (!activeModal || activeModal === "main_menu") return;
-		if (activeModal === "clark_viewer" || activeModal === "maike_viewer" || activeModal === "morkai_viewer" || activeModal === "catalog") setActiveModal("test_mode");
+		if (activeModal === "vs_select" && vsBackHandlerRef.current) {
+			vsBackHandlerRef.current();
+			return;
+		}
+		if (activeModal === "pedro_l_viewer" || activeModal === "clark_viewer" || activeModal === "maike_viewer" || activeModal === "morkai_viewer" || activeModal === "catalog") setActiveModal("test_mode");
 		else closeOverlaySmart();
 	}, [activeModal, closeOverlaySmart]);
 	const { isFullscreen, toggleFullscreenLandscape } = useAndroidApp({
@@ -97490,7 +103584,7 @@ function App() {
 		}
 	}, []);
 	(0, import_react.useEffect)(() => {
-		if (!activeModal || activeModal === "main_menu") return;
+		if (!activeModal || activeModal === "main_menu" || activeModal === "vs_select") return;
 		const onKeyDown = (e) => {
 			if (e.key !== "Escape") return;
 			handleNavigateBack();
@@ -97523,14 +103617,27 @@ function App() {
 		window.addEventListener("pointerdown", unlock, { once: true });
 		return () => window.removeEventListener("pointerdown", unlock);
 	}, []);
+	const ensureEngine = (0, import_react.useCallback)(() => {
+		if (engineRef.current) return engineRef.current;
+		if (!canvasMountRef.current) return null;
+		const engine = new CombatEngine(canvasMountRef.current, graphicsRef.current, selectedArenaRef.current, {
+			onHudUpdate: (snapshot) => setHud(snapshot),
+			onMatchFinish: (summary) => handleMatchFinishRef.current(summary),
+			onPactChargeChange: (studentId, remaining) => handlePactChargeChangeRef.current(studentId, remaining)
+		});
+		engineRef.current = engine;
+		return engine;
+	}, []);
 	const launchChampionCutscene = (0, import_react.useCallback)((champion) => {
 		setActiveModal(null);
 		setSelectedArenaId("grand_tournament");
 		setCutsceneChampionId(champion.id);
 		setWishUnlockedMoves([]);
 		setPaused(false);
-		engineRef.current?.startChampionCutscene(champion);
-	}, []);
+		const engine = ensureEngine();
+		engine?.setRenderingSuspended(false);
+		engine?.startChampionCutscene(champion);
+	}, [ensureEngine]);
 	const handleMatchFinish = (0, import_react.useCallback)((summary) => {
 		vibrateAndroid([
 			18,
@@ -97614,25 +103721,17 @@ function App() {
 	const handleSkipPossessionCutscene = (0, import_react.useCallback)(() => {
 		engineRef.current?.skipMaikePossessionCutscene();
 	}, []);
+	const handleCommandPedroUltimate = (0, import_react.useCallback)((side, type) => {
+		engineRef.current?.commandPedroUltimate(side, type);
+	}, []);
+	handleMatchFinishRef.current = handleMatchFinish;
+	handlePactChargeChangeRef.current = handlePactChargeChange;
 	(0, import_react.useEffect)(() => {
-		if (!canvasMountRef.current) return;
-		const engine = new CombatEngine(canvasMountRef.current, initialSave.graphics, initialSave.selectedArenaId, {
-			onHudUpdate: (snapshot) => setHud(snapshot),
-			onMatchFinish: (summary) => handleMatchFinish(summary),
-			onPactChargeChange: (studentId, remaining) => handlePactChargeChange(studentId, remaining)
-		});
-		engineRef.current = engine;
-		engine.startMatch(initialSave.students[0], initialSave.students[1], initialSave.selectedArenaId);
-		engine.setRenderingSuspended(true);
 		return () => {
-			engine.dispose();
+			engineRef.current?.dispose();
 			engineRef.current = null;
 		};
-	}, [
-		handleMatchFinish,
-		handlePactChargeChange,
-		initialSave
-	]);
+	}, []);
 	const startDuel = (0, import_react.useCallback)((id1, id2, tournamentMatchId = null, arenaOverride) => {
 		const s1 = students.find((s) => s.id === id1) || students[0];
 		const s2 = students.find((s) => s.id === id2) || students[1];
@@ -97645,10 +103744,16 @@ function App() {
 		setLastLevelReports([]);
 		setHasActiveBattle(true);
 		setPaused(false);
-		engineRef.current?.setPaused(false);
-		engineRef.current?.startMatch(s1, s2, targetArena);
+		const engine = ensureEngine();
+		engine?.setRenderingSuspended(false);
+		engine?.setPaused(false);
+		engine?.startMatch(s1, s2, targetArena);
 		soundSynth.playClick();
-	}, [students, selectedArenaId]);
+	}, [
+		students,
+		selectedArenaId,
+		ensureEngine
+	]);
 	const handleChangeArena = (0, import_react.useCallback)((arenaId) => {
 		setSelectedArenaId(arenaId);
 		engineRef.current?.setArena(arenaId);
@@ -97973,6 +104078,7 @@ function App() {
 				onToggleMistushiManual: handleToggleMistushiManual,
 				onCommandMaikePossession: handleCommandMaikePossession,
 				onCommandMaikeIntangibility: handleCommandMaikeIntangibility,
+				onCommandPedroUltimate: handleCommandPedroUltimate,
 				onSkipPossessionCutscene: handleSkipPossessionCutscene,
 				onAdvanceGameDay: handleAdvanceGameDay,
 				onFreeCamView: handleFreeCamView,
@@ -98005,9 +104111,11 @@ function App() {
 					startDuel(id1, id2, null, arenaId);
 					setActiveModal(null);
 				},
-				onBack: closeOverlaySmart
+				onBack: closeOverlaySmart,
+				hardwareBackRef: vsBackHandlerRef
 			}),
 			activeModal === "test_mode" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TestModeModal, {
+				onOpenPedroLViewer: () => setActiveModal("pedro_l_viewer"),
 				onOpenClarkViewer: () => setActiveModal("clark_viewer"),
 				onOpenMaikeViewer: () => setActiveModal("maike_viewer"),
 				onOpenMorkaiViewer: () => setActiveModal("morkai_viewer"),
@@ -98058,6 +104166,10 @@ function App() {
 			activeModal === "maike_viewer" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MaikeViewerModal, {
 				maikeLevel: students.find((s) => s.id === "maike")?.level || 1,
 				initialInventory: students.find((s) => s.id === "maike")?.maikeInventory,
+				onClose: () => setActiveModal("test_mode")
+			}),
+			activeModal === "pedro_l_viewer" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PedroLViewerModal, {
+				initialLevel: students.find((s) => s.id === "pedro_azevedo")?.level || 15,
 				onClose: () => setActiveModal("test_mode")
 			}),
 			activeModal === "clark_viewer" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClarkViewerModal, {

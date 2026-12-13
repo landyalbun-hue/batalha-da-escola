@@ -8,6 +8,20 @@ export const MAIN_MENU_GIFS = [
   '/assets/aistudio/file_000000001500820e9974d1761638213b_1b991742.gif',
 ] as const;
 
+const MAIN_MENU_MOBILE_BACKDROPS = [
+  '/assets/ui/versus/academia_nexus_bg.png',
+  '/assets/ui/modes/combate_livre.png',
+  '/assets/ui/modes/torneio.png',
+] as const;
+
+function isCompactMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    Math.min(window.innerWidth, window.innerHeight) <= 640
+  );
+}
+
 export type MainMenuDestination =
   | 'story'
   | 'vs'
@@ -78,7 +92,10 @@ export const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   onSelectMode,
 }) => {
   const safeIndex = ((gifIndex % MAIN_MENU_GIFS.length) + MAIN_MENU_GIFS.length) % MAIN_MENU_GIFS.length;
-  const activeGif = MAIN_MENU_GIFS[safeIndex];
+  const useLightBackdrop = isCompactMobileDevice();
+  const activeBackdrop = useLightBackdrop
+    ? MAIN_MENU_MOBILE_BACKDROPS[safeIndex]
+    : MAIN_MENU_GIFS[safeIndex];
   const isNative = isNativeAndroidApk();
 
   const handleModeTap = (dest: MainMenuDestination) => {
@@ -88,12 +105,13 @@ export const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
 
   return (
     <div className="safe-area-pad fixed inset-0 z-40 flex h-full w-full overflow-hidden bg-[#080a10] text-slate-100 select-none">
-      {/* Full-bleed Animated GIF Background (alternates every time you enter Mode Select) */}
+      {/* Full-bleed Background (lightweight single-frame PNG on mobile to prevent WebView OOM, animated GIF on desktop) */}
       <img
-        key={activeGif}
-        src={activeGif}
+        key={activeBackdrop}
+        src={activeBackdrop}
         alt="Academia Nexus"
         referrerPolicy="no-referrer"
+        decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
 

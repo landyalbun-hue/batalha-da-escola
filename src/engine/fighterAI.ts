@@ -98,6 +98,7 @@ export class FighterAI {
   public currentThought = 'Avaliando postura e terreno...';
   private decisionCooldown = 0.25;
   private strafeDir: -1 | 1 = Math.random() > 0.5 ? 1 : -1;
+  private lastUltimateTime = -99;
   private strafeSwitchTimer = 1.6;
   private hesitationTimer = 0;
 
@@ -185,6 +186,14 @@ export class FighterAI {
     const staminaRatio = self.stamina / self.maxStamina;
     const enemyHpRatio = enemy.hp / enemy.maxHp;
 
+    const matchElapsed = self.matchElapsed ?? 0;
+    if (matchElapsed < 1.5) {
+      this.lastUltimateTime = -99;
+    }
+    const ultimatesLocked =
+      matchElapsed < ULTIMATE_WARMUP_SECONDS ||
+      matchElapsed - this.lastUltimateTime < ULTIMATE_COOLDOWN_BETWEEN;
+
     const unlocked = getUnlockedTechniques(self.power, self.student.rank, self.student.level || 1);
     const billTransformLocked =
       self.power.id === 'metamorfose_animal' &&
@@ -194,7 +203,8 @@ export class FighterAI {
       : unlocked.filter(
           (t) =>
             (self.techniqueCooldowns[t.name] || 0) <= 0 &&
-            self.energy >= t.energyCost * (1 - attrs.controleEnergetico * 0.0025),
+            self.energy >= t.energyCost * (1 - attrs.controleEnergetico * 0.0025) &&
+            (!ultimatesLocked || !isUltimateTechnique(t)),
         );
 
     // Reactive instant checks for incoming threats (reflexes + learned pattern)
@@ -379,24 +389,40 @@ export class FighterAI {
         }
       }
 
-      // Pedro Azevedo v2.0 Magnetismo tactical synergy (Fly + Metal Shield + Charge Power!)
+      // Pedro L — Level-Aware Strategic Magnetismo AI (Lv.1–14 / 15–39 / 40–49 / 50–84 / 85–99 / 100)
       if (self.power.id === 'magnetismo') {
         const orbitCount = self.orbitingMetalCount ?? 0;
         const shielded = !!self.hasMetalShield;
-        if (tech.name === 'Escudo de Metal') {
-          tScore += !shielded && (energyRatio < 0.72 || enemy.isAttacking || dist < 6.5) ? 44 : -25;
-        } else if (tech.name === 'Lança de Ferro Condensado') {
-          tScore += (shielded ? 62 : 42) + (dist >= 3.2 && energyRatio >= 0.4 ? 14 : -10);
+        const lv = self.student.level || 1;
+        const lowHpClutch = lv >= 60 && hpRatio <= 0.3;
+
+        if (tech.name === 'Ponta Incandescente Suprema') {
+          // Strict rule: only available at Lv.60+ with HP <= 30%, top clutch finisher priority!
+          tScore += lowHpClutch && energyRatio >= 0.32 ? 120 : -999;
+        } else if (tech.name === 'Terremoto & Esfera de Ferro') {
+          tScore += lv >= 80 && energyRatio >= 0.52 && dist >= 2.6 ? 68 : -24;
+        } else if (tech.name === 'Escudo Magnético' || tech.name === 'Escudo de Metal') {
+          tScore += !shielded && (energyRatio < 0.72 || enemy.isAttacking || dist < 6.2) ? 46 : -30;
+        } else if (tech.name === 'Armadura Magnética') {
+          tScore += lv >= 40 && energyRatio >= 0.45 && (hpRatio < 0.85 || dist < 6.5) ? 52 : -18;
+        } else if (tech.name === 'Soberania Magnética Planetária') {
+          tScore += lv >= 100 && energyRatio >= 0.76 && (hpRatio < 0.75 || enemy.hp / enemy.maxHp > 0.38) ? 74 : -35;
+        } else if (tech.name === 'Domínio Magnético Urbano') {
+          tScore += lv >= 85 && energyRatio >= 0.58 && dist >= 3.2 ? 60 : -22;
+        } else if (tech.name === 'Ponta de Ferro Líquido' || tech.name === 'Lança de Ferro Condensado') {
+          tScore += lowHpClutch
+            ? 92
+            : (shielded ? 52 : 38) + (dist >= 2.8 && energyRatio >= 0.25 ? 14 : -12);
         } else if (tech.name === 'Atração Magnética') {
-          tScore += orbitCount < 3 ? 32 : -35;
+          tScore += orbitCount < 3 ? 34 : -36;
         } else if (tech.name === 'Repulsão Magnética') {
-          tScore += orbitCount > 0 ? 46 : -16;
+          tScore += orbitCount > 0 ? 46 : -14;
         } else if (tech.name === 'Jab Magnético') {
-          tScore += dist <= 3.1 ? 26 : -35;
+          tScore += dist <= 3.1 ? 30 : -35;
         } else if (tech.name === 'Impacto Eletromagnético') {
-          tScore += dist <= 4.3 ? 28 : -20;
+          tScore += dist <= 4.6 ? 30 : -18;
         } else if (tech.name === 'Projétil Metálico') {
-          tScore += dist >= 3.4 ? 22 : -8;
+          tScore += dist >= 3.4 ? 26 : -8;
         }
       }
 
@@ -919,16 +945,35 @@ export class FighterAI {
       moveTarget = envZoneTarget.clone();
     }
 
+    const selectedTech =
+      chosenState === 'Ataque especial' || chosenState === 'Preparação de técnica' ? bestTech : undefined;
+    if (selectedTech && isUltimateTechnique(selectedTech)) {
+      this.lastUltimateTime = matchElapsed;
+    }
+
     return {
       state: chosenState,
       thought: this.currentThought,
-      chosenTechnique:
-        chosenState === 'Ataque especial' || chosenState === 'Preparação de técnica' ? bestTech : undefined,
+      chosenTechnique: selectedTech,
       moveTarget,
       usePropId: chosenState === 'Ataque especial' ? creativePropId : undefined,
       strafeDir: this.strafeDir,
     };
   }
+}
+
+const ULTIMATE_WARMUP_SECONDS = 22;
+const ULTIMATE_COOLDOWN_BETWEEN = 14;
+
+const ULTIMATE_NAME_PATTERN =
+  /soberania|dom[ií]nio|terremoto|incandescente|possess[aã]o|explos[aã]o nuclear|expans[aã]o|vazio|port[aã]o|suprem|tit[aã]|pacto|mega|f[uú]ria|armadura magn[eé]tica|absoluto|planet[aá]ri/i;
+
+function isUltimateTechnique(tech: PowerTechnique): boolean {
+  if (tech.energyCost >= 34) return true;
+  if (tech.cooldown >= 8.0) return true;
+  if ((tech.unlockLevel ?? 1) >= 40) return true;
+  if (tech.damageMultiplier >= 2.2) return true;
+  return ULTIMATE_NAME_PATTERN.test(tech.name);
 }
 
 function findNearestCoverProp(

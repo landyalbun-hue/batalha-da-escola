@@ -273,6 +273,119 @@ class RetroSoundSynth {
     });
   }
 
+  public playUltimateCue(
+    sfx: 'start' | 'charge' | 'rush' | 'shatter' | 'roar' | 'timestop' | 'impact' | 'whoosh',
+  ): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (sfx === 'start') {
+      // Dramatic Naruto Storm 3 awakening chime + low cinematic hit
+      this.playNoiseBurst(0.28, 0.16, 2000);
+      [110, 220, 440, 659.25].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i < 2 ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.035);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.15, now + 0.55);
+        gain.gain.setValueAtTime(0.11, now + i * 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.035);
+        osc.stop(now + 0.65);
+      });
+    } else if (sfx === 'charge') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(720, now + 0.65);
+      gain.gain.setValueAtTime(0.02, now);
+      gain.gain.linearRampToValueAtTime(0.13, now + 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.72);
+    } else if (sfx === 'rush') {
+      for (let i = 0; i < 4; i++) {
+        this.playNoiseBurst(0.07, 0.12, 2400 - i * 250);
+      }
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.28);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    } else if (sfx === 'shatter') {
+      this.playNoiseBurst(0.32, 0.18, 5200);
+      [1480, 1920, 2460, 3120].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + i * 0.03);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.34);
+        gain.gain.setValueAtTime(0.08, now + i * 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.03);
+        osc.stop(now + 0.38);
+      });
+    } else if (sfx === 'roar') {
+      this.playNoiseBurst(0.65, 0.2, 700);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.75);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.8);
+    } else if (sfx === 'timestop') {
+      // Heavy bass time-freeze drop + crystalline tick
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(380, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.65);
+    } else if (sfx === 'whoosh') {
+      this.playNoiseBurst(0.24, 0.14, 2800);
+    } else {
+      // Massive cinematic impact detonation
+      this.playNoiseBurst(0.6, 0.26, 950);
+      [98, 146, 220].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i === 0 ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+        gain.gain.setValueAtTime(0.22 - i * 0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.92);
+      });
+    }
+  }
+
   private playNoiseBurst(duration: number, volume: number, cutoffHz: number): void {
     const ctx = this.ensureContext();
     if (!ctx) return;

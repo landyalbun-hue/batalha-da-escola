@@ -700,7 +700,7 @@ export function getStudentDialogue(
   if (student.id === 'william_duarte') {
     return affinity >= 2
       ? `Hmpf... tenho que admitir, Pedro, você não é tão fraco quanto eu pensava. Que tal um duelo para ver se seu ${powerName} segura minhas sombras?`
-      : `Olha só quem apareceu em ${locName}... Pedro Azevedo. Se não sair da minha frente, vou ter que te dar uma aula prática na arena.`;
+      : `Olha só quem apareceu em ${locName}... Pedro L. Se não sair da minha frente, vou ter que te dar uma aula prática na arena.`;
   }
 
   if (student.id === 'helena_vasconcelos') {

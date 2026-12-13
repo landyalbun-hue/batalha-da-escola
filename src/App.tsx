@@ -46,6 +46,7 @@ import { PowersCatalogView } from './components/PowersCatalogView';
 import { MorkaiViewerModal } from './components/MorkaiViewerModal';
 import { MaikeViewerModal } from './components/MaikeViewerModal';
 import { ClarkViewerModal } from './components/ClarkViewerModal';
+import { PedroLViewerModal } from './components/PedroLViewerModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { useAndroidApp, vibrateAndroid } from './hooks/useAndroidApp';
@@ -58,6 +59,7 @@ type ActiveModal =
   | 'roster'
   | 'tournament'
   | 'catalog'
+  | 'pedro_l_viewer'
   | 'morkai_viewer'
   | 'maike_viewer'
   | 'clark_viewer'
@@ -95,6 +97,7 @@ export default function App() {
   const [menuGifIndex, setMenuGifIndex] = useState<number>(0);
   const [hasActiveBattle, setHasActiveBattle] = useState<boolean>(false);
   const modalOriginRef = useRef<'menu' | 'battle'>('menu');
+  const vsBackHandlerRef = useRef<(() => void) | null>(null);
   const [cutsceneChampionId, setCutsceneChampionId] = useState<string | null>(null);
   const [wishUnlockedMoves, setWishUnlockedMoves] = useState<string[]>([]);
 
@@ -107,6 +110,12 @@ export default function App() {
 
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<CombatEngine | null>(null);
+  const graphicsRef = useRef<GraphicsSettings>(graphics);
+  graphicsRef.current = graphics;
+  const selectedArenaRef = useRef<ArenaId>(selectedArenaId);
+  selectedArenaRef.current = selectedArenaId;
+  const handleMatchFinishRef = useRef<(summary: MatchSummary) => void>(() => {});
+  const handlePactChargeChangeRef = useRef<(studentId: string, remaining: number) => void>(() => {});
 
   const activeTournamentMatchRef = useRef<string | null>(null);
   activeTournamentMatchRef.current = activeTournamentMatchId;
@@ -158,7 +167,12 @@ export default function App() {
 
   const handleNavigateBack = useCallback(() => {
     if (!activeModal || activeModal === 'main_menu') return;
+    if (activeModal === 'vs_select' && vsBackHandlerRef.current) {
+      vsBackHandlerRef.current();
+      return;
+    }
     if (
+      activeModal === 'pedro_l_viewer' ||
       activeModal === 'clark_viewer' ||
       activeModal === 'maike_viewer' ||
       activeModal === 'morkai_viewer' ||
@@ -190,9 +204,9 @@ export default function App() {
     }
   }, []);
 
-  // Allow pressing Escape to return cleanly from sub-menus
+  // Allow pressing Escape to return cleanly from sub-menus (vs_select manages its own multi-step Escape)
   useEffect(() => {
-    if (!activeModal || activeModal === 'main_menu') return;
+    if (!activeModal || activeModal === 'main_menu' || activeModal === 'vs_select') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       handleNavigateBack();
@@ -218,14 +232,37 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', unlock);
   }, []);
 
-  const launchChampionCutscene = useCallback((champion: StudentRecord) => {
-    setActiveModal(null);
-    setSelectedArenaId('grand_tournament');
-    setCutsceneChampionId(champion.id);
-    setWishUnlockedMoves([]);
-    setPaused(false);
-    engineRef.current?.startChampionCutscene(champion);
+  const ensureEngine = useCallback((): CombatEngine | null => {
+    if (engineRef.current) return engineRef.current;
+    if (!canvasMountRef.current) return null;
+    const engine = new CombatEngine(
+      canvasMountRef.current,
+      graphicsRef.current,
+      selectedArenaRef.current,
+      {
+        onHudUpdate: (snapshot) => setHud(snapshot),
+        onMatchFinish: (summary) => handleMatchFinishRef.current(summary),
+        onPactChargeChange: (studentId, remaining) =>
+          handlePactChargeChangeRef.current(studentId, remaining),
+      },
+    );
+    engineRef.current = engine;
+    return engine;
   }, []);
+
+  const launchChampionCutscene = useCallback(
+    (champion: StudentRecord) => {
+      setActiveModal(null);
+      setSelectedArenaId('grand_tournament');
+      setCutsceneChampionId(champion.id);
+      setWishUnlockedMoves([]);
+      setPaused(false);
+      const engine = ensureEngine();
+      engine?.setRenderingSuspended(false);
+      engine?.startChampionCutscene(champion);
+    },
+    [ensureEngine],
+  );
 
   const handleMatchFinish = useCallback(
     (summary: MatchSummary) => {
@@ -356,28 +393,23 @@ export default function App() {
     engineRef.current?.skipMaikePossessionCutscene();
   }, []);
 
-  // Initialize Three.js Combat Engine ONCE in isolated canvas mount ref
-  useEffect(() => {
-    if (!canvasMountRef.current) return;
-    const engine = new CombatEngine(
-      canvasMountRef.current,
-      initialSave.graphics,
-      initialSave.selectedArenaId,
-      {
-        onHudUpdate: (snapshot) => setHud(snapshot),
-        onMatchFinish: (summary) => handleMatchFinish(summary),
-        onPactChargeChange: (studentId, remaining) => handlePactChargeChange(studentId, remaining),
-      },
-    );
-    engineRef.current = engine;
-    engine.startMatch(initialSave.students[0], initialSave.students[1], initialSave.selectedArenaId);
-    engine.setRenderingSuspended(true);
+  const handleCommandPedroUltimate = useCallback(
+    (side: 1 | 2, type: 'incandescent_spike' | 'earthquake_iron_sphere') => {
+      engineRef.current?.commandPedroUltimate(side, type);
+    },
+    [],
+  );
 
+  handleMatchFinishRef.current = handleMatchFinish;
+  handlePactChargeChangeRef.current = handlePactChargeChange;
+
+  // Dispose Three.js Combat Engine cleanly on app unmount (created lazily on first 3D battle to save mobile RAM)
+  useEffect(() => {
     return () => {
-      engine.dispose();
+      engineRef.current?.dispose();
       engineRef.current = null;
     };
-  }, [handleMatchFinish, handlePactChargeChange, initialSave]);
+  }, []);
 
   const startDuel = useCallback(
     (
@@ -399,11 +431,13 @@ export default function App() {
       setLastLevelReports([]);
       setHasActiveBattle(true);
       setPaused(false);
-      engineRef.current?.setPaused(false);
-      engineRef.current?.startMatch(s1, s2, targetArena);
+      const engine = ensureEngine();
+      engine?.setRenderingSuspended(false);
+      engine?.setPaused(false);
+      engine?.startMatch(s1, s2, targetArena);
       soundSynth.playClick();
     },
-    [students, selectedArenaId],
+    [students, selectedArenaId, ensureEngine],
   );
 
   const handleChangeArena = useCallback((arenaId: ArenaId) => {
@@ -618,6 +652,15 @@ export default function App() {
     soundSynth.playClick();
   }, []);
 
+  const handleToggleStudentUltimate = useCallback((studentId: string) => {
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === studentId ? { ...s, ultimateEnabled: s.ultimateEnabled === false ? true : false } : s,
+      ),
+    );
+    soundSynth.playClick();
+  }, []);
+
   const handleCreateTournament = useCallback(
     (size: 8 | 16 | 30, selectedIds?: string[], keepOrder = false) => {
       const title =
@@ -816,6 +859,7 @@ export default function App() {
           onToggleMistushiManual={handleToggleMistushiManual}
           onCommandMaikePossession={handleCommandMaikePossession}
           onCommandMaikeIntangibility={handleCommandMaikeIntangibility}
+          onCommandPedroUltimate={handleCommandPedroUltimate}
           onSkipPossessionCutscene={handleSkipPossessionCutscene}
           onAdvanceGameDay={handleAdvanceGameDay}
           onFreeCamView={handleFreeCamView}
@@ -838,13 +882,17 @@ export default function App() {
         />
       )}
 
-      {/* VS MODE FIGHTING-GAME CHARACTER SELECT (2D FACE PORTRAITS + POWER TYPES + ARENA) */}
+      {/* VS MODE FIGHTING-GAME CHARACTER SELECT (43/14/43 + 7x2 ARENA SELECT + PRE-BATTLE VS INTRO) */}
       {activeModal === 'vs_select' && (
         <VsCharacterSelectModal
           students={students}
           p1Id={p1Id}
           p2Id={p2Id}
           selectedArenaId={selectedArenaId}
+          infiniteBattleTime={Boolean(graphics.infiniteBattleTime)}
+          onToggleInfiniteBattleTime={() =>
+            handleUpdateGraphics({ infiniteBattleTime: !graphics.infiniteBattleTime })
+          }
           onSelectP1={setP1Id}
           onSelectP2={setP2Id}
           onChangeArena={handleChangeArena}
@@ -857,12 +905,14 @@ export default function App() {
             setActiveModal(null);
           }}
           onBack={closeOverlaySmart}
+          hardwareBackRef={vsBackHandlerRef}
         />
       )}
 
       {/* TEST MODE HUB (3D VIEWERS & 200 POWERS CATALOG) */}
       {activeModal === 'test_mode' && (
         <TestModeModal
+          onOpenPedroLViewer={() => setActiveModal('pedro_l_viewer')}
           onOpenClarkViewer={() => setActiveModal('clark_viewer')}
           onOpenMaikeViewer={() => setActiveModal('maike_viewer')}
           onOpenMorkaiViewer={() => setActiveModal('morkai_viewer')}
@@ -892,6 +942,7 @@ export default function App() {
           onRerollAllPowers={handleRerollAllPowers}
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
+          onToggleStudentUltimate={handleToggleStudentUltimate}
           onResetSave={handleResetSave}
           gameDay={gameDay}
           onAdvanceGameDay={handleAdvanceGameDay}
@@ -931,6 +982,14 @@ export default function App() {
         <MaikeViewerModal
           maikeLevel={students.find((s) => s.id === 'maike')?.level || 1}
           initialInventory={students.find((s) => s.id === 'maike')?.maikeInventory}
+          onClose={() => setActiveModal('test_mode')}
+        />
+      )}
+
+      {/* 360-DEGREE 3D PEDRO L STORM 3 INTERACTIVE STUDIO & MAGNETISMO LAB (TEST MODE) */}
+      {activeModal === 'pedro_l_viewer' && (
+        <PedroLViewerModal
+          initialLevel={students.find((s) => s.id === 'pedro_azevedo')?.level || 15}
           onClose={() => setActiveModal('test_mode')}
         />
       )}

@@ -27,6 +27,7 @@ export const DEFAULT_GRAPHICS: GraphicsSettings = {
   showHitboxes: false,
   soundEnabled: true,
   forceLandscapeMobile: false,
+  infiniteBattleTime: false,
 };
 
 export function loadGameState(): SavePayload {
@@ -54,8 +55,13 @@ export function loadGameState(): SavePayload {
           : def;
       }
       const isClarkMigration = def.id === 'arthur_montenegro';
+      const isPedroLMigration = def.id === 'pedro_azevedo';
       const isUpdatedVisual =
-        def.id === 'morkai' || def.id === 'mistushi' || def.id === 'maike' || isClarkMigration;
+        def.id === 'morkai' ||
+        def.id === 'mistushi' ||
+        def.id === 'maike' ||
+        isClarkMigration ||
+        isPedroLMigration;
       const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;
       const pactChargesRemaining =
         def.powerId === 'vinculo_pactual' || saved.powerId === 'vinculo_pactual'
@@ -76,7 +82,7 @@ export function loadGameState(): SavePayload {
       return {
         ...def,
         ...saved,
-        name: isClarkMigration ? def.name : saved.name || def.name,
+        name: isClarkMigration || isPedroLMigration ? def.name : saved.name || def.name,
         role: def.role,
         personality: isUpdatedVisual ? def.personality : saved.personality || def.personality,
         story: isUpdatedVisual ? def.story : saved.story || def.story,
@@ -88,7 +94,10 @@ export function loadGameState(): SavePayload {
         levelXp: typeof saved.levelXp === 'number' ? saved.levelXp : 0,
         attributes: { ...def.attributes, ...(saved.attributes || {}) },
         visual: isUpdatedVisual ? { ...def.visual } : { ...def.visual, ...(saved.visual || {}) },
-        traits: isClarkMigration ? { ...def.traits } : { ...def.traits, ...(saved.traits || {}) },
+        traits:
+          isClarkMigration || isPedroLMigration
+            ? { ...def.traits }
+            : { ...def.traits, ...(saved.traits || {}) },
       };
     });
     return {

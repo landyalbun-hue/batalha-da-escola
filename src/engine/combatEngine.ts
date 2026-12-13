@@ -75,6 +75,20 @@ import {
   MEGA_SEQUENCE_DURATION,
 } from './kaijuMesh';
 import { soundSynth } from './soundSynth';
+import {
+  getMaxIncandescentSpheres,
+  getPedroLShieldReduction,
+  PEDRO_L_CONFIG,
+} from './pedroLSystem';
+import { UltimateCinematicController } from './ultimates/UltimateCinematicController';
+import {
+  getUltimateDefinition,
+  ULTIMATE_AI_RULES,
+} from './ultimates/ultimateRegistry';
+import {
+  shouldUseUltimate,
+  ultimateRules,
+} from './ultimates/UltimateDamageController';
 
 const RESOLUTION_MAP: Record<ResolutionPreset, { w: number; h: number } | null> = {
   '320x180': { w: 320, h: 180 },
@@ -96,6 +110,7 @@ interface ActiveMeleeHitbox {
   isHeavy: boolean;
   hasHit: boolean;
   colorHex: string;
+  isUltimateInitiator?: boolean;
 }
 
 interface FighterActor {
@@ -155,13 +170,24 @@ interface FighterActor {
   damageDealt: number;
   powerHits: number;
 
-  // Pedro Azevedo v2.0 Magnetismo state
+  // Pedro L Magnetismo Lv. 1–100 state
   isLevitating: boolean;
   targetAltitude: number;
   lanceChargeProgress: number;
   metalShieldTimer: number;
   metalShieldHp: number;
+  metalShieldMaxHp: number;
   orbitingMetals: THREE.Mesh[];
+  pedroArmorTimer: number;
+  pedroArmorSupreme: boolean;
+  pedroArmorDamage: number;
+  pedroSpheresTimer: number;
+  pedroUrbanTimer: number;
+  pedroPlanetaryTimer: number;
+  pedroExhaustionTimer: number;
+  pedroCutsceneType: null | 'incandescent_spike' | 'earthquake_iron_sphere';
+  pedroCutsceneTimer: number;
+  pedroCutsceneDamageDone: boolean;
 
   // Luke (Não Listado) spatial intangibility state
   intangibleTimer: number;
@@ -207,6 +233,11 @@ interface FighterActor {
   // Clark Kenny — Superforça & Independent 3D Sunglasses Physics
   clarkState: ClarkRuntimeState | null;
   clarkFloorRipsRemaining: number;
+
+  // 40-character real-time 3D Superattack runtime state (resets every battle)
+  ultimateUsedThisMatch: boolean;
+  ultimateCheckTimer: number;
+  ultimateRetryCooldown: number;
 
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
@@ -310,6 +341,30 @@ export class CombatEngine {
     title: string;
     subtitle: string;
   } | null = null;
+  private pedroUltimateCutscene: {
+    fighterSide: 1 | 2;
+    type: 'incandescent_spike' | 'earthquake_iron_sphere';
+    elapsed: number;
+    duration: number;
+    stageGroup: THREE.Group;
+    cracksGroup: THREE.Group;
+    projectileMesh: THREE.Mesh;
+    beamMesh: THREE.Mesh;
+    impactSphere: THREE.Mesh;
+    impactRing: THREE.Mesh;
+    spotLight: THREE.PointLight;
+    savedBgColor: THREE.Color | null;
+    savedFogColor: THREE.Color | null;
+    actorOrigin: THREE.Vector3;
+    targetOrigin: THREE.Vector3;
+    forwardDir: THREE.Vector3;
+    rightDir: THREE.Vector3;
+    actIndex: number;
+    damageApplied: boolean;
+    title: string;
+    subtitle: string;
+  } | null = null;
+  private ultimateController!: UltimateCinematicController;
   private winnerSide: 1 | 2 | 'draw' | null = null;
   private finishReason: BattleHudSnapshot['finishReason'] = null;
   private matchFinishEmitted = false;
@@ -377,11 +432,18 @@ export class CombatEngine {
       e.preventDefault();
     });
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    const isMobileDevice =
+      typeof window !== 'undefined' &&
+      (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        Math.min(window.innerWidth, window.innerHeight) <= 640);
 
-    this.hemiLight = new THREE.HemisphereLight('#8cb3d4', '#26201c', 1.0);
+    if (!isMobileDevice && !this.isSoftwareGl) {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+
+    this.hemiLight = new THREE.HemisphereLight('#8cb3d4', '#26201c', isMobileDevice ? 1.18 : 1.0);
     this.scene.add(this.hemiLight);
 
     this.keyLight = new THREE.DirectionalLight('#ffdfb0', 1.65);
@@ -428,6 +490,37 @@ export class CombatEngine {
       this.freeCamGlide = null;
     });
 
+    this.ultimateController = new UltimateCinematicController(this.scene, this.camera, {
+      onApplyDamage: (attackerSide, defenderSide, exactDamage, def) => {
+        if (!this.fighters) return;
+        const attacker = this.fighters[attackerSide - 1];
+        const defender = this.fighters[defenderSide - 1];
+        if (!attacker || !defender || defender.isKO || defender.isSurrendered) return;
+        // Exact Max-HP superattack damage: ZERO strength/level/rarity/crit/defense/shield multipliers!
+        defender.hp = Math.max(0, defender.hp - exactDamage);
+        attacker.damageDealt += Math.round(exactDamage);
+        attacker.powerHits += 1;
+        this.crowdExcitement = 1.0;
+        if (defender.hp <= 0) {
+          defender.isKO = true;
+          defender.clip = 'ko';
+          defender.clipTime = 0;
+        }
+        this.pushLog(attacker.student.name, `${def.title}!`, 'power');
+      },
+      onSfx: () => {
+        // Audio cues & dramatic silence windows are orchestrated by UltimateAudioController
+      },
+      onTemporaryArenaCrater: (pos, radius, colorHex) => {
+        this.vfx.spawnExplosion(pos.clone().setY(0.8), colorHex, '#ffffff', 2.4);
+        this.arena.spawnImpactDecal?.(pos.x, pos.z, radius * 0.72, 'crater');
+      },
+      onComplete: () => {
+        this.camPosCurrent.copy(this.camera.position);
+        this.emitHud();
+      },
+    });
+
     this.applyGraphicsSettings(this.graphics);
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleFreeCamKeyDown);
@@ -440,7 +533,7 @@ export class CombatEngine {
     }
     this.handleResize();
 
-    if (!this.isSoftwareGl) {
+    if (!this.isSoftwareGl && !isMobileDevice) {
       this.renderer.compile(this.scene, this.camera);
     }
 
@@ -472,14 +565,26 @@ export class CombatEngine {
     soundSynth.enabled = settings.soundEnabled;
     ps1ShaderUniforms.uJitterEnabled.value = settings.vertexJitter ? 1.0 : 0.0;
 
-    // 4-tier graphics quality scaling (Baixo / Médio / Alto / Ultra), preserving software GL guard
+    // 4-tier graphics quality scaling (Baixo / Médio / Alto / Ultra), preserving software GL & mobile RAM guard
+    const isMobileDevice =
+      typeof window !== 'undefined' &&
+      (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        Math.min(window.innerWidth, window.innerHeight) <= 640);
     const allowShadows = !this.isSoftwareGl && quality !== 'low';
     this.renderer.shadowMap.enabled = allowShadows;
     this.renderer.shadowMap.type =
-      quality === 'high' || quality === 'ultra' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+      !isMobileDevice && (quality === 'high' || quality === 'ultra')
+        ? THREE.PCFSoftShadowMap
+        : THREE.BasicShadowMap;
     this.keyLight.castShadow = allowShadows;
     if (allowShadows) {
-      const smSize = quality === 'ultra' ? 2048 : quality === 'high' ? 1024 : 512;
+      const smSize = isMobileDevice
+        ? 512
+        : quality === 'ultra'
+          ? 2048
+          : quality === 'high'
+            ? 1024
+            : 512;
       if (this.keyLight.shadow.mapSize.width !== smSize) {
         this.keyLight.shadow.mapSize.set(smSize, smSize);
         if (this.keyLight.shadow.map) {
@@ -780,15 +885,48 @@ export class CombatEngine {
   }
 
   /**
-   * Allows skipping the paused Nhar'Zul possession cutscene straight to the 5m Titan (10x HP) state.
+   * Manually triggers Pedro L's paused 4-act 3D anime cutscene (Lv.60 Ponta Incandescente Suprema or Lv.80 Terremoto & Esfera de Ferro).
+   */
+  public commandPedroUltimate(
+    side: 1 | 2,
+    type: 'incandescent_spike' | 'earthquake_iron_sphere',
+  ): boolean {
+    if (!this.fighters || (this.phase !== 'fighting' && this.phase !== 'intro')) return false;
+    if (this.possessionCutscene || this.pedroUltimateCutscene) return false;
+    const f = this.fighters[side - 1];
+    if (!f || f.power.id !== 'magnetismo' || f.isKO || f.isSurrendered) return false;
+    const lv = f.student.level || 1;
+    if (type === 'incandescent_spike') {
+      if (lv < PEDRO_L_CONFIG.unlocks.incandescentSpike) return false;
+      if (f.hp / Math.max(1, f.maxHp) > PEDRO_L_CONFIG.lowHpThreshold) return false;
+      if (f.energy < 35) return false;
+      f.energy = Math.max(0, f.energy - 35);
+    } else {
+      if (lv < PEDRO_L_CONFIG.unlocks.earthquakeIronSphere) return false;
+      if (f.energy < 45) return false;
+      f.energy = Math.max(0, f.energy - 45);
+    }
+    return this.startPedroUltimateCutscene(f, type);
+  }
+
+  /**
+   * Allows skipping the active paused 3D cutscene (Maike's Possession or Pedro L's Ultimate).
    */
   public skipMaikePossessionCutscene(): void {
+    if (this.ultimateController.isActive()) {
+      this.ultimateController.skip();
+      return;
+    }
+    if (this.pedroUltimateCutscene) {
+      this.finishPedroUltimateCutscene();
+      return;
+    }
     if (!this.possessionCutscene) return;
     this.finishMaikePossessionCutscene();
   }
 
   private startMaikePossessionCutscene(f: FighterActor): boolean {
-    if (!f.maikeState || this.possessionCutscene) return false;
+    if (!f.maikeState || this.possessionCutscene || this.ultimateController.isActive() || this.matchElapsed < 22) return false;
     const m = f.maikeState;
     m.baseMaxHp = f.maxHp;
     m.hp = f.hp;
@@ -1281,6 +1419,714 @@ export class CombatEngine {
     }
   }
 
+  // ===========================================================================
+  // PEDRO L — FULL 4-ACT PAUSED-COMBAT 3D ANIME ULTIMATE CUTSCENES
+  // 1. Ponta Incandescente Suprema (Nv. 60+ · HP ≤ 30% · 70% HP Máx.)
+  // 2. Terremoto Eletromagnético & Esfera Gigante de Ferro (Nv. 80+)
+  // ===========================================================================
+  private startPedroUltimateCutscene(
+    f: FighterActor,
+    type: 'incandescent_spike' | 'earthquake_iron_sphere',
+  ): boolean {
+    if (!this.fighters || this.possessionCutscene || this.pedroUltimateCutscene || this.ultimateController.isActive()) return false;
+    if (this.matchElapsed < 22) return false;
+    const enemy = this.fighters[f.side === 1 ? 1 : 0];
+    if (!enemy || enemy.isKO || enemy.isSurrendered) return false;
+
+    const actorOrigin = f.position.clone();
+    actorOrigin.y = 0;
+    const targetOrigin = enemy.position.clone();
+    targetOrigin.y = 0;
+    const toTarget = targetOrigin.clone().sub(actorOrigin);
+    if (toTarget.lengthSq() < 0.01) toTarget.set(f.side === 1 ? 1 : -1, 0, 0);
+    const forwardDir = toTarget.normalize();
+    const rightDir = new THREE.Vector3(forwardDir.z, 0, -forwardDir.x).normalize();
+
+    f.facingYaw = Math.atan2(forwardDir.x, forwardDir.z);
+    f.rig.root.rotation.y = f.facingYaw;
+    f.velocity.set(0, 0, 0);
+    f.airHeight = 0;
+    f.pedroCutsceneType = type;
+    f.pedroCutsceneTimer = 0;
+    f.pedroCutsceneDamageDone = false;
+
+    const stageGroup = new THREE.Group();
+    stageGroup.name = `PedroL_Cutscene_${type}`;
+
+    // 8 radiating glowing ground fissure cracks under Pedro L (earthquake / heat surge)
+    const cracksGroup = new THREE.Group();
+    cracksGroup.position.copy(actorOrigin).setY(0.05);
+    const crackColor = type === 'incandescent_spike' ? '#ff6a00' : '#00e5ff';
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + (i % 2) * 0.14;
+      const len = 3.2 + (i % 3) * 1.4;
+      const crack = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.16, len),
+        new THREE.MeshBasicMaterial({
+          color: crackColor,
+          transparent: true,
+          opacity: 0.9,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      crack.rotation.x = -Math.PI / 2;
+      crack.rotation.z = ang;
+      crack.position.set(Math.sin(ang) * (len * 0.5), 0, Math.cos(ang) * (len * 0.5));
+      cracksGroup.add(crack);
+    }
+    cracksGroup.scale.setScalar(0.01);
+    stageGroup.add(cracksGroup);
+
+    // Cutscene Launch Projectile (Blazing White-Hot Incandescent Lance OR Rugged Dark Iron Boulder)
+    const projectileMesh =
+      type === 'incandescent_spike'
+        ? (() => {
+            const g = new THREE.ConeGeometry(0.28, 2.5, 22);
+            g.rotateX(Math.PI / 2);
+            return new THREE.Mesh(
+              g,
+              new THREE.MeshStandardMaterial({
+                color: '#fffbeb',
+                emissive: '#ff6a00',
+                emissiveIntensity: 3.4,
+                metalness: 0.75,
+                roughness: 0.16,
+              }),
+            );
+          })()
+        : new THREE.Mesh(
+            new THREE.DodecahedronGeometry(1.22, 1),
+            new THREE.MeshStandardMaterial({
+              color: '#2b313c',
+              emissive: '#0c121e',
+              emissiveIntensity: 0.14,
+              metalness: 0.88,
+              roughness: 0.34,
+              flatShading: true,
+            }),
+          );
+    projectileMesh.visible = false;
+    stageGroup.add(projectileMesh);
+
+    // High-energy Plasma Lance Trail Beam connecting Pedro -> Target during Act 3
+    const beamGeo = new THREE.CylinderGeometry(
+      type === 'incandescent_spike' ? 0.34 : 0.55,
+      type === 'incandescent_spike' ? 0.14 : 0.35,
+      1,
+      14,
+    );
+    beamGeo.rotateX(Math.PI / 2);
+    const beamMesh = new THREE.Mesh(
+      beamGeo,
+      new THREE.MeshBasicMaterial({
+        color: type === 'incandescent_spike' ? '#ff9422' : '#38e8ff',
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    beamMesh.visible = false;
+    stageGroup.add(beamMesh);
+
+    // Colossal Impact Explosion Sphere + Ground Shockwave Ring at Target during Act 4
+    const impactSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: type === 'incandescent_spike' ? '#ff7a00' : '#00d8ff',
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    impactSphere.position.copy(targetOrigin).setY(1.2);
+    impactSphere.visible = false;
+    stageGroup.add(impactSphere);
+
+    const impactRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.65, 1.35, 36),
+      new THREE.MeshBasicMaterial({
+        color: type === 'incandescent_spike' ? '#fffbeb' : '#67e8f9',
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    impactRing.rotation.x = -Math.PI / 2;
+    impactRing.position.copy(targetOrigin).setY(0.12);
+    impactRing.visible = false;
+    stageGroup.add(impactRing);
+
+    // Dramatic Anime Spotlight on Pedro L
+    const spotLight = new THREE.PointLight(
+      type === 'incandescent_spike' ? '#ff7b00' : '#00d8ff',
+      7.5,
+      24,
+    );
+    spotLight.position.copy(actorOrigin).add(new THREE.Vector3(0, 2.8, 0)).addScaledVector(forwardDir, 1.6);
+    stageGroup.add(spotLight);
+
+    const savedBgColor = this.scene.background instanceof THREE.Color ? this.scene.background.clone() : null;
+    const savedFogColor = this.scene.fog instanceof THREE.Fog ? this.scene.fog.color.clone() : null;
+    const skyHex = type === 'incandescent_spike' ? '#160507' : '#030d1e';
+    if (this.scene.background instanceof THREE.Color) {
+      this.scene.background.set(skyHex);
+    }
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.set(skyHex);
+    }
+
+    this.scene.add(stageGroup);
+
+    this.pedroUltimateCutscene = {
+      fighterSide: f.side,
+      type,
+      elapsed: 0,
+      duration: type === 'incandescent_spike' ? 5.4 : 5.6,
+      stageGroup,
+      cracksGroup,
+      projectileMesh,
+      beamMesh,
+      impactSphere,
+      impactRing,
+      spotLight,
+      savedBgColor,
+      savedFogColor,
+      actorOrigin,
+      targetOrigin,
+      forwardDir,
+      rightDir,
+      actIndex: 0,
+      damageApplied: false,
+      title:
+        type === 'incandescent_spike'
+          ? 'PONTA INCANDESCENTE SUPREMA · LIMITE CRÍTICO'
+          : 'TERREMOTO ELETROMAGNÉTICO · RUPTURA DA ARENA',
+      subtitle:
+        type === 'incandescent_spike'
+          ? 'Com menos de 30% de vida, Pedro L força o magnetismo ao extremo!'
+          : 'Pedro L inverte o campo magnético do solo — a arena inteira treme e racha!',
+    };
+
+    this.cameraShake = 0.38;
+    soundSynth.playPowerCast('area');
+    this.pushLog(
+      f.student.name,
+      type === 'incandescent_spike'
+        ? 'CUTSCENE · Nv.60+ (HP ≤ 30%): Pedro L ativou a PONTA INCANDESCENTE SUPREMA!'
+        : 'CUTSCENE · Nv.80+: Pedro L iniciou o TERREMOTO ELETROMAGNÉTICO & ESFERA GIGANTE DE FERRO!',
+      'power',
+    );
+    this.emitHud();
+    return true;
+  }
+
+  private clearPedroUltimateCutsceneVisuals(): void {
+    const cs = this.pedroUltimateCutscene;
+    if (!cs) return;
+    if (cs.savedBgColor && this.scene.background instanceof THREE.Color) {
+      this.scene.background.copy(cs.savedBgColor);
+    }
+    if (cs.savedFogColor && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.copy(cs.savedFogColor);
+    }
+    this.scene.remove(cs.stageGroup);
+    cs.stageGroup.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+        else obj.material.dispose();
+      }
+    });
+    if (this.fighters) {
+      const f = this.fighters[cs.fighterSide - 1];
+      if (f) {
+        f.pedroCutsceneType = null;
+        f.pedroCutsceneTimer = 0;
+        f.pedroCutsceneDamageDone = false;
+        if (f.rig.pedroLRig) {
+          f.rig.pedroLRig.state.cutsceneActive = false;
+          f.rig.pedroLRig.state.cutsceneType = null;
+          f.rig.pedroLRig.state.cutsceneTimer = 0;
+          f.rig.pedroLRig.setExpression('serio');
+        }
+      }
+    }
+    this.pedroUltimateCutscene = null;
+  }
+
+  /**
+   * Applies guaranteed, unblockable cinematic impact damage for Pedro L's 2 ultimate cutscenes.
+   * Fires at Act 4 detonation (or immediately if skipped early) and is guarded by cs.damageApplied.
+   */
+  private applyPedroCutsceneImpactDamage(): void {
+    const cs = this.pedroUltimateCutscene;
+    if (!cs || cs.damageApplied || !this.fighters) return;
+    cs.damageApplied = true;
+
+    const f = this.fighters[cs.fighterSide - 1];
+    const enemy = this.fighters[cs.fighterSide === 1 ? 1 : 0];
+    if (!f || !enemy || enemy.isKO || enemy.isSurrendered) return;
+
+    const lv = f.student.level || 1;
+    const targetPos = enemy.position.clone().setY(enemy.airHeight + 1.15);
+    const pushDir = enemy.position.clone().sub(f.position).setY(0);
+    if (pushDir.lengthSq() < 0.01) pushDir.copy(cs.forwardDir);
+    pushDir.normalize();
+
+    // Cinematic ultimates break transient guard/dodge/counter states so damage ALWAYS lands cleanly!
+    enemy.dodgeInvulnTimer = 0;
+    enemy.counterWindowTimer = 0;
+    enemy.shieldTimer = 0;
+    if (enemy.clip === 'block') enemy.clip = 'hit';
+
+    if (cs.type === 'incandescent_spike') {
+      const impactDmg = Math.max(1, Math.round(enemy.maxHp * PEDRO_L_CONFIG.incandescentDamageRatio));
+      enemy.hp = Math.max(0, enemy.hp - impactDmg);
+      f.damageDealt += impactDmg;
+      f.comboCount += 1;
+      f.comboResetTimer = 2.8;
+
+      enemy.velocity.addScaledVector(pushDir, 15.5);
+      enemy.stunTimer = Math.max(enemy.stunTimer, 0.75);
+      enemy.knockdownTimer = Math.max(enemy.knockdownTimer, 0.95);
+      enemy.airVelY = Math.max(enemy.airVelY, 3.8);
+
+      this.vfx.spawnExplosion(targetPos, '#fffbeb', '#ff6a00', 3.6);
+      this.vfx.spawnImpactBurst(targetPos, '#ff7b00', true);
+      this.arena.spawnImpactDecal?.(enemy.position.x, enemy.position.z, 2.4, 'scorch');
+      this.arena.spawnDebrisBurst?.(enemy.position.x, 0.5, enemy.position.z, '#f97316', 10);
+      this.spawnFloatingText(
+        targetPos.clone().setY(2.15),
+        `-${impactDmg}! (70% HP)`,
+        '#fde047',
+        true,
+      );
+      soundSynth.playHit(true);
+      this.cameraShake = 0.85;
+      this.crowdExcitement = 1.0;
+      this.cinematicBanner = `PONTA INCANDESCENTE SUPREMA · -${impactDmg} HP!`;
+      this.cinematicBannerTimer = 2.6;
+      this.pushLog(
+        f.student.name,
+        `PONTA INCANDESCENTE SUPREMA perfurou ${enemy.student.name} causando 70% da vida máxima (${impactDmg} de dano)!`,
+        'power',
+      );
+    } else {
+      const sphereDmg = Math.max(
+        1,
+        Math.min(
+          Math.round(enemy.maxHp * 0.55),
+          Math.max(Math.round(enemy.maxHp * 0.45), Math.round(180 + lv * 2.2)),
+        ),
+      );
+      enemy.hp = Math.max(0, enemy.hp - sphereDmg);
+      f.damageDealt += sphereDmg;
+      f.comboCount += 1;
+      f.comboResetTimer = 2.8;
+
+      enemy.velocity.addScaledVector(pushDir, 15.0);
+      enemy.stunTimer = Math.max(enemy.stunTimer, 0.7);
+      enemy.knockdownTimer = Math.max(enemy.knockdownTimer, 0.95);
+      enemy.airVelY = Math.max(enemy.airVelY, 3.5);
+
+      this.vfx.spawnExplosion(targetPos, '#00e5ff', '#cbd5e1', 3.8);
+      this.vfx.spawnImpactBurst(targetPos, '#00d8ff', true);
+      this.arena.spawnImpactDecal?.(enemy.position.x, enemy.position.z, 2.6, 'crater');
+      this.arena.spawnDebrisBurst?.(enemy.position.x, 0.5, enemy.position.z, '#94a3b8', 12);
+      this.spawnFloatingText(
+        targetPos.clone().setY(2.15),
+        `-${sphereDmg}!`,
+        '#38e8ff',
+        true,
+      );
+      soundSynth.playHit(true);
+      this.cameraShake = 0.82;
+      this.crowdExcitement = 1.0;
+      this.cinematicBanner = `TERREMOTO & ESFERA DE FERRO · -${sphereDmg} HP!`;
+      this.cinematicBannerTimer = 2.6;
+      this.pushLog(
+        f.student.name,
+        `ESFERA GIGANTE DE FERRO esmagou ${enemy.student.name} após o terremoto eletromagnético (${sphereDmg} de dano)!`,
+        'power',
+      );
+    }
+
+    if (enemy.hp <= 0) {
+      enemy.isKO = true;
+      enemy.clip = 'ko';
+      enemy.velocity.addScaledVector(pushDir, 6.5);
+      enemy.airVelY = 3.8;
+    } else {
+      enemy.clip = 'knockdown';
+      enemy.clipTime = 0;
+    }
+
+    this.emitHud();
+  }
+
+  private finishPedroUltimateCutscene(): void {
+    const cs = this.pedroUltimateCutscene;
+    if (!cs || !this.fighters) {
+      this.clearPedroUltimateCutsceneVisuals();
+      return;
+    }
+    if (!cs.damageApplied) {
+      this.applyPedroCutsceneImpactDamage();
+    }
+    const f = this.fighters[cs.fighterSide - 1];
+    this.clearPedroUltimateCutsceneVisuals();
+
+    if (f) {
+      f.clip = 'cast';
+      f.clipTime = 0;
+      f.actionLockTimer = 0.45;
+    }
+    this.emitHud();
+  }
+
+  private updatePedroUltimateCutscene(rawDt: number): void {
+    const cs = this.pedroUltimateCutscene;
+    if (!cs || !this.fighters) return;
+    const f = this.fighters[cs.fighterSide - 1];
+    const enemy = this.fighters[cs.fighterSide === 1 ? 1 : 0];
+    if (!f || !enemy) {
+      this.clearPedroUltimateCutsceneVisuals();
+      return;
+    }
+
+    cs.elapsed += rawDt;
+    const t = cs.elapsed;
+    const dur = cs.duration;
+    const progress = THREE.MathUtils.clamp(t / dur, 0, 1);
+
+    // Sync Pedro's Storm 3 rig state so liquid iron spike / giant iron sphere / 64 spiraling debris animate live!
+    if (f.rig.pedroLRig) {
+      const ps = f.rig.pedroLRig.state;
+      ps.cutsceneActive = true;
+      ps.cutsceneType = cs.type;
+      // Map cutscene timeline cleanly into rig's internal spin/condensation curve
+      ps.cutsceneTimer =
+        cs.type === 'incandescent_spike'
+          ? Math.max(0, (t - 0.85) * 1.05)
+          : Math.max(0, Math.min(1.78, (t - 0.55) * 0.72));
+    }
+
+    const distToEnemy = cs.actorOrigin.distanceTo(cs.targetOrigin);
+
+    if (cs.type === 'incandescent_spike') {
+      // =======================================================================
+      // CUTSCENE 1: PONTA INCANDESCENTE SUPREMA (Nv. 60+ · HP ≤ 30% · 70% HP)
+      // =======================================================================
+      if (t < 1.35) {
+        // ACT 1: Tight Naruto Storm 3 Face Close-Up (shouting pure-black eyes!)
+        const a1 = t / 1.35;
+        cs.title = 'PONTA INCANDESCENTE SUPREMA · LIMITE CRÍTICO';
+        cs.subtitle = 'Com HP abaixo de 30%, Pedro L concentra todo seu magnetismo em um único ponto!';
+        cs.cracksGroup.scale.setScalar(THREE.MathUtils.lerp(0.15, 0.85, a1));
+        cs.projectileMesh.visible = false;
+        cs.beamMesh.visible = false;
+        cs.impactSphere.visible = false;
+        cs.impactRing.visible = false;
+
+        if (Math.random() < 0.55) {
+          this.vfx.spawnTrailParticle(
+            cs.actorOrigin.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 1.4)),
+            '#ff7a00',
+            0.7,
+          );
+        }
+
+        const camPos = cs.actorOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, THREE.MathUtils.lerp(1.75, 1.38, a1))
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(0.35, -0.22, a1));
+        camPos.y = THREE.MathUtils.lerp(1.56, 1.64, a1);
+        const camLook = cs.actorOrigin.clone().setY(1.58);
+        this.camera.position.lerp(camPos, 1 - Math.exp(-7.5 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-8.0 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      } else if (t < 2.95) {
+        // ACT 2: Orbital charge around Pedro's arm as liquid iron spins into blinding white-hot plasma!
+        const a2 = (t - 1.35) / 1.6;
+        if (cs.actIndex < 1) {
+          cs.actIndex = 1;
+          this.cameraShake = 0.36;
+          soundSynth.playPowerCast('projectile');
+        }
+        cs.title = 'INDUÇÃO TÉRMICA EXTREMA · ROTAÇÃO SUPERSÔNICA';
+        cs.subtitle = 'A ponta de ferro gira em velocidade supersônica até atingir incandescência branca!';
+        cs.cracksGroup.scale.setScalar(0.95 + Math.sin(t * 24) * 0.08);
+        cs.spotLight.intensity = 8.0 + a2 * 8.0;
+        this.cameraShake = Math.max(this.cameraShake, 0.12 + a2 * 0.22);
+
+        if (Math.random() < 0.75) {
+          this.vfx.spawnTrailParticle(
+            cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 1.0).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 1.35 + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.9)),
+            a2 > 0.55 ? '#fffbeb' : '#ff6a00',
+            0.85,
+          );
+        }
+
+        const orbitAng = a2 * Math.PI * 0.85 - 0.45;
+        const camPos = cs.actorOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, Math.cos(orbitAng) * 2.85)
+          .addScaledVector(cs.rightDir, Math.sin(orbitAng) * 2.85);
+        camPos.y = THREE.MathUtils.lerp(1.42, 1.85, a2);
+        const camLook = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 0.75).setY(1.38);
+        this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7.0 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      } else if (t < 4.15) {
+        // ACT 3: Over-the-shoulder hypersonic incandescent spear launch straight across the arena!
+        const a3 = (t - 2.95) / 1.2;
+        if (cs.actIndex < 2) {
+          cs.actIndex = 2;
+          this.cameraShake = 0.58;
+          this.vfx.spawnExplosion(cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 1.1).setY(1.4), '#fffbeb', '#ff6a00', 2.2);
+          soundSynth.playHit(true);
+        }
+        cs.title = 'DISPARO INCANDESCENTE · 70% DA VIDA MÁXIMA';
+        cs.subtitle = 'Pedro L dispara a Ponta Incandescente Suprema rasgando o ar direto contra o adversário!';
+        if (f.rig.pedroLRig) f.rig.pedroLRig.liquidIronGroup.visible = false;
+
+        const spearT = Math.min(1, a3 * 1.15);
+        const spearPos = cs.actorOrigin
+          .clone()
+          .lerp(cs.targetOrigin, spearT)
+          .setY(THREE.MathUtils.lerp(1.42, 1.2, spearT));
+        cs.projectileMesh.visible = true;
+        cs.projectileMesh.position.copy(spearPos);
+        cs.projectileMesh.lookAt(cs.targetOrigin.x, 1.2, cs.targetOrigin.z);
+        cs.projectileMesh.rotation.z += rawDt * 38;
+
+        const beamLen = Math.max(0.5, cs.actorOrigin.distanceTo(spearPos));
+        cs.beamMesh.visible = true;
+        cs.beamMesh.position.copy(cs.actorOrigin).lerp(spearPos, 0.5).setY(1.32);
+        cs.beamMesh.lookAt(spearPos.x, 1.32, spearPos.z);
+        cs.beamMesh.scale.set(1 + (1 - a3) * 0.5, 1 + (1 - a3) * 0.5, beamLen);
+
+        const camPos = cs.actorOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, THREE.MathUtils.lerp(-2.2, distToEnemy * 0.45, a3))
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(2.2, 3.6, a3));
+        camPos.y = THREE.MathUtils.lerp(1.85, 2.35, a3);
+        const camLook = spearPos.clone().lerp(cs.targetOrigin.clone().setY(1.2), 0.5);
+        this.camera.position.lerp(camPos, 1 - Math.exp(-7.0 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-8.0 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      } else {
+        // ACT 4: Colossal thermal detonation engulfing the target!
+        const a4 = Math.min(1, (t - 4.15) / 1.25);
+        if (cs.actIndex < 3) {
+          cs.actIndex = 3;
+          this.cameraShake = 0.88;
+          this.vfx.spawnExplosion(cs.targetOrigin.clone().setY(1.25), '#fffbeb', '#ff4d00', 4.0);
+          soundSynth.playPowerCast('area');
+          this.applyPedroCutsceneImpactDamage();
+        }
+        cs.title = 'DETONAÇÃO INCANDESCENTE · IMPACTO FATAL!';
+        cs.subtitle = 'A ponta branca incandescente atravessa a guarda e consome 70% da vida máxima do alvo!';
+        cs.projectileMesh.visible = false;
+        cs.beamMesh.visible = a4 < 0.35;
+        cs.impactSphere.visible = true;
+        cs.impactSphere.scale.setScalar(THREE.MathUtils.lerp(0.6, 3.8, Math.pow(a4, 0.55)));
+        (cs.impactSphere.material as THREE.MeshBasicMaterial).opacity = Math.max(0.08, 0.92 * (1 - a4 * 0.72));
+        cs.impactRing.visible = true;
+        cs.impactRing.scale.setScalar(THREE.MathUtils.lerp(0.8, 5.4, a4));
+        (cs.impactRing.material as THREE.MeshBasicMaterial).opacity = Math.max(0.05, 0.9 * (1 - a4));
+
+        const camPos = cs.targetOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, -4.6)
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(4.4, 5.6, a4));
+        camPos.y = THREE.MathUtils.lerp(2.3, 3.2, a4);
+        const camLook = cs.targetOrigin.clone().setY(1.4);
+        this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.0 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      }
+    } else {
+      // =======================================================================
+      // CUTSCENE 2: TERREMOTO ELETROMAGNÉTICO & ESFERA GIGANTE DE FERRO (Nv.80)
+      // =======================================================================
+      if (t < 1.45) {
+        // ACT 1: Violent arena earthquake + glowing cyan ground fissures + Hero Close-Up!
+        const a1 = t / 1.45;
+        cs.title = 'TERREMOTO ELETROMAGNÉTICO · RUPTURA DA ARENA';
+        cs.subtitle = 'Pedro L inverte o campo magnético do solo — fendas elétricas rasgam toda a arena!';
+        cs.cracksGroup.scale.setScalar(THREE.MathUtils.lerp(0.08, 1.45, Math.pow(a1, 0.7)));
+        cs.projectileMesh.visible = false;
+        cs.beamMesh.visible = false;
+        cs.impactSphere.visible = false;
+        cs.impactRing.visible = false;
+        this.cameraShake = Math.max(this.cameraShake, 0.44);
+
+        if (Math.random() < 0.7) {
+          this.vfx.spawnTrailParticle(
+            cs.actorOrigin.clone().add(new THREE.Vector3((Math.random() - 0.5) * 4.2, 0.25, (Math.random() - 0.5) * 4.2)),
+            '#00e5ff',
+            0.85,
+          );
+        }
+
+        const camPos = cs.actorOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, THREE.MathUtils.lerp(2.2, 3.1, a1))
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(-0.9, 1.1, a1));
+        camPos.y = THREE.MathUtils.lerp(1.25, 1.05, a1);
+        const camLook = cs.actorOrigin.clone().setY(1.38);
+        this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7.0 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      } else if (t < 3.1) {
+        // ACT 2: Low-to-high sky sweep as 64 debris fragments condense into the Giant Iron Sphere!
+        const a2 = (t - 1.45) / 1.65;
+        if (cs.actIndex < 1) {
+          cs.actIndex = 1;
+          this.cameraShake = 0.52;
+          this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(2.8), '#00e5ff', '#94a3b8', 2.4);
+          soundSynth.playPowerCast('area');
+        }
+        cs.title = 'CONDENSAÇÃO MAGNÉTICA · ESFERA GIGANTE DE FERRO';
+        cs.subtitle = 'Dezenas de detritos arrancados da arena se fundem em uma esfera colossal acima de Pedro L!';
+        cs.cracksGroup.scale.setScalar(1.45 + Math.sin(t * 16) * 0.08);
+        this.cameraShake = Math.max(this.cameraShake, 0.22);
+
+        const camPos = cs.actorOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, THREE.MathUtils.lerp(-2.8, -3.9, a2))
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(2.8, -2.6, a2));
+        camPos.y = THREE.MathUtils.lerp(0.95, 1.85, a2);
+        const camLook = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 0.7).setY(THREE.MathUtils.lerp(1.8, 3.1, a2));
+        this.camera.position.lerp(camPos, 1 - Math.exp(-5.8 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.2 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      } else if (t < 4.35) {
+        // ACT 3: Pedro hurls the giant 1.45m iron sphere directly at the opponent!
+        const a3 = (t - 3.1) / 1.25;
+        if (cs.actIndex < 2) {
+          cs.actIndex = 2;
+          this.cameraShake = 0.6;
+          this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(3.1), '#00e5ff', '#ffffff', 2.4);
+          soundSynth.playHit(true);
+        }
+        cs.title = 'ARREMESSO METEÓRICO · ESFERA DE FERRO';
+        cs.subtitle = 'Pedro L impulsiona a esfera gigante de ferro em rota de colisão total!';
+        if (f.rig.pedroLRig) f.rig.pedroLRig.giantIronSphereGroup.visible = false;
+
+        const throwT = Math.min(1, Math.pow(a3, 0.92));
+        const startPos = cs.actorOrigin.clone().addScaledVector(cs.forwardDir, 0.8).setY(3.25);
+        const endPos = cs.targetOrigin.clone().setY(1.25);
+        const spherePos = startPos.lerp(endPos, throwT);
+        cs.projectileMesh.visible = true;
+        cs.projectileMesh.position.copy(spherePos);
+        cs.projectileMesh.rotation.y += rawDt * 9.5;
+        cs.projectileMesh.rotation.x += rawDt * 6.5;
+
+        const beamLen = Math.max(0.5, cs.actorOrigin.distanceTo(spherePos));
+        cs.beamMesh.visible = true;
+        cs.beamMesh.position.copy(cs.actorOrigin).setY(2.2).lerp(spherePos, 0.5);
+        cs.beamMesh.lookAt(spherePos);
+        cs.beamMesh.scale.set(0.85, 0.85, beamLen);
+
+        const camPos = cs.actorOrigin
+          .clone()
+          .lerp(cs.targetOrigin, a3 * 0.65)
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(4.8, 5.8, a3));
+        camPos.y = THREE.MathUtils.lerp(2.8, 2.2, a3);
+        const camLook = spherePos.clone();
+        this.camera.position.lerp(camPos, 1 - Math.exp(-6.5 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-7.5 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      } else {
+        // ACT 4: Colossal crater impact & cyan shockwave!
+        const a4 = Math.min(1, (t - 4.35) / 1.25);
+        if (cs.actIndex < 3) {
+          cs.actIndex = 3;
+          this.cameraShake = 0.92;
+          this.vfx.spawnExplosion(cs.targetOrigin.clone().setY(1.25), '#00e5ff', '#94a3b8', 4.4);
+          soundSynth.playPowerCast('area');
+          this.applyPedroCutsceneImpactDamage();
+        }
+        cs.title = 'IMPACTO COLOSSAL · CRATERA MAGNÉTICA!';
+        cs.subtitle = 'A esfera gigante de ferro esmaga o solo gerando uma onda de choque eletromagnética!';
+        cs.projectileMesh.visible = a4 < 0.25;
+        cs.beamMesh.visible = false;
+        cs.impactSphere.visible = false;
+        cs.impactRing.visible = true;
+        cs.impactRing.scale.setScalar(THREE.MathUtils.lerp(1.0, 6.2, a4));
+        (cs.impactRing.material as THREE.MeshBasicMaterial).opacity = Math.max(0.05, 0.92 * (1 - a4));
+
+        const camPos = cs.targetOrigin
+          .clone()
+          .addScaledVector(cs.forwardDir, -5.2)
+          .addScaledVector(cs.rightDir, THREE.MathUtils.lerp(4.8, 6.0, a4));
+        camPos.y = THREE.MathUtils.lerp(2.6, 3.6, a4);
+        const camLook = cs.targetOrigin.clone().setY(1.4);
+        this.camera.position.lerp(camPos, 1 - Math.exp(-5.5 * rawDt));
+        this.camLookCurrent.lerp(camLook, 1 - Math.exp(-6.0 * rawDt));
+        this.camera.lookAt(this.camLookCurrent);
+      }
+    }
+
+    // Apply visceral camera shake during earthquake & impact acts
+    if (this.cameraShake > 0.005) {
+      this.camera.position.x += (Math.random() - 0.5) * this.cameraShake * 0.58;
+      this.camera.position.y += (Math.random() - 0.5) * this.cameraShake * 0.46;
+      this.cameraShake = Math.max(0, this.cameraShake - rawDt * 1.4);
+    }
+
+    // Animate ONLY Pedro L during his paused 3D cutscene!
+    animateCharacterRig(
+      f.rig,
+      'cast',
+      t,
+      t,
+      rawDt,
+      0,
+      1.0,
+      0,
+      1.0,
+      false,
+      cs.type === 'incandescent_spike' ? 1.0 : 0,
+      false,
+      false,
+      'none',
+    );
+
+    // Once Act 4 detonates, visibly animate opponent recoil/knockdown/KO inside the explosion!
+    if (cs.damageApplied) {
+      enemy.clipTime += rawDt;
+      animateCharacterRig(
+        enemy.rig,
+        enemy.isKO ? 'ko' : 'knockdown',
+        t,
+        enemy.clipTime,
+        rawDt,
+        enemy.airHeight,
+        0,
+        0,
+        1.0,
+        false,
+        0,
+        false,
+        false,
+        enemy.beastForm,
+      );
+    }
+
+    if (progress >= 1) {
+      this.finishPedroUltimateCutscene();
+    }
+  }
+
   /**
    * Manually toggles Maike's Kamui Intangibility in live battle (strictly Level 10+).
    */
@@ -1507,6 +2353,7 @@ export class CombatEngine {
 
   private clearCutscene(): void {
     this.clearPossessionCutsceneVisuals();
+    this.clearPedroUltimateCutsceneVisuals();
     if (this.cutsceneRig) {
       this.scene.remove(this.cutsceneRig.root);
       this.cutsceneRig.dispose();
@@ -1594,9 +2441,10 @@ export class CombatEngine {
     const charLevel = student.level || 1;
     const levelMult = 1 + (charLevel - 1) * 0.065;
     const rankMult = 1 + rankIdx * 0.14 + (student.rankLevel - 1) * 0.014;
-    const maxHp = Math.round(
+    const singleBarHp = Math.round(
       (280 + student.attributes.durabilidade * 2.1 + student.attributes.resistencia * 1.4) * rankMult * levelMult,
     );
+    const maxHp = singleBarHp * 2;
     const maxEnergy = Math.round(
       (90 + student.attributes.energia * 1.15) * (1 + rankIdx * 0.08 + (charLevel - 1) * 0.03),
     );
@@ -1655,7 +2503,18 @@ export class CombatEngine {
       lanceChargeProgress: 0,
       metalShieldTimer: 0,
       metalShieldHp: 0,
+      metalShieldMaxHp: 120,
       orbitingMetals: [],
+      pedroArmorTimer: 0,
+      pedroArmorSupreme: false,
+      pedroArmorDamage: 0,
+      pedroSpheresTimer: 0,
+      pedroUrbanTimer: 0,
+      pedroPlanetaryTimer: 0,
+      pedroExhaustionTimer: 0,
+      pedroCutsceneType: null,
+      pedroCutsceneTimer: 0,
+      pedroCutsceneDamageDone: false,
       intangibleTimer: 0,
       shadowArmorTimer: 0,
       beastForm: 'none',
@@ -1705,6 +2564,9 @@ export class CombatEngine {
           ? createClarkRuntimeState()
           : null,
       clarkFloorRipsRemaining: 3,
+      ultimateUsedThisMatch: false,
+      ultimateCheckTimer: 0,
+      ultimateRetryCooldown: 0,
       hurtboxWire,
       hitboxWire,
     };
@@ -1807,6 +2669,7 @@ export class CombatEngine {
   }
 
   private clearFighters(): void {
+    this.ultimateController.forceCancel();
     if (!this.fighters) return;
     for (const f of this.fighters) {
       this.clearOrbitingMetals(f);
@@ -1852,7 +2715,11 @@ export class CombatEngine {
       this.renderer.setSize(internalW, internalH, false);
       ps1ShaderUniforms.uSnapRes.value.set(220, 140);
     } else {
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      const isMobileDevice =
+        typeof window !== 'undefined' &&
+        (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+          Math.min(window.innerWidth, window.innerHeight) <= 640);
+      this.renderer.setPixelRatio(isMobileDevice ? 1 : Math.min(window.devicePixelRatio, 1.5));
       this.renderer.setSize(cw, ch, false);
       ps1ShaderUniforms.uSnapRes.value.set(280, 180);
     }
@@ -2019,7 +2886,21 @@ export class CombatEngine {
       return;
     }
 
-    // Complete Combat Freeze while Nhar'Zul Void-Emergence & Possession Cutscene plays!
+    // Complete Combat Freeze while any 40-character Storm 3 Superattack, Pedro L, or Nhar'Zul Cutscene plays!
+    if (this.ultimateController.isActive()) {
+      this.ultimateController.update(rawDt);
+      this.vfx.update(rawDt);
+      this.emitHudThrottled(rawDt);
+      return;
+    }
+
+    if (this.pedroUltimateCutscene) {
+      this.updatePedroUltimateCutscene(rawDt);
+      this.vfx.update(rawDt);
+      this.emitHudThrottled(rawDt);
+      return;
+    }
+
     if (this.possessionCutscene) {
       this.updatePossessionCutscene(rawDt);
       this.vfx.update(rawDt);
@@ -2070,7 +2951,9 @@ export class CombatEngine {
     }
 
     if (this.phase === 'fighting') {
-      this.matchTimer = Math.max(0, this.matchTimer - dt);
+      if (!this.graphics.infiniteBattleTime) {
+        this.matchTimer = Math.max(0, this.matchTimer - dt);
+      }
 
       this.updateFighter(f1, f2, dt);
       this.updateFighter(f2, f1, dt);
@@ -2111,7 +2994,7 @@ export class CombatEngine {
           `${this.winnerSide === 1 ? f1.student.name : f2.student.name} vence por ${this.finishReason}!`,
           'system',
         );
-      } else if (this.matchTimer <= 0) {
+      } else if (!this.graphics.infiniteBattleTime && this.matchTimer <= 0) {
         this.phase = 'ko';
         this.phaseTimer = 1.8;
         this.finishReason = 'Decisão por Tempo';
@@ -2205,7 +3088,7 @@ export class CombatEngine {
       p2Id: f2.student.id,
       winnerId,
       reason: this.finishReason || 'Decisão por Tempo',
-      durationSec: Math.round(99 - this.matchTimer),
+      durationSec: Math.round(this.matchElapsed),
       p1DamageDealt: Math.round(f1.damageDealt),
       p2DamageDealt: Math.round(f2.damageDealt),
       p1PowerHits: f1.powerHits,
@@ -2328,6 +3211,7 @@ export class CombatEngine {
     f.actionLockTimer = Math.max(0, f.actionLockTimer - dt);
     f.stunTimer = Math.max(0, f.stunTimer - dt);
     f.knockdownTimer = Math.max(0, f.knockdownTimer - dt);
+    f.ultimateRetryCooldown = Math.max(0, f.ultimateRetryCooldown - dt);
     f.dodgeInvulnTimer = Math.max(0, f.dodgeInvulnTimer - dt);
     f.shieldTimer = Math.max(0, f.shieldTimer - dt);
     f.invisTimer = Math.max(0, f.invisTimer - dt);
@@ -3052,41 +3936,81 @@ export class CombatEngine {
       }
     }
 
-    // Pedro Azevedo v2.0 Autonomous Magnetic Flight & Metal Shield Charging (Voo Magnético)
+    // Pedro L Lv. 1–100 Magnetismo Systems (Flight, Shield, Armor, Spheres, Urban & Planetary Domain)
     const distToEnemyHoriz = Math.hypot(enemy.position.x - f.position.x, enemy.position.z - f.position.z);
     if (f.power.id === 'magnetismo') {
-      const canLevitate = !f.isKO && !f.isSurrendered && f.knockdownTimer <= 0 && f.stunTimer <= 0;
-      const chargingLance = f.isCharging && f.pendingTech?.name === 'Lança de Ferro Condensado';
-      const recoveringInAir = f.aiState === 'Recuperação de energia' || f.aiState === 'Preparação de técnica';
+      const lv = f.student.level || 1;
+      if (f.pedroArmorTimer > 0) f.pedroArmorTimer = Math.max(0, f.pedroArmorTimer - dt);
+      if (f.pedroArmorTimer <= 0) {
+        f.pedroArmorSupreme = false;
+        f.pedroArmorDamage = Math.max(0, f.pedroArmorDamage - dt * 0.2);
+      } else {
+        // Magnetic armor slowly reconstructs minor damage over time
+        f.pedroArmorDamage = Math.max(0, f.pedroArmorDamage - dt * 0.08);
+      }
+      f.pedroSpheresTimer = 0;
+      if (f.pedroUrbanTimer > 0) f.pedroUrbanTimer = Math.max(0, f.pedroUrbanTimer - dt);
+      if (f.pedroPlanetaryTimer > 0) f.pedroPlanetaryTimer = Math.max(0, f.pedroPlanetaryTimer - dt);
+      if (f.pedroExhaustionTimer > 0) f.pedroExhaustionTimer = Math.max(0, f.pedroExhaustionTimer - dt);
+
+      const canFlightUnlock = lv >= 15;
+      const canLevitate =
+        canFlightUnlock &&
+        !f.isKO &&
+        !f.isSurrendered &&
+        f.knockdownTimer <= 0 &&
+        f.stunTimer <= 0 &&
+        f.pedroExhaustionTimer <= 0;
+      const chargingLance =
+        f.isCharging &&
+        (f.pendingTech?.name === 'Ponta de Ferro Líquido' ||
+          f.pendingTech?.name === 'Lança de Ferro Condensado');
+      const recoveringInAir =
+        canFlightUnlock &&
+        (f.aiState === 'Recuperação de energia' || f.aiState === 'Preparação de técnica');
 
       if (!canLevitate) {
         f.isLevitating = false;
         f.targetAltitude = 0;
-        f.metalShieldTimer = 0;
-        f.metalShieldHp = 0;
+        if (f.isKO || f.isSurrendered || f.knockdownTimer > 0) {
+          f.metalShieldTimer = 0;
+          f.metalShieldHp = 0;
+        }
+      } else if (f.pedroCutsceneType === 'earthquake_iron_sphere') {
+        f.isLevitating = false;
+        f.targetAltitude = 0;
+      } else if (f.pedroPlanetaryTimer > 0) {
+        f.isLevitating = true;
+        f.targetAltitude = 3.1;
+      } else if (f.pedroUrbanTimer > 0) {
+        f.isLevitating = true;
+        f.targetAltitude = 2.75;
       } else if (chargingLance || metalShieldActive || recoveringInAir) {
         f.isLevitating = true;
-        f.targetAltitude = chargingLance ? 2.45 : 2.3;
+        f.targetAltitude = chargingLance ? 2.45 : 2.25;
       } else if (
         !f.isLevitating &&
-        f.energy > 24 &&
+        f.energy > f.maxEnergy * 0.24 &&
         ((distToEnemyHoriz > 2.9 && f.aiState !== 'Ataque básico') || f.orbitingMetals.length > 0)
       ) {
         f.isLevitating = true;
-        f.targetAltitude = 1.95 + Math.random() * 0.55;
+        f.targetAltitude = 1.9 + Math.random() * 0.5;
       } else if (
         f.isLevitating &&
         !metalShieldActive &&
-        (f.energy < 12 || (distToEnemyHoriz < 2.35 && f.aiState === 'Ataque básico'))
+        (f.energy < f.maxEnergy * 0.1 || (distToEnemyHoriz < 2.35 && f.aiState === 'Ataque básico'))
       ) {
         f.isLevitating = false;
         f.targetAltitude = 0;
       }
 
       if (f.isLevitating) {
-        // While shielded & recharging, magnetic field sustains flight efficiently; otherwise drains 2.4/s
-        if (!metalShieldActive && !recoveringInAir) {
-          f.energy = Math.max(0, f.energy - 2.4 * dt);
+        // Official 4% max energy per second drain while flying freely
+        if (!metalShieldActive && !recoveringInAir && f.pedroPlanetaryTimer <= 0 && !f.pedroCutsceneType) {
+          f.energy = Math.max(
+            0,
+            f.energy - f.maxEnergy * PEDRO_L_CONFIG.flightEnergyDrainPctPerSec * dt,
+          );
         }
         const bob = Math.sin(this.matchElapsed * 3.8 + f.side) * 0.14;
         f.airHeight = THREE.MathUtils.damp(f.airHeight, f.targetAltitude + bob, 5.6, dt);
@@ -3098,10 +4022,40 @@ export class CombatEngine {
               Math.max(0.1, f.airHeight + (metalShieldActive ? 0.55 : -0.05)),
               f.position.z + (Math.random() - 0.5) * 0.65,
             ),
-            Math.random() > 0.35 ? '#38e8ff' : '#ffc83b',
+            '#00d8ff',
             metalShieldActive ? 0.58 : 0.48,
           );
         }
+      }
+
+      // Sync real-time 3D Naruto Storm 3 Pedro L rig state!
+      if (f.rig.pedroLRig) {
+        const ps = f.rig.pedroLRig.state;
+        ps.level = lv;
+        ps.isFlying = f.isLevitating;
+        ps.shieldActive = metalShieldActive;
+        ps.shieldIntegrity =
+          f.metalShieldMaxHp > 0 ? THREE.MathUtils.clamp(f.metalShieldHp / f.metalShieldMaxHp, 0, 1) : 1;
+        ps.liquidIronActive = f.lanceChargeProgress > 0.01;
+        ps.liquidIronMorph = f.lanceChargeProgress;
+        ps.armorActive = f.pedroArmorTimer > 0;
+        ps.armorSupreme = f.pedroArmorSupreme;
+        ps.armorDamage = f.pedroArmorDamage;
+        ps.spheresActive = false;
+        ps.sphereCount = 0;
+        ps.sphereHeatStage = 0;
+        ps.urbanDomainActive = f.pedroUrbanTimer > 0;
+        ps.urbanDomainProgress =
+          f.pedroUrbanTimer > 0 ? THREE.MathUtils.clamp(1 - f.pedroUrbanTimer / 4.5 + 0.35, 0.2, 1) : 0;
+        ps.planetaryActive = f.pedroPlanetaryTimer > 0;
+        ps.planetaryPhase =
+          f.pedroPlanetaryTimer > 0
+            ? THREE.MathUtils.clamp(1 - f.pedroPlanetaryTimer / 5.2, 0.05, 1)
+            : 0;
+        ps.exhaustionTimer = f.pedroExhaustionTimer;
+        ps.cutsceneActive = f.pedroCutsceneType !== null;
+        ps.cutsceneType = f.pedroCutsceneType;
+        ps.cutsceneTimer = f.pedroCutsceneTimer;
       }
     }
 
@@ -3191,9 +4145,11 @@ export class CombatEngine {
       f.clip = 'charge';
       f.velocity.multiplyScalar(Math.max(0, 1 - 8 * dt));
 
-      const isLance = f.pendingTech?.name === 'Lança de Ferro Condensado';
+      const isLance =
+        f.pendingTech?.name === 'Ponta de Ferro Líquido' ||
+        f.pendingTech?.name === 'Lança de Ferro Condensado';
       if (isLance) {
-        f.lanceChargeProgress = THREE.MathUtils.clamp(1 - f.chargeTimer / 1.8, 0.05, 1.0);
+        f.lanceChargeProgress = THREE.MathUtils.clamp(1 - f.chargeTimer / 1.5, 0.05, 1.0);
         if (Math.random() < 0.72) {
           const handPos = new THREE.Vector3();
           f.rig.rightHand.getWorldPosition(handPos);
@@ -3234,11 +4190,58 @@ export class CombatEngine {
     // Update active melee hitbox collision!
     this.updateMeleeHitbox(f, enemy);
 
+    // Tick the 3-second autonomous superattack check timer reliably during combat (capped so it triggers once when free)
+    if (
+      this.phase === 'fighting' &&
+      this.matchElapsed >= ultimateRules.firstCheckAfter &&
+      !f.ultimateUsedThisMatch &&
+      f.ultimateRetryCooldown <= 0
+    ) {
+      f.ultimateCheckTimer = Math.min(ultimateRules.checkInterval, f.ultimateCheckTimer + dt);
+    }
+
     if (f.actionLockTimer > 0) {
-      f.velocity.multiplyScalar(Math.max(0, 1 - 5.5 * dt));
+      const isUltRush = Boolean(f.meleeHitbox?.active && f.meleeHitbox?.isUltimateInitiator);
+      f.velocity.multiplyScalar(Math.max(0, 1 - (isUltRush ? 1.15 : 5.5) * dt));
       this.integratePosition(f, dt);
       this.animateSingleFighter(f, dt);
       return;
+    }
+
+    // Autonomous Superattack AI Check (after 12s, every 3s, 8% chance, 1x per battle, Lv.70 Pedro L / Lv.5 others)
+    if (
+      this.phase === 'fighting' &&
+      f.student.ultimateEnabled !== false &&
+      !this.possessionCutscene &&
+      !this.pedroUltimateCutscene &&
+      !f.maikeState?.isTransforming &&
+      enemy.maikeState?.trappedOpponent?.targetId !== f.student.id &&
+      f.ultimateCheckTimer >= ultimateRules.checkInterval
+    ) {
+      f.ultimateCheckTimer = 0;
+      const shouldFire = shouldUseUltimate(
+        {
+          id: f.student.id,
+          level: f.student.level || 1,
+          hp: f.hp,
+          isStunned: f.stunTimer > 0 || f.knockdownTimer > 0,
+          isAttacking: Boolean(f.meleeHitbox?.active) || f.actionLockTimer > 0,
+          isDefeated: f.isKO || f.isSurrendered,
+          ultimateUses: f.ultimateUsedThisMatch ? 1 : 0,
+          ultimateCooldown: f.ultimateRetryCooldown,
+          target: { hp: enemy.hp },
+        },
+        {
+          cinematicActive: this.ultimateController.isActive(),
+          elapsedTime: this.matchElapsed,
+        },
+      );
+      if (shouldFire) {
+        this.startUltimateInitiatorStrike(f, enemy);
+        this.integratePosition(f, dt);
+        this.animateSingleFighter(f, dt);
+        return;
+      }
     }
 
     // AI Decision step (aims at targeted clone/illusion/summon when engaged or deceived!)
@@ -3352,16 +4355,17 @@ export class CombatEngine {
       case 'Recuperação de energia': {
         f.velocity.lerp(dirToEnemy.clone().multiplyScalar(-baseMoveSpeed * 0.35), Math.min(1, 6 * dt));
         f.clip = 'charge';
-        if (f.power.id === 'magnetismo') {
-          // Pedro flies up and forms his 3D Metal Shield while safely recharging energy!
+        if (f.power.id === 'magnetismo' && (f.student.level || 1) >= 15) {
+          // Pedro L (Lv.15+) flies up and forms his 3D Magnetic Shield while safely recharging energy!
           f.isLevitating = true;
           f.targetAltitude = 2.3;
           if (f.metalShieldTimer <= 0.15) {
-            f.metalShieldTimer = 1.9;
-            f.metalShieldHp = Math.max(f.metalShieldHp, 85);
-            f.activeTechniqueLabel = 'Escudo de Metal';
+            f.metalShieldTimer = 2.0;
+            f.metalShieldMaxHp = 110;
+            f.metalShieldHp = Math.max(f.metalShieldHp, 95);
+            f.activeTechniqueLabel = 'Escudo Magnético';
             f.activeTechniqueTimer = 1.6;
-            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.1), '#38e8ff', false);
+            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.1), '#00d8ff', false);
           }
         }
         if (Math.random() < 0.26) {
@@ -3400,26 +4404,28 @@ export class CombatEngine {
       }
       case 'Preparação de técnica': {
         if (decision.chosenTechnique) {
-          const isLance = decision.chosenTechnique.name === 'Lança de Ferro Condensado';
+          const isLance =
+            decision.chosenTechnique.name === 'Ponta de Ferro Líquido' ||
+            decision.chosenTechnique.name === 'Lança de Ferro Condensado';
           f.isCharging = true;
-          f.chargeTimer = isLance ? 1.8 : 0.48;
+          f.chargeTimer = isLance ? 1.5 : 0.45;
           f.lanceChargeProgress = isLance ? 0.05 : 0;
           f.pendingTech = decision.chosenTechnique;
           f.pendingPropId = decision.usePropId || null;
           f.clip = 'charge';
           f.clipTime = 0;
           f.activeTechniqueLabel = decision.chosenTechnique.name;
-          f.activeTechniqueTimer = isLance ? 2.4 : 1.6;
-          if (isLance) {
-            // Fly up & raise rotating 3D Metal Shield to safely charge the Condensed Iron Lance!
+          f.activeTechniqueTimer = isLance ? 2.2 : 1.6;
+          if (isLance && (f.student.level || 1) >= 15) {
             f.isLevitating = true;
-            f.targetAltitude = 2.45;
-            f.metalShieldTimer = 2.4;
+            f.targetAltitude = 2.4;
+            f.metalShieldTimer = 2.1;
+            f.metalShieldMaxHp = 120;
             f.metalShieldHp = Math.max(f.metalShieldHp, 110);
-            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#38e8ff', true);
+            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#00d8ff', true);
             this.pushLog(
               f.student.name,
-              'Voou e ergueu o Escudo de Metal para condensar a Lança de Ferro!',
+              'Modelou ferro líquido em tempo real sob proteção do Escudo Magnético!',
               'power',
             );
           }
@@ -3428,25 +4434,30 @@ export class CombatEngine {
       }
       case 'Ataque especial': {
         if (decision.chosenTechnique) {
-          if (decision.chosenTechnique.name === 'Lança de Ferro Condensado') {
-            // Always fly up, raise rotating 3D Metal Shield, and perform the 1.8s condensation charge!
+          if (
+            decision.chosenTechnique.name === 'Ponta de Ferro Líquido' ||
+            decision.chosenTechnique.name === 'Lança de Ferro Condensado'
+          ) {
             f.isCharging = true;
-            f.chargeTimer = 1.8;
+            f.chargeTimer = 1.5;
             f.lanceChargeProgress = 0.05;
             f.pendingTech = decision.chosenTechnique;
             f.pendingPropId = null;
             f.clip = 'charge';
             f.clipTime = 0;
-            f.isLevitating = true;
-            f.targetAltitude = 2.45;
-            f.metalShieldTimer = 2.4;
-            f.metalShieldHp = Math.max(f.metalShieldHp, 110);
-            f.activeTechniqueLabel = 'Escudo de Metal → Lança Condensada';
-            f.activeTechniqueTimer = 2.4;
-            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#38e8ff', true);
+            if ((f.student.level || 1) >= 15) {
+              f.isLevitating = true;
+              f.targetAltitude = 2.4;
+              f.metalShieldTimer = 2.1;
+              f.metalShieldMaxHp = 120;
+              f.metalShieldHp = Math.max(f.metalShieldHp, 110);
+            }
+            f.activeTechniqueLabel = 'Ponta de Ferro Líquido';
+            f.activeTechniqueTimer = 2.2;
+            this.vfx.spawnImpactBurst(f.position.clone().setY(f.airHeight + 1.15), '#00d8ff', true);
             this.pushLog(
               f.student.name,
-              'Voou e ergueu o Escudo de Metal para condensar a Lança de Ferro!',
+              'Solidificou ferro líquido em uma Ponta Metálica em tempo real!',
               'power',
             );
           } else {
@@ -3727,20 +4738,108 @@ export class CombatEngine {
       const targetCenter = new THREE.Vector3(enemy.position.x, enemy.airHeight + 1.05, enemy.position.z);
       const dir3D = targetCenter.clone().sub(handPos).normalize();
 
-      if (tech.name === 'Escudo de Metal') {
-        f.isLevitating = true;
-        f.targetAltitude = 2.4;
-        f.metalShieldTimer = 3.4;
-        f.metalShieldHp = 115;
+      if (tech.name === 'Escudo Magnético' || tech.name === 'Escudo de Metal') {
+        const lv = f.student.level || 1;
+        f.isLevitating = lv >= 15;
+        f.targetAltitude = lv >= 15 ? 2.35 : 0;
+        f.metalShieldTimer = lv >= 20 ? 4.4 : 3.6;
+        f.metalShieldMaxHp = lv >= 100 ? 220 : lv >= 20 ? 150 : 120;
+        f.metalShieldHp = f.metalShieldMaxHp;
         f.shieldTimer = Math.max(f.shieldTimer, 3.0);
-        // Immediate energy boost to help Pedro charge up his signature attacks safely!
-        f.energy = Math.min(f.maxEnergy, f.energy + 22);
+        f.energy = Math.min(f.maxEnergy, f.energy + 20);
         f.clip = 'charge';
-        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.15), '#38e8ff', '#94a3b8', 1.1);
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.15), '#00d8ff', '#94a3b8', 1.15);
         this.pushLog(
           f.student.name,
-          'Voou e formou um Escudo de Metal giratório para carregar seu poder!',
+          'Ergueu o Escudo Magnético esférico reforçado por fragmentos metálicos!',
           'defense',
+        );
+        return;
+      }
+
+      if (tech.name === 'Armadura Magnética') {
+        const lv = f.student.level || 1;
+        f.pedroArmorTimer = 14.0;
+        f.pedroArmorSupreme = lv >= 100;
+        f.pedroArmorDamage = 0;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 14.0);
+        f.clip = 'charge';
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.05), '#00d8ff', '#cbd5e1', 1.35);
+        this.cameraShake = 0.24;
+        this.pushLog(
+          f.student.name,
+          lv >= 100
+            ? 'Revestiu o corpo com a ARMADURA MAGNÉTICA SUPREMA de ferro líquido!'
+            : 'Revestiu o corpo dos pés aos ombros com a ARMADURA MAGNÉTICA!',
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Domínio Magnético Urbano') {
+        f.pedroUrbanTimer = 4.5;
+        f.isLevitating = true;
+        f.targetAltitude = 2.8;
+        f.clip = 'cast';
+        this.vfx.spawnExplosion(f.position.clone().setY(f.airHeight + 1.2), '#00d8ff', '#38bdf8', 2.0);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: tech.name,
+          position: enemy.position.clone(),
+          radius: 4.8,
+          damagePerTick: powerDamage * 0.52,
+          duration: 3.2,
+          colorHex: '#00d8ff',
+          secondaryHex: '#7dd3fc',
+          effectTag: 'pull',
+        });
+        this.cameraShake = 0.44;
+        if (this.cameraMode === 'cinematic') {
+          this.cinematicZoomTimer = 1.6;
+          this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.3);
+        }
+        this.pushLog(
+          f.student.name,
+          'Ativou o DOMÍNIO MAGNÉTICO URBANO — veículos e estruturas metálicas levitam no horizonte!',
+          'power',
+        );
+        return;
+      }
+
+      if (tech.name === 'Soberania Magnética Planetária') {
+        f.pedroPlanetaryTimer = 5.2;
+        f.pedroArmorTimer = Math.max(f.pedroArmorTimer, 14.0);
+        f.pedroArmorSupreme = true;
+        f.metalShieldTimer = Math.max(f.metalShieldTimer, 4.2);
+        f.metalShieldMaxHp = 240;
+        f.metalShieldHp = 240;
+        f.isLevitating = true;
+        f.targetAltitude = 3.1;
+        f.clip = 'cast';
+        // High energy cost & temporary post-ultimate exhaustion (never an invulnerable god!)
+        f.pedroExhaustionTimer = 6.2;
+        this.vfx.spawnExplosion(enemy.position.clone().setY(1.2), '#00e5ff', '#34d399', 2.6);
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Tempestade Planetária',
+          position: enemy.position.clone(),
+          radius: 5.8,
+          damagePerTick: powerDamage * 0.62,
+          duration: 3.6,
+          colorHex: '#00e5ff',
+          secondaryHex: '#34d399',
+          effectTag: 'pull',
+        });
+        this.cameraShake = 0.62;
+        this.crowdExcitement = 1.0;
+        if (this.cameraMode === 'cinematic') {
+          this.cinematicZoomTimer = 2.4;
+          this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.5);
+        }
+        this.pushLog(
+          f.student.name,
+          'SOBERANIA MAGNÉTICA PLANETÁRIA! Auroras, magnetosfera e polos do planeta respondem a Pedro L!',
+          'power',
         );
         return;
       }
@@ -3887,34 +4986,53 @@ export class CombatEngine {
         return;
       }
 
-      if (tech.name === 'Lança de Ferro Condensado') {
-        const lanceDamage = Math.round(enemy.maxHp * 0.8);
+      if (tech.name === 'Terremoto & Esfera de Ferro') {
+        this.startPedroUltimateCutscene(f, 'earthquake_iron_sphere');
+        return;
+      }
+
+      if (
+        tech.name === 'Ponta Incandescente Suprema' ||
+        tech.name === 'Ponta de Ferro Líquido' ||
+        tech.name === 'Lança de Ferro Condensado'
+      ) {
+        const lv = f.student.level || 1;
+        const isIncandescentFinisher =
+          lv >= PEDRO_L_CONFIG.unlocks.incandescentSpike &&
+          f.hp / Math.max(1, f.maxHp) <= PEDRO_L_CONFIG.lowHpThreshold;
+
+        if (isIncandescentFinisher) {
+          this.startPedroUltimateCutscene(f, 'incandescent_spike');
+          return;
+        }
+
+        const lanceDamage = Math.min(Math.round(enemy.maxHp * 0.55), Math.round(powerDamage * 1.48));
         this.vfx.spawnProjectile({
           ownerSide: f.side,
-          techniqueName: 'Lança de Ferro Condensado',
+          techniqueName: tech.name,
           origin: handPos.clone().addScaledVector(dir3D, 0.65),
           direction: dir3D,
           speed: 38,
-          radius: 0.44,
+          radius: 0.42,
           damage: lanceDamage,
-          knockback: 11.5,
-          colorHex: '#ffc83b',
-          secondaryHex: '#38e8ff',
+          knockback: 10.5,
+          colorHex: '#00d8ff',
+          secondaryHex: '#1b2230',
           maxLife: 1.5,
           shape: 'spear',
-          spearLength: 2.0,
+          spearLength: 1.85,
           effectTag: 'none',
         });
-        this.vfx.spawnExplosion(handPos, '#ffc83b', '#38e8ff', 1.35);
-        this.cameraShake = 0.38;
-        this.crowdExcitement = 1.0;
+        this.vfx.spawnExplosion(handPos, '#00d8ff', '#cbd5e1', 1.25);
+        this.cameraShake = 0.34;
+        this.crowdExcitement = 0.9;
         if (this.cameraMode === 'cinematic') {
           this.cinematicZoomTimer = 0.85;
           this.cinematicTarget.copy(f.position).setY(f.airHeight + 1.2);
         }
         this.pushLog(
           f.student.name,
-          'Disparou a LANÇA DE FERRO CONDENSADO (carga máxima — 80% HP)!',
+          'Lançou a PONTA DE FERRO LÍQUIDO solidificada em alta velocidade e recuperou o metal!',
           'power',
         );
         return;
@@ -6138,6 +7256,9 @@ export class CombatEngine {
     }
 
     if (attacker.clipTime > hb.endTime || attacker.actionLockTimer <= 0) {
+      if (hb.isUltimateInitiator && !hb.hasHit) {
+        attacker.ultimateRetryCooldown = ULTIMATE_AI_RULES.missRetryCooldownSeconds;
+      }
       hb.active = false;
       attacker.hitboxWire.visible = false;
       return;
@@ -6184,6 +7305,9 @@ export class CombatEngine {
       if (dClone <= hb.radius + clone.radius + 0.14 && hitPos.y <= 2.15) {
         hb.hasHit = true;
         attacker.hitboxWire.visible = false;
+        if (hb.isUltimateInitiator) {
+          attacker.ultimateRetryCooldown = ULTIMATE_AI_RULES.missRetryCooldownSeconds;
+        }
         this.damageCloneAt(attacker, defender, ci, hb.damage, hitPos.clone(), hb.colorHex);
         return;
       }
@@ -6201,8 +7325,117 @@ export class CombatEngine {
     if (horizDist <= hb.radius + hurtRadius && vertDist <= defender.rig.height * 0.62) {
       hb.hasHit = true;
       attacker.hitboxWire.visible = false;
-      this.applyHit(attacker, defender, hitPos.clone(), hb.damage, hb.knockback, hb.techniqueName, hb.isHeavy, hb.colorHex, 'none');
+      this.applyHit(
+        attacker,
+        defender,
+        hitPos.clone(),
+        hb.damage,
+        hb.knockback,
+        hb.techniqueName,
+        hb.isHeavy,
+        hb.colorHex,
+        'none',
+        Boolean(hb.isUltimateInitiator),
+      );
     }
+  }
+
+  /**
+   * Launches the committed Superattack Initiator rush.
+   * Cutscene ONLY plays if this strike hits cleanly (not missed, blocked, dodged, countered, or intangible).
+   */
+  private startUltimateInitiatorStrike(f: FighterActor, enemy: FighterActor): void {
+    const def = getUltimateDefinition(f.student.id);
+    const toEnemy = _vA.subVectors(enemy.position, f.position).setY(0);
+    const dist = toEnemy.length();
+    if (dist > 0.01) {
+      toEnemy.divideScalar(dist);
+      f.facingYaw = Math.atan2(toEnemy.x, toEnemy.z);
+    } else {
+      toEnemy.set(Math.sin(f.facingYaw), 0, Math.cos(f.facingYaw));
+    }
+
+    // Dash forward toward opponent to connect the initiator blow
+    const rushSpeed = Math.min(18, Math.max(9.5, dist * 2.9));
+    f.velocity.set(toEnemy.x * rushSpeed, 0, toEnemy.z * rushSpeed);
+    f.clip = 'heavy';
+    f.clipTime = 0;
+    f.actionLockTimer = 0.54;
+    f.meleeHitbox = {
+      active: true,
+      startTime: 0.06,
+      endTime: 0.46,
+      radius: 1.05,
+      damage: 12,
+      knockback: 2.0,
+      limb: 'body',
+      techniqueName: def.title,
+      isHeavy: true,
+      hasHit: false,
+      colorHex: def.primaryColor,
+      isUltimateInitiator: true,
+    };
+    this.vfx.spawnImpactBurst(f.position.clone().setY(1.1), def.primaryColor, false);
+    soundSynth.playUltimateCue('whoosh');
+  }
+
+  private startSuperattackCutscene(attacker: FighterActor, defender: FighterActor): boolean {
+    if (
+      this.ultimateController.isActive() ||
+      this.possessionCutscene ||
+      this.pedroUltimateCutscene
+    ) {
+      return false;
+    }
+
+    attacker.meleeHitbox = null;
+    defender.meleeHitbox = null;
+    attacker.velocity.set(0, 0, 0);
+    defender.velocity.set(0, 0, 0);
+    attacker.actionLockTimer = 0;
+    defender.actionLockTimer = 0;
+
+    const clarkBroken =
+      attacker.clarkState !== null &&
+      (attacker.clarkState.glassesState === 'dropped' ||
+        attacker.clarkState.glassesState === 'destroyed');
+
+    const started = this.ultimateController.start(
+      {
+        side: attacker.side,
+        studentId: attacker.student.id,
+        characterName: attacker.student.name,
+        level: attacker.student.level || 1,
+        maxHp: attacker.maxHp,
+        hp: attacker.hp,
+        rig: attacker.rig,
+        pos: attacker.position,
+        facing: attacker.facingYaw,
+        powerId: attacker.power.id,
+        clarkGlassesBroken: clarkBroken,
+      },
+      {
+        side: defender.side,
+        studentId: defender.student.id,
+        characterName: defender.student.name,
+        level: defender.student.level || 1,
+        maxHp: defender.maxHp,
+        hp: defender.hp,
+        rig: defender.rig,
+        pos: defender.position,
+        facing: defender.facingYaw,
+        powerId: defender.power.id,
+      },
+      this.currentArenaId,
+      Math.min(Math.abs(this.arena.bounds.maxX), Math.abs(this.arena.bounds.maxZ)),
+      this.graphics.quality ?? 'high',
+    );
+
+    if (started) {
+      attacker.ultimateUsedThisMatch = true;
+      this.emitHud();
+    }
+    return started;
   }
 
   private getEnemyTargetClone(f: FighterActor): SummonedClone | null {
@@ -6783,11 +8016,19 @@ export class CombatEngine {
     isHeavy: boolean,
     colorHex: string,
     effectTag: string,
+    isUltimateInitiator = false,
   ): void {
     if (defender.isKO || defender.isSurrendered) return;
 
+    const failUltimateInitiator = () => {
+      if (isUltimateInitiator) {
+        attacker.ultimateRetryCooldown = ULTIMATE_AI_RULES.missRetryCooldownSeconds;
+      }
+    };
+
     // 0. Maike strict attack rule: cannot deal damage while intangible or mid-transformation!
     if (attacker.maikeState && !canDealDamage(attacker.maikeState)) {
+      failUltimateInitiator();
       return;
     }
 
@@ -6797,6 +8038,7 @@ export class CombatEngine {
       defender.maikeState.trappedOpponent.prison &&
       !defender.maikeState.trappedOpponent.prison.destroyed
     ) {
+      failUltimateInitiator();
       const broken = damageDimensionalPrison(defender.maikeState, rawDamage);
       this.vfx.spawnImpactBurst(attacker.position.clone().setY(1.2), '#e040ff', true);
       soundSynth.playBlock();
@@ -6814,6 +8056,7 @@ export class CombatEngine {
     // 1. Maike Kamui-style TRUE COLLISION INTANGIBILITY & Uninterruptible 5s Transformation Barrier
     if (defender.maikeState) {
       if (defender.maikeState.isTransforming) {
+        failUltimateInitiator();
         this.vfx.spawnImpactBurst(impactPos, '#a000ff', false);
         this.spawnFloatingText(
           impactPos.clone().setY(2.4),
@@ -6827,6 +8070,7 @@ export class CombatEngine {
       const attackerInVoid = defender.maikeState.trappedOpponent?.targetId === attacker.student.id;
       const attackDimension = attackerInVoid ? 'void' : 'arena';
       if (!canReceiveHit(defender.maikeState, attackDimension, 'torso')) {
+        failUltimateInitiator();
         this.vfx.spawnImpactBurst(impactPos, '#e040ff', false);
         this.spawnFloatingText(
           impactPos.clone().setY(defender.maikeState.form === 'titan' ? 3.4 : 1.9),
@@ -6841,6 +8085,7 @@ export class CombatEngine {
 
     // 1b. Legacy Intangibility, Mugen Infinity & Dodge invulnerability check
     if (defender.intangibleTimer > 0) {
+      failUltimateInitiator();
       this.vfx.spawnImpactBurst(impactPos, '#e879f9', false);
       soundSynth.playDodge();
       return;
@@ -6852,6 +8097,7 @@ export class CombatEngine {
         attacker.power.id === 'mahoraga_adaptacao' &&
         (attacker.matchAdaptedPowers[defender.power.id] || 0) >= 4;
       if (!attackerMahoBypass) {
+        failUltimateInitiator();
         this.vfx.spawnImpactBurst(impactPos, '#38bdf8', false);
         this.spawnFloatingText(impactPos.clone().setY(1.9), 'MUGEN: INFINITO', '#7dd3fc', false);
         soundSynth.playBlock();
@@ -6875,6 +8121,7 @@ export class CombatEngine {
     const probDodge =
       defender.power.id === 'manipulacao_probabilidades' && defender.speedBuffTimer > 0 && Math.random() < 0.35;
     if (defender.dodgeInvulnTimer > 0 || probDodge) {
+      failUltimateInitiator();
       this.spawnFloatingText(impactPos.clone().setY(1.75), 'ESQUIVA', '#38bdf8', false);
       soundSynth.playDodge();
       return;
@@ -6882,6 +8129,7 @@ export class CombatEngine {
 
     // 2. Counter-attack window check!
     if (defender.counterWindowTimer > 0) {
+      failUltimateInitiator();
       defender.counterWindowTimer = 0;
       if (defender.power.id === 'absorcao_cinetica') {
         defender.kineticCharge = Math.min(50, defender.kineticCharge + rawDamage * 0.9);
@@ -6894,26 +8142,64 @@ export class CombatEngine {
       return;
     }
 
-    // 2.5 Pedro Azevedo's 3D Rotating Metal Shield (blocks damage & protects charging without stun!)
-    if (defender.metalShieldTimer > 0 && defender.metalShieldHp > 0) {
-      const absorbed = Math.min(defender.metalShieldHp, rawDamage * 0.85);
-      defender.metalShieldHp = Math.max(0, defender.metalShieldHp - absorbed);
-      soundSynth.playBlock();
-      this.vfx.spawnImpactBurst(impactPos, '#38e8ff', true);
-      if (defender.metalShieldHp <= 0) {
-        defender.metalShieldTimer = 0;
-        this.vfx.spawnExplosion(defender.position.clone().setY(defender.airHeight + 1.1), '#94a3b8', '#38e8ff', 1.15);
-        this.pushLog(attacker.student.name, `Quebrou o Escudo de Metal de ${defender.student.name}!`, 'attack');
-      } else {
-        this.pushLog(defender.student.name, `Escudo de Metal bloqueou ${techniqueName} enquanto carregava!`, 'defense');
+    // 2.2 Superattack Initiator Hit Confirmation:
+    // If defender is actively blocking/shielded -> initiator is blocked (cutscene does NOT trigger!).
+    // Otherwise -> clean confirmed hit immediately launches the 3D Storm 3 Superattack cutscene!
+    if (isUltimateInitiator) {
+      const blockedByGuard =
+        defender.clip === 'block' ||
+        defender.shieldTimer > 0 ||
+        (defender.metalShieldTimer > 0 && defender.metalShieldHp > 0);
+      if (blockedByGuard) {
+        failUltimateInitiator();
+        soundSynth.playBlock();
+        this.vfx.spawnImpactBurst(impactPos, '#94a3b8', false);
+        return;
       }
+      if (this.startSuperattackCutscene(attacker, defender)) {
+        return;
+      }
+      failUltimateInitiator();
       return;
     }
 
+    // 2.5 Pedro L's 3D Magnetic Shield (70% physical / 40% energy reduction, impact ripple & breakable — NEVER invulnerable!)
+    let shieldPassThroughDmg = rawDamage;
+    if (defender.metalShieldTimer > 0 && defender.metalShieldHp > 0) {
+      const isEnergyHit = effectTag !== '' && effectTag !== 'melee' && effectTag !== 'physical';
+      const reduction = getPedroLShieldReduction(
+        defender.student.level || 1,
+        isEnergyHit,
+        defender.pedroPlanetaryTimer > 0,
+      );
+      const absorbed = Math.min(defender.metalShieldHp, rawDamage * reduction);
+      defender.metalShieldHp = Math.max(0, defender.metalShieldHp - absorbed);
+      shieldPassThroughDmg = Math.max(2, rawDamage - absorbed);
+      if (defender.rig.pedroLRig) {
+        defender.rig.pedroLRig.state.shieldImpactRipple = 1.0;
+      }
+      soundSynth.playBlock();
+      this.vfx.spawnImpactBurst(impactPos, '#00d8ff', true);
+      if (defender.metalShieldHp <= 0) {
+        defender.metalShieldTimer = 0;
+        this.vfx.spawnExplosion(defender.position.clone().setY(defender.airHeight + 1.1), '#94a3b8', '#00d8ff', 1.15);
+        this.pushLog(attacker.student.name, `Quebrou o Escudo Magnético de ${defender.student.name}!`, 'attack');
+      } else {
+        this.pushLog(
+          defender.student.name,
+          `Escudo Magnético absorveu ${Math.round(reduction * 100)}% de ${techniqueName}!`,
+          'defense',
+        );
+      }
+    }
+
     // 3. Block / Shield reduction
-    const isCondensedLance = techniqueName === 'Lança de Ferro Condensado';
+    const isCondensedLance =
+      techniqueName === 'Lança de Ferro Condensado' ||
+      techniqueName === 'Ponta de Ferro Líquido' ||
+      techniqueName === 'Ponta Incandescente Suprema';
     const isBlocking = defender.clip === 'block' || defender.shieldTimer > 0;
-    let dmg = rawDamage;
+    let dmg = shieldPassThroughDmg;
     const defenderMahoAdapt =
       defender.power.id === 'mahoraga_adaptacao'
         ? defender.matchAdaptedPowers[attacker.power.id] || 0
@@ -6925,6 +8211,7 @@ export class CombatEngine {
 
     if (!isCondensedLance) {
       if (attacker.shadowArmorTimer > 0) dmg *= 1.18;
+      if (attacker.pedroArmorTimer > 0) dmg *= attacker.pedroArmorSupreme ? 1.32 : 1.2;
       if (attacker.gateStage > 0) dmg *= 1 + attacker.gateStage * 0.08;
       if (attackerMahoAdapt > 0) dmg *= 1 + attackerMahoAdapt * 0.11;
 
@@ -6932,6 +8219,10 @@ export class CombatEngine {
       dmg *= Math.max(0.55, durMitigation);
 
       if (defender.armorBuffTimer > 0) dmg *= 0.76;
+      if (defender.pedroArmorTimer > 0) {
+        dmg *= defender.pedroArmorSupreme ? 0.62 : 0.72;
+        defender.pedroArmorDamage = Math.min(1, defender.pedroArmorDamage + 0.16);
+      }
       if (defender.shadowArmorTimer > 0) dmg *= 0.68;
       if (defender.beastForm === 'panda' || defender.beastForm === 'rhino') dmg *= 0.72;
       else if (defender.beastForm === 'gorilla' || defender.beastForm === 'trex') dmg *= 0.84;
@@ -7555,22 +8846,9 @@ export class CombatEngine {
     this.camera.lookAt(this.camLookCurrent);
   }
 
-  private spawnFloatingText(worldPos: THREE.Vector3, text: string, color: string, isCrit: boolean): void {
-    _projVec.copy(worldPos).project(this.camera);
-    const sx = THREE.MathUtils.clamp((_projVec.x + 1) * 0.5, 0.1, 0.9);
-    const sy = THREE.MathUtils.clamp((-_projVec.y + 1) * 0.5, 0.15, 0.85);
-    this.floatingDamages.push({
-      id: this.nextDamageId++,
-      text,
-      x: sx,
-      y: sy,
-      color,
-      isCrit,
-      createdAt: performance.now(),
-    });
-    if (this.floatingDamages.length > 10) {
-      this.floatingDamages.shift();
-    }
+  private spawnFloatingText(_worldPos: THREE.Vector3, _text: string, _color: string, _isCrit: boolean): void {
+    // Floating damage numbers and mid-fight callouts disabled for a clean anime combat viewport
+    return;
   }
 
   private pruneFloatingDamages(): void {
@@ -7581,7 +8859,7 @@ export class CombatEngine {
   private pushLog(actor: string, message: string, tone: CombatLogEntry['tone']): void {
     this.combatLog.unshift({
       id: this.nextLogId++,
-      time: Math.max(0, Math.round(99 - this.matchTimer)),
+      time: Math.max(0, Math.round(this.matchElapsed)),
       actor,
       message,
       tone,
@@ -7662,17 +8940,30 @@ export class CombatEngine {
       winnerSide: this.winnerSide,
       finishReason: this.finishReason,
       cinematicBanner: this.cinematicBanner,
-      possessionCutscene: this.possessionCutscene
+      possessionCutscene: this.pedroUltimateCutscene
         ? {
-            title: this.possessionCutscene.title,
-            subtitle: this.possessionCutscene.subtitle,
+            title: this.pedroUltimateCutscene.title,
+            subtitle: this.pedroUltimateCutscene.subtitle,
             progress: THREE.MathUtils.clamp(
-              this.possessionCutscene.elapsed / this.possessionCutscene.duration,
+              this.pedroUltimateCutscene.elapsed / this.pedroUltimateCutscene.duration,
               0,
               1,
             ),
+            theme: this.pedroUltimateCutscene.type === 'incandescent_spike' ? 'fire' : 'cyan',
           }
-        : null,
+        : this.possessionCutscene
+          ? {
+              title: this.possessionCutscene.title,
+              subtitle: this.possessionCutscene.subtitle,
+              progress: THREE.MathUtils.clamp(
+                this.possessionCutscene.elapsed / this.possessionCutscene.duration,
+                0,
+                1,
+              ),
+              theme: 'purple',
+            }
+          : null,
+      ultimateCutscene: this.ultimateController.getHudState(),
       floatingDamages: [...this.floatingDamages],
       recentLog: [...this.combatLog.slice(0, 6)],
     });

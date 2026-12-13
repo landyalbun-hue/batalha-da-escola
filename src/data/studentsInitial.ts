@@ -84,13 +84,13 @@ function makeStudent(
 export function createInitialStudents(): StudentRecord[] {
   return [
     makeStudent(
-      1, 'pedro_azevedo', 'Pedro Azevedo', 20,
-      'Inteligente, reservado, disciplinado e estratégico.',
-      'Cresceu sendo considerado fraco. Começou a estudar física, praticar boxe e desenvolver seu poder secretamente. Prefere esconder suas verdadeiras capacidades.',
+      1, 'pedro_azevedo', 'Pedro L', 20,
+      'Reservado, estratégico, inteligente, observador e disciplinado.',
+      'Com 1,83 m e 78 kg, Pedro L cresceu sendo subestimado e treinou boxe, física avançada e controle magnético em segredo. Dos golpes precisos com metais até Voo, Armadura Magnética, Esferas Incandescentes e a Soberania Magnética Planetária no nível 100, luta sempre com calma calculada e olhos pretos inabaláveis.',
       'magnetismo',
-      { arrogance: 0.15, caution: 0.72, honor: 0.7, creativityBias: 0.78, patience: 0.85, recklessness: 0.12 },
-      { forcaFisica: 48, velocidade: 54, agilidade: 58, resistencia: 56, durabilidade: 50, inteligencia: 84, inteligenciaCombate: 80, reflexos: 68, precisao: 78, energia: 58, controleEnergetico: 76, dominioPoder: 64, criatividade: 78, coragem: 64, disciplina: 86, agressividade: 42, autocontrole: 84, adaptacao: 76, experienciaCombate: 52, determinacao: 78 },
-      { height: 1.77, shoulderWidth: 1.0, buildBulk: 0.96, skinHex: '#d9a786', hairStyle: 'short_clean', hairHex: '#1f232b', outfitStyle: 'tactical_coat', primaryHex: '#1e3a5f', secondaryHex: '#27303d', accentHex: '#38bdf8', stance: 'boxer', genderFrame: 'masculine' },
+      { arrogance: 0.15, caution: 0.74, honor: 0.74, creativityBias: 0.82, patience: 0.88, recklessness: 0.12 },
+      { forcaFisica: 50, velocidade: 56, agilidade: 60, resistencia: 58, durabilidade: 54, inteligencia: 86, inteligenciaCombate: 84, reflexos: 70, precisao: 80, energia: 62, controleEnergetico: 80, dominioPoder: 68, criatividade: 80, coragem: 68, disciplina: 88, agressividade: 44, autocontrole: 86, adaptacao: 78, experienciaCombate: 56, determinacao: 82 },
+      { height: 1.83, shoulderWidth: 1.04, buildBulk: 1.0, skinHex: '#efc198', hairStyle: 'spiky', hairHex: '#0e1526', outfitStyle: 'tactical_coat', primaryHex: '#141e3b', secondaryHex: '#10131b', accentHex: '#00d8ff', stance: 'boxer', genderFrame: 'masculine' },
     ),
     makeStudent(
       2, 'william_duarte', 'William Duarte', 21,

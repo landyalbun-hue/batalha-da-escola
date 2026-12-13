@@ -32,6 +32,7 @@ import { buildMorkaiRig } from './morkaiRig';
 import { animateMistushiRig, buildMistushiRig, MistushiPactRig } from './mistushiRig';
 import { animateMaikeRig, buildMaikeRig, MaikeDimensionalRig } from './maikeRig';
 import { animateClarkRig, buildClarkKennyRig, ClarkSpecialRig } from './clarkRig';
+import { animatePedroLSpecialRig, buildPedroLRig, PedroLSpecialRig } from './pedroLRig';
 
 export type AnimClip =
   | 'idle'
@@ -99,6 +100,7 @@ export interface ArticulatedCharacterRig {
   mistushiRig?: MistushiPactRig;
   maikeRig?: MaikeDimensionalRig;
   clarkRig?: ClarkSpecialRig;
+  pedroLRig?: PedroLSpecialRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -693,7 +695,7 @@ export function buildArticulatedCharacter(
   powerId?: string,
 ): ArticulatedCharacterRig {
   if (studentId === 'pedro_azevedo') {
-    return buildPedroAzevedoRig(powerColorHex, contactShadowTex);
+    return buildPedroLRig(powerColorHex, contactShadowTex);
   }
   if (studentId === 'morkai') {
     return buildMorkaiRig(powerColorHex, contactShadowTex);
@@ -1602,8 +1604,8 @@ export function animateCharacterRig(
     }
   }
 
-  // Condensing Liquid Metal Drop -> Hypersonic Lance visual animation (Skill 6)
-  if (rig.liquidMetalDrop) {
+  // Condensing Liquid Metal Drop -> Hypersonic Lance visual animation (legacy fallback)
+  if (rig.liquidMetalDrop && !rig.pedroLRig) {
     const showDrop = lanceCharge > 0.01;
     rig.liquidMetalDrop.visible = showDrop;
     if (showDrop) {
@@ -1618,8 +1620,8 @@ export function animateCharacterRig(
     }
   }
 
-  // Pedro Azevedo 3D Rotating Metal Shield (Escudo de Metal)
-  if (rig.metalShield) {
+  // Legacy Metal Shield fallback
+  if (rig.metalShield && !rig.pedroLRig) {
     rig.metalShield.visible = metalShieldActive;
     if (metalShieldActive) {
       rig.metalShield.position.y = airHeight + 1.06;
@@ -1627,6 +1629,20 @@ export function animateCharacterRig(
       const ms = 1.0 + Math.sin(elapsed * 9) * 0.035;
       rig.metalShield.scale.set(ms, ms, ms);
     }
+  }
+
+  // Pedro L (Naruto Storm 3 Cel-Shaded 3D Rig): 5-finger hands, black-eye expressions & Lv.15-100 magnetic VFX
+  if (rig.pedroLRig) {
+    animatePedroLSpecialRig(
+      rig,
+      clip,
+      elapsed,
+      dt,
+      airHeight,
+      isLevitating,
+      lanceCharge,
+      metalShieldActive,
+    );
   }
 
   // William Duarte: Armadura de Sombras animation
@@ -1788,9 +1804,9 @@ export function animateCharacterRig(
   const aScale = (1 + Math.sin(elapsed * 8) * 0.08 + auraStrength * 0.28) * Math.max(1, beastShadowMult * 0.85);
   rig.auraRing.scale.set(aScale, aScale, 1);
 
-  // Shield Dome
+  // Shield Dome (never render generic blue sphere around Pedro L)
   const shieldMat = rig.shieldDome.material as THREE.MeshBasicMaterial;
-  if (shieldStrength > 0.02 && !metalShieldActive) {
+  if (shieldStrength > 0.02 && !metalShieldActive && !rig.pedroLRig) {
     rig.shieldDome.visible = true;
     rig.shieldDome.position.y = airHeight + (beastForm === 'trex' ? 1.45 : 1.05);
     const sDome = beastForm === 'trex' ? 1.65 : beastForm === 'rhino' ? 1.48 : beastForm !== 'none' ? 1.32 : 1.0;

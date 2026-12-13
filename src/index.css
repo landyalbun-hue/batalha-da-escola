@@ -111,3 +111,308 @@
   overflow: hidden;
 }
 
+/* ==========================================================================
+   MODO VS — ACADEMIA NEXUS (CHARACTER SELECT, ARENA SELECT & VS INTRO)
+   ========================================================================== */
+
+.vs-screen,
+.arena-screen,
+.vs-intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  background: #080b18;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.vs-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 43fr)
+    minmax(0, 14fr)
+    minmax(0, 43fr);
+  align-items: stretch;
+  gap: 6px;
+}
+
+.character-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.character-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0a1022;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    outline-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.character-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.team-a {
+  --team-color: #00bfff;
+  animation: enterLeft 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.team-b {
+  --team-color: #ff244d;
+  animation: enterRight 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.character-card:hover,
+.character-card:focus-visible,
+.character-card.selected {
+  transform: scale(1.07);
+  outline: 2px solid var(--team-color);
+  box-shadow: 0 0 14px var(--team-color);
+  z-index: 4;
+}
+
+.character-card.confirmed {
+  outline: 3px solid #ffd700;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.78);
+  z-index: 5;
+}
+
+.character-card.confirm-pulse {
+  animation: vsConfirmPulse 380ms ease-out both;
+}
+
+.vs-symbol {
+  text-align: center;
+  font-size: clamp(32px, 6.2vw, 96px);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow:
+    -3px 0 14px #00bfff,
+    3px 0 14px #ff244d;
+  animation: vsBurst 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vs-energy-border-blue {
+  box-shadow:
+    0 0 16px rgba(0, 191, 255, 0.42),
+    inset 0 0 12px rgba(0, 191, 255, 0.16);
+}
+
+.vs-energy-border-red {
+  box-shadow:
+    0 0 16px rgba(255, 36, 77, 0.42),
+    inset 0 0 12px rgba(255, 36, 77, 0.16);
+}
+
+.arena-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.arena-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: #0a1020;
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+
+.arena-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.arena-card:hover,
+.arena-card:focus-visible {
+  transform: scale(1.04);
+  border-color: rgba(255, 255, 255, 0.65);
+  z-index: 3;
+}
+
+.arena-card.selected {
+  border-color: var(--arena-color, #ffd700);
+  box-shadow: 0 0 14px var(--arena-color, #ffd700);
+  transform: scale(1.05);
+  z-index: 4;
+}
+
+.arena-preview {
+  animation: arenaReveal 450ms ease-out both;
+}
+
+@media (min-width: 1025px) {
+  .vs-symbol {
+    animation: vsBurst 480ms cubic-bezier(0.16, 1, 0.3, 1) both, vsPulse 3s ease-in-out 480ms infinite;
+  }
+
+  .arena-preview {
+    animation: arenaReveal 450ms ease-out both, arenaKenBurns 14s ease-in-out 450ms infinite alternate;
+  }
+}
+
+@keyframes enterLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-48px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes enterRight {
+  from {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vsBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes vsPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes vsConfirmPulse {
+  0% {
+    transform: scale(1.06);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes arenaReveal {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes arenaKenBurns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes vsParticleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.7);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 18px), -140px, 0) scale(1.1);
+  }
+}
+
+@keyframes vsParticleFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 42px), 150px, 0) rotate(220deg);
+  }
+}
+
+@keyframes vsParticlePulse {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate3d(var(--drift-x, 12px), -18px, 0) scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-screen *,
+  .arena-screen *,
+  .vs-intro-screen * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+

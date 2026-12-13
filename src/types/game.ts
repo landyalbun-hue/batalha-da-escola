@@ -229,6 +229,7 @@ export interface StudentRecord {
   pactChargesRemaining?: number;
   pactChargesDay?: number;
   maikeInventory?: string[];
+  ultimateEnabled?: boolean;
 }
 
 export interface LevelUpReport {
@@ -257,6 +258,7 @@ export interface GraphicsSettings {
   showHitboxes: boolean;
   soundEnabled: boolean;
   forceLandscapeMobile?: boolean;
+  infiniteBattleTime?: boolean;
 }
 
 export interface FloatingDamageEvent {
@@ -334,6 +336,21 @@ export interface BattleHudSnapshot {
     title: string;
     subtitle: string;
     progress: number;
+    theme?: 'purple' | 'fire' | 'cyan';
+  } | null;
+  ultimateCutscene?: {
+    active: boolean;
+    attackerSide: 1 | 2;
+    attackerName: string;
+    dialogueSpeaker?: string | null;
+    title: string;
+    dialogue: string | null;
+    primaryColor: string;
+    accentColor: string;
+    progress: number;
+    flashAlpha: number;
+    speedLinesAlpha: number;
+    impactLanded: boolean;
   } | null;
   floatingDamages: FloatingDamageEvent[];
   recentLog: CombatLogEntry[];

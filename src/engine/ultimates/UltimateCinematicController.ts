@@ -1,0 +1,837 @@
+import * as THREE from 'three';
+import type { GraphicsQualityPreset } from '../../types/game';
+import type { ArticulatedCharacterRig } from '../characterMesh';
+import {
+  getUltimateDefinition,
+  UltimateActorPose,
+  UltimateDefinition,
+  UltimateDefenderPose,
+  UltimatePhaseCue,
+} from './ultimateRegistry';
+import { UltimateCameraController } from './UltimateCameraController';
+import {
+  CinematicTransformationController,
+  classifyEnemyPower,
+} from './CinematicTransformationController';
+import { UltimateVFXController } from './UltimateVFXController';
+import { UltimateAudioController } from './UltimateAudioController';
+import { UltimateDamageController } from './UltimateDamageController';
+
+export interface UltimateParticipant {
+  side: 1 | 2;
+  studentId: string;
+  characterName: string;
+  level: number;
+  maxHp: number;
+  hp: number;
+  rig: ArticulatedCharacterRig;
+  pos: THREE.Vector3;
+  facing: number;
+  /** Optional enemy/self power id for adaptive cutscenes (Naomi & Malakor) */
+  powerId?: string;
+  /** Optional Clark Kenny sunglasses intact check */
+  clarkGlassesBroken?: boolean;
+}
+
+export interface UltimateCutsceneHudState {
+  active: boolean;
+  attackerSide: 1 | 2;
+  attackerName: string;
+  dialogueSpeaker: string | null;
+  title: string;
+  dialogue: string | null;
+  primaryColor: string;
+  accentColor: string;
+  progress: number;
+  flashAlpha: number;
+  speedLinesAlpha: number;
+  impactLanded: boolean;
+}
+
+export interface UltimateControllerCallbacks {
+  onApplyDamage: (
+    attackerSide: 1 | 2,
+    defenderSide: 1 | 2,
+    exactDamage: number,
+    def: UltimateDefinition,
+  ) => void;
+  onSfx: (
+    sfx: NonNullable<UltimatePhaseCue['sfx']>,
+    def: UltimateDefinition,
+  ) => void;
+  onTemporaryArenaCrater?: (pos: THREE.Vector3, radius: number, colorHex: string) => void;
+  onComplete?: (
+    attackerSide: 1 | 2,
+    defenderSide: 1 | 2,
+    def: UltimateDefinition,
+    exactDamageApplied: number,
+  ) => void;
+}
+
+interface SavedRigPose {
+  pos: THREE.Vector3;
+  rotY: number;
+  visible: boolean;
+  pelvisY: number;
+}
+
+const _vTmp1 = new THREE.Vector3();
+const _vTmp2 = new THREE.Vector3();
+const _upVec = new THREE.Vector3(0, 1, 0);
+
+function damp(current: number, target: number, lambda: number, dt: number): number {
+  return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * Math.max(0.001, dt)));
+}
+
+function capturePose(rig: ArticulatedCharacterRig): SavedRigPose {
+  return {
+    pos: rig.root.position.clone(),
+    rotY: rig.root.rotation.y,
+    visible: rig.root.visible,
+    pelvisY: rig.pelvis.position.y,
+  };
+}
+
+function restorePose(rig: ArticulatedCharacterRig, snap: SavedRigPose): void {
+  rig.root.position.copy(snap.pos);
+  rig.root.rotation.set(0, snap.rotY, 0);
+  rig.root.visible = snap.visible;
+  rig.pelvis.position.set(0, snap.pelvisY, 0);
+  rig.pelvis.rotation.set(0, 0, 0);
+  rig.torso.rotation.set(0, 0, 0);
+  rig.neck.rotation.set(0, 0, 0);
+  rig.head.rotation.set(0, 0, 0);
+  rig.leftShoulder.rotation.set(0, 0, 0);
+  rig.leftElbow.rotation.set(0, 0, 0);
+  rig.rightShoulder.rotation.set(0, 0, 0);
+  rig.rightElbow.rotation.set(0, 0, 0);
+  rig.leftHip.rotation.set(0, 0, 0);
+  rig.leftKnee.rotation.set(0, 0, 0);
+  rig.rightHip.rotation.set(0, 0, 0);
+  rig.rightKnee.rotation.set(0, 0, 0);
+}
+
+/**
+ * Main Naruto Storm 3 Real-Time 3D Superattack Orchestrator.
+ * Composes UltimateCameraController, CinematicTransformationController,
+ * UltimateVFXController, UltimateAudioController, and UltimateDamageController.
+ */
+export class UltimateCinematicController {
+  private camera: THREE.PerspectiveCamera;
+  private callbacks: UltimateControllerCallbacks;
+
+  private cameraController: UltimateCameraController;
+  private transformController: CinematicTransformationController;
+  private vfxController: UltimateVFXController;
+  private audioController: UltimateAudioController;
+  private damageController: UltimateDamageController;
+
+  private active = false;
+  private def: UltimateDefinition | null = null;
+  private attacker: UltimateParticipant | null = null;
+  private defender: UltimateParticipant | null = null;
+
+  private elapsed = 0;
+  private lastPhaseIndex = -1;
+  private lastDamageApplied = 0;
+  private clarkSeriousMode = false;
+
+  private attackerOrigin = new THREE.Vector3();
+  private defenderOrigin = new THREE.Vector3();
+  private forwardDir = new THREE.Vector3(1, 0, 0);
+  private rightDir = new THREE.Vector3(0, 0, 1);
+
+  private savedAttackerPose: SavedRigPose | null = null;
+  private savedDefenderPose: SavedRigPose | null = null;
+
+  private flashAlpha = 0;
+  private speedLinesAlpha = 0;
+
+  constructor(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    callbacks: UltimateControllerCallbacks,
+  ) {
+    this.camera = camera;
+    this.callbacks = callbacks;
+    this.cameraController = new UltimateCameraController(camera);
+    this.transformController = new CinematicTransformationController(scene);
+    this.vfxController = new UltimateVFXController(scene);
+    this.audioController = new UltimateAudioController();
+    this.damageController = new UltimateDamageController();
+  }
+
+  public isActive(): boolean {
+    return this.active;
+  }
+
+  public start(
+    attacker: UltimateParticipant,
+    defender: UltimateParticipant,
+    arenaId: string,
+    arenaRadius = 11.5,
+    quality: GraphicsQualityPreset = 'high',
+  ): boolean {
+    if (this.active) return false;
+    if (attacker.hp <= 0 || defender.hp <= 0) return false;
+
+    const def = getUltimateDefinition(attacker.studentId);
+    this.def = def;
+    this.attacker = attacker;
+    this.defender = defender;
+    this.active = true;
+    this.elapsed = 0;
+    this.lastPhaseIndex = -1;
+    this.lastDamageApplied = 0;
+    this.flashAlpha = 0.65;
+    this.speedLinesAlpha = 0;
+
+    this.damageController.beginConfirmedSequence();
+    this.audioController.onCutsceneStart();
+
+    // Detect Clark Kenny broken/dropped glasses for serious expression + "Agora chega."
+    this.clarkSeriousMode =
+      attacker.studentId === 'arthur_montenegro' &&
+      Boolean(
+        attacker.clarkGlassesBroken ||
+          (attacker.rig.clarkRig && !attacker.rig.clarkRig.headGlassesGroup.visible),
+      );
+
+    // Save clean character poses
+    this.savedAttackerPose = capturePose(attacker.rig);
+    this.savedDefenderPose = capturePose(defender.rig);
+
+    // Establish clean cinematic stage geometry centered inside arena bounds
+    const mid = _vTmp1.addVectors(attacker.pos, defender.pos).multiplyScalar(0.5);
+    const maxStageCenter = Math.max(2.0, arenaRadius - 5.2);
+    const midLen = Math.hypot(mid.x, mid.z);
+    if (midLen > maxStageCenter) {
+      mid.x = (mid.x / midLen) * maxStageCenter;
+      mid.z = (mid.z / midLen) * maxStageCenter;
+    }
+    mid.y = 0;
+
+    this.forwardDir.set(defender.pos.x - attacker.pos.x, 0, defender.pos.z - attacker.pos.z);
+    if (this.forwardDir.lengthSq() < 0.01) {
+      this.forwardDir.set(attacker.side === 1 ? 1 : -1, 0, 0);
+    } else {
+      this.forwardDir.normalize();
+    }
+    this.rightDir.crossVectors(_upVec, this.forwardDir).normalize();
+
+    this.attackerOrigin.copy(mid).addScaledVector(this.forwardDir, -3.2);
+    this.defenderOrigin.copy(mid).addScaledVector(this.forwardDir, 3.2);
+
+    // Initialize dedicated camera, transformation, and quality-scaled VFX controllers
+    this.cameraController.captureAndInit(
+      new THREE.Vector3(this.attackerOrigin.x, this.attackerOrigin.y + 1.4, this.attackerOrigin.z),
+    );
+    this.transformController.start(
+      attacker.rig,
+      def,
+      this.attackerOrigin,
+      this.defenderOrigin,
+      this.clarkSeriousMode,
+    );
+    this.vfxController.mount(
+      def,
+      arenaId,
+      this.attackerOrigin,
+      this.defenderOrigin,
+      this.forwardDir,
+      this.rightDir,
+      {
+        attackerLevel: attacker.level,
+        enemyPowerCategory: classifyEnemyPower(defender.powerId),
+        quality,
+      },
+    );
+
+    // Trigger opening dramatic sound
+    this.audioController.playCue('start', true);
+    this.callbacks.onSfx('start', def);
+    return true;
+  }
+
+  public update(rawDt: number): void {
+    if (!this.active || !this.def || !this.attacker || !this.defender) return;
+
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+    const def = this.def;
+
+    // Determine current phase cue
+    let phaseIndex = def.phases.length - 1;
+    for (let i = 0; i < def.phases.length; i++) {
+      if (this.elapsed >= def.phases[i].start && this.elapsed < def.phases[i].end) {
+        phaseIndex = i;
+        break;
+      }
+    }
+    const phase = def.phases[phaseIndex];
+
+    // Advance elapsed time (keeping real duration accurate while dilating body anims during slow-mo)
+    this.elapsed += dt;
+    const phaseDuration = Math.max(0.05, phase.end - phase.start);
+    const phaseProgress = THREE.MathUtils.clamp((this.elapsed - phase.start) / phaseDuration, 0, 1);
+
+    // Maya Oliveira's Réquiem Supersônico: total arena silence during 1.2s..14.0s, dramatic return at 14.0s finger snap!
+    if (def.visualKey === 'maya_requiem') {
+      this.audioController.setArenaSilence(this.elapsed >= 1.2 && this.elapsed < 14.0);
+    }
+
+    // Phase entry triggers (SFX + subtle accent flash)
+    if (phaseIndex !== this.lastPhaseIndex) {
+      this.lastPhaseIndex = phaseIndex;
+      if (phase.sfx) {
+        const bypassSilence = def.visualKey === 'maya_requiem' && this.elapsed >= 14.0;
+        this.audioController.playCue(phase.sfx, bypassSilence);
+        this.callbacks.onSfx(phase.sfx, def);
+      }
+      if (phase.triggerImpact) {
+        this.flashAlpha = 0.85;
+      }
+    }
+
+    // Apply exact single-shot Max-HP damage ONCE when reaching impactTime
+    if (!this.damageController.isApplied() && this.elapsed >= def.impactTime) {
+      this.applyExactDamageOnce();
+    }
+
+    // Update character positions, poses, and temporary 3D transformations/summons
+    const animTime = this.elapsed * (phase.slowMo ?? 1.0);
+    this.updateChoreography(def, phase, phaseProgress, animTime, dt);
+
+    // Update dedicated Storm 3 camera controller (automatically framing colossal 4.5m/5.0m forms)
+    this.cameraController.update(
+      phase,
+      phaseProgress,
+      this.attacker.rig.root.position,
+      this.defender.rig.root.position,
+      this.forwardDir,
+      this.rightDir,
+      this.transformController.currentSubjectScale,
+      dt,
+    );
+
+    // Update 3D VFX set pieces
+    this.vfxController.update(
+      this.elapsed,
+      phase,
+      phaseProgress,
+      this.attacker.rig.root.position,
+      this.defender.rig.root.position,
+      this.camera.position,
+      dt,
+    );
+
+    // Decay HUD flash & modulate speed-lines overlay
+    this.flashAlpha = Math.max(0, this.flashAlpha - dt * 1.9);
+    const wantsSpeedLines =
+      phase.camera === 'rush_action' ||
+      phase.camera === 'launch_track' ||
+      phase.camera === 'impact_detonation';
+    this.speedLinesAlpha = damp(this.speedLinesAlpha, wantsSpeedLines ? 0.65 : 0, 8, dt);
+
+    // Complete cutscene cleanly when duration ends
+    if (this.elapsed >= def.durationSec) {
+      this.finish();
+    }
+  }
+
+  public skip(): void {
+    if (!this.active) return;
+    if (!this.damageController.isApplied()) {
+      this.applyExactDamageOnce();
+    }
+    this.finish();
+  }
+
+  public forceCancel(): void {
+    if (!this.active) return;
+    this.cleanupAndRestore(false);
+  }
+
+  public getHudState(): UltimateCutsceneHudState | null {
+    if (!this.active || !this.def || !this.attacker) return null;
+    const def = this.def;
+
+    let dialogueText: string | null = null;
+    let dialogueSpeaker: string | null = this.attacker.characterName;
+
+    if (def.dialogues && def.dialogues.length > 0) {
+      for (const cue of def.dialogues) {
+        if (this.elapsed >= cue.start && this.elapsed <= cue.end) {
+          dialogueText = cue.text;
+          dialogueSpeaker = cue.speaker || this.attacker.characterName;
+          break;
+        }
+      }
+    } else if (this.elapsed >= def.dialogueStart && this.elapsed <= def.dialogueEnd) {
+      dialogueText =
+        this.clarkSeriousMode && def.seriousDialogue ? def.seriousDialogue : def.dialogue;
+    }
+
+    return {
+      active: true,
+      attackerSide: this.attacker.side,
+      attackerName: this.attacker.characterName,
+      dialogueSpeaker,
+      title: def.title,
+      dialogue: dialogueText,
+      primaryColor: def.primaryColor,
+      accentColor: def.accentColor,
+      progress: THREE.MathUtils.clamp(this.elapsed / Math.max(0.1, def.durationSec), 0, 1),
+      flashAlpha: this.flashAlpha,
+      speedLinesAlpha: this.speedLinesAlpha,
+      impactLanded: this.damageController.isApplied(),
+    };
+  }
+
+  private applyExactDamageOnce(): void {
+    if (this.damageController.isApplied() || !this.def || !this.attacker || !this.defender) return;
+
+    const targetBox = { hp: this.defender.hp, maxHP: this.defender.maxHp };
+    const applied = this.damageController.applyOnce(
+      { id: this.attacker.studentId, level: this.attacker.level },
+      targetBox,
+    );
+    this.lastDamageApplied = applied;
+    this.flashAlpha = 0.95;
+
+    this.audioController.playCue('impact', true);
+    this.callbacks.onSfx('impact', this.def);
+    this.callbacks.onApplyDamage(
+      this.attacker.side,
+      this.defender.side,
+      applied,
+      this.def,
+    );
+    if (this.callbacks.onTemporaryArenaCrater) {
+      this.callbacks.onTemporaryArenaCrater(
+        this.defenderOrigin.clone(),
+        4.4,
+        this.def.primaryColor,
+      );
+    }
+  }
+
+  private finish(): void {
+    const atkSide = this.attacker?.side;
+    const defSide = this.defender?.side;
+    const def = this.def;
+    const dmg = this.lastDamageApplied;
+    this.cleanupAndRestore(true);
+    if (atkSide && defSide && def && this.callbacks.onComplete) {
+      this.callbacks.onComplete(atkSide, defSide, def, dmg);
+    }
+  }
+
+  private cleanupAndRestore(keepPostImpactSeparation: boolean): void {
+    this.audioController.onCutsceneEnd();
+    this.vfxController.dispose();
+    this.transformController.restore();
+    this.cameraController.restore();
+    this.damageController.reset();
+
+    if (this.attacker && this.savedAttackerPose) {
+      restorePose(this.attacker.rig, this.savedAttackerPose);
+      if (keepPostImpactSeparation) {
+        this.attacker.pos.copy(this.attackerOrigin);
+        this.attacker.rig.root.position.copy(this.attackerOrigin);
+      }
+    }
+    if (this.defender && this.savedDefenderPose) {
+      restorePose(this.defender.rig, this.savedDefenderPose);
+      if (keepPostImpactSeparation) {
+        this.defender.pos.copy(this.defenderOrigin);
+        this.defender.rig.root.position.copy(this.defenderOrigin);
+      }
+    }
+
+    this.active = false;
+    this.def = null;
+    this.attacker = null;
+    this.defender = null;
+    this.savedAttackerPose = null;
+    this.savedDefenderPose = null;
+    this.flashAlpha = 0;
+    this.speedLinesAlpha = 0;
+  }
+
+  private updateChoreography(
+    def: UltimateDefinition,
+    phase: UltimatePhaseCue,
+    p: number,
+    t: number,
+    dt: number,
+  ): void {
+    if (!this.attacker || !this.defender) return;
+    const aRig = this.attacker.rig;
+    const dRig = this.defender.rig;
+
+    // 1. World positioning along cinematic stage
+    const aPos = _vTmp1.copy(this.attackerOrigin);
+    const dPos = _vTmp2.copy(this.defenderOrigin);
+
+    if (phase.attackerPose === 'levitate_dominion') {
+      aPos.y = 2.6 + Math.sin(t * 2.6) * 0.22;
+    } else if (phase.attackerPose === 'sky_dive') {
+      const dive = Math.min(1, p * 1.35);
+      aPos.lerpVectors(
+        this.attackerOrigin.clone().setY(6.2),
+        this.defenderOrigin.clone().addScaledVector(this.forwardDir, -1.1).setY(0.9),
+        dive * dive,
+      );
+    } else if (phase.attackerPose === 'rush_combo') {
+      const rushOffset = Math.sin(t * 16) * 0.65;
+      aPos.copy(this.defenderOrigin).addScaledVector(this.forwardDir, -1.35 + rushOffset * 0.35);
+      aPos.addScaledVector(this.rightDir, Math.cos(t * 14) * 0.85);
+    } else if (phase.attackerPose === 'slingshot_pull') {
+      aPos.addScaledVector(this.forwardDir, -2.2 * Math.sin(p * Math.PI * 0.5));
+    } else if (phase.attackerPose === 'ground_slam') {
+      aPos.copy(this.defenderOrigin).addScaledVector(this.forwardDir, -1.6);
+      aPos.y = Math.max(0, Math.sin(p * Math.PI) * 1.9);
+    } else if (phase.attackerPose === 'calm_land') {
+      aPos.y = Math.max(0, (1 - p) * 1.8);
+    }
+
+    if (phase.defenderPose === 'rush_blocked') {
+      const lunge = Math.sin(p * Math.PI);
+      dPos.lerpVectors(
+        this.defenderOrigin,
+        this.attackerOrigin.clone().addScaledVector(this.forwardDir, 1.85),
+        lunge,
+      );
+    } else if (phase.defenderPose === 'lifted_air') {
+      dPos.y = 2.1 + Math.sin(t * 4.5) * 0.25;
+    } else if (phase.defenderPose === 'barrage_hit') {
+      dPos.y = 1.0 + Math.abs(Math.sin(t * 18)) * 0.45;
+      dPos.addScaledVector(this.rightDir, Math.sin(t * 36) * 0.22);
+    } else if (phase.defenderPose === 'blasted_impact') {
+      dPos.addScaledVector(this.forwardDir, p * 2.2);
+      dPos.y = Math.max(0, Math.sin(p * Math.PI) * 1.8);
+    } else if (phase.defenderPose === 'crater_down') {
+      dPos.addScaledVector(this.forwardDir, 2.2);
+      dPos.y = 0;
+    }
+
+    // Yumi Tanaka teleports defender to rapidly shifting heights & angles during 10-15s
+    if (def.visualKey === 'yumi_rifts' && this.elapsed >= 10.0 && this.elapsed < 15.0) {
+      const slot = Math.floor(this.elapsed * 2.2) % 4;
+      const heights = [2.6, 4.1, 1.8, 3.5];
+      const lateral = [-1.4, 1.5, -0.9, 1.2];
+      dPos.copy(this.defenderOrigin).addScaledVector(this.rightDir, lateral[slot]);
+      dPos.y = heights[slot];
+    }
+
+    aRig.root.position.lerp(aPos, 1 - Math.exp(-14 * dt));
+    dRig.root.position.lerp(dPos, 1 - Math.exp(-14 * dt));
+
+    const aAngle = Math.atan2(
+      dRig.root.position.x - aRig.root.position.x,
+      dRig.root.position.z - aRig.root.position.z,
+    );
+    const dAngle = aAngle + Math.PI;
+    aRig.root.rotation.y = aAngle;
+    dRig.root.rotation.y = dAngle;
+
+    // 2. Temporary 3D transformations, summons, and character-specific expressions
+    this.transformController.update(
+      this.elapsed,
+      phase,
+      p,
+      aRig.root.position,
+      dRig.root.position,
+      dt,
+    );
+
+    // 3. Apply procedural 3D articulated skeleton poses (skip human limbs if beast/titan/mahoraga/pact overrides skeleton)
+    if (!this.transformController.overridesHumanSkeleton) {
+      this.applyAttackerPose(aRig, phase.attackerPose, t, p, dt);
+    }
+    this.applyDefenderPose(dRig, phase.defenderPose, t, p, dt);
+  }
+
+  private applyAttackerPose(
+    rig: ArticulatedCharacterRig,
+    pose: UltimateActorPose,
+    t: number,
+    p: number,
+    dt: number,
+  ): void {
+    const k = 12;
+    let torsoX = 0;
+    let torsoY = 0;
+    let headX = 0;
+    let lShX = 0;
+    let lShZ = 0.15;
+    let lElX = -0.25;
+    let rShX = 0;
+    let rShZ = -0.15;
+    let rElX = -0.25;
+    let lHipX = 0;
+    let lKneeX = 0;
+    let rHipX = 0;
+    let rKneeX = 0;
+    let pelvisY = rig.basePelvisY;
+
+    switch (pose) {
+      case 'calm_focus':
+        torsoX = 0.06;
+        lShX = -0.35;
+        lElX = -0.8;
+        rShX = -0.35;
+        rElX = -0.8;
+        break;
+      case 'smirk':
+        torsoY = 0.25;
+        headX = -0.08;
+        rShX = -0.55;
+        rElX = -1.2;
+        lShZ = 0.35;
+        break;
+      case 'shout_charge':
+        torsoX = -0.22;
+        headX = -0.28;
+        lShX = -0.7;
+        lShZ = 0.85;
+        lElX = -1.1;
+        rShX = -0.7;
+        rShZ = -0.85;
+        rElX = -1.1;
+        lHipX = -0.25;
+        lKneeX = 0.45;
+        rHipX = -0.25;
+        rKneeX = 0.45;
+        pelvisY = rig.basePelvisY - 0.12;
+        break;
+      case 'hand_extend':
+        torsoY = -0.35;
+        rShX = -1.55;
+        rShZ = -0.05;
+        rElX = -0.08;
+        lShX = 0.25;
+        lElX = -0.6;
+        break;
+      case 'levitate_dominion':
+        torsoX = -0.14;
+        lShX = -0.5;
+        lShZ = 0.95;
+        lElX = -0.35;
+        rShX = -0.5;
+        rShZ = -0.95;
+        rElX = -0.35;
+        lHipX = 0.2;
+        lKneeX = 0.35;
+        rHipX = -0.15;
+        rKneeX = 0.2;
+        break;
+      case 'rush_combo': {
+        const s = Math.sin(t * 24);
+        torsoX = 0.35;
+        torsoY = s * 0.7;
+        lShX = -1.3 + s * 0.9;
+        lElX = -0.45;
+        rShX = -1.3 - s * 0.9;
+        rElX = -0.45;
+        lHipX = -0.4 + s * 0.5;
+        lKneeX = 0.55;
+        rHipX = -0.4 - s * 0.5;
+        rKneeX = 0.55;
+        break;
+      }
+      case 'uppercut_launch':
+        torsoX = -0.18;
+        torsoY = 0.45;
+        rShX = -2.45;
+        rElX = -0.35;
+        lShX = 0.45;
+        lElX = -0.8;
+        break;
+      case 'sky_dive':
+        torsoX = 0.75;
+        rShX = -2.1;
+        rElX = -0.1;
+        lShX = 0.6;
+        lHipX = -0.4;
+        lKneeX = 0.8;
+        rHipX = 0.4;
+        break;
+      case 'finger_snap':
+        torsoY = -0.25;
+        rShX = -1.35;
+        rElX = -0.85 + Math.sin(p * Math.PI) * 0.45;
+        lShX = 0.15;
+        break;
+      case 'ground_slam':
+        torsoX = 0.65;
+        lShX = -1.9 + p * 1.4;
+        rShX = -1.9 + p * 1.4;
+        lHipX = -0.55;
+        lKneeX = 0.95;
+        rHipX = -0.35;
+        rKneeX = 0.75;
+        pelvisY = rig.basePelvisY - 0.22;
+        break;
+      case 'spin_dance':
+        rig.root.rotation.y += t * 8;
+        lShZ = 1.2;
+        rShZ = -1.2;
+        torsoX = 0.15;
+        break;
+      case 'crossed_arms':
+        lShX = -0.95;
+        lShZ = -0.55;
+        lElX = -1.35;
+        rShX = -0.95;
+        rShZ = 0.55;
+        rElX = -1.35;
+        break;
+      case 'slingshot_pull':
+        torsoX = -0.35;
+        lShX = -1.5;
+        lShZ = 0.9;
+        rShX = -1.5;
+        rShZ = -0.9;
+        lHipX = -0.45;
+        lKneeX = 0.8;
+        rHipX = -0.45;
+        rKneeX = 0.8;
+        break;
+      case 'bow_victory':
+        torsoX = 0.35;
+        lShZ = 0.65;
+        rShX = -0.85;
+        rElX = -1.0;
+        break;
+      case 'calm_land':
+        torsoX = 0.08 * (1 - p);
+        lShZ = 0.2;
+        rShZ = -0.2;
+        pelvisY = rig.basePelvisY - 0.1 * (1 - p);
+        break;
+    }
+
+    rig.pelvis.position.y = damp(rig.pelvis.position.y, pelvisY, k, dt);
+    rig.torso.rotation.x = damp(rig.torso.rotation.x, torsoX, k, dt);
+    rig.torso.rotation.y = damp(rig.torso.rotation.y, torsoY, k, dt);
+    rig.head.rotation.x = damp(rig.head.rotation.x, headX, k, dt);
+    rig.leftShoulder.rotation.x = damp(rig.leftShoulder.rotation.x, lShX, k, dt);
+    rig.leftShoulder.rotation.z = damp(rig.leftShoulder.rotation.z, lShZ, k, dt);
+    rig.leftElbow.rotation.x = damp(rig.leftElbow.rotation.x, lElX, k, dt);
+    rig.rightShoulder.rotation.x = damp(rig.rightShoulder.rotation.x, rShX, k, dt);
+    rig.rightShoulder.rotation.z = damp(rig.rightShoulder.rotation.z, rShZ, k, dt);
+    rig.rightElbow.rotation.x = damp(rig.rightElbow.rotation.x, rElX, k, dt);
+    rig.leftHip.rotation.x = damp(rig.leftHip.rotation.x, lHipX, k, dt);
+    rig.leftKnee.rotation.x = damp(rig.leftKnee.rotation.x, lKneeX, k, dt);
+    rig.rightHip.rotation.x = damp(rig.rightHip.rotation.x, rHipX, k, dt);
+    rig.rightKnee.rotation.x = damp(rig.rightKnee.rotation.x, rKneeX, k, dt);
+  }
+
+  private applyDefenderPose(
+    rig: ArticulatedCharacterRig,
+    pose: UltimateDefenderPose,
+    t: number,
+    _p: number,
+    dt: number,
+  ): void {
+    const k = 12;
+    let pelvisX = 0;
+    let pelvisY = rig.basePelvisY;
+    let torsoX = 0;
+    let headY = 0;
+    let lShX = -0.5;
+    let lShZ = 0.35;
+    let rShX = -0.5;
+    let rShZ = -0.35;
+    let lHipX = 0;
+    let lKneeX = 0;
+    let rHipX = 0;
+    let rKneeX = 0;
+
+    switch (pose) {
+      case 'alert':
+        torsoX = 0.14;
+        lShX = -1.0;
+        rShX = -1.0;
+        break;
+      case 'rush_blocked':
+        torsoX = 0.45;
+        rShX = -1.8;
+        lShX = 0.4;
+        lHipX = -0.45;
+        lKneeX = 0.6;
+        break;
+      case 'trapped_ground':
+        torsoX = 0.25;
+        lShX = -0.85;
+        lShZ = 0.9;
+        rShX = -0.85;
+        rShZ = -0.9;
+        pelvisY = rig.basePelvisY - 0.15;
+        break;
+      case 'lifted_air':
+        torsoX = -0.32;
+        lShX = -1.6;
+        lShZ = 0.7;
+        rShX = -1.6;
+        rShZ = -0.7;
+        lHipX = 0.25 + Math.sin(t * 10) * 0.2;
+        lKneeX = 0.6;
+        rHipX = 0.25 - Math.sin(t * 10) * 0.2;
+        rKneeX = 0.6;
+        break;
+      case 'barrage_hit': {
+        const j = Math.sin(t * 28);
+        torsoX = -0.45 + j * 0.25;
+        headY = j * 0.5;
+        lShX = -1.2 + j * 0.6;
+        lShZ = 1.0;
+        rShX = -1.2 - j * 0.6;
+        rShZ = -1.0;
+        break;
+      }
+      case 'frozen_still':
+        torsoX = 0.12;
+        lShX = -0.9;
+        rShX = -0.9;
+        break;
+      case 'disoriented':
+        headY = Math.sin(t * 6.5) * 0.85;
+        torsoX = 0.18;
+        lShX = -0.7;
+        rShX = -0.7;
+        break;
+      case 'blasted_impact':
+        pelvisX = -0.95;
+        torsoX = -0.45;
+        lShX = -2.0;
+        lShZ = 0.9;
+        rShX = -2.0;
+        rShZ = -0.9;
+        lHipX = 0.35;
+        rHipX = 0.35;
+        break;
+      case 'crater_down':
+        pelvisX = -Math.PI / 2 + 0.12;
+        pelvisY = 0.24;
+        torsoX = 0.08;
+        lShZ = 0.85;
+        rShZ = -0.85;
+        break;
+    }
+
+    rig.pelvis.rotation.x = damp(rig.pelvis.rotation.x, pelvisX, k, dt);
+    rig.pelvis.position.y = damp(rig.pelvis.position.y, pelvisY, k, dt);
+    rig.torso.rotation.x = damp(rig.torso.rotation.x, torsoX, k, dt);
+    rig.head.rotation.y = damp(rig.head.rotation.y, headY, k, dt);
+    rig.leftShoulder.rotation.x = damp(rig.leftShoulder.rotation.x, lShX, k, dt);
+    rig.leftShoulder.rotation.z = damp(rig.leftShoulder.rotation.z, lShZ, k, dt);
+    rig.rightShoulder.rotation.x = damp(rig.rightShoulder.rotation.x, rShX, k, dt);
+    rig.rightShoulder.rotation.z = damp(rig.rightShoulder.rotation.z, rShZ, k, dt);
+    rig.leftHip.rotation.x = damp(rig.leftHip.rotation.x, lHipX, k, dt);
+    rig.leftKnee.rotation.x = damp(rig.leftKnee.rotation.x, lKneeX, k, dt);
+    rig.rightHip.rotation.x = damp(rig.rightHip.rotation.x, rHipX, k, dt);
+    rig.rightKnee.rotation.x = damp(rig.rightKnee.rotation.x, rKneeX, k, dt);
+  }
+}

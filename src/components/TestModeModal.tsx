@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, Dumbbell, Flame, Sparkles } from 'lucide-react';
+import { ArrowLeft, BookOpen, Dumbbell, Flame, Magnet, Sparkles } from 'lucide-react';
 
 interface TestModeModalProps {
+  onOpenPedroLViewer: () => void;
   onOpenClarkViewer: () => void;
   onOpenMaikeViewer: () => void;
   onOpenMorkaiViewer: () => void;
@@ -10,6 +11,7 @@ interface TestModeModalProps {
 }
 
 export const TestModeModal: React.FC<TestModeModalProps> = ({
+  onOpenPedroLViewer,
   onOpenClarkViewer,
   onOpenMaikeViewer,
   onOpenMorkaiViewer,
@@ -38,8 +40,30 @@ export const TestModeModal: React.FC<TestModeModalProps> = ({
           </button>
         </div>
 
-        {/* 4 Dedicated Test Stations */}
+        {/* Dedicated 3D Lab & Encyclopedia Test Stations */}
         <div className="grid grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-5">
+          <button
+            onClick={onOpenPedroLViewer}
+            className="flex flex-col items-start justify-between gap-3 border border-cyan-400/85 bg-[#0a1828] p-4 text-left transition-colors hover:border-amber-400 hover:bg-[#0f243b] sm:col-span-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center border border-amber-400/80 bg-cyan-600 text-white">
+                <Magnet className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-display text-sm font-extrabold text-white">
+                  Pedro L 3D — Magnetismo (Estilo Storm 3)
+                </div>
+                <div className="text-[11px] text-cyan-300">
+                  1,83 m · 78 kg · Nv. 1–100 · Armadura, 100 Esferas Incandescentes, Planetário &amp; Exportar .GLB
+                </div>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-300">
+              Inspecione Pedro L em 360° com cel-shading anime, olhos pretos em todos os níveis, 8 expressões faciais, Voo, Escudo Magnético, Ponta de Ferro Líquido em morph real, Armadura Magnética, Esferas Incandescentes, Domínio Urbano e Soberania Planetária.
+            </p>
+          </button>
+
           <button
             onClick={onOpenClarkViewer}
             className="flex flex-col items-start justify-between gap-3 border border-[#C51B2D]/80 bg-[#1b0e14] p-4 text-left transition-colors hover:border-amber-400 hover:bg-[#261119]"

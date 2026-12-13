@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Swords, X } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Sparkles, Swords, X } from 'lucide-react';
 import { StudentAttributes, StudentRecord } from '../types/game';
 import {
   ATTRIBUTE_LABELS,
@@ -39,6 +39,11 @@ import {
   getClarkNextAbility,
   getLiftingCapacity,
 } from '../engine/clarkSystem';
+import {
+  getUltimateDamageRatio,
+  getUltimateDefinition,
+  getUltimateUnlockLevel,
+} from '../engine/ultimates/ultimateRegistry';
 
 interface RosterViewProps {
   students: StudentRecord[];
@@ -53,6 +58,7 @@ interface RosterViewProps {
   onRerollAllPowers: (use200: boolean) => void;
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
+  onToggleStudentUltimate?: (studentId: string) => void;
   onResetSave?: () => void;
   gameDay: number;
   onAdvanceGameDay: () => void;
@@ -71,6 +77,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRerollAllPowers,
   onRerollSinglePower,
   onRestoreOriginalPowers,
+  onToggleStudentUltimate,
   onResetSave,
   gameDay,
   onAdvanceGameDay,
@@ -520,6 +527,118 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   </div>
                   {trainNotice && <p className="text-xs font-medium text-emerald-400">{trainNotice}</p>}
                 </div>
+
+                {/* MEGA ATAQUE — Exclusive Real-Time 3D Superattack Option & Description */}
+                {(() => {
+                  const ult = getUltimateDefinition(selected.id);
+                  const unlockLv = getUltimateUnlockLevel(selected.id);
+                  const isUnlocked = studentLevel >= unlockLv;
+                  const isEnabled = selected.ultimateEnabled !== false;
+                  const damagePct = Math.round(getUltimateDamageRatio(selected.id, studentLevel) * 100);
+                  return (
+                    <div
+                      className="border bg-[#101622] p-3.5"
+                      style={{
+                        borderColor: isUnlocked && isEnabled ? `${ult.primaryColor}99` : '#334155',
+                      }}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: ult.primaryColor }} />
+                            <span
+                              className="font-display text-xs font-bold tracking-widest uppercase"
+                              style={{ color: ult.primaryColor }}
+                            >
+                              Mega Ataque
+                            </span>
+                            <span
+                              className={`border px-1.5 py-0.5 font-mono-num text-[10px] font-bold uppercase ${
+                                isUnlocked
+                                  ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                                  : 'border-amber-500/50 bg-amber-500/10 text-amber-300'
+                              }`}
+                            >
+                              {isUnlocked ? 'Desbloqueado' : `Requer Nv.${unlockLv}`}
+                            </span>
+                          </div>
+                          <h4 className="mt-1 font-display text-base font-bold text-white">
+                            {ult.title}
+                          </h4>
+                        </div>
+
+                        {onToggleStudentUltimate && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleStudentUltimate(selected.id)}
+                            className={`shrink-0 border px-3 py-1.5 text-xs font-bold transition-colors ${
+                              isEnabled
+                                ? 'border-emerald-400 bg-emerald-600/25 text-emerald-200 hover:bg-emerald-600/35'
+                                : 'border-slate-600 bg-[#141b26] text-slate-400 hover:border-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            {isEnabled ? 'Mega Ataque: ATIVO' : 'Mega Ataque: DESATIVADO'}
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="mt-2 text-xs leading-relaxed text-slate-200">
+                        {ult.description}
+                      </p>
+
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="border border-slate-800 bg-[#0b1019] px-2.5 py-1.5 text-[11px]">
+                          <div className="text-[10px] tracking-wider text-slate-400 uppercase">Desbloqueio</div>
+                          <div className="mt-0.5 font-mono-num font-bold text-amber-300">
+                            Nível {unlockLv} {isUnlocked ? '✓' : `(faltam ${unlockLv - studentLevel})`}
+                          </div>
+                        </div>
+                        <div className="border border-slate-800 bg-[#0b1019] px-2.5 py-1.5 text-[11px]">
+                          <div className="text-[10px] tracking-wider text-slate-400 uppercase">Dano Fixo</div>
+                          <div className="mt-0.5 font-mono-num font-bold text-rose-300">
+                            {damagePct}% da Vida Máxima
+                            {selected.id === 'luke' && (
+                              <span className="ml-1 text-[10px] font-normal text-slate-400">
+                                (30%/50%/70%)
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="border border-slate-800 bg-[#0b1019] px-2.5 py-1.5 text-[11px]">
+                          <div className="text-[10px] tracking-wider text-slate-400 uppercase">Cutscene 3D</div>
+                          <div className="mt-0.5 font-mono-num font-bold text-sky-300">
+                            {ult.durationSec}s em tempo real · 1×/luta
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 border-t border-slate-800/80 pt-2 text-[11px] italic text-slate-300">
+                        {ult.dialogues && ult.dialogues.length > 0 ? (
+                          <div className="space-y-0.5">
+                            {ult.dialogues.map((d, idx) => (
+                              <div key={idx}>
+                                <span className="not-italic font-semibold text-fuchsia-300">
+                                  {d.speaker || selected.name}:
+                                </span>{' '}
+                                &ldquo;{d.text}&rdquo;
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="not-italic font-semibold text-amber-200">Fala:</span>{' '}
+                            &ldquo;{ult.dialogue}&rdquo;
+                            {ult.seriousDialogue && (
+                              <span className="ml-2 text-slate-400">
+                                (Sério: &ldquo;{ult.seriousDialogue}&rdquo;)
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Mahoraga Persistent Dharma Wheel Adaptations */}
                 {(selected.powerId === 'mahoraga_adaptacao' || selected.id === 'vilao_mahoraga') && (

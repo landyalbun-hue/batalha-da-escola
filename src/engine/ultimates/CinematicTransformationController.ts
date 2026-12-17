@@ -75,6 +75,7 @@ export class CinematicTransformationController {
   private def: UltimateDefinition | null = null;
   private saved: SavedTransformState | null = null;
   private clarkSeriousMode = false;
+  private attackerLevel = 1;
 
   // Temporary cinematic summons (strictly disposed on restore!)
   private tempGroup = new THREE.Group();
@@ -97,11 +98,13 @@ export class CinematicTransformationController {
     attackerOrigin: THREE.Vector3,
     defenderOrigin: THREE.Vector3,
     clarkSeriousMode: boolean,
+    attackerLevel = 1,
   ): void {
     this.restore();
     this.rig = rig;
     this.def = def;
     this.clarkSeriousMode = clarkSeriousMode;
+    this.attackerLevel = attackerLevel;
     this.currentSubjectScale = 1.0;
     this.overridesHumanSkeleton = false;
 
@@ -138,27 +141,52 @@ export class CinematicTransformationController {
     // Spawn temporary 3D summons for Morkai (MANDATORY 4.50m Mega Kaiju) & Maike (5.00m Obsidian Void Titan)
     this.scene.add(this.tempGroup);
 
-    if (def.visualKey === 'morkai_kaiju') {
+    if (def.visualKey === 'morkai_kaiju' || def.visualKey === 'u2_morkai_apocalypse') {
       // MANDATORY RULE: Always spawn the full 4.50m Mega Evolution Kaiju regardless of Morkai's level!
       this.morkaiMegaKaiju = buildKaijuRig(5, true);
       this.morkaiMegaKaiju.root.position.copy(attackerOrigin).add(new THREE.Vector3(0, 0, -1.6));
       this.morkaiMegaKaiju.root.visible = false;
       this.tempGroup.add(this.morkaiMegaKaiju.root);
     } else if (def.visualKey === 'maike_void') {
-      this.maikeVoidTextures = [];
-      this.maikeVoidTitan = buildVoidTitanRig(this.maikeVoidTextures);
-      this.maikeVoidTitan.root.position.copy(attackerOrigin);
-      this.maikeVoidTitan.root.visible = false;
-      this.tempGroup.add(this.maikeVoidTitan.root);
+      // Maike U1 3-Tier Rule: Lv.5-9 physical, Lv.10-99 Void Dimension, Lv.100 Void Titan
+      if (this.attackerLevel >= 100) {
+        this.maikeVoidTextures = [];
+        this.maikeVoidTitan = buildVoidTitanRig(this.maikeVoidTextures);
+        this.maikeVoidTitan.root.position.copy(attackerOrigin);
+        this.maikeVoidTitan.root.visible = false;
+        this.tempGroup.add(this.maikeVoidTitan.root);
+      }
 
-      this.maikeVoidDim = buildVoidDimensionSceneGroup(true);
-      this.maikeVoidDim.group.position.set(
-        (attackerOrigin.x + defenderOrigin.x) * 0.5,
-        0,
-        (attackerOrigin.z + defenderOrigin.z) * 0.5,
-      );
-      this.maikeVoidDim.group.visible = false;
-      this.tempGroup.add(this.maikeVoidDim.group);
+      if (this.attackerLevel >= 10) {
+        this.maikeVoidDim = buildVoidDimensionSceneGroup(true);
+        this.maikeVoidDim.group.position.set(
+          (attackerOrigin.x + defenderOrigin.x) * 0.5,
+          0,
+          (attackerOrigin.z + defenderOrigin.z) * 0.5,
+        );
+        this.maikeVoidDim.group.visible = false;
+        this.tempGroup.add(this.maikeVoidDim.group);
+      }
+    } else if (def.visualKey === 'u2_maike_abyss') {
+      // Maike U2 Rule:
+      // Lv. 1-9: Pure physical/evasion alternative (no Void Dimension, no Titan, preserves lore!)
+      // Lv. 10+: Void Dimension + purely cinematic Void Titan Nhar'Zul behind Maike!
+      if (this.attackerLevel >= 10) {
+        this.maikeVoidTextures = [];
+        this.maikeVoidTitan = buildVoidTitanRig(this.maikeVoidTextures);
+        this.maikeVoidTitan.root.position.copy(attackerOrigin);
+        this.maikeVoidTitan.root.visible = false;
+        this.tempGroup.add(this.maikeVoidTitan.root);
+
+        this.maikeVoidDim = buildVoidDimensionSceneGroup(true);
+        this.maikeVoidDim.group.position.set(
+          (attackerOrigin.x + defenderOrigin.x) * 0.5,
+          0,
+          (attackerOrigin.z + defenderOrigin.z) * 0.5,
+        );
+        this.maikeVoidDim.group.visible = false;
+        this.tempGroup.add(this.maikeVoidDim.group);
+      }
     }
   }
 
@@ -448,11 +476,13 @@ export class CinematicTransformationController {
     }
 
     // -----------------------------------------------------------------------
-    // 40. MAIKE — Scared Human (0-15s) -> 5.00m Obsidian Void Titan Nhar'Zul (15-30s) -> Scared Human (30-33s)
+    // 40. MAIKE — 3-Tier Superattack (Lv.5-9 Physical / Lv.10-99 Dimensional / Lv.100 Void Titan!)
     // -----------------------------------------------------------------------
-    if (key === 'maike_void' && this.maikeVoidTitan) {
-      const inVoid = elapsed >= 9.0 && elapsed <= 30.0;
-      const isTitan = elapsed >= 15.0 && elapsed <= 30.0;
+    if (key === 'maike_void') {
+      const canVoid = this.attackerLevel >= 10;
+      const canTitan = this.attackerLevel >= 100 && Boolean(this.maikeVoidTitan);
+      const inVoid = canVoid && elapsed >= 9.0 && elapsed <= 30.0;
+      const isTitan = canTitan && elapsed >= 15.0 && elapsed <= 30.0;
 
       if (this.maikeVoidDim) {
         this.maikeVoidDim.group.visible = inVoid;
@@ -464,32 +494,328 @@ export class CinematicTransformationController {
         }
       }
 
-      // Trembling scared hands for human Maike during 0-4s and 30-33s
       if (!isTitan && (elapsed < 4.0 || elapsed > 30.0)) {
         rig.leftShoulder.rotation.x = -0.9 + Math.sin(elapsed * 32) * 0.08;
         rig.rightShoulder.rotation.x = -0.9 + Math.cos(elapsed * 32) * 0.08;
       }
 
       rig.pelvis.visible = !isTitan;
-      this.maikeVoidTitan.root.visible = isTitan;
-      if (isTitan) {
-        this.maikeVoidTitan.root.position.copy(attackerPos);
-        this.maikeVoidTitan.root.lookAt(defenderPos.x, attackerPos.y, defenderPos.z);
-        const tClip: AnimClip =
-          elapsed < 20 ? 'titan_roar' : elapsed < 25 ? 'titan_smash' : 'heavy';
-        animateVoidTitanSkeleton(
-          this.maikeVoidTitan,
-          tClip,
+      if (this.maikeVoidTitan) {
+        this.maikeVoidTitan.root.visible = isTitan;
+        if (isTitan) {
+          this.maikeVoidTitan.root.position.copy(attackerPos);
+          this.maikeVoidTitan.root.lookAt(defenderPos.x, attackerPos.y, defenderPos.z);
+          const tClip: AnimClip =
+            elapsed < 20 ? 'titan_roar' : elapsed < 25 ? 'titan_smash' : 'heavy';
+          animateVoidTitanSkeleton(
+            this.maikeVoidTitan,
+            tClip,
+            elapsed,
+            elapsed,
+            dt,
+            0,
+            elapsed < 20 ? 'rugido' : 'dominante',
+            false,
+          );
+          this.currentSubjectScale = 2.15;
+          this.overridesHumanSkeleton = true;
+        }
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 41. VX (JONATHAN) — 4-Element Sovereign Expressions & Hair Breeze (preserves selected skin!)
+    // -----------------------------------------------------------------------
+    if (key === 'vx_elements' && rig.vxRig) {
+      if (elapsed < 2.0) {
+        rig.vxRig.setExpression('confiante');
+      } else if (elapsed < 6.0) {
+        rig.vxRig.setExpression('determinada');
+      } else if (elapsed < 14.0) {
+        rig.vxRig.setExpression('irritada');
+      } else if (elapsed < 19.0) {
+        rig.vxRig.setExpression('determinada');
+      } else {
+        rig.vxRig.setExpression('provocadora');
+      }
+      rig.vxRig.frontHairGroup.rotation.x = Math.sin(elapsed * 11) * 0.12;
+      rig.vxRig.frontHairGroup.rotation.z = Math.cos(elapsed * 8) * 0.08;
+    }
+
+    // =========================================================================
+    // ULTIMATE 2 (DESPERTAR DE EMERGÊNCIA) EXCLUSIVE 3D TRANSFORMATIONS
+    // =========================================================================
+
+    // U2: PEDRO L — Pure black eyes ALWAYS, intense focus -> fury -> calm
+    if (key === 'u2_pedro_rupture' && rig.pedroLRig) {
+      let expr: PedroLExpression = 'serio';
+      if (elapsed < 3.0) expr = 'focado';
+      else if (elapsed < 10.0) expr = 'determinado';
+      else if (elapsed < 18.0) expr = 'irritado';
+      else if (elapsed < 21.0) expr = 'focado';
+      else expr = 'neutro';
+      rig.pedroLRig.setExpression(expr);
+    }
+
+    // U2: CLARK KENNY — Removes sunglasses at 0-3s if intact, switches to serious expression
+    if (key === 'u2_clark_colossus' && rig.clarkRig) {
+      if (elapsed >= 1.1) {
+        rig.clarkRig.headGlassesGroup.visible = false;
+      }
+      const expr: ClarkExpression = elapsed < 1.1 ? 'focused' : elapsed < 21.0 ? 'serious' : 'confident';
+      if (rig.clarkRig.currentExpression !== expr) {
+        rig.clarkRig.currentExpression = expr;
+        rig.clarkRig.faceMat.map = rig.clarkRig.faceTextures[expr];
+        rig.clarkRig.faceMat.needsUpdate = true;
+      }
+    }
+
+    // U2: LUKE (30s) — Intangibility shimmer during 6-9s (preserves white hair, magenta eyes, white uniform!)
+    if (key === 'u2_luke_judgment') {
+      const intangible = elapsed >= 6.0 && elapsed < 9.5;
+      for (let i = 0; i < rig.bodyMaterials.length; i++) {
+        const m = rig.bodyMaterials[i];
+        m.transparent = intangible;
+        m.opacity = intangible ? 0.52 + Math.sin(elapsed * 18) * 0.16 : 1.0;
+      }
+    }
+
+    // U2: BILL — Panda (3-6s) -> Gorilla (6-10s) -> Rhino (10-14s) -> T-Rex (14-21s) -> Human (21-22s)
+    if (key === 'u2_bill_alpha' && rig.beastForms) {
+      let activeBeast: BeastForm = 'none';
+      let beastClip: AnimClip = 'idle';
+      if (elapsed >= 3 && elapsed < 6) {
+        activeBeast = 'panda';
+        beastClip = 'heavy';
+        this.currentSubjectScale = 1.25;
+      } else if (elapsed >= 6 && elapsed < 10) {
+        activeBeast = 'gorilla';
+        beastClip = 'punch';
+        this.currentSubjectScale = 1.38;
+      } else if (elapsed >= 10 && elapsed < 14) {
+        activeBeast = 'rhino';
+        beastClip = 'run';
+        this.currentSubjectScale = 1.5;
+      } else if (elapsed >= 14 && elapsed < 21) {
+        activeBeast = 'trex';
+        beastClip = elapsed < 18 ? 'charge' : 'heavy';
+        this.currentSubjectScale = 1.9;
+      }
+
+      rig.pelvis.visible = activeBeast === 'none';
+      for (const k of ['gorilla', 'panda', 'rhino', 'trex'] as Array<Exclude<BeastForm, 'none'>>) {
+        const bf = rig.beastForms[k];
+        bf.root.visible = k === activeBeast;
+        if (k === activeBeast) {
+          animateBeastForm(bf, k, beastClip, elapsed, elapsed, dt, 0);
+        }
+      }
+      this.overridesHumanSkeleton = activeBeast !== 'none';
+    }
+
+    // U2: PROF. JACK — Infinity barrier active across Horizon Collapse
+    if (key === 'u2_jack_horizon' && rig.infinityRig) {
+      const mugenActive = elapsed >= 2.5 && elapsed < 21.0;
+      animateInfinityRig(rig.infinityRig, mugenActive, elapsed, dt, Math.max(0, attackerPos.y));
+    }
+
+    // U2: LEE — Green (3-6s) -> Blue (6-10s) -> Crimson 8th Gate (10-21s) -> Exhausted (21-22s)
+    if (key === 'u2_lee_ascension' && rig.eightGatesRig) {
+      let gateStage = 0;
+      if (elapsed >= 3 && elapsed < 6) gateStage = 3;
+      else if (elapsed >= 6 && elapsed < 10) gateStage = 6;
+      else if (elapsed >= 10 && elapsed < 21) gateStage = 8;
+      animateEightGatesRig(
+        rig.eightGatesRig,
+        rig.bodyMaterials,
+        gateStage,
+        elapsed,
+        dt,
+        Math.max(0, attackerPos.y),
+      );
+    }
+
+    // U2: MALAKOR (30s) — General Divino manifestation (18-29s) + Dharma Wheel (ZERO permanent immunity granted!)
+    if (key === 'u2_malakor_extinction' && rig.mahoragaRig) {
+      const transformed = elapsed >= 18.0 && elapsed < 29.2;
+      rig.pelvis.visible = !transformed;
+      rig.mahoragaRig.root.visible = transformed;
+      if (transformed) {
+        const grow = THREE.MathUtils.clamp((elapsed - 18.0) / 2.2, 0.45, 1.08);
+        rig.mahoragaRig.root.scale.setScalar(grow);
+        const mClip: AnimClip = elapsed < 21 ? 'charge' : elapsed < 25 ? 'heavy' : 'cast';
+        const wheelAngle = elapsed < 21 ? Math.PI * 0.5 : elapsed < 25 ? Math.PI * 1.25 : Math.PI * 2.25;
+        animateMahoragaRig(
+          rig.mahoragaRig,
+          mClip,
           elapsed,
           elapsed,
           dt,
           0,
-          elapsed < 20 ? 'rugido' : 'dominante',
-          false,
+          wheelAngle,
+          phaseProgress > 0.1 && phaseProgress < 0.45 ? 1 : 0,
         );
-        this.currentSubjectScale = 2.15;
+        this.currentSubjectScale = 1.5;
         this.overridesHumanSkeleton = true;
       }
+    }
+
+    // U2: BRUTUS — Instant hypertrophy (0-3s) -> Colossal titan form (3-21s) -> Restore (21-22s)
+    if (key === 'u2_brutus_destruction' && rig.muscleGrowthRig) {
+      let stage = 0;
+      if (elapsed < 3) stage = 2;
+      else if (elapsed < 21) stage = 4;
+      animateMuscleGrowthRig(rig, rig.muscleGrowthRig, stage, elapsed, dt);
+      this.currentSubjectScale = stage >= 4 ? 1.7 : stage >= 2 ? 1.3 : 1.0;
+    }
+
+    // U2: MORKAI — Mandatory temporary 4.50m Mega Evolution Kaiju (3-21s, regardless of level!), restores cleanly at 21s
+    if (key === 'u2_morkai_apocalypse' && this.morkaiMegaKaiju) {
+      const kRig = this.morkaiMegaKaiju;
+      const summoned = elapsed >= 2.8 && elapsed < 21.4;
+      kRig.root.visible = summoned;
+      if (summoned) {
+        let stage = 5;
+        let isMega = true;
+        let megaSeq = -1;
+        let kClip: KaijuAnimClip = 'idle';
+
+        if (elapsed < 6.0) {
+          const evoP = THREE.MathUtils.clamp((elapsed - 2.8) / 3.2, 0, 1);
+          stage = Math.min(5, Math.floor(2 + evoP * 4));
+          megaSeq = evoP * 3.0;
+          kClip = 'mega_evolve';
+        } else if (elapsed < 10.0) {
+          kClip = 'claw';
+        } else if (elapsed < 14.0) {
+          kClip = 'shock_shot';
+        } else if (elapsed < 18.0) {
+          kClip = 'claw';
+        } else {
+          kClip = 'breath';
+        }
+
+        const rushP =
+          elapsed >= 14.0 && elapsed < 18.0 ? Math.sin(((elapsed - 14.0) / 4.0) * Math.PI) : 0;
+        kRig.root.position.lerpVectors(
+          attackerPos.clone().add(new THREE.Vector3(0, 0, -1.6)),
+          defenderPos.clone().add(new THREE.Vector3(-1.7, 0, 0)),
+          rushP * 0.72,
+        );
+        kRig.root.lookAt(defenderPos.x, 0, defenderPos.z);
+
+        animateKaijuRig(kRig, {
+          stage,
+          isMega,
+          clip: kClip,
+          clipTime: elapsed,
+          elapsed,
+          dt,
+          electricityEnabled: true,
+          megaSequenceTime: megaSeq,
+        });
+        this.currentSubjectScale = 2.08;
+      }
+    }
+
+    // U2: MISTUSHI — Demon (3-10s) -> Angel with Wings (10-21s) -> Restore prior form (21-22s), ZERO pact charges consumed!
+    if (key === 'u2_mistushi_eclipse' && rig.mistushiRig) {
+      let pact: MistushiPactForm = 'human';
+      let mClip: AnimClip = 'idle';
+      let tProg = 0;
+      let tTarget: MistushiPactForm = 'human';
+
+      if (elapsed < 3) {
+        pact = 'human';
+      } else if (elapsed < 10) {
+        pact = 'demon';
+        tTarget = 'demon';
+        tProg = elapsed < 4.4 ? (elapsed - 3) / 1.4 : 0;
+        mClip = elapsed < 6 ? 'charge' : 'punch';
+      } else if (elapsed < 21) {
+        pact = 'angel';
+        tTarget = 'angel';
+        tProg = elapsed < 11.4 ? (elapsed - 10) / 1.4 : 0;
+        mClip = elapsed < 18 ? 'cast' : 'heavy';
+      } else {
+        pact = this.saved?.mistushiForm || 'human';
+      }
+
+      animateMistushiRig(
+        rig,
+        rig.mistushiRig,
+        {
+          pact,
+          transformProgress: tProg,
+          transformTarget: tTarget,
+          furyActive: pact === 'demon',
+          regenActive: pact === 'angel',
+        },
+        mClip,
+        elapsed,
+        elapsed,
+        dt,
+        Math.max(0, attackerPos.y),
+      );
+      this.overridesHumanSkeleton = pact !== 'human';
+    }
+
+    // U2: MAIKE — Lv.<10 physical/evasion ONLY; Lv.10+ Intangibility (3-6s) + Void Dimension (6-21s) + Cinematic Titan behind Maike (14-21s)
+    if (key === 'u2_maike_abyss' && this.attackerLevel >= 10) {
+      const intangible = elapsed >= 3.0 && elapsed < 6.2;
+      for (let i = 0; i < rig.bodyMaterials.length; i++) {
+        const m = rig.bodyMaterials[i];
+        m.transparent = intangible;
+        m.opacity = intangible ? 0.35 + Math.sin(elapsed * 20) * 0.18 : 1.0;
+      }
+
+      const inVoid = elapsed >= 6.0 && elapsed < 21.2;
+      const showTitanBehind = elapsed >= 14.0 && elapsed < 21.2 && Boolean(this.maikeVoidTitan);
+
+      if (this.maikeVoidDim) {
+        this.maikeVoidDim.group.visible = inVoid;
+        if (inVoid) {
+          this.maikeVoidDim.monoliths.forEach((m) => {
+            m.mesh.position.y = m.baseY + Math.sin(elapsed * m.speed + m.phase) * 0.7;
+            m.mesh.rotation.y += dt * 0.18;
+          });
+        }
+      }
+
+      // Keep Maike's human body visible in foreground while Void Titan looms dramatically behind him!
+      if (this.maikeVoidTitan) {
+        this.maikeVoidTitan.root.visible = showTitanBehind;
+        if (showTitanBehind) {
+          const backDir = attackerPos.clone().sub(defenderPos).setY(0);
+          if (backDir.lengthSq() < 0.01) backDir.set(-1, 0, 0);
+          else backDir.normalize();
+          this.maikeVoidTitan.root.position.copy(attackerPos).addScaledVector(backDir, 2.6);
+          this.maikeVoidTitan.root.lookAt(defenderPos.x, attackerPos.y, defenderPos.z);
+          const tClip: AnimClip = elapsed < 18.0 ? 'titan_roar' : 'titan_smash';
+          animateVoidTitanSkeleton(
+            this.maikeVoidTitan,
+            tClip,
+            elapsed,
+            elapsed,
+            dt,
+            0,
+            elapsed < 18.0 ? 'rugido' : 'dominante',
+            false,
+          );
+          this.currentSubjectScale = 2.0;
+        }
+      }
+    }
+
+    // U2: VX (JONATHAN) — 4-Element Sovereign Expressions & Hair Breeze (preserves selected skin!)
+    if (key === 'u2_vx_cataclysm' && rig.vxRig) {
+      if (elapsed < 3.0) rig.vxRig.setExpression('confiante');
+      else if (elapsed < 10.0) rig.vxRig.setExpression('determinada');
+      else if (elapsed < 18.0) rig.vxRig.setExpression('irritada');
+      else if (elapsed < 21.0) rig.vxRig.setExpression('determinada');
+      else rig.vxRig.setExpression('confiante');
+      rig.vxRig.frontHairGroup.rotation.x = Math.sin(elapsed * 12) * 0.14;
+      rig.vxRig.frontHairGroup.rotation.z = Math.cos(elapsed * 9) * 0.09;
     }
   }
 

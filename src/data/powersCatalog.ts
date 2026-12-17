@@ -1014,6 +1014,40 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
       { name: 'Colapso Dimensional', unlockRank: 'EX', unlockLevel: 100, energyCost: 42, cooldown: 8.5, range: 14.5, damageMultiplier: 3.15, kind: 'area', description: 'Titã 5m (Suprema): Vórtice de sucção e colapso espacial com preparação interrompível.' },
     ],
   },
+  {
+    id: 'controle_quatro_elementos',
+    name: 'Controle dos Quatro Elementos',
+    rarity: 'Mítico',
+    archetype: 'area_control',
+    environmentBonus: 'none',
+    colorHex: '#ef4444',
+    secondaryHex: '#0ea5e9',
+    baseEnergyCost: 14,
+    baseRange: 11.5,
+    baseCooldown: 2.3,
+    weakness: 'Alternar os quatro elementos sob pressão exige ritmo tático rigoroso e gestão inteligente de recargas.',
+    combatBehavior: 'Analisa distância, velocidade do oponente e janelas de contra-ataque para encadear Fogo, Água, Terra e Ar em combos fluidos sem repetir golpes.',
+    evolutionPotential: 'Nv.1 Domínio Inicial → Nv.5 Superataque Soberania Elemental (25% fixo) → Nv.10 Precisão → Nv.20 Recarga → Nv.30 Alcance → Nv.40 Troca Elemental → Nv.50 Combos → Nv.70 Mestre da Natureza → Nv.85 Soberania dos Elementos → Nv.100 Domínio Elemental Absoluto.',
+    isInitial30: true,
+    techniques: [
+      // FOGO (3 ataques)
+      { name: 'Punho Incandescente', unlockRank: 'F', unlockLevel: 1, energyCost: 14, cooldown: 2.8, range: 4.4, damageMultiplier: 1.48, kind: 'melee', description: 'Fogo · Curto alcance: Envolve o punho em chamas intensas e desfere soco explosivo que causa queimadura e interrompe o ataque inimigo.' },
+      { name: 'Dragão Carmesim', unlockRank: 'F', unlockLevel: 1, energyCost: 22, cooldown: 4.8, range: 13.5, damageMultiplier: 1.72, kind: 'projectile', description: 'Fogo · Longo alcance: Dispara um dragão de fogo em direção ao alvo que explode violentamente ao atingir.' },
+      { name: 'Inferno Circular', unlockRank: 'F', unlockLevel: 1, energyCost: 20, cooldown: 4.4, range: 7.2, damageMultiplier: 1.58, kind: 'area', description: 'Fogo · Área: Expande um anel de fogo ao redor de VX, afastando e queimando oponentes próximos.' },
+      // ÁGUA (3 ataques)
+      { name: 'Lâmina Aquática', unlockRank: 'F', unlockLevel: 1, energyCost: 14, cooldown: 2.4, range: 11.0, damageMultiplier: 1.38, kind: 'projectile', description: 'Água · Médio alcance: Dispara uma lâmina pressurizada de água de altíssima velocidade.' },
+      { name: 'Prisão Oceânica', unlockRank: 'F', unlockLevel: 1, energyCost: 20, cooldown: 5.4, range: 10.0, damageMultiplier: 1.25, kind: 'debuff', description: 'Água · Controle: Envolve o adversário em uma esfera de água imobilizando-o temporariamente (reduzido pela resistência do alvo).' },
+      { name: 'Tsunami Imperial', unlockRank: 'F', unlockLevel: 1, energyCost: 26, cooldown: 6.2, range: 13.0, damageMultiplier: 1.85, kind: 'area', description: 'Água · Longo alcance/Área: Invoca uma grande onda de água que avança pela arena derrubando e arremessando o inimigo.' },
+      // TERRA (3 ataques)
+      { name: 'Punho Titânico', unlockRank: 'F', unlockLevel: 1, energyCost: 16, cooldown: 3.2, range: 4.5, damageMultiplier: 1.62, kind: 'melee', description: 'Terra · Curto alcance: Reveste o braço com rochas maciças para um golpe pesado com estilhaços e derrubada.' },
+      { name: 'Espinhos Tectônicos', unlockRank: 'F', unlockLevel: 1, energyCost: 18, cooldown: 4.0, range: 11.5, damageMultiplier: 1.54, kind: 'projectile', description: 'Terra · Médio/Longo alcance: Golpeia o chão fazendo espinhos de pedra emergirem em linha progressiva e lançarem o inimigo para cima.' },
+      { name: 'Fortaleza Sísmica', unlockRank: 'F', unlockLevel: 1, energyCost: 18, cooldown: 5.6, range: 8.5, damageMultiplier: 1.32, kind: 'shield', description: 'Terra · Defesa/Contra-ataque: Ergue uma parede de rocha que bloqueia dano e estilhaça fragmentos rochosos de volta contra o oponente.' },
+      // AR (3 ataques)
+      { name: 'Corte Celestial', unlockRank: 'F', unlockLevel: 1, energyCost: 15, cooldown: 2.6, range: 12.5, damageMultiplier: 1.44, kind: 'projectile', description: 'Ar · Médio/Longo alcance: Dispara lâminas de ar comprimido em altíssima velocidade.' },
+      { name: 'Passo do Vendaval', unlockRank: 'F', unlockLevel: 1, energyCost: 14, cooldown: 2.9, range: 9.5, damageMultiplier: 1.4, kind: 'dash', description: 'Ar · Mobilidade/Esquiva: Impulsiona-se com correntes de vento para esquivar, cruzar a arena e golpear rapidamente.' },
+      { name: 'Tornado Imperial', unlockRank: 'F', unlockLevel: 1, energyCost: 24, cooldown: 5.8, range: 10.5, damageMultiplier: 1.76, kind: 'area', description: 'Ar · Área: Cria um tornado que levanta, gira e arremessa o adversário com partículas de poeira e vento.' },
+    ],
+  },
 ];
 
 // 170 distinct expandable catalog powers (no duplicate power concepts, total = 200 unique powers)

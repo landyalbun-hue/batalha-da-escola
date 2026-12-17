@@ -48,11 +48,14 @@ import {
   NearbyInteraction,
 } from '../engine/campusExplorerEngine';
 import { soundSynth } from '../engine/soundSynth';
+import { CUSTOM_HERO_ID } from '../data/customCharacterSystem';
 
 interface IslandCampusModalProps {
   students: StudentRecord[];
   gameDay: number;
+  storyProtagonistId: string;
   isLandscapeForced: boolean;
+  onChangeStoryProtagonist: (id: string) => void;
   onClose: () => void;
   onAdvanceGameDay: () => void;
   onStartCampusDuel: (opponentId: string, arenaId: ArenaId) => void;
@@ -83,15 +86,32 @@ interface FloatingStickVisual {
 export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   students,
   gameDay,
+  storyProtagonistId,
   isLandscapeForced,
+  onChangeStoryProtagonist,
   onClose,
   onAdvanceGameDay,
   onStartCampusDuel,
   onRewardPedro,
 }) => {
-  const pedroStudent = useMemo(
-    () => students.find((s) => s.id === 'pedro_azevedo') || students[0],
+  const customHero = useMemo(
+    () => students.find((s) => s.id === CUSTOM_HERO_ID || s.isCustom) || null,
     [students],
+  );
+  const activeProtagonist = useMemo(
+    () =>
+      students.find((s) => s.id === storyProtagonistId) ||
+      students.find((s) => s.id === 'pedro_azevedo') ||
+      students[0],
+    [students, storyProtagonistId],
+  );
+  const protagonistShortName = useMemo(
+    () => activeProtagonist.name.trim().split(/\s+/)[0] || 'Pedro',
+    [activeProtagonist.name],
+  );
+  const protagonistPower = useMemo(
+    () => getPowerById(activeProtagonist.powerId),
+    [activeProtagonist.powerId],
   );
 
   // Start at 08:15 (1st Class active!) with bottom drawer COLLAPSED so the 3D Island shines unobstructed!
@@ -144,8 +164,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const clockStr = useMemo(() => formatClock(totalMinutes), [totalMinutes]);
 
   const placements = useMemo(
-    () => computeStudentPlacements(students, totalMinutes, gameDay),
-    [students, totalMinutes, gameDay],
+    () => computeStudentPlacements(students, totalMinutes, gameDay, activeProtagonist.id),
+    [students, totalMinutes, gameDay, activeProtagonist.id],
   );
 
   const placementsByLocation = useMemo(() => {
@@ -256,11 +276,14 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       const loc = getLocationById(locId);
       setSelectedLocId(locId);
       if (loc.explorable3D) {
-        enterExploreZone(loc.exploreZoneId, `Entrou em ${loc.shortName} com Pedro!`);
+        enterExploreZone(
+          loc.exploreZoneId,
+          `Entrou em ${loc.shortName} com ${protagonistShortName}!`,
+        );
       } else if (locId === 'arena_estadio') {
         const opp =
           placementsByLocation.arena_estadio[0]?.student ||
-          students.find((s) => s.id !== 'pedro_azevedo') ||
+          students.find((s) => s.id !== activeProtagonist.id) ||
           students[1];
         soundSynth.playClick();
         onStartCampusDuel(opp.id, loc.duelArenaId);
@@ -271,7 +294,14 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         );
       }
     },
-    [enterExploreZone, onStartCampusDuel, placementsByLocation.arena_estadio, students],
+    [
+      activeProtagonist.id,
+      enterExploreZone,
+      onStartCampusDuel,
+      placementsByLocation.arena_estadio,
+      protagonistShortName,
+      students,
+    ],
   );
 
   const handleDirectEnterRef = useRef(handleDirectEnterLocation);
@@ -306,7 +336,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         } else {
           onRewardPedro(25, 18, 'inteligencia');
           handleAdvanceTime(25);
-          showToast('Pedro revisou as anotações na lousa! (+25 XP · Inteligência)');
+          showToast(`${protagonistShortName} revisou as anotações na lousa! (+25 XP · Inteligência)`);
         }
       } else if (act === 'go_courtyard') {
         enterExploreZone('patio_central');
@@ -323,16 +353,19 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       } else if (act === 'study_desk') {
         onRewardPedro(35, 28, 'inteligencia');
         handleAdvanceTime(30);
-        showToast('Pedro estudou Física & Magnetismo na escrivaninha! (+35 XP)');
+        showToast(
+          `${protagonistShortName} estudou Estratégia & ${protagonistPower.name} na escrivaninha! (+35 XP)`,
+        );
       } else if (act === 'start_arena_duel') {
         const opp =
           placementsByLocation.arena_estadio[0]?.student ||
-          students.find((s) => s.id !== 'pedro_azevedo') ||
+          students.find((s) => s.id !== activeProtagonist.id) ||
           students[1];
         onStartCampusDuel(opp.id, 'grand_tournament');
       }
     },
     [
+      activeProtagonist.id,
       currentSlot.isClass,
       enterExploreZone,
       handleAdvanceTime,
@@ -341,6 +374,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       onStartCampusDuel,
       openIslandMap,
       placementsByLocation.arena_estadio,
+      protagonistPower.name,
+      protagonistShortName,
       showToast,
       students,
     ],
@@ -349,14 +384,14 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const executeInteractionRef = useRef(executeInteraction);
   executeInteractionRef.current = executeInteraction;
 
-  // Mount Three.js Campus & Island Explorer Engine once
+  // Mount Three.js Campus & Island Explorer Engine whenever the Story Mode protagonist changes
   useEffect(() => {
     if (!canvasMountRef.current) return;
     const engine = new CampusExplorerEngine(
       canvasMountRef.current,
-      pedroStudent,
-      'island_map',
-      'sala_aula',
+      activeProtagonist,
+      viewMode,
+      activeZoneId,
       {
         onSnapshot: (snap) => setSnapshot(snap),
         onTriggerInteract: () => executeInteractionRef.current(nearestRef.current),
@@ -369,7 +404,9 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       engine.dispose();
       engineRef.current = null;
     };
-  }, [pedroStudent]);
+    // Intentionally rebuild only when protagonist identity/visual/power changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProtagonist.id, activeProtagonist.powerId, activeProtagonist.visual]);
 
   // Keep engine synced with portrait-rotated mobile landscape state
   useEffect(() => {
@@ -735,9 +772,51 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
               }`}
             >
               <GraduationCap className="h-3 w-3" />
-              Pedro 3D
+              {protagonistShortName} 3D
             </button>
           </div>
+
+          {customHero && (
+            <div className="flex items-center border border-amber-500/40 bg-[#121c2e]">
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeProtagonist.id !== 'pedro_azevedo') {
+                    setDialogueStudentId(null);
+                    onChangeStoryProtagonist('pedro_azevedo');
+                    showToast('Protagonista alterado para Pedro L!');
+                    soundSynth.playClick();
+                  }
+                }}
+                className={`px-2 py-1 text-[10px] font-bold transition-colors whitespace-nowrap ${
+                  activeProtagonist.id === 'pedro_azevedo'
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Pedro L
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeProtagonist.id !== customHero.id) {
+                    setDialogueStudentId(null);
+                    onChangeStoryProtagonist(customHero.id);
+                    showToast(`Protagonista alterado para ${customHero.name}!`);
+                    soundSynth.playClick();
+                  }
+                }}
+                className={`max-w-[96px] truncate px-2 py-1 text-[10px] font-bold transition-colors whitespace-nowrap ${
+                  activeProtagonist.id === customHero.id
+                    ? 'bg-emerald-400 text-slate-950'
+                    : 'text-emerald-200 hover:text-white'
+                }`}
+                title={`Explorar e duelar como ${customHero.name}`}
+              >
+                {customHero.name}
+              </button>
+            </div>
+          )}
 
           <span className="hidden items-center gap-1 text-[11px] font-semibold text-sky-200 md:flex whitespace-nowrap">
             <Compass className="h-3.5 w-3.5 text-sky-400" />
@@ -1113,6 +1192,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
               dayPeriod,
               affinityMap[dialogueStudent.id] || 0,
               currentSlot.isClass,
+              activeProtagonist.name,
+              protagonistPower.name,
             )}
             ”
           </p>
@@ -1135,7 +1216,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
               className="flex items-center gap-1 bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
             >
               <Swords className="h-3.5 w-3.5" />
-              Duelo 3D (Pedro vs {dialogueStudent.name.split(' ')[0]})
+              Duelo 3D ({protagonistShortName} vs {dialogueStudent.name.split(' ')[0]})
             </button>
           </div>
         </div>
@@ -1168,7 +1249,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   {lessonOutcome}
                 </p>
                 <div className="flex items-center justify-between gap-2 text-xs text-amber-300">
-                  <span>Pedro concluiu a aula e ganhou XP!</span>
+                  <span>{protagonistShortName} concluiu a aula e ganhou XP!</span>
                   <button
                     onClick={() => setLessonModalOpen(false)}
                     className="bg-amber-500 px-3.5 py-1.5 font-bold text-slate-950 hover:bg-amber-400"

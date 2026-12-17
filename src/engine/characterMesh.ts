@@ -33,6 +33,7 @@ import { animateMistushiRig, buildMistushiRig, MistushiPactRig } from './mistush
 import { animateMaikeRig, buildMaikeRig, MaikeDimensionalRig } from './maikeRig';
 import { animateClarkRig, buildClarkKennyRig, ClarkSpecialRig } from './clarkRig';
 import { animatePedroLSpecialRig, buildPedroLRig, PedroLSpecialRig } from './pedroLRig';
+import { animateVxRig, buildVxRig, VxSpecialRig } from './vxMesh';
 
 export type AnimClip =
   | 'idle'
@@ -101,6 +102,7 @@ export interface ArticulatedCharacterRig {
   maikeRig?: MaikeDimensionalRig;
   clarkRig?: ClarkSpecialRig;
   pedroLRig?: PedroLSpecialRig;
+  vxRig?: VxSpecialRig;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -693,21 +695,28 @@ export function buildArticulatedCharacter(
   contactShadowTex: THREE.Texture,
   studentId?: string,
   powerId?: string,
+  skinId?: string,
 ): ArticulatedCharacterRig {
-  if (studentId === 'pedro_azevedo') {
-    return buildPedroLRig(powerColorHex, contactShadowTex);
-  }
-  if (studentId === 'morkai') {
-    return buildMorkaiRig(powerColorHex, contactShadowTex);
-  }
-  if (studentId === 'mistushi' || powerId === 'vinculo_pactual') {
-    return buildMistushiRig(powerColorHex, contactShadowTex);
-  }
-  if (studentId === 'maike' || powerId === 'dominio_dimensional') {
-    return buildMaikeRig(powerColorHex, contactShadowTex);
-  }
-  if (studentId === 'arthur_montenegro') {
-    return buildClarkKennyRig(powerColorHex, contactShadowTex);
+  const isCustomHero = studentId === 'custom_hero';
+  if (!isCustomHero) {
+    if (studentId === 'pedro_azevedo') {
+      return buildPedroLRig(powerColorHex, contactShadowTex);
+    }
+    if (studentId === 'morkai') {
+      return buildMorkaiRig(powerColorHex, contactShadowTex);
+    }
+    if (studentId === 'mistushi' || powerId === 'vinculo_pactual') {
+      return buildMistushiRig(powerColorHex, contactShadowTex);
+    }
+    if (studentId === 'maike' || powerId === 'dominio_dimensional') {
+      return buildMaikeRig(powerColorHex, contactShadowTex);
+    }
+    if (studentId === 'arthur_montenegro') {
+      return buildClarkKennyRig(powerColorHex, contactShadowTex);
+    }
+    if (studentId === 'vx' || powerId === 'controle_quatro_elementos') {
+      return buildVxRig(powerColorHex, contactShadowTex, skinId);
+    }
   }
   const root = new THREE.Group();
   const hScale = visual.height / 1.76;
@@ -720,6 +729,7 @@ export function buildArticulatedCharacter(
     visual.hairHex,
     visual.accentHex,
     visual.genderFrame,
+    visual.eyeHex,
   );
   const clothTex = createClothTexture(
     visual.primaryHex,
@@ -942,6 +952,76 @@ export function buildArticulatedCharacter(
 
   const hairGroup = buildHairMesh(visual.hairStyle, hairMat);
   head.add(hairGroup);
+
+  // Optional 3D character accessory (sunglasses, glasses, headband, scarf, earrings)
+  if (visual.accessory && visual.accessory !== 'none') {
+    if (visual.accessory === 'sunglasses' || visual.accessory === 'glasses') {
+      const isDark = visual.accessory === 'sunglasses';
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: isDark ? '#111318' : '#d4af37',
+        roughness: 0.3,
+        metalness: 0.72,
+      });
+      const lensMat = new THREE.MeshStandardMaterial({
+        color: isDark ? '#090d16' : '#bae6fd',
+        roughness: 0.15,
+        metalness: isDark ? 0.65 : 0.25,
+        transparent: !isDark,
+        opacity: isDark ? 0.96 : 0.42,
+      });
+      const lensGeo = new THREE.BoxGeometry(0.068, 0.036, 0.014);
+      const lensL = new THREE.Mesh(lensGeo, lensMat);
+      lensL.position.set(-0.046, 0.012, 0.116);
+      const lensR = new THREE.Mesh(lensGeo, lensMat);
+      lensR.position.set(0.046, 0.012, 0.116);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.014), frameMat);
+      bridge.position.set(0, 0.016, 0.117);
+      const templeGeo = new THREE.BoxGeometry(0.01, 0.012, 0.14);
+      const templeL = new THREE.Mesh(templeGeo, frameMat);
+      templeL.position.set(-0.106, 0.016, 0.048);
+      const templeR = new THREE.Mesh(templeGeo, frameMat);
+      templeR.position.set(0.106, 0.016, 0.048);
+      head.add(lensL, lensR, bridge, templeL, templeR);
+    } else if (visual.accessory === 'headband') {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.228, 0.042, 0.236), accentMat);
+      band.position.set(0, 0.072, 0.0);
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.088, 0.03, 0.014),
+        new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.85 }),
+      );
+      plate.position.set(0, 0.072, 0.121);
+      const tail1 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.15, 0.012), accentMat);
+      tail1.position.set(-0.03, 0.01, -0.14);
+      tail1.rotation.set(0.35, 0, 0.22);
+      const tail2 = tail1.clone();
+      tail2.position.x = 0.03;
+      tail2.rotation.z = -0.22;
+      head.add(band, plate, tail1, tail2);
+    } else if (visual.accessory === 'scarf') {
+      const wrap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.115, 0.13, 0.085, 8),
+        accentMat,
+      );
+      wrap.position.set(0, torsoH + 0.035 * hScale, 0);
+      const drape = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.26 * hScale, 0.032), accentMat);
+      drape.position.set(0.06, torsoH - 0.09 * hScale, chestD * 0.56);
+      drape.rotation.z = -0.1;
+      torso.add(wrap, drape);
+    } else if (visual.accessory === 'earrings') {
+      const silverMat = new THREE.MeshStandardMaterial({
+        color: '#e2e8f0',
+        roughness: 0.2,
+        metalness: 0.9,
+      });
+      const ringGeo = new THREE.TorusGeometry(0.016, 0.005, 6, 10);
+      const earL = new THREE.Mesh(ringGeo, silverMat);
+      earL.position.set(-0.114, -0.02, 0.0);
+      earL.rotation.y = Math.PI / 2;
+      const earR = earL.clone();
+      earR.position.x = 0.114;
+      head.add(earL, earR);
+    }
+  }
 
   // Arms builder
   const armUpperLen = 0.29 * hScale;
@@ -1787,6 +1867,11 @@ export function animateCharacterRig(
       dt,
       airHeight,
     );
+  }
+
+  // VX: 1.92m Four Elements + 2 Cosmetic Skins + 6 Animated Expressions + Elemental Overlays
+  if (rig.vxRig) {
+    animateVxRig(rig.vxRig, undefined, clip, elapsed, dt);
   }
 
   if (rig.beastForms || rig.mahoragaRig) {

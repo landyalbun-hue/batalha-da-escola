@@ -7,6 +7,7 @@ import {
   TournamentState,
 } from '../types/game';
 import { createInitialStudents, getStudentPowerRating } from '../data/studentsInitial';
+import { CUSTOM_HERO_ID } from '../data/customCharacterSystem';
 
 const STORAGE_KEY = 'academia_nexus_save_v1';
 
@@ -17,6 +18,7 @@ export interface SavePayload {
   graphics: GraphicsSettings;
   selectedArenaId: ArenaId;
   gameDay: number;
+  storyProtagonistId?: string;
 }
 
 export const DEFAULT_GRAPHICS: GraphicsSettings = {
@@ -60,6 +62,7 @@ export function loadGameState(): SavePayload {
         def.id === 'morkai' ||
         def.id === 'mistushi' ||
         def.id === 'maike' ||
+        def.id === 'vx' ||
         isClarkMigration ||
         isPedroLMigration;
       const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;
@@ -100,6 +103,35 @@ export function loadGameState(): SavePayload {
             : { ...def.traits, ...(saved.traits || {}) },
       };
     });
+
+    // Preserve the player's single custom created character (strictly max 1)
+    const savedCustom = (parsed.students || []).find(
+      (s) => s.id === CUSTOM_HERO_ID || s.isCustom,
+    );
+    if (savedCustom) {
+      const normalizedCustom: StudentRecord = {
+        ...savedCustom,
+        id: CUSTOM_HERO_ID,
+        isCustom: true,
+        role: 'Aluno',
+        level: typeof savedCustom.level === 'number' && savedCustom.level >= 1 ? savedCustom.level : 5,
+        levelXp: typeof savedCustom.levelXp === 'number' ? savedCustom.levelXp : 0,
+        pactChargesRemaining:
+          savedCustom.powerId === 'vinculo_pactual'
+            ? typeof savedCustom.pactChargesRemaining === 'number'
+              ? Math.max(0, Math.min(4, Math.floor(savedCustom.pactChargesRemaining)))
+              : 4
+            : savedCustom.pactChargesRemaining,
+        pactChargesDay: gameDay,
+      };
+      students.push(normalizedCustom);
+    }
+
+    const storyProtagonistId =
+      parsed.storyProtagonistId === CUSTOM_HERO_ID && savedCustom
+        ? CUSTOM_HERO_ID
+        : 'pedro_azevedo';
+
     return {
       students,
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
@@ -107,6 +139,7 @@ export function loadGameState(): SavePayload {
       graphics: { ...DEFAULT_GRAPHICS, ...(parsed.graphics || {}) },
       selectedArenaId: parsed.selectedArenaId || 'grand_tournament',
       gameDay,
+      storyProtagonistId,
     };
   } catch {
     return {

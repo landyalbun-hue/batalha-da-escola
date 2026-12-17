@@ -458,6 +458,19 @@ export function createInitialStudents(): StudentRecord[] {
       ),
       maikeInventory: [...DEFAULT_MAIKE_INVENTORY_IDS],
     },
+    {
+      ...makeStudent(
+        41, 'vx', 'VX', 20,
+        'Extremamente inteligente, estratégico, confiante, competitivo e cheio de marra; domina os quatro elementos com postura segura.',
+        'Seu nome real é Jonathan, mas todos na Academia Nexus o conhecem como VX. Aos 20 anos e com 1,92 m de físico atlético, ingressou já experiente no controle de Fogo, Água, Terra e Ar. Sua inteligência tática e estilo provocador criam uma amizade competitiva intensa com Clark Kenny, transformando cada treino em um duelo de respeito e rivalidade.',
+        'controle_quatro_elementos',
+        { arrogance: 0.72, caution: 0.56, honor: 0.74, creativityBias: 0.92, patience: 0.68, recklessness: 0.34 },
+        { forcaFisica: 84, velocidade: 82, agilidade: 84, resistencia: 82, durabilidade: 80, inteligencia: 92, inteligenciaCombate: 94, reflexos: 86, precisao: 88, energia: 90, controleEnergetico: 90, dominioPoder: 92, criatividade: 90, coragem: 88, disciplina: 80, agressividade: 74, autocontrole: 84, adaptacao: 90, experienciaCombate: 86, determinacao: 90 },
+        { height: 1.92, shoulderWidth: 1.16, buildBulk: 1.12, skinHex: '#dfb18d', hairStyle: 'messy', hairHex: '#12131a', outfitStyle: 'tactical_coat', primaryHex: '#f1f3f8', secondaryHex: '#16181f', accentHex: '#d91926', stance: 'poised', genderFrame: 'masculine' },
+        'Aluno',
+      ),
+      skinId: 'uniforme_branco',
+    },
   ];
 }
 

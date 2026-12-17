@@ -65,6 +65,11 @@ export const TEAM_B_INITIAL_IDS: readonly string[] = [
 ] as const;
 
 /**
+ * Additional fighters beyond the original 40 (Page 3 on both Equipe A and Equipe B).
+ */
+export const TEAM_EXTRA_IDS: readonly string[] = ['vx'] as const;
+
+/**
  * Exact 14-arena sequence for the 7x2 Arena Selection grid, mapped to original game IDs.
  */
 export const VS_ARENA_ORDER: readonly ArenaId[] = [

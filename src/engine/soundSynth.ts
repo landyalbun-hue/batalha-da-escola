@@ -273,6 +273,39 @@ class RetroSoundSynth {
     });
   }
 
+  public playAwakening(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Deep sub-bass drop + metallic surge + rising harmonic awakening chime
+    this.playNoiseBurst(0.42, 0.18, 1800);
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(160, now);
+    sub.frequency.exponentialRampToValueAtTime(38, now + 0.55);
+    subGain.gain.setValueAtTime(0.24, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    sub.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 0.62);
+
+    [293.66, 440, 587.33, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.05 + i * 0.045);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.65);
+      gain.gain.setValueAtTime(0.085, now + 0.05 + i * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + 0.05 + i * 0.045);
+      osc.stop(now + 0.75);
+    });
+  }
+
   public playUltimateCue(
     sfx: 'start' | 'charge' | 'rush' | 'shatter' | 'roar' | 'timestop' | 'impact' | 'whoosh',
   ): void {

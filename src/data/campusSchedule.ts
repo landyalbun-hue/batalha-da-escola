@@ -421,13 +421,14 @@ export function computeStudentPlacements(
   students: StudentRecord[],
   totalMinutes: number,
   gameDay: number,
+  protagonistId = 'pedro_azevedo',
 ): StudentMapPlacement[] {
   const slot = getCurrentScheduleSlot(totalMinutes);
   const period = getDayPeriod(totalMinutes);
   const hourBucket = Math.floor(totalMinutes / 90);
 
   return students
-    .filter((s) => s.id !== 'pedro_azevedo')
+    .filter((s) => s.id !== protagonistId)
     .map((student) => {
       const seed = hashSeed(`${student.id}_${gameDay}_${hourBucket}`);
 
@@ -687,71 +688,84 @@ export function getStudentDialogue(
   period: DayPeriod,
   affinity: number,
   isClassTime: boolean,
+  protagonistName = 'Pedro',
+  protagonistPowerName = 'Magnetismo',
 ): string {
   const locName = getLocationById(locationId).shortName;
+  const heroShort = protagonistName.trim().split(/\s+/)[0] || 'Pedro';
+  const isPedroPlayer = heroShort.toLowerCase() === 'pedro';
+
+  if (student.id === 'pedro_azevedo') {
+    if (isClassTime && locationId === 'sala_aula') {
+      return `Fala, ${heroShort}! Estava anotando umas equações de física aqui. Seu ${protagonistPowerName} chamou atenção na Academia Nexus — depois da aula, que tal um duelo para testar nossos limites?`;
+    }
+    return affinity >= 2
+      ? `E aí, ${heroShort}! *ajusta o blazer enquanto esferas metálicas flutuam discretamente ao lado* Bom te encontrar em ${locName}. Se quiser medir seu ${protagonistPowerName} contra o meu Magnetismo, estou pronto!`
+      : `Olá, ${heroShort}! Sou Pedro L. Fiquei sabendo do seu despertar com ${protagonistPowerName} aqui em ${locName} — quando quiser um duelo 3D, é só me chamar!`;
+  }
 
   if (student.id === 'prof_jack') {
     if (locationId === 'sala_aula' && isClassTime) {
-      return `Bem na hora, Pedro! Sente-se em sua carteira ou interaja com o quadro para acompanhar a aula. Seu magnetismo combinado com física tem um potencial raro na ilha.`;
+      return `Bem na hora, ${heroShort}! Sente-se em sua carteira ou interaja com o quadro para acompanhar a aula. Seu ${protagonistPowerName} combinado com disciplina tática tem um potencial raro na ilha.`;
     }
-    return `E aí, Pedro! Aproveitando o tempo livre em ${locName}? Quando quiser testar seus limites contra o Ilimitado, é só me chamar para um duelo!`;
+    return `E aí, ${heroShort}! Aproveitando o tempo livre em ${locName}? Quando quiser testar seus limites contra o Ilimitado, é só me chamar para um duelo!`;
   }
 
   if (student.id === 'william_duarte') {
     return affinity >= 2
-      ? `Hmpf... tenho que admitir, Pedro, você não é tão fraco quanto eu pensava. Que tal um duelo para ver se seu ${powerName} segura minhas sombras?`
-      : `Olha só quem apareceu em ${locName}... Pedro L. Se não sair da minha frente, vou ter que te dar uma aula prática na arena.`;
+      ? `Hmpf... tenho que admitir, ${heroShort}, você não é tão fraco quanto eu pensava. Que tal um duelo para ver se seu ${protagonistPowerName} segura minhas sombras?`
+      : `Olha só quem apareceu em ${locName}... ${isPedroPlayer ? 'Pedro L' : protagonistName}. Se não sair da minha frente, vou ter que te dar uma aula prática na arena.`;
   }
 
   if (student.id === 'helena_vasconcelos') {
     return isClassTime && locationId === 'sala_aula'
-      ? `Silêncio, Pedro. A demonstração do Prof. Jack sobre controle energético é útil demais para perdermos com conversa paralela.`
-      : `Pedro. Estava analisando os dados dos últimos combates da ilha. Sua disciplina tática chama atenção — gostaria de fazer um sparring comigo?`;
+      ? `Silêncio, ${heroShort}. A demonstração do Prof. Jack sobre controle energético é útil demais para perdermos com conversa paralela.`
+      : `${heroShort}. Estava analisando os dados dos últimos combates da ilha. Sua disciplina tática chama atenção — gostaria de fazer um sparring comigo?`;
   }
 
   if (student.id === 'arthur_montenegro') {
     return affinity >= 2
-      ? `E aí, Pedro! *ajusta os óculos escuros com um sorriso* A galera em ${locName} tá olhando — bora pra Arena dar um show e ver quanto peso eu levanto hoje? Só tenta não acertar meus óculos!`
-      : `Fala, Pedro! *dá uma piscada confiante* Clark Kenny na área! Se quiser ver a verdadeira Superforça em ação aqui na Academia Nexus, me chama pra um duelo — prometo pegar leve... até você mexer nos meus óculos!`;
+      ? `E aí, ${heroShort}! *ajusta os óculos escuros com um sorriso* A galera em ${locName} tá olhando — bora pra Arena dar um show e ver quanto peso eu levanto hoje? Só tenta não acertar meus óculos!`
+      : `Fala, ${heroShort}! *dá uma piscada confiante* Clark Kenny na área! Se quiser ver a verdadeira Superforça em ação aqui na Academia Nexus, me chama pra um duelo — prometo pegar leve... até você mexer nos meus óculos!`;
   }
 
   if (student.id === 'maike') {
     return affinity >= 2
-      ? `O-oi, Pedro! Obrigado por conversar comigo... Às vezes sinto algo gigante se mexendo lá na outra dimensão, mas aqui em ${locName} fico mais calmo.`
-      : `A-ah! Desculpa, Pedro, quase tropecei na minha própria mochila! Você também veio explorar ${locName}?`;
+      ? `O-oi, ${heroShort}! Obrigado por conversar comigo... Às vezes sinto algo gigante se mexendo lá na outra dimensão, mas aqui em ${locName} fico mais calmo.`
+      : `A-ah! Desculpa, ${heroShort}, quase tropecei na minha própria mochila! Você também veio explorar ${locName}?`;
   }
 
   if (student.id === 'morkai') {
-    return `Ei, Pedro! Meu Kaiju tá ficando inquieto com a energia dessa ilha. Se quiser ver os raios dele de perto, me desafia pra um combate!`;
+    return `Ei, ${heroShort}! Meu Kaiju tá ficando inquieto com a energia dessa ilha. Se quiser ver os raios dele de perto, me desafia pra um combate!`;
   }
 
   if (student.id === 'mistushi') {
-    return `Fala, Pedro. Hoje ainda tenho minhas cargas do Vínculo Pactual guardadas. O vento aqui em ${locName} deixa tanto o Anjo quanto o Demônio alertas.`;
+    return `Fala, ${heroShort}. Hoje ainda tenho minhas cargas do Vínculo Pactual guardadas. O vento aqui em ${locName} deixa tanto o Anjo quanto o Demônio alertas.`;
   }
 
   if (student.id === 'lucio_jonatham') {
-    return `HEHEHE! PEDRO!! Meus dentes estão afiadíssimos hoje! Vamos correr pela ilha ou cair na porrada agora mesmo?!`;
+    return `HEHEHE! ${heroShort.toUpperCase()}!! Meus dentes estão afiadíssimos hoje! Vamos correr pela ilha ou cair na porrada agora mesmo?!`;
   }
 
   if (student.id === 'luna_martins') {
-    return `Ah, oi Pedro... fico feliz que você tenha me notado em ${locName}. Gosto de observar a movimentação da escola daqui.`;
+    return `Ah, oi ${heroShort}... fico feliz que você tenha me notado em ${locName}. Gosto de observar a movimentação da escola daqui.`;
   }
 
   if (student.id === 'sofia_nakamura') {
-    return `Oi, Pedro! ${period === 'noite' ? 'Não vá treinar até tarde demais sem descansar no Dormitório Alfa, tá?' : 'Se alguém se machucar nas aulas práticas hoje, estou pronta para ajudar!'}`;
+    return `Oi, ${heroShort}! ${period === 'noite' ? 'Não vá treinar até tarde demais sem descansar no Dormitório Alfa, tá?' : 'Se alguém se machucar nas aulas práticas hoje, estou pronta para ajudar!'}`;
   }
 
   if (student.id === 'dante_ferreira') {
-    return `Tsc! Ficar parado em ${locName} me deixa irritado! Pedro, me chama pra uma luta de verdade logo!`;
+    return `Tsc! Ficar parado em ${locName} me deixa irritado! ${heroShort}, me chama pra uma luta de verdade logo!`;
   }
 
   if (isClassTime && locationId === 'sala_aula') {
-    return `Ei, Pedro! Senta rápido antes que o Prof. Jack olhe pra cá. Hoje estou tentando aperfeiçoar meu ${powerName}!`;
+    return `Ei, ${heroShort}! Senta rápido antes que o Prof. Jack olhe pra cá. Hoje estou tentando aperfeiçoar meu ${powerName}!`;
   }
 
   if (locationId === 'cidade_ilha') {
-    return `E aí, Pedro! A Cidade da Ilha fica muito boa ${period === 'noite' ? 'toda iluminada à noite' : 'depois das aulas'}. Quer conversar ou marcar um duelo?`;
+    return `E aí, ${heroShort}! A Cidade da Ilha fica muito boa ${period === 'noite' ? 'toda iluminada à noite' : 'depois das aulas'}. Quer conversar ou marcar um duelo?`;
   }
 
-  return `Olá, Pedro! Estava por aqui em ${locName} treinando meu ${powerName}. Se quiser testar sua estratégia num duelo 3D, estou dentro!`;
+  return `Olá, ${heroShort}! Estava por aqui em ${locName} treinando meu ${powerName}. Se quiser testar sua estratégia num duelo 3D, estou dentro!`;
 }

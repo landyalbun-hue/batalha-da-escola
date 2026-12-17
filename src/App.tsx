@@ -34,9 +34,10 @@ import { soundSynth } from './engine/soundSynth';
 import { BattleHUD } from './components/BattleHUD';
 import { ChampionCutsceneOverlay } from './components/ChampionCutsceneOverlay';
 import {
-  MAIN_MENU_GIFS,
+  MAIN_MENU_VIDEOS,
   MainMenuDestination,
   MainMenuScreen,
+  pickNextMenuVideoIndex,
 } from './components/MainMenuScreen';
 import { VsCharacterSelectModal } from './components/VsCharacterSelectModal';
 import { TestModeModal } from './components/TestModeModal';
@@ -48,6 +49,8 @@ import { MaikeViewerModal } from './components/MaikeViewerModal';
 import { ClarkViewerModal } from './components/ClarkViewerModal';
 import { PedroLViewerModal } from './components/PedroLViewerModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
+import { CharacterCreatorModal } from './components/CharacterCreatorModal';
+import { CUSTOM_HERO_ID } from './data/customCharacterSystem';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { useAndroidApp, vibrateAndroid } from './hooks/useAndroidApp';
 
@@ -55,6 +58,7 @@ type ActiveModal =
   | null
   | 'main_menu'
   | 'vs_select'
+  | 'creator'
   | 'test_mode'
   | 'roster'
   | 'tournament'
@@ -74,6 +78,9 @@ export default function App() {
   const [graphics, setGraphics] = useState<GraphicsSettings>(initialSave.graphics);
   const [selectedArenaId, setSelectedArenaId] = useState<ArenaId>(initialSave.selectedArenaId);
   const [gameDay, setGameDay] = useState<number>(initialSave.gameDay || 1);
+  const [storyProtagonistId, setStoryProtagonistId] = useState<string>(
+    initialSave.storyProtagonistId || 'pedro_azevedo',
+  );
 
   // Default featured opener: Pedro Azevedo (Magnetismo) vs William Duarte (Manipulação de Sombras)
   const [p1Id, setP1Id] = useState<string>(initialSave.students[0].id);
@@ -89,12 +96,15 @@ export default function App() {
     if (typeof window === 'undefined') return 'main_menu';
     const mode = new URLSearchParams(window.location.search).get('mode');
     if (mode === 'vs') return 'vs_select';
+    if (mode === 'creator') return 'creator';
     if (mode === 'tournament') return 'tournament';
     if (mode === 'story') return 'island_campus';
     if (mode === 'customize') return 'roster';
     return 'main_menu';
   });
-  const [menuGifIndex, setMenuGifIndex] = useState<number>(0);
+  const [menuGifIndex, setMenuGifIndex] = useState<number>(() =>
+    Math.floor(Math.random() * MAIN_MENU_VIDEOS.length),
+  );
   const [hasActiveBattle, setHasActiveBattle] = useState<boolean>(false);
   const modalOriginRef = useRef<'menu' | 'battle'>('menu');
   const vsBackHandlerRef = useRef<(() => void) | null>(null);
@@ -132,6 +142,17 @@ export default function App() {
     () => students.find((s) => s.id === p2Id) || students[1],
     [students, p2Id],
   );
+  const customHero = useMemo(
+    () => students.find((s) => s.id === CUSTOM_HERO_ID || s.isCustom) || null,
+    [students],
+  );
+  const activeStoryProtagonistId = useMemo(
+    () =>
+      students.some((s) => s.id === storyProtagonistId)
+        ? storyProtagonistId
+        : 'pedro_azevedo',
+    [students, storyProtagonistId],
+  );
 
   // Track viewport aspect ratio so portrait mobile devices automatically rotate into horizontal mode
   useEffect(() => {
@@ -150,9 +171,9 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [isLandscapeForced]);
 
-  // Open Main Menu and alternate to the next background GIF every single time
+  // Open Main Menu and switch to a different animated character video without immediate repeat
   const openMainMenu = useCallback(() => {
-    setMenuGifIndex((prev) => (prev + 1) % MAIN_MENU_GIFS.length);
+    setMenuGifIndex((prev) => pickNextMenuVideoIndex(prev));
     modalOriginRef.current = 'menu';
     setActiveModal('main_menu');
   }, []);
@@ -222,8 +243,16 @@ export default function App() {
 
   // Persist to LocalStorage automatically
   useEffect(() => {
-    saveGameState({ students, history, tournament, graphics, selectedArenaId, gameDay });
-  }, [students, history, tournament, graphics, selectedArenaId, gameDay]);
+    saveGameState({
+      students,
+      history,
+      tournament,
+      graphics,
+      selectedArenaId,
+      gameDay,
+      storyProtagonistId: activeStoryProtagonistId,
+    });
+  }, [students, history, tournament, graphics, selectedArenaId, gameDay, activeStoryProtagonistId]);
 
   // Unlock Web Audio on first user interaction
   useEffect(() => {
@@ -407,6 +436,13 @@ export default function App() {
     }
   }, []);
 
+  const handleTriggerUltimate2 = useCallback((side: 1 | 2) => {
+    const ok = engineRef.current?.commandTriggerUltimate2(side);
+    if (ok) {
+      setPaused(false);
+    }
+  }, []);
+
   handleMatchFinishRef.current = handleMatchFinish;
   handlePactChargeChangeRef.current = handlePactChargeChange;
 
@@ -539,6 +575,9 @@ export default function App() {
         case 'vs':
           setActiveModal('vs_select');
           break;
+        case 'creator':
+          setActiveModal('creator');
+          break;
         case 'tournament':
           setActiveModal('tournament');
           break;
@@ -555,6 +594,26 @@ export default function App() {
     },
     [],
   );
+
+  const handleSaveCustomHero = useCallback((hero: StudentRecord) => {
+    // Strictly enforce maximum 1 custom character slot
+    const normalized: StudentRecord = {
+      ...hero,
+      id: CUSTOM_HERO_ID,
+      isCustom: true,
+    };
+    setStudents((prev) => {
+      const withoutExisting = prev.filter((s) => s.id !== CUSTOM_HERO_ID && !s.isCustom);
+      return [...withoutExisting, normalized];
+    });
+  }, []);
+
+  const handleDeleteCustomHero = useCallback(() => {
+    setStudents((prev) => prev.filter((s) => s.id !== CUSTOM_HERO_ID && !s.isCustom));
+    setP1Id((prev) => (prev === CUSTOM_HERO_ID ? 'pedro_azevedo' : prev));
+    setP2Id((prev) => (prev === CUSTOM_HERO_ID ? 'william_duarte' : prev));
+    setStoryProtagonistId((prev) => (prev === CUSTOM_HERO_ID ? 'pedro_azevedo' : prev));
+  }, []);
 
   const handleOpenModal = useCallback(
     (
@@ -579,22 +638,22 @@ export default function App() {
   const handleStartCampusDuel = useCallback(
     (opponentId: string, arenaId: ArenaId) => {
       setActiveModal(null);
-      startDuel('pedro_azevedo', opponentId, null, arenaId);
+      startDuel(activeStoryProtagonistId, opponentId, null, arenaId);
     },
-    [startDuel],
+    [activeStoryProtagonistId, startDuel],
   );
 
   const handleRewardPedroFromCampus = useCallback(
     (xp: number, powerXp: number, focusStat: keyof StudentAttributes) => {
       setStudents((prev) =>
         prev.map((s) => {
-          if (s.id !== 'pedro_azevedo') return s;
+          if (s.id !== activeStoryProtagonistId) return s;
           const { updated } = applyProgression(s, xp, powerXp, focusStat);
           return updated;
         }),
       );
     },
-    [],
+    [activeStoryProtagonistId],
   );
 
   const handleTrainStudent = useCallback(
@@ -664,6 +723,13 @@ export default function App() {
       prev.map((s) =>
         s.id === studentId ? { ...s, ultimateEnabled: s.ultimateEnabled === false ? true : false } : s,
       ),
+    );
+    soundSynth.playClick();
+  }, []);
+
+  const handleChangeStudentSkin = useCallback((studentId: string, skinId: string) => {
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, skinId } : s)),
     );
     soundSynth.playClick();
   }, []);
@@ -793,6 +859,7 @@ export default function App() {
     engineRef.current?.applyGraphicsSettings(fresh.graphics);
     setP1Id(fresh.students[0].id);
     setP2Id(fresh.students[1].id);
+    setStoryProtagonistId('pedro_azevedo');
     setGameDay(fresh.gameDay || 1);
     setActiveTournamentMatchId(null);
     setHasActiveBattle(false);
@@ -868,6 +935,7 @@ export default function App() {
           onCommandMaikeIntangibility={handleCommandMaikeIntangibility}
           onCommandPedroUltimate={handleCommandPedroUltimate}
           onTriggerUltimate={handleTriggerUltimate}
+          onTriggerUltimate2={handleTriggerUltimate2}
           onSkipPossessionCutscene={handleSkipPossessionCutscene}
           onAdvanceGameDay={handleAdvanceGameDay}
           onFreeCamView={handleFreeCamView}
@@ -903,6 +971,7 @@ export default function App() {
           }
           onSelectP1={setP1Id}
           onSelectP2={setP2Id}
+          onChangeStudentSkin={handleChangeStudentSkin}
           onChangeArena={handleChangeArena}
           onRandomMatch={() => {
             handleRandomMatch();
@@ -951,6 +1020,7 @@ export default function App() {
           onRerollSinglePower={handleRerollSinglePower}
           onRestoreOriginalPowers={handleRestoreOriginalPowers}
           onToggleStudentUltimate={handleToggleStudentUltimate}
+          onChangeStudentSkin={handleChangeStudentSkin}
           onResetSave={handleResetSave}
           gameDay={gameDay}
           onAdvanceGameDay={handleAdvanceGameDay}
@@ -1010,12 +1080,35 @@ export default function App() {
         />
       )}
 
-      {/* STORY MODE: YU-GI-OH GX TAG FORCE STYLE ISLAND MAP + 3D CLASSROOM & CAMPUS EXPLORATION WITH PEDRO */}
+      {/* CHARACTER CREATOR MODE (STRICTLY 1 CUSTOM CHARACTER FOR VS & STORY MODES) */}
+      {activeModal === 'creator' && (
+        <CharacterCreatorModal
+          existingCustomHero={customHero}
+          onSaveHero={handleSaveCustomHero}
+          onDeleteHero={handleDeleteCustomHero}
+          onUseInVs={(heroId) => {
+            setP1Id(heroId);
+            if (p2Id === heroId) setP2Id('william_duarte');
+            modalOriginRef.current = 'menu';
+            setActiveModal('vs_select');
+          }}
+          onUseInStory={(heroId) => {
+            setStoryProtagonistId(heroId);
+            modalOriginRef.current = 'menu';
+            setActiveModal('island_campus');
+          }}
+          onClose={closeOverlaySmart}
+        />
+      )}
+
+      {/* STORY MODE: YU-GI-OH GX TAG FORCE STYLE ISLAND MAP + 3D CLASSROOM & CAMPUS EXPLORATION */}
       {activeModal === 'island_campus' && (
         <IslandCampusModal
           students={students}
           gameDay={gameDay}
+          storyProtagonistId={activeStoryProtagonistId}
           isLandscapeForced={isLandscapeForced}
+          onChangeStoryProtagonist={setStoryProtagonistId}
           onClose={closeOverlaySmart}
           onAdvanceGameDay={handleAdvanceGameDay}
           onStartCampusDuel={handleStartCampusDuel}

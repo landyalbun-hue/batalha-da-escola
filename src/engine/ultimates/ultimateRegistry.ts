@@ -66,6 +66,13 @@ export interface UltimateDialogueCue {
   text: string;
 }
 
+export interface UltimateStagedDamageCue {
+  time: number;
+  percent: number;
+  colorHex?: string;
+  isFinal?: boolean;
+}
+
 export interface UltimateDefinition {
   studentId: string;
   characterName: string;
@@ -84,6 +91,8 @@ export interface UltimateDefinition {
   dialogues?: UltimateDialogueCue[];
   seriousDialogue?: string; // Clark Kenny when sunglasses are broken/dropped
   impactTime: number;
+  /** Optional multi-stage damage cues summing to exact Max-HP damage (e.g., VX 5%+6%+5%+9% = 25%) */
+  stagedDamageCues?: UltimateStagedDamageCue[];
   /** Visual prop theme key used by ultimateVisualBuilder */
   visualKey: string;
   phases: UltimatePhaseCue[];
@@ -1209,6 +1218,73 @@ export const ULTIMATE_CATALOG: Record<string, UltimateDefinition> = {
       { start: 20, end: 25, camera: 'orbit_defender', attackerPose: 'rush_combo', defenderPose: 'barrage_hit', fov: 58, slowMo: 0.65, shake: 0.48, fxStage: 4, showDialogue: true, sfx: 'rush' },
       { start: 25, end: 30, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 66, shake: 1.0, fxStage: 5, triggerImpact: true, sfx: 'shatter' },
       { start: 30, end: 33, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 6 },
+    ],
+  },
+
+  // 41 — VX (JONATHAN) (Lv.5 · 25% fixo em 4 estágios: 5% Fogo + 6% Terra + 5% Ar + 9% Água · 20s exatos!)
+  vx: {
+    studentId: 'vx',
+    characterName: 'VX',
+    title: 'Soberania Elemental — Colapso Absoluto',
+    description:
+      'VX libera os quatro elementos em sequência cinematográfica de 20 segundos: labaredas de Fogo (5%), espinhos sísmicos de Terra (6%), tornado de Ar (5%) e jato pressurizado de Água (9%), somando exatamente 25% da vida máxima do adversário.',
+    unlockLevel: 5,
+    durationSec: 20,
+    primaryColor: '#ff521b',
+    secondaryColor: '#0ea5e9',
+    accentColor: '#f5d77a',
+    skyHex: '#0a0910',
+    dialogue: 'Vamos ver quanto você aguenta.',
+    dialogueStart: 0.35,
+    dialogueEnd: 2.1,
+    impactTime: 17.2,
+    stagedDamageCues: [
+      { time: 4.2, percent: 5, colorHex: '#ff521b', isFinal: false },
+      { time: 8.4, percent: 6, colorHex: '#d97706', isFinal: false },
+      { time: 12.4, percent: 5, colorHex: '#bae6fd', isFinal: false },
+      { time: 17.2, percent: 9, colorHex: '#0ea5e9', isFinal: true },
+    ],
+    visualKey: 'vx_elements',
+    phases: [
+      // 0–2s: Preparação (close rosto, sorriso confiante, olhos azuis brilhando, vento no cabelo)
+      { start: 0, end: 2, camera: 'face_closeup', attackerPose: 'smirk', defenderPose: 'alert', fov: 36, fxStage: 0, showDialogue: true, sfx: 'start' },
+      // 2–6s: Fogo (5% dano)
+      { start: 2, end: 6, camera: 'rush_action', attackerPose: 'hand_extend', defenderPose: 'barrage_hit', fov: 54, shake: 0.45, fxStage: 1, sfx: 'charge' },
+      // 6–10s: Terra (6% dano)
+      { start: 6, end: 10, camera: 'low_hero', attackerPose: 'ground_slam', defenderPose: 'lifted_air', fov: 56, shake: 0.65, fxStage: 2, sfx: 'roar' },
+      // 10–14s: Ar (5% dano)
+      { start: 10, end: 14, camera: 'orbit_defender', attackerPose: 'spin_dance', defenderPose: 'lifted_air', fov: 58, shake: 0.55, fxStage: 3, sfx: 'whoosh' },
+      // 14–19s: Água (9% dano + explosão final)
+      { start: 14, end: 19, camera: 'impact_detonation', attackerPose: 'hand_extend', defenderPose: 'blasted_impact', fov: 64, slowMo: 0.72, shake: 0.95, fxStage: 4, triggerImpact: true, sfx: 'impact' },
+      // 19–20s: Finalização (efeitos dissipam, VX ajusta roupa com sorriso confiante)
+      { start: 19, end: 20, camera: 'landing_pose', attackerPose: 'smirk', defenderPose: 'crater_down', fov: 44, fxStage: 5 },
+    ],
+  },
+
+  // 42 — PERSONAGEM CRIADO PELO JOGADOR (Lv.5 · 25% fixo da vida máxima · 18s)
+  custom_hero: {
+    studentId: 'custom_hero',
+    characterName: 'Meu Desperto',
+    title: 'Despertar Supremo — Impacto Nexus',
+    description:
+      'O personagem criado concentra toda a sua aura despertada, dispara uma investida veloz que lança o adversário ao ar e descarrega uma detonação dourada devastadora causando exatamente 25% da vida máxima.',
+    unlockLevel: 5,
+    durationSec: 18,
+    primaryColor: '#d4af37',
+    secondaryColor: '#38bdf8',
+    accentColor: '#fef08a',
+    skyHex: '#090b16',
+    dialogue: 'Esse é o poder que eu criei!',
+    dialogueStart: 4.0,
+    dialogueEnd: 8.5,
+    impactTime: 13.8,
+    visualKey: 'supernova',
+    phases: [
+      { start: 0, end: 3.5, camera: 'face_closeup', attackerPose: 'calm_focus', defenderPose: 'alert', fov: 36, fxStage: 0, sfx: 'start' },
+      { start: 3.5, end: 8.5, camera: 'orbit_attacker', attackerPose: 'shout_charge', defenderPose: 'alert', fov: 50, shake: 0.35, fxStage: 1, showDialogue: true, sfx: 'charge' },
+      { start: 8.5, end: 12.2, camera: 'rush_action', attackerPose: 'rush_combo', defenderPose: 'barrage_hit', fov: 58, shake: 0.55, fxStage: 2, sfx: 'rush' },
+      { start: 12.2, end: 16.0, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 66, slowMo: 0.65, shake: 0.95, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 16.0, end: 18.0, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
     ],
   },
 };

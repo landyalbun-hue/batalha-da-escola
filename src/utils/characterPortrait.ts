@@ -1,4 +1,5 @@
 import { PowerArchetype, PowerDefinition, StudentRecord } from '../types/game';
+import vxOfficialPortraitUrl from '../assets/images/vx_official_portrait_1797476793198.jpg';
 
 export const POWER_ARCHETYPE_LABELS: Record<PowerArchetype, string> = {
   melee_enhance: 'Combate Físico',
@@ -16,7 +17,7 @@ export const POWER_ARCHETYPE_LABELS: Record<PowerArchetype, string> = {
 export const NEXUS_PORTRAIT_FRAME_URL = '/assets/ui/effects/portrait_frame.png';
 
 /**
- * Official high-detail anime character portraits for all 40 Academia Nexus fighters.
+ * Official high-detail anime character portraits for all 41 Academia Nexus fighters.
  */
 export const OFFICIAL_CHARACTER_PORTRAITS: Record<string, string> = {
   pedro_azevedo: '/assets/ui/portraits/01_Pedro_Azevedo_f70e371b.png',
@@ -59,6 +60,7 @@ export const OFFICIAL_CHARACTER_PORTRAITS: Record<string, string> = {
   morkai: '/assets/ui/portraits/38_Morkai_b857c4bf.png',
   mistushi: '/assets/ui/portraits/39_Mistushi_1afed112.png',
   maike: '/assets/ui/portraits/40_Maike_8033ff82.png',
+  vx: vxOfficialPortraitUrl,
 };
 
 const portraitCache = new Map<string, string>();
@@ -82,39 +84,242 @@ export function getCharacterPortraitDataUrl(student: StudentRecord, power: Power
   const official = OFFICIAL_CHARACTER_PORTRAITS[student.id];
   if (official) return official;
 
-  const key = `${student.id}_${student.visual.hairHex}_${student.visual.primaryHex}_${power.colorHex}`;
+  const v = student.visual;
+  const key = [
+    student.id,
+    v.skinHex,
+    v.hairStyle,
+    v.hairHex,
+    v.eyeHex || '#1d4ed8',
+    v.accessory || 'none',
+    v.outfitStyle,
+    v.primaryHex,
+    v.secondaryHex,
+    v.accentHex,
+    v.genderFrame,
+    power.colorHex,
+  ].join('|');
   const cached = portraitCache.get(key);
   if (cached) return cached;
 
-  const size = 144;
+  const size = 224;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) return '';
 
-  const v = student.visual;
-  const bg = ctx.createRadialGradient(size * 0.5, size * 0.42, 10, size * 0.5, size * 0.5, size * 0.78);
-  bg.addColorStop(0, shadeHex(power.colorHex, 0.55));
-  bg.addColorStop(0.55, '#131926');
-  bg.addColorStop(1, '#080b12');
+  // Dramatic anime aura backdrop
+  const bg = ctx.createRadialGradient(size * 0.5, size * 0.42, 14, size * 0.5, size * 0.52, size * 0.8);
+  bg.addColorStop(0, shadeHex(power.colorHex, 0.72));
+  bg.addColorStop(0.45, '#131826');
+  bg.addColorStop(1, '#07090f');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
 
+  // Subtle diagonal energy streaks
+  ctx.save();
+  ctx.strokeStyle = power.colorHex;
+  ctx.globalAlpha = 0.24;
+  ctx.lineWidth = 3;
+  for (let i = -2; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * 42, size);
+    ctx.lineTo(i * 42 + 88, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Back hair layer for long styles
+  ctx.fillStyle = shadeHex(v.hairHex, 0.82);
+  if (v.hairStyle === 'long_straight' || v.hairStyle === 'shoulder_wave') {
+    ctx.beginPath();
+    ctx.ellipse(size * 0.5, size * 0.58, 56, 72, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (v.hairStyle === 'ponytail') {
+    ctx.beginPath();
+    ctx.ellipse(size * 0.66, size * 0.56, 22, 54, 0.28, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (v.hairStyle === 'twin_buns') {
+    ctx.beginPath();
+    ctx.arc(size * 0.27, size * 0.26, 20, 0, Math.PI * 2);
+    ctx.arc(size * 0.73, size * 0.26, 20, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Shoulders & Uniform torso
   ctx.fillStyle = v.primaryHex;
   ctx.beginPath();
-  ctx.arc(size * 0.5, size * 0.92, 46, Math.PI, 0);
+  ctx.moveTo(24, size);
+  ctx.quadraticCurveTo(38, size * 0.73, size * 0.5, size * 0.7);
+  ctx.quadraticCurveTo(size - 38, size * 0.73, size - 24, size);
+  ctx.closePath();
   ctx.fill();
 
+  // Inner shirt / collar V
+  ctx.fillStyle = v.secondaryHex;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.37, size * 0.73);
+  ctx.lineTo(size * 0.5, size * 0.94);
+  ctx.lineTo(size * 0.63, size * 0.73);
+  ctx.closePath();
+  ctx.fill();
+
+  // Uniform accent trim / tie
+  ctx.fillStyle = v.accentHex;
+  ctx.fillRect(size * 0.48, size * 0.76, size * 0.04, size * 0.2);
+  ctx.strokeStyle = v.accentHex;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.36, size * 0.74);
+  ctx.lineTo(size * 0.5, size * 0.93);
+  ctx.lineTo(size * 0.64, size * 0.74);
+  ctx.stroke();
+
+  // Neck
+  ctx.fillStyle = shadeHex(v.skinHex, 0.88);
+  ctx.fillRect(size * 0.43, size * 0.6, size * 0.14, size * 0.16);
+
+  // Scarf accessory around neck
+  if (v.accessory === 'scarf') {
+    ctx.fillStyle = v.accentHex;
+    ctx.fillRect(size * 0.34, size * 0.68, size * 0.32, 18);
+    ctx.fillRect(size * 0.54, size * 0.72, 18, 46);
+  }
+
+  // Anime face silhouette
   ctx.fillStyle = v.skinHex;
   ctx.beginPath();
-  ctx.arc(size * 0.5, size * 0.48, 30, 0, Math.PI * 2);
+  ctx.moveTo(size * 0.31, size * 0.38);
+  ctx.quadraticCurveTo(size * 0.31, size * 0.58, size * 0.5, size * 0.65);
+  ctx.quadraticCurveTo(size * 0.69, size * 0.58, size * 0.69, size * 0.38);
+  ctx.quadraticCurveTo(size * 0.69, size * 0.21, size * 0.5, size * 0.21);
+  ctx.quadraticCurveTo(size * 0.31, size * 0.21, size * 0.31, size * 0.38);
   ctx.fill();
 
+  // Earrings accessory
+  if (v.accessory === 'earrings') {
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(size * 0.3, size * 0.52, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(size * 0.7, size * 0.52, 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Eyes
+  const eyeColor = v.eyeHex || '#1d4ed8';
+  for (const side of [-1, 1]) {
+    const ex = size * 0.5 + side * 19;
+    const ey = size * 0.445;
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 10, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = eyeColor;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#090b10';
+    ctx.beginPath();
+    ctx.arc(ex, ey, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex - 2, ey - 2, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    // Upper lash & brow
+    ctx.strokeStyle = '#0b0e14';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(ex - 11, ey - 4);
+    ctx.quadraticCurveTo(ex, ey - 9, ex + 11, ey - 4);
+    ctx.stroke();
+    ctx.strokeStyle = v.hairHex;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ex - 11, ey - 13);
+    ctx.lineTo(ex + 10, ey - 11);
+    ctx.stroke();
+  }
+
+  // Nose & confident anime mouth
+  ctx.fillStyle = shadeHex(v.skinHex, 0.78);
+  ctx.fillRect(size * 0.495, size * 0.49, 2.5, 8);
+  ctx.strokeStyle = v.genderFrame === 'feminine' ? '#9f4f58' : '#5e352b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(size * 0.44, size * 0.575);
+  ctx.quadraticCurveTo(size * 0.5, size * 0.595, size * 0.56, size * 0.57);
+  ctx.stroke();
+
+  // Glasses / Sunglasses accessory
+  if (v.accessory === 'sunglasses' || v.accessory === 'glasses') {
+    const isDark = v.accessory === 'sunglasses';
+    ctx.fillStyle = isDark ? 'rgba(9,13,22,0.92)' : 'rgba(186,230,253,0.28)';
+    ctx.strokeStyle = isDark ? '#111827' : '#d4af37';
+    ctx.lineWidth = 3;
+    ctx.fillRect(size * 0.34, size * 0.41, 30, 16);
+    ctx.strokeRect(size * 0.34, size * 0.41, 30, 16);
+    ctx.fillRect(size * 0.525, size * 0.41, 30, 16);
+    ctx.strokeRect(size * 0.525, size * 0.41, 30, 16);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.475, size * 0.44);
+    ctx.lineTo(size * 0.525, size * 0.44);
+    ctx.stroke();
+  }
+
+  // Front hair & stylized spikes/bangs
   ctx.fillStyle = v.hairHex;
   ctx.beginPath();
-  ctx.arc(size * 0.5, size * 0.38, 33, Math.PI * 0.95, Math.PI * 0.05);
+  ctx.arc(size * 0.5, size * 0.31, 47, Math.PI * 0.92, Math.PI * 2.08);
   ctx.fill();
+
+  if (v.hairStyle === 'spiky' || v.hairStyle === 'messy') {
+    const tufts = [
+      [0.28, 0.25, 0.2, 0.14],
+      [0.39, 0.2, 0.35, 0.08],
+      [0.52, 0.19, 0.54, 0.07],
+      [0.65, 0.22, 0.74, 0.11],
+      [0.73, 0.29, 0.83, 0.22],
+    ];
+    for (const [x1, y1, tx, ty] of tufts) {
+      ctx.beginPath();
+      ctx.moveTo(size * (x1 - 0.06), size * (y1 + 0.05));
+      ctx.lineTo(size * tx, size * ty);
+      ctx.lineTo(size * (x1 + 0.06), size * (y1 + 0.05));
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  if (v.hairStyle !== 'buzz' && v.hairStyle !== 'slick_back') {
+    // Bangs strands over forehead
+    ctx.beginPath();
+    ctx.moveTo(size * 0.32, size * 0.28);
+    ctx.lineTo(size * 0.37, size * 0.4);
+    ctx.lineTo(size * 0.44, size * 0.32);
+    ctx.lineTo(size * 0.51, size * 0.41);
+    ctx.lineTo(size * 0.58, size * 0.32);
+    ctx.lineTo(size * 0.65, size * 0.39);
+    ctx.lineTo(size * 0.69, size * 0.28);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Headband accessory
+  if (v.accessory === 'headband') {
+    ctx.fillStyle = v.accentHex;
+    ctx.fillRect(size * 0.29, size * 0.29, size * 0.42, 13);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(size * 0.42, size * 0.305, size * 0.16, 9);
+  }
+
+  // Subtle gold inner rim
+  ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, size - 4, size - 4);
 
   const url = canvas.toDataURL('image/png');
   portraitCache.set(key, url);

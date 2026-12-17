@@ -1,0 +1,1011 @@
+ACADEMIA NEXUS: ASCENSÃO DOS DESPERTOS
+
+ATUALIZAÇÃO — ULTIMATE 2: DESPERTAR DE EMERGÊNCIA
+
+Atualizar o jogo existente, adicionando um segundo superataque cinematográfico exclusivo para cada personagem, sem remover ou modificar os superataques anteriores.
+
+1. REGRAS GERAIS
+
+- Todos os personagens deverão possuir um Ultimate 2.
+- O Ultimate 2 será desbloqueado quando o personagem perder uma barra completa de vida durante o combate.
+- Todos os Ultimate 2 causarão exatamente 35% de dano da vida máxima do adversário.
+- O dano não aumentará conforme o nível, raridade, força ou evolução do personagem.
+- Disponível desde o nível 1.
+- Permitido somente uma utilização por combate.
+- A inteligência artificial deverá utilizar o Ultimate 2 aleatoriamente após seu desbloqueio.
+- Todos os Ultimate 2 deverão durar exatamente 22 segundos, exceto Luke e o vilão principal, cujas cinemáticas deverão durar exatamente 30 segundos.
+- Preservar todos os Ultimate 1, seus danos, níveis de desbloqueio e cinemáticas.
+- O Ultimate 2 não deverá consumir a energia do Ultimate 1.
+- Implementar em todos os modos de combate.
+- O Ultimate 2 poderá nocautear o adversário.
+- A regeneração de vida não deverá permitir uma segunda utilização.
+
+2. INTERFACE E ATIVAÇÃO
+
+Adicionar um novo ícone denominado ULT II na interface de combate.
+
+Antes de perder a primeira barra de vida, o ícone deverá permanecer escuro e apresentar um cadeado.
+
+Após perder uma barra completa de vida:
+
+- Reproduzir um efeito sonoro de despertar.
+- Fazer o personagem emitir uma aura correspondente ao seu poder.
+- Exibir a mensagem DESPERTAR DE EMERGÊNCIA.
+- Iluminar o ícone ULT II.
+- Permitir sua utilização pelo jogador ou pela inteligência artificial.
+
+Durante a cinemática, suspender o cronômetro, os controles, a movimentação convencional e as decisões da inteligência artificial.
+
+Os golpes intermediários serão exclusivamente cinematográficos. Aplicar os 35% de dano uma única vez no impacto definitivo.
+
+Após a cinemática, restaurar todos os sistemas de combate e desativar o ícone ULT II.
+
+3. QUALIDADE DAS CINEMÁTICAS
+
+Utilizar os modelos 3D reais dos personagens, mantendo seus rostos, cabelos, uniformes, proporções corporais e características originais.
+
+Cada cinemática deverá possuir:
+
+- Animações corporais completas.
+- Expressões faciais animadas.
+- Movimentação dos cabelos e roupas.
+- Animações de reação do adversário.
+- Câmeras dinâmicas e cinematográficas.
+- Câmeras orbitais.
+- Aproximações do rosto.
+- Câmera lenta nos impactos decisivos.
+- Iluminação dinâmica.
+- Partículas específicas de cada poder.
+- Ondas de choque.
+- Destruição temporária do cenário.
+- Efeitos sonoros sincronizados.
+- Diálogos exclusivos.
+- Transições suaves.
+- Retorno natural à posição de combate.
+
+Não utilizar imagens estáticas para substituir as animações. Não utilizar poses estáticas prolongadas para preencher a duração das cinemáticas.
+
+Otimizar todas as animações e efeitos para o APK Android.
+
+4. SUPERATAQUES INDIVIDUAIS
+
+01 — PEDRO L
+
+Poder: Magnetismo.
+
+Ultimate 2: RUPTURA DO NÚCLEO MAGNÉTICO.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Pedro permanece de cabeça baixa, limpa o sangue da boca e fecha lentamente a mão direita. A câmera aproxima-se dos seus olhos pretos.
+
+3–6s: Objetos metálicos começam a vibrar. Fragmentos de ferro flutuam ao redor de Pedro enquanto uma aura eletromagnética azulada envolve seu corpo.
+
+6–10s: Pedro atrai violentamente o adversário e executa três socos consecutivos amplificados pela repulsão magnética. Cada soco deverá apresentar uma onda de impacto.
+
+10–14s: Pedro arremessa o adversário para cima e utiliza fragmentos metálicos para realizar ataques consecutivos enquanto o inimigo permanece suspenso.
+
+14–18s: Pedro concentra os metais em duas massas giratórias. A câmera realiza um movimento orbital enquanto uma tempestade eletromagnética se forma.
+
+18–21s: Pedro bate as mãos e libera uma gigantesca onda de repulsão magnética, arremessando o adversário contra o cenário. Aplicar 35% de dano.
+
+21–22s: Os fragmentos metálicos caem no chão e Pedro retorna à postura de combate.
+
+Diálogo: “Você ainda não entendeu a força que está enfrentando.”
+
+Efeitos: eletricidade azulada, metais flutuantes, distorção magnética, rachaduras e ondas de choque.
+
+02 — WILLIAM DUARTE
+
+Poder: Manipulação de sombras.
+
+Ultimate 2: SEPULTURA DAS SOMBRAS.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: William sorri enquanto sua sombra começa a se expandir pelo chão.
+
+3–6s: A iluminação da arena diminui. Mãos e extensões sombrias surgem ao redor do adversário.
+
+6–10s: As sombras agarram os braços e pernas do inimigo, impedindo sua movimentação.
+
+10–14s: William desaparece na escuridão e surge em diferentes posições, atacando o adversário com extensões sombrias.
+
+14–18s: Uma criatura gigantesca formada por sombras emerge atrás de William. A câmera deverá destacar seu tamanho.
+
+18–21s: William aponta para o inimigo e a criatura executa um golpe devastador, provocando uma explosão de energia negra. Aplicar 35% de dano.
+
+21–22s: As sombras retornam ao corpo de William e a iluminação normal é restaurada.
+
+Diálogo: “Até a sua própria sombra está contra você.”
+
+03 — CLARK KENNY
+
+Poder: Superforça.
+
+Ultimate 2: IMPACTO DO COLOSSO.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Clark retira seus óculos de sol, caso ainda estejam intactos, e abandona seu sorriso descontraído.
+
+3–6s: Fecha os punhos e pressiona os pés contra o chão, criando rachaduras.
+
+6–10s: Avança rapidamente e executa uma sequência de socos pesados contra o adversário.
+
+10–14s: Arranca um grande fragmento do cenário e utiliza-o para atingir o inimigo.
+
+14–18s: Salta, alcança o adversário no ar, agarra seu corpo e o arremessa contra o chão.
+
+18–21s: Clark desce com um soco de força máxima, criando uma cratera e uma gigantesca onda de choque. Aplicar 35% de dano.
+
+21–22s: Levanta-se, estala o pescoço e sorri.
+
+Diálogo: “Agora eu vou levar isso a sério.”
+
+04 — HELENA VASCONCELOS
+
+Poder: Criocinese.
+
+Ultimate 2: ZERO ABSOLUTO.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Cristais de gelo surgem nos braços de Helena enquanto sua respiração produz vapor.
+
+3–6s: Uma camada de gelo cobre o chão da arena.
+
+6–10s: Estacas congelantes surgem ao redor do adversário, lançando-o para cima.
+
+10–14s: Helena desliza pelo gelo e executa ataques consecutivos com lâminas congeladas.
+
+14–18s: Aprisiona o inimigo dentro de um cristal gigantesco.
+
+18–21s: Fecha a mão e destrói o cristal em uma explosão congelante. Aplicar 35% de dano.
+
+21–22s: A névoa gelada desaparece.
+
+Diálogo: “Até o movimento possui um limite.”
+
+08 — SOFIA
+
+Poder: Regeneração.
+
+Ultimate 2: RENASCIMENTO VITAL.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Sofia observa seus ferimentos enquanto uma aura verde envolve seu corpo.
+
+3–6s: Seus ferimentos visuais começam a desaparecer.
+
+6–10s: Avança contra o inimigo, resistindo aos contra-ataques cinematográficos.
+
+10–14s: Executa uma sequência de golpes físicos sem interromper sua regeneração.
+
+14–18s: Supera o adversário em uma intensa troca de golpes.
+
+18–21s: Concentra toda a sua energia física em um último impacto, arremessando o inimigo. Aplicar 35% de dano.
+
+21–22s: A aura desaparece.
+
+A regeneração deverá ser exclusivamente visual, sem recuperar pontos de vida adicionais.
+
+Diálogo: “Eu sempre consigo me levantar.”
+
+10 — ISADORA
+
+Poder: Telepatia.
+
+Ultimate 2: LABIRINTO DA CONSCIÊNCIA.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Isadora toca a própria testa e seus olhos começam a brilhar.
+
+3–6s: O cenário transforma-se em um ambiente mental abstrato.
+
+6–10s: O adversário observa múltiplas manifestações de Isadora.
+
+10–14s: As manifestações cercam o inimigo, confundindo completamente sua percepção.
+
+14–18s: O ambiente mental começa a se fragmentar enquanto Isadora concentra energia psíquica.
+
+18–21s: Isadora libera uma sobrecarga psíquica e expulsa o adversário do domínio mental. Aplicar 35% de dano.
+
+21–22s: A arena original reaparece.
+
+Diálogo: “Sua mente nunca esteve protegida.”
+
+12 — BIANCA
+
+Poder: Aerocinese.
+
+Ultimate 2: IMPERATRIZ DOS VENTOS.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: O vento movimenta violentamente seus cabelos e roupas.
+
+3–6s: Correntes de ar começam a circular pela arena.
+
+6–10s: Bianca ergue o adversário utilizando um tornado.
+
+10–14s: Voa ao redor dele, lançando rajadas cortantes de vento.
+
+14–18s: Comprime o tornado em uma esfera de pressão atmosférica.
+
+18–21s: Libera uma explosão de vento que arremessa o inimigo contra o chão. Aplicar 35% de dano.
+
+21–22s: Bianca pousa suavemente.
+
+Diálogo: “Nem mesmo o céu poderá protegê-lo.”
+
+13 — NICOLAS SATO
+
+Poder: Manipulação de densidade.
+
+Ultimate 2: MASSA INFINITA.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Nicolas aumenta sua densidade corporal e o chão começa a afundar.
+
+3–6s: Reduz sua densidade para avançar rapidamente.
+
+6–10s: Alterna entre leveza e peso extremo durante uma sequência de golpes.
+
+10–14s: Aumenta a densidade do próprio braço durante um impacto ascendente.
+
+14–18s: Salta e concentra sua densidade máxima em todo o corpo.
+
+18–21s: Atinge o adversário com uma queda devastadora, criando uma cratera. Aplicar 35% de dano.
+
+21–22s: Retorna à densidade normal.
+
+Diálogo: “Você não consegue suportar esse peso.”
+
+14 — VITÓRIA CAMPOS
+
+Poder: Campos de força.
+
+Ultimate 2: PRISÃO INQUEBRÁVEL.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Vitória cria uma barreira luminosa ao redor do corpo.
+
+3–6s: Diversos campos de força surgem pelo cenário.
+
+6–10s: O inimigo é arremessado entre barreiras móveis.
+
+10–14s: Vitória cria uma prisão geométrica ao redor dele.
+
+14–18s: As paredes da prisão começam a se aproximar enquanto acumulam energia.
+
+18–21s: Os campos de força convergem e liberam uma explosão energética. Aplicar 35% de dano.
+
+21–22s: As barreiras desaparecem em partículas luminosas.
+
+Diálogo: “Não existe saída.”
+
+15 — RAFAEL MENDES
+
+Poder: Clonagem.
+
+Ultimate 2: EXÉRCITO DE UM HOMEM.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Rafael cria dois clones ao seu lado.
+
+3–6s: Novos clones surgem e cercam completamente o adversário.
+
+6–10s: Os primeiros clones iniciam ataques sincronizados.
+
+10–14s: Outros clones surgem no ar e continuam a sequência de golpes.
+
+14–18s: Todos os clones preparam uma investida simultânea.
+
+18–21s: Rafael e suas cópias atingem o adversário em um ataque coletivo devastador. Aplicar 35% de dano.
+
+21–22s: Os clones desaparecem, deixando apenas o original.
+
+Diálogo: “Você está em desvantagem numérica.”
+
+16 — ALICE MOURA
+
+Poder: Ilusionismo.
+
+Ultimate 2: PESADELO DAS MIL FACES.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Alice desaparece diante dos olhos do inimigo.
+
+3–6s: A arena transforma-se em um labirinto de espelhos.
+
+6–10s: O adversário tenta atacar reflexos falsos.
+
+10–14s: Diferentes ilusões surgem simultaneamente, confundindo o inimigo.
+
+14–18s: O cenário começa a desmoronar como vidro.
+
+18–21s: A verdadeira Alice surge atrás do adversário e executa o golpe definitivo. Aplicar 35% de dano.
+
+21–22s: Toda a ilusão desaparece.
+
+Diálogo: “Qual delas era a verdadeira?”
+
+20 — AURORA KLEIN
+
+Poder: Gravidade.
+
+Ultimate 2: SINGULARIDADE GRAVITACIONAL.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Aurora começa a levitar enquanto uma aura gravitacional envolve seu corpo.
+
+3–6s: Pedras e fragmentos do cenário flutuam ao seu redor.
+
+6–10s: Inverte a gravidade do adversário, lançando-o para o céu.
+
+10–14s: Altera repetidamente a direção gravitacional, arremessando o inimigo em diferentes direções.
+
+14–18s: Cria uma esfera de intensa concentração gravitacional.
+
+18–21s: A esfera colapsa e lança o adversário contra a arena, produzindo uma gigantesca onda de impacto. Aplicar 35% de dano.
+
+21–22s: A gravidade retorna ao normal.
+
+Diálogo: “Tudo está sujeito à gravidade.”
+
+24 — YUMI
+
+Poder: Teletransporte.
+
+Ultimate 2: RUPTURA INSTANTÂNEA.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Yumi desaparece em um clarão.
+
+3–6s: Surge atrás do adversário e inicia o primeiro ataque.
+
+6–10s: Teletransporta-se continuamente entre diferentes posições, executando golpes rápidos.
+
+10–14s: Realiza ataques aéreos, alternando entre o chão e o céu.
+
+14–18s: Cria uma sequência de imagens residuais pela velocidade dos teletransportes.
+
+18–21s: Surge acima do adversário e executa um chute descendente devastador. Aplicar 35% de dano.
+
+21–22s: Teletransporta-se de volta à posição inicial.
+
+Diálogo: “Você nunca vai me alcançar.”
+
+28 — NAOMI
+
+Poder: Adaptação biológica.
+
+Ultimate 2: EVOLUÇÃO PREDATÓRIA.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Naomi começa a apresentar alterações biológicas temporárias.
+
+3–6s: Sua musculatura e estrutura corporal adaptam-se ao adversário.
+
+6–10s: Desenvolve resistência aos contra-ataques cinematográficos.
+
+10–14s: Aumenta sua velocidade e capacidade ofensiva.
+
+14–18s: Assume uma forma temporária de adaptação máxima.
+
+18–21s: Executa uma investida devastadora, atravessando os obstáculos temporários do cenário. Aplicar 35% de dano.
+
+21–22s: Retorna à aparência original.
+
+Diálogo: “Cada golpe seu me torna mais preparada.”
+
+29 — OLIVER
+
+Poder: Manipulação de probabilidades.
+
+Ultimate 2: DESTINO INEVITÁVEL.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Oliver estala os dedos e símbolos de probabilidades aparecem ao seu redor.
+
+3–6s: O adversário tenta atacá-lo, mas erra sucessivamente.
+
+6–10s: Objetos do cenário começam a cair em posições convenientes para Oliver.
+
+10–14s: Todos os movimentos do inimigo resultam em situações desfavoráveis.
+
+14–18s: Diversas possibilidades aparecem como ramificações luminosas.
+
+18–21s: Oliver seleciona a possibilidade em que seu ataque final acerta perfeitamente. Aplicar 35% de dano.
+
+21–22s: As ramificações desaparecem.
+
+Diálogo: “Sua chance de vitória acabou.”
+
+30 — AKIRA
+
+Poder: Manipulação temporal.
+
+Ultimate 2: FUNERAL DO TEMPO.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Um relógio gigantesco aparece atrás de Akira.
+
+3–6s: O tempo do cenário desacelera até parar completamente.
+
+6–10s: Akira caminha tranquilamente até o adversário imóvel.
+
+10–14s: Executa uma sequência de ataques cujos impactos permanecem suspensos no tempo.
+
+14–18s: Posiciona-se diante do inimigo e prepara o último golpe.
+
+18–21s: Restaura o fluxo temporal, fazendo todos os impactos acontecerem simultaneamente. Aplicar 35% de dano.
+
+21–22s: O relógio desaparece.
+
+Diálogo: “Seu tempo terminou.”
+
+31 — LUKE
+
+Poder: Manipulação espacial e desejos.
+
+Ultimate 2: JULGAMENTO DA EXISTÊNCIA.
+
+Duração especial: 30 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Luke permanece imóvel. A câmera aproxima-se lentamente de seu rosto e cabelos brancos. Seu uniforme branco começa a se movimentar com a energia espacial.
+
+3–6s: O espaço ao redor dele começa a se deformar. A iluminação da arena muda e pequenas rachaduras dimensionais aparecem.
+
+6–9s: O adversário tenta acertá-lo, mas atravessa seu corpo intangível. Luke permanece completamente tranquilo.
+
+9–12s: Luke ergue a mão e distorce a distância entre os dois, fazendo o adversário ser puxado instantaneamente.
+
+12–15s: O inimigo é transportado para uma dimensão branca aparentemente infinita.
+
+15–18s: Diferentes fragmentos do espaço surgem ao redor do adversário. A câmera realiza uma rotação completa.
+
+18–21s: Luke fecha lentamente a mão, comprimindo o espaço e aprisionando o inimigo.
+
+21–24s: Uma esfera branca de energia começa a se formar. O ambiente dimensional inteiro começa a vibrar.
+
+24–27s: Luke libera a esfera, provocando uma gigantesca explosão espacial. A câmera se afasta para demonstrar a dimensão do ataque.
+
+27–29s: O adversário é expulso da dimensão e arremessado contra a arena original. Aplicar exatamente 35% de dano.
+
+29–30s: Luke retorna à arena sem demonstrar esforço.
+
+Diálogo inicial: “Você realmente acredita que pode me alcançar?”
+
+Diálogo final: “A sua existência está ao alcance da minha vontade.”
+
+Efeitos: energia branca, distorções espaciais, fragmentação dimensional, iluminação cósmica, explosão gigantesca e ondas de choque.
+
+32 — BILL
+
+Poder: Metamorfose animal.
+
+Ultimate 2: INSTINTO ALFA.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Bill ruge e começa sua transformação.
+
+3–6s: Assume a forma de panda e derruba o adversário.
+
+6–10s: Transforma-se em gorila e executa golpes pesados.
+
+10–14s: Assume a forma de rinoceronte e realiza uma investida devastadora.
+
+14–18s: Transforma-se em T-Rex e solta um rugido gigantesco.
+
+18–21s: Executa o ataque final com a cauda, arremessando o inimigo contra o cenário. Aplicar 35% de dano.
+
+21–22s: Retorna à forma humana.
+
+Diálogo: “A natureza sempre vence.”
+
+33 — PROFESSOR JACK
+
+Poder: Ilimitado e Seis Olhos.
+
+Ultimate 2: HORIZONTE DO INFINITO.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Jack revela seus olhos e sorri.
+
+3–6s: O adversário tenta atacá-lo, mas seus golpes param antes do contato.
+
+6–10s: Jack utiliza uma esfera azul de atração para deslocar violentamente o inimigo.
+
+10–14s: Libera uma esfera vermelha de repulsão, lançando-o para longe.
+
+14–18s: Combina as duas manifestações de energia, formando uma esfera roxa de intensa energia espacial.
+
+18–21s: Dispara uma massa de energia espacial que atravessa visualmente a arena. Aplicar 35% de dano.
+
+21–22s: Retorna à postura relaxada.
+
+Diálogo: “Ainda temos muito para aprender, não acha?”
+
+34 — LEE
+
+Poder: Oito Portões.
+
+Ultimate 2: ASCENSÃO DOS OITO PORTÕES.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Lee assume sua postura de artes marciais.
+
+3–6s: Libera progressivamente sua energia corporal enquanto o chão começa a rachar.
+
+6–10s: Avança em velocidade extrema e executa golpes consecutivos.
+
+10–14s: Lança o adversário ao ar e continua a sequência de ataques.
+
+14–18s: Sua aura assume a aparência de uma criatura flamejante gigantesca.
+
+18–21s: Executa um chute definitivo, acompanhado por uma onda de energia devastadora. Aplicar 35% de dano.
+
+21–22s: Desativa a manifestação temporária dos portões.
+
+Diálogo: “O esforço supera qualquer limite!”
+
+35 — MALAKOR
+
+Poder: Adaptação.
+
+Ultimate 2: EXTINÇÃO DOS DESPERTOS.
+
+Duração especial: 30 segundos, considerando Malakor como o vilão principal.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Malakor permanece curvado após receber os ataques anteriores. A câmera aproxima-se lentamente de seu rosto.
+
+3–6s: Sua roda de adaptação começa a girar lentamente, produzindo um som metálico ameaçador.
+
+6–9s: Uma aura negra e vermelha cobre seu corpo. O chão começa a se fragmentar.
+
+9–12s: O adversário tenta atacá-lo, mas Malakor demonstra adaptação cinematográfica aos golpes e permanece imóvel.
+
+12–15s: Malakor agarra o inimigo e o arremessa violentamente contra o cenário.
+
+15–18s: Avança entre os destroços, executando ataques devastadores enquanto o adversário tenta se defender.
+
+18–21s: A roda gira novamente e sua energia aumenta. A iluminação da arena torna-se avermelhada.
+
+21–24s: Malakor ergue sua arma enquanto o chão começa a se fragmentar. Uma gigantesca massa de energia negra se concentra ao redor da arma.
+
+24–27s: Executa um golpe gigantesco de energia adaptativa, produzindo uma onda de destruição pelo cenário.
+
+27–29s: Uma explosão cobre a arena e o adversário recebe exatamente 35% de dano.
+
+29–30s: Malakor permanece de pé entre os destroços temporários enquanto sua roda para de girar.
+
+Diálogo: “Toda resistência é inútil diante da evolução.”
+
+Efeitos: energia negra e vermelha, destruição ambiental, câmera próxima ao chão, ondas de impacto, partículas e atmosfera apocalíptica.
+
+A adaptação exibida na cinemática não deverá conceder imunidade permanente após o ataque.
+
+36 — BRUTUS
+
+Poder: Hipertrofia.
+
+Ultimate 2: DESTRUIÇÃO MUSCULAR.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Os músculos de Brutus começam a crescer.
+
+3–6s: Assume uma forma corporal gigantesca.
+
+6–10s: Executa socos que provocam ondas de choque.
+
+10–14s: Agarra o adversário e o arremessa repetidamente contra o chão.
+
+14–18s: Concentra sua força nos dois braços enquanto sua musculatura aumenta temporariamente.
+
+18–21s: Executa um impacto duplo, criando uma gigantesca cratera. Aplicar 35% de dano.
+
+21–22s: Retorna ao tamanho normal.
+
+Diálogo: “Força é tudo!”
+
+37 — LUCIO JONATHAM
+
+Poder: Frenesi.
+
+Ultimate 2: FRENESI DAS PRESAS.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Lucio abaixa o corpo e assume uma postura animalesca.
+
+3–6s: Seus olhos brilham enquanto sua aura aumenta.
+
+6–10s: Avança em quatro apoios e executa ataques rápidos.
+
+10–14s: Circula o inimigo, alternando investidas e golpes.
+
+14–18s: Entra em um estado de frenesi máximo enquanto a câmera acompanha seus movimentos acelerados.
+
+18–21s: Executa um ataque predatório definitivo, acompanhado por uma explosão de energia. Aplicar 35% de dano.
+
+21–22s: Recupera o controle e retorna à postura normal.
+
+Diálogo: “Eu não vou parar!”
+
+38 — MORKAI
+
+Poder: Invocação de Kaiju elétrico.
+
+Ultimate 2: APOCALIPSE KAIJU.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Morkai estende a mão enquanto seu Kaiju começa a emitir eletricidade laranja e roxa.
+
+3–6s: O Kaiju assume temporariamente sua Mega Evolução de 4,50 metros, independentemente do nível atual.
+
+6–10s: A criatura investe contra o adversário e executa golpes com suas garras.
+
+10–14s: Utiliza a cauda para arremessar o inimigo ao ar.
+
+14–18s: Morkai ordena que o Kaiju concentre toda a sua energia elétrica na boca. A câmera deverá mostrar o tamanho da criatura e o acúmulo de energia.
+
+18–21s: O Kaiju dispara uma gigantesca rajada de eletricidade laranja e roxa, provocando uma explosão devastadora. Aplicar 35% de dano.
+
+21–22s: O Kaiju retorna à evolução correspondente ao nível atual.
+
+Manter o corpo preto do Kaiju e suas regiões luminosas laranjas e roxas. Preservar o cabelo loiro e a jaqueta roxa de Morkai.
+
+Diálogo: “Vamos mostrar nossa verdadeira força!”
+
+39 — MISTUSHI
+
+Poder: Vínculo Pactual.
+
+Ultimate 2: ECLIPSE CELESTIAL.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Duas manifestações espirituais surgem atrás de Mistushi, representando o anjo e o demônio.
+
+3–6s: Assume a forma demoníaca, envolvida por fumaça vermelha.
+
+6–10s: Executa ataques físicos extremamente rápidos utilizando sua força e agilidade demoníacas.
+
+10–14s: Assume a forma angelical, desenvolve asas e ergue o inimigo durante o voo.
+
+14–18s: As manifestações angelical e demoníaca aparecem simultaneamente como projeções espirituais.
+
+18–21s: As duas energias convergem em uma gigantesca explosão celestial. Aplicar 35% de dano.
+
+21–22s: Mistushi retorna à forma anterior ao Ultimate.
+
+As transformações cinematográficas não deverão consumir seu limite diário de quatro transformações.
+
+Diálogo: “Luz e escuridão obedecem ao mesmo pacto.”
+
+40 — MAIKE
+
+Poder: Intangibilidade e domínio dimensional.
+
+Ultimate 2: ABISMO DIMENSIONAL.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: Maike fecha os olhos enquanto o espaço começa a se distorcer.
+
+3–6s: Torna-se intangível e atravessa os ataques do adversário.
+
+6–10s: Abre uma passagem para sua dimensão particular.
+
+10–14s: Transporta o inimigo para um ambiente vazio e escuro.
+
+14–18s: Uma manifestação gigantesca do Titã do Vazio surge atrás de Maike.
+
+18–21s: O Titã executa um golpe dimensional e expulsa o adversário de volta à arena. Aplicar 35% de dano.
+
+21–22s: Maike fecha a passagem e retorna à arena.
+
+A manifestação do Titã deverá ser exclusivamente cinematográfica nos níveis inferiores ao 100.
+
+Para Maike abaixo do nível 10, criar uma versão alternativa de 22 segundos baseada em ataques físicos, esquivas e uma finalização corporal, mantendo os mesmos 35% de dano e preservando sua história de que ainda não despertou seu poder.
+
+Diálogo: “Existe um lugar onde ninguém pode me alcançar.”
+
+41 — JONATHAN (VX)
+
+Poder: Manipulação dos quatro elementos — fogo, água, terra e ar.
+
+Ultimate 2: CATACLISMO DOS QUATRO ELEMENTOS.
+
+Duração: 22 segundos.
+
+Dano: 35%.
+
+Cinemática:
+
+0–3s: A câmera aproxima-se do rosto de Jonathan. Suas mechas vermelhas são iluminadas pelas chamas enquanto seus olhos começam a brilhar.
+
+3–6s: Jonathan manifesta quatro esferas elementais ao redor do corpo. Uma esfera de fogo, uma de água, uma de terra e uma de vento.
+
+6–10s: Utiliza o vento para avançar rapidamente e executar socos flamejantes contra o adversário.
+
+10–14s: Cria pilares e espinhos de terra que aprisionam o inimigo enquanto uma corrente de água circula ao redor dele.
+
+14–18s: Jonathan combina os quatro elementos em um gigantesco vórtice. O fogo e a água produzem vapor enquanto pedras e correntes de vento circulam pelo ataque.
+
+18–21s: Lança o vórtice elemental contra o adversário, provocando uma gigantesca explosão de fogo, vapor, pedras e vento. Aplicar 35% de dano.
+
+21–22s: Dissipa os elementos e retorna à postura de combate.
+
+Diálogo: “Quatro elementos. Uma única força.”
+
+O Ultimate 2 deverá ser diferente do Ultimate 1 de Jonathan. Neste segundo superataque, os quatro elementos deverão ser combinados em uma única técnica definitiva.
+
+Preservar seu modelo 3D atualizado, seu cabelo com mechas vermelhas e sua imagem na seleção de personagens.
+
+5. IMPLEMENTAÇÃO DOS DEMAIS PERSONAGENS
+
+Consultar a lista original de personagens existente no projeto.
+
+Para os personagens que não possuem uma cinemática individual descrita neste documento, criar um Ultimate 2 completamente exclusivo, utilizando seus poderes, personalidade, aparência, história e habilidades já cadastradas no jogo.
+
+Não inventar novos personagens para preencher posições.
+
+Não substituir os poderes existentes.
+
+Cada personagem restante deverá possuir:
+
+- Nome exclusivo do Ultimate 2.
+- Duração exata de 22 segundos, exceto o vilão principal e Luke, com 30 segundos.
+- Dano fixo de 35%.
+- Diálogo exclusivo.
+- Animações corporais completas.
+- Efeitos específicos do poder.
+- Cinemática diferente do Ultimate 1.
+
+Utilizar a seguinte estrutura temporal:
+
+0–3s: Despertar e aproximação cinematográfica.
+
+3–6s: Manifestação do poder.
+
+6–10s: Primeira sequência de ataques.
+
+10–14s: Segunda sequência de ataques.
+
+14–18s: Preparação da técnica definitiva.
+
+18–21s: Golpe final e aplicação dos 35% de dano.
+
+21–22s: Encerramento e retorno ao combate.
+
+6. LÓGICA DE PROGRAMAÇÃO
+
+Criar um sistema independente denominado Ultimate2System.
+
+Cada personagem deverá possuir as seguintes propriedades:
+
+ultimate2Unlocked = false
+
+ultimate2Used = false
+
+ultimate2Active = false
+
+ultimate2Damage = 0.35
+
+ultimate2Duration = 22
+
+ultimate2UsesPerBattle = 1
+
+Configurar Luke e o vilão principal com ultimate2Duration = 30.
+
+Ao iniciar uma nova luta, reiniciar as propriedades de utilização do Ultimate 2.
+
+Quando o sistema de vida detectar que o personagem perdeu sua primeira barra completa, definir ultimate2Unlocked como true.
+
+Não utilizar uma porcentagem arbitrária de vida para substituir a detecção de uma barra completa perdida. Utilizar a estrutura de barras de vida existente no jogo.
+
+Antes da ativação, verificar:
+
+- Personagem vivo.
+- Adversário vivo.
+- Ultimate 2 desbloqueado.
+- Ultimate 2 ainda não utilizado.
+- Nenhuma outra cinemática em andamento.
+- Condições de combate compatíveis com a ativação.
+
+Ao ativar:
+
+1. Marcar ultimate2Used como true.
+2. Marcar ultimate2Active como true.
+3. Bloquear a execução de outros ataques.
+4. Suspender a inteligência artificial.
+5. Suspender o cronômetro.
+6. Bloquear os controles.
+7. Ativar a câmera cinematográfica.
+8. Executar as animações específicas do personagem.
+9. Sincronizar as reações do adversário.
+10. Aplicar o dano uma única vez no impacto definitivo.
+
+Fórmula:
+
+DanoUltimate2 = VidaMaximaAdversario × 0.35
+
+NovaVidaAdversario = máximo entre 0 e VidaAtualAdversario menos DanoUltimate2.
+
+Não aplicar multiplicadores de nível, força, defesa, raridade, evolução, acerto crítico ou outros modificadores ao dano fixo.
+
+Após a cinemática:
+
+- Restaurar a câmera.
+- Restaurar os controles.
+- Restaurar o cronômetro.
+- Restaurar a inteligência artificial.
+- Remover objetos cinematográficos temporários.
+- Restaurar as transformações anteriores.
+- Restaurar o cenário.
+- Desativar ultimate2Active.
+- Desativar ultimate2Unlocked.
+- Manter ultimate2Used como true.
+- Verificar se o adversário foi nocauteado.
+
+Garantir que uma cinemática interrompida por erro não deixe os controles ou a câmera permanentemente bloqueados.
+
+7. INTELIGÊNCIA ARTIFICIAL
+
+Após desbloquear o Ultimate 2, a inteligência artificial deverá avaliar oportunidades de utilização durante a luta.
+
+A ativação deverá ser aleatória, evitando que todos os personagens utilizem o Ultimate 2 imediatamente após perder uma barra de vida.
+
+Permitir que personagens utilizem o Ultimate 2 em momentos diferentes, tornando os combates menos previsíveis.
+
+A IA deverá considerar a distância, o estado do adversário e a disponibilidade da habilidade.
+
+Não permitir que dois Ultimate sejam executados simultaneamente.
+
+8. OTIMIZAÇÃO PARA ANDROID
+
+- Carregar antecipadamente as animações cinematográficas.
+- Reutilizar sistemas de partículas.
+- Evitar criação excessiva de objetos durante o combate.
+- Utilizar destruição ambiental temporária e otimizada.
+- Utilizar modelos 3D já existentes.
+- Evitar travamentos durante as transições.
+- Otimizar iluminação e sombras.
+- Remover todos os objetos temporários após cada cinemática.
+- Garantir funcionamento em celulares com desempenho intermediário.
+- Manter a duração cinematográfica correta independentemente da taxa de quadros.
+
+9. RESULTADO FINAL OBRIGATÓRIO
+
+Entregar o jogo atualizado com todos os personagens possuindo dois Ultimate independentes.
+
+Todos os Ultimate 2 deverão causar exatamente 35% de dano, durar 22 segundos e ser desbloqueados após perder uma barra completa de vida.
+
+Luke e o vilão principal deverão possuir cinemáticas especiais de 30 segundos.
+
+Preservar integralmente os Ultimate 1, os personagens, seus modelos 3D, poderes, níveis, habilidades, menus, arenas, seleção de personagens e demais sistemas existentes.
+
+Não entregar apenas uma demonstração visual ou um protótipo. Implementar as funcionalidades dentro do projeto existente e testar todos os personagens antes de gerar o APK atualizado.

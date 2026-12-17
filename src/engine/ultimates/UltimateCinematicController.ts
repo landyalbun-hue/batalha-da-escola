@@ -35,6 +35,7 @@ export interface UltimateParticipant {
 
 export interface UltimateCutsceneHudState {
   active: boolean;
+  tier: 1 | 2;
   attackerSide: 1 | 2;
   attackerName: string;
   dialogueSpeaker: string | null;
@@ -127,6 +128,8 @@ export class UltimateCinematicController {
   private damageController: UltimateDamageController;
 
   private active = false;
+  private tier: 1 | 2 = 1;
+  private fixedDamageRatio: number | null = null;
   private def: UltimateDefinition | null = null;
   private attacker: UltimateParticipant | null = null;
   private defender: UltimateParticipant | null = null;
@@ -134,6 +137,8 @@ export class UltimateCinematicController {
   private elapsed = 0;
   private lastPhaseIndex = -1;
   private lastDamageApplied = 0;
+  private stagedAppliedMask: boolean[] = [];
+  private stagedDamageTotalApplied = 0;
   private clarkSeriousMode = false;
 
   private attackerOrigin = new THREE.Vector3();
@@ -165,25 +170,39 @@ export class UltimateCinematicController {
     return this.active;
   }
 
+  public getActiveTier(): 1 | 2 {
+    return this.tier;
+  }
+
   public start(
     attacker: UltimateParticipant,
     defender: UltimateParticipant,
     arenaId: string,
     arenaRadius = 11.5,
     quality: GraphicsQualityPreset = 'high',
+    options?: {
+      tier?: 1 | 2;
+      overrideDef?: UltimateDefinition;
+      fixedDamageRatio?: number;
+    },
   ): boolean {
     if (this.active) return false;
     if (attacker.hp <= 0 || defender.hp <= 0) return false;
 
-    const def = getUltimateDefinition(attacker.studentId);
+    const def = options?.overrideDef ?? getUltimateDefinition(attacker.studentId);
     this.def = def;
+    this.tier = options?.tier ?? 1;
+    this.fixedDamageRatio = options?.fixedDamageRatio ?? null;
     this.attacker = attacker;
     this.defender = defender;
     this.active = true;
     this.elapsed = 0;
     this.lastPhaseIndex = -1;
     this.lastDamageApplied = 0;
-    this.flashAlpha = 0.65;
+    this.stagedAppliedMask =
+      this.fixedDamageRatio === null ? (def.stagedDamageCues || []).map(() => false) : [];
+    this.stagedDamageTotalApplied = 0;
+    this.flashAlpha = this.tier === 2 ? 0.78 : 0.65;
     this.speedLinesAlpha = 0;
 
     this.damageController.beginConfirmedSequence();
@@ -232,6 +251,7 @@ export class UltimateCinematicController {
       this.attackerOrigin,
       this.defenderOrigin,
       this.clarkSeriousMode,
+      attacker.level,
     );
     this.vfxController.mount(
       def,
@@ -254,6 +274,19 @@ export class UltimateCinematicController {
   }
 
   public update(rawDt: number): void {
+    if (!this.active || !this.def || !this.attacker || !this.defender) return;
+    try {
+      this.updateInternal(rawDt);
+    } catch {
+      // Error-safe recovery: never allow controls, timer, or camera to remain locked
+      if (!this.damageController.isApplied() && this.fixedDamageRatio !== null) {
+        this.applyExactDamageOnce();
+      }
+      this.finish();
+    }
+  }
+
+  private updateInternal(rawDt: number): void {
     if (!this.active || !this.def || !this.attacker || !this.defender) return;
 
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
@@ -292,8 +325,15 @@ export class UltimateCinematicController {
       }
     }
 
-    // Apply exact single-shot Max-HP damage ONCE when reaching impactTime
-    if (!this.damageController.isApplied() && this.elapsed >= def.impactTime) {
+    // Apply staged damage cues (U1 only, e.g. VX) OR exact single-shot Max-HP damage at def.impactTime
+    if (this.fixedDamageRatio === null && def.stagedDamageCues && def.stagedDamageCues.length > 0) {
+      for (let i = 0; i < def.stagedDamageCues.length; i++) {
+        const cue = def.stagedDamageCues[i];
+        if (!this.stagedAppliedMask[i] && this.elapsed >= cue.time) {
+          this.applyStagedDamageCue(i);
+        }
+      }
+    } else if (!this.damageController.isApplied() && this.elapsed >= def.impactTime) {
       this.applyExactDamageOnce();
     }
 
@@ -340,7 +380,9 @@ export class UltimateCinematicController {
 
   public skip(): void {
     if (!this.active) return;
-    if (!this.damageController.isApplied()) {
+    if (this.fixedDamageRatio === null && this.def?.stagedDamageCues && this.def.stagedDamageCues.length > 0) {
+      this.applyRemainingStagedDamage();
+    } else if (!this.damageController.isApplied()) {
       this.applyExactDamageOnce();
     }
     this.finish();
@@ -355,10 +397,33 @@ export class UltimateCinematicController {
     if (!this.active || !this.def || !this.attacker) return null;
     const def = this.def;
 
+    let displayTitle = def.title;
     let dialogueText: string | null = null;
     let dialogueSpeaker: string | null = this.attacker.characterName;
 
-    if (def.dialogues && def.dialogues.length > 0) {
+    // Maike Ultimate 2 below Level 10: preserve lore with pure physical/evasion alternative (no Void Dimension or Titan)
+    if (def.visualKey === 'u2_maike_abyss' && this.attacker.level < 10) {
+      displayTitle = 'Determinação Sem Limites';
+      if (this.elapsed >= 13.8 && this.elapsed <= 18.2) {
+        dialogueSpeaker = 'Maike';
+        dialogueText = 'Eu ainda não despertei... mas não vou cair aqui!';
+      }
+    } else if (def.visualKey === 'maike_void' && this.attacker.level < 10) {
+      displayTitle = 'Investida Desesperada';
+      if (this.elapsed >= 0.5 && this.elapsed <= 4.0) {
+        dialogueSpeaker = 'Maike';
+        dialogueText = 'Eu não tenho poder... mas não vou desistir!';
+      }
+    } else if (def.visualKey === 'maike_void' && this.attacker.level < 100) {
+      displayTitle = 'Ruptura Dimensional';
+      if (this.elapsed >= 0.5 && this.elapsed <= 4.0) {
+        dialogueSpeaker = 'Maike';
+        dialogueText = 'Cuidado... a dimensão está se abrindo!';
+      } else if (this.elapsed >= 20.2 && this.elapsed <= 25.0) {
+        dialogueSpeaker = 'Maike';
+        dialogueText = 'Eu consigo controlar esse espaço!';
+      }
+    } else if (def.dialogues && def.dialogues.length > 0) {
       for (const cue of def.dialogues) {
         if (this.elapsed >= cue.start && this.elapsed <= cue.end) {
           dialogueText = cue.text;
@@ -373,28 +438,113 @@ export class UltimateCinematicController {
 
     return {
       active: true,
+      tier: this.tier,
       attackerSide: this.attacker.side,
       attackerName: this.attacker.characterName,
       dialogueSpeaker,
-      title: def.title,
+      title: displayTitle,
       dialogue: dialogueText,
       primaryColor: def.primaryColor,
       accentColor: def.accentColor,
       progress: THREE.MathUtils.clamp(this.elapsed / Math.max(0.1, def.durationSec), 0, 1),
       flashAlpha: this.flashAlpha,
       speedLinesAlpha: this.speedLinesAlpha,
-      impactLanded: this.damageController.isApplied(),
+      impactLanded: this.damageController.isApplied() || this.stagedDamageTotalApplied > 0,
     };
+  }
+
+  private applyStagedDamageCue(index: number): void {
+    if (!this.def?.stagedDamageCues || !this.attacker || !this.defender) return;
+    if (this.stagedAppliedMask[index]) return;
+    const cue = this.def.stagedDamageCues[index];
+    this.stagedAppliedMask[index] = true;
+
+    const totalTargetDamage = (this.defender.maxHp * 25) / 100;
+    const rawStageDamage = (this.defender.maxHp * cue.percent) / 100;
+    const isFinalStage = Boolean(cue.isFinal) || index === this.def.stagedDamageCues.length - 1;
+
+    let applied = 0;
+    if (isFinalStage) {
+      // Apply the exact remaining balance so total damage equals 25% of Max HP
+      applied = Math.max(0, totalTargetDamage - this.stagedDamageTotalApplied);
+      this.defender.hp = Math.max(0, this.defender.hp - applied);
+      this.damageController.applyOnce(
+        { id: this.attacker.studentId, level: this.attacker.level },
+        { hp: 0, maxHP: 0 },
+      );
+    } else {
+      // Never kill the defender before the cutscene's final stage completes!
+      const maxNonLethal = Math.max(0, this.defender.hp - 1);
+      applied = Math.min(rawStageDamage, maxNonLethal);
+      this.defender.hp = Math.max(1, this.defender.hp - applied);
+    }
+
+    this.stagedDamageTotalApplied += applied;
+    this.lastDamageApplied = this.stagedDamageTotalApplied;
+    this.flashAlpha = isFinalStage ? 0.95 : 0.55;
+
+    this.audioController.playCue('impact', true);
+    this.callbacks.onSfx('impact', this.def);
+    if (applied > 0) {
+      this.callbacks.onApplyDamage(
+        this.attacker.side,
+        this.defender.side,
+        applied,
+        this.def,
+      );
+    }
+    if (this.callbacks.onTemporaryArenaCrater) {
+      this.callbacks.onTemporaryArenaCrater(
+        this.defenderOrigin.clone(),
+        isFinalStage ? 4.4 : 2.6,
+        cue.colorHex || this.def.primaryColor,
+      );
+    }
+  }
+
+  private applyRemainingStagedDamage(): void {
+    if (!this.def?.stagedDamageCues || !this.attacker || !this.defender) return;
+    const totalTargetDamage = (this.defender.maxHp * 25) / 100;
+    const remaining = Math.max(0, totalTargetDamage - this.stagedDamageTotalApplied);
+    for (let i = 0; i < this.stagedAppliedMask.length; i++) {
+      this.stagedAppliedMask[i] = true;
+    }
+    if (remaining > 0) {
+      this.defender.hp = Math.max(0, this.defender.hp - remaining);
+      this.stagedDamageTotalApplied += remaining;
+      this.lastDamageApplied = this.stagedDamageTotalApplied;
+      this.callbacks.onApplyDamage(
+        this.attacker.side,
+        this.defender.side,
+        remaining,
+        this.def,
+      );
+    }
   }
 
   private applyExactDamageOnce(): void {
     if (this.damageController.isApplied() || !this.def || !this.attacker || !this.defender) return;
 
-    const targetBox = { hp: this.defender.hp, maxHP: this.defender.maxHp };
-    const applied = this.damageController.applyOnce(
-      { id: this.attacker.studentId, level: this.attacker.level },
-      targetBox,
-    );
+    let applied = 0;
+    if (this.fixedDamageRatio !== null) {
+      // Ultimate 2: EXACT fixed percentage of opponent's Max HP (35%), zero multipliers, available from Lv. 1!
+      const rawDamage = this.defender.maxHp * this.fixedDamageRatio;
+      const previousHp = this.defender.hp;
+      this.defender.hp = Math.max(0, this.defender.hp - rawDamage);
+      applied = previousHp - this.defender.hp;
+      // Mark damage controller as applied so damage can NEVER be triggered twice
+      this.damageController.applyOnce(
+        { id: 'fixed_u2', level: 100 },
+        { hp: 0, maxHP: 0 },
+      );
+    } else {
+      const targetBox = { hp: this.defender.hp, maxHP: this.defender.maxHp };
+      applied = this.damageController.applyOnce(
+        { id: this.attacker.studentId, level: this.attacker.level },
+        targetBox,
+      );
+    }
+
     this.lastDamageApplied = applied;
     this.flashAlpha = 0.95;
 
@@ -409,7 +559,7 @@ export class UltimateCinematicController {
     if (this.callbacks.onTemporaryArenaCrater) {
       this.callbacks.onTemporaryArenaCrater(
         this.defenderOrigin.clone(),
-        4.4,
+        this.tier === 2 ? 5.0 : 4.4,
         this.def.primaryColor,
       );
     }
@@ -449,6 +599,8 @@ export class UltimateCinematicController {
     }
 
     this.active = false;
+    this.tier = 1;
+    this.fixedDamageRatio = null;
     this.def = null;
     this.attacker = null;
     this.defender = null;

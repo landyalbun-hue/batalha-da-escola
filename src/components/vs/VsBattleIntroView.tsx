@@ -8,6 +8,7 @@ import {
 } from '../../utils/characterPortrait';
 import { getVsArenaImage } from './vsData';
 import { VsArenaParticles } from './VsArenaParticles';
+import { isVxVsClarkMatch, VX_CLARK_INTRO_DIALOGUE } from '../../engine/vxSystem';
 
 interface VsBattleIntroViewProps {
   fighterA: StudentRecord;
@@ -34,6 +35,10 @@ export const VsBattleIntroView: React.FC<VsBattleIntroViewProps> = ({
   const powerB = useMemo(() => getPowerById(fighterB.powerId), [fighterB.powerId]);
   const rarityA = useMemo(() => getRarityMeta(powerA.rarity), [powerA.rarity]);
   const rarityB = useMemo(() => getRarityMeta(powerB.rarity), [powerB.rarity]);
+  const showVxClarkDialogue = useMemo(
+    () => isVxVsClarkMatch(fighterA.id, fighterB.id),
+    [fighterA.id, fighterB.id],
+  );
 
   return (
     <div className="vs-intro-screen safe-area-pad fixed inset-0 z-50 flex h-full w-full flex-col justify-between overflow-hidden select-none">
@@ -154,6 +159,35 @@ export const VsBattleIntroView: React.FC<VsBattleIntroViewProps> = ({
           </div>
         </div>
       </main>
+
+      {/* Exclusive Pre-Battle Competitive Friendship Dialogue: Clark Kenny vs VX */}
+      {showVxClarkDialogue && (
+        <section
+          aria-label="Diálogo pré-luta entre Clark Kenny e VX"
+          className="relative z-10 mx-auto mb-2 w-full max-w-3xl px-4 sm:px-6"
+        >
+          <div className="border border-amber-400/55 bg-black/82 px-3.5 py-2.5 shadow-[0_8px_28px_rgba(0,0,0,0.75)] backdrop-blur-xs">
+            <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold tracking-[0.2em] text-amber-300 uppercase">
+              <span>Rivalidade Amigável · Pré-Combate</span>
+              <span className="text-slate-400">Clark Kenny × VX</span>
+            </div>
+            <div className="grid grid-cols-1 gap-1 text-xs sm:grid-cols-2 sm:gap-x-4 sm:gap-y-1">
+              {VX_CLARK_INTRO_DIALOGUE.map((line, idx) => (
+                <div key={idx} className="leading-snug text-slate-100">
+                  <span
+                    className={`font-display font-bold ${
+                      line.speakerId === 'vx' ? 'text-sky-300' : 'text-amber-300'
+                    }`}
+                  >
+                    {line.speakerName}:
+                  </span>{' '}
+                  <span className="italic">&ldquo;{line.line}&rdquo;</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Bottom Real Asset Loading Bar */}
       <footer className="relative z-10 px-4 pb-3 sm:px-10 sm:pb-5">

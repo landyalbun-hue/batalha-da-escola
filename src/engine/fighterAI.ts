@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { AIState, PowerDefinition, PowerTechnique, StudentRecord } from '../types/game';
 import { ArenaProp, ArenaZone } from './arenaBuilder';
 import { getTechniqueUnlockLevel, getUnlockedTechniques } from '../data/powersCatalog';
+import {
+  getVxMoveElement,
+  getVxProgressionBonuses,
+  VX_COMBO_CHAINS,
+  VxElement,
+} from './vxSystem';
 
 export interface OpponentMemory {
   observedAttacks: number;
@@ -101,6 +107,9 @@ export class FighterAI {
   private lastUltimateTime = -99;
   private strafeSwitchTimer = 1.6;
   private hesitationTimer = 0;
+  private vxLastTechName: string | null = null;
+  private vxLastElement: VxElement | null = null;
+  private vxComboQueue: string[] = [];
 
   public reset(): void {
     this.memory = {
@@ -116,6 +125,9 @@ export class FighterAI {
     this.currentThought = 'Observando o adversário...';
     this.decisionCooldown = 0.2;
     this.hesitationTimer = 0;
+    this.vxLastTechName = null;
+    this.vxLastElement = null;
+    this.vxComboQueue = [];
   }
 
   /**
@@ -458,6 +470,61 @@ export class FighterAI {
           tScore += dist <= 5.2 && energyRatio >= 0.56 ? 24 : 4;
         } else if (tech.name === 'Forma: T-Rex') {
           tScore += energyRatio >= 0.78 || hpRatio < 0.48 ? 34 : -8;
+        }
+      }
+
+      // VX (Jonathan) — Intelligent 4-Element Strategic AI & 4 Official Combo Chains
+      if (self.power.id === 'controle_quatro_elementos') {
+        const vxBonus = getVxProgressionBonuses(self.student.level || 1);
+        const elem = getVxMoveElement(tech.name);
+        const enemySpeed = enemy.student.attributes.velocidade + enemy.student.attributes.agilidade;
+        const fastEnemy = enemySpeed >= 155;
+        const effectiveRange = tech.range + vxBonus.rangeBonus;
+
+        // Avoid repeating the same attack or spamming a single element
+        if (this.vxLastTechName === tech.name) tScore -= 48;
+        if (this.vxLastElement === elem) tScore -= 16;
+
+        // Continue active combo chain if next step is ready and in range!
+        if (this.vxComboQueue.length > 0 && this.vxComboQueue[0] === tech.name && dist <= effectiveRange + 1.2) {
+          tScore += 76;
+        }
+
+        // Tactical element selection based on distance, enemy speed, HP & counter windows
+        if (elem === 'fogo') {
+          if (tech.name === 'Punho Incandescente') {
+            tScore += dist <= 4.4 ? (enemy.isAttacking || enemy.isStunned ? 44 : 28) : -32;
+          } else if (tech.name === 'Inferno Circular') {
+            tScore += dist <= 5.2 ? 32 : -28;
+          } else if (tech.name === 'Dragão Carmesim') {
+            tScore += dist >= 5.0 && dist <= effectiveRange ? 36 : 4;
+          }
+        } else if (elem === 'agua') {
+          if (tech.name === 'Prisão Oceânica') {
+            tScore += !enemy.isStunned && dist <= effectiveRange ? (fastEnemy ? 48 : 30) : -24;
+          } else if (tech.name === 'Lâmina Aquática') {
+            tScore += dist >= 3.5 && dist <= effectiveRange ? (fastEnemy ? 34 : 24) : 4;
+          } else if (tech.name === 'Tsunami Imperial') {
+            tScore += dist >= 4.2 && dist <= effectiveRange ? 38 : -10;
+          }
+        } else if (elem === 'terra') {
+          if (tech.name === 'Fortaleza Sísmica') {
+            tScore +=
+              enemy.isAttacking || self.incomingThreat || (hpRatio < 0.6 && dist < 6.5) ? 56 : -14;
+          } else if (tech.name === 'Punho Titânico') {
+            tScore += dist <= 4.4 ? 34 : -30;
+          } else if (tech.name === 'Espinhos Tectônicos') {
+            tScore += dist >= 3.8 && dist <= effectiveRange ? (enemy.isStunned ? 46 : 30) : -10;
+          }
+        } else if (elem === 'ar') {
+          if (tech.name === 'Passo do Vendaval') {
+            tScore +=
+              self.incomingThreat || (dist >= 4.2 && dist <= 9.2) ? 42 : 12;
+          } else if (tech.name === 'Corte Celestial') {
+            tScore += dist >= 4.8 && dist <= effectiveRange ? 34 : 6;
+          } else if (tech.name === 'Tornado Imperial') {
+            tScore += dist >= 3.2 && dist <= effectiveRange ? 36 : -8;
+          }
         }
       }
 
@@ -949,6 +1016,20 @@ export class FighterAI {
       chosenState === 'Ataque especial' || chosenState === 'Preparação de técnica' ? bestTech : undefined;
     if (selectedTech && isUltimateTechnique(selectedTech)) {
       this.lastUltimateTime = matchElapsed;
+    }
+
+    if (selectedTech && self.power.id === 'controle_quatro_elementos') {
+      this.vxLastTechName = selectedTech.name;
+      this.vxLastElement = getVxMoveElement(selectedTech.name);
+      if (this.vxComboQueue.length > 0 && this.vxComboQueue[0] === selectedTech.name) {
+        this.vxComboQueue.shift();
+      } else if (this.vxComboQueue.length === 0) {
+        const vxBonus = getVxProgressionBonuses(self.student.level || 1);
+        const matchingChain = VX_COMBO_CHAINS.find((chain) => chain.steps[0] === selectedTech.name);
+        if (matchingChain && Math.random() < vxBonus.comboChainChance) {
+          this.vxComboQueue = matchingChain.steps.slice(1);
+        }
+      }
     }
 
     return {

@@ -12,7 +12,9 @@ import {
   Eye,
   EyeOff,
   FastForward,
+  Flame,
   Home,
+  Lock,
   MapPin,
   Orbit,
   Pause,
@@ -43,6 +45,7 @@ import { getRarityMeta } from '../data/powersCatalog';
 import { ARENA_LIST } from '../engine/arenaBuilder';
 import { getEquipmentById } from '../engine/maikeSystem';
 import { CLARK_GLASSES_LABELS, formatMassKg } from '../engine/clarkSystem';
+import { getVxClarkVictoryQuote } from '../engine/vxSystem';
 import { getUltimateDefinition, getUltimateUnlockLevel } from '../engine/ultimates/ultimateRegistry';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -81,6 +84,7 @@ interface BattleHUDProps {
   onCommandMaikeIntangibility: (side: 1 | 2) => void;
   onCommandPedroUltimate: (side: 1 | 2, type: 'incandescent_spike' | 'earthquake_iron_sphere') => void;
   onTriggerUltimate?: (side: 1 | 2) => void;
+  onTriggerUltimate2?: (side: 1 | 2) => void;
   onSkipPossessionCutscene: () => void;
   onAdvanceGameDay: () => void;
   onFreeCamView?: (preset: FreeCamViewPreset) => void;
@@ -142,6 +146,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   onCommandMaikeIntangibility,
   onCommandPedroUltimate,
   onTriggerUltimate,
+  onTriggerUltimate2,
   onSkipPossessionCutscene,
   onAdvanceGameDay,
   onFreeCamView,
@@ -473,6 +478,63 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
     );
   };
 
+  const renderUltimate2Button = (side: 1 | 2, snap: typeof p1) => {
+    const unlocked = Boolean(snap?.ultimate2Unlocked && !snap?.ultimate2Used);
+    const used = Boolean(snap?.ultimate2Used);
+    const canFire =
+      unlocked &&
+      hud?.phase === 'fighting' &&
+      !anyCutsceneActive &&
+      (snap?.hp ?? 0) > 0;
+    const color = snap?.colorHex || '#f59e0b';
+    const title = snap?.ultimate2Title || 'Despertar de Emergência';
+
+    if (used) {
+      return (
+        <button
+          type="button"
+          disabled
+          title={`${title} — Já utilizado nesta batalha`}
+          className="inline-flex shrink-0 items-center gap-1 border border-slate-800 bg-[#090d14] px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-wider text-slate-600 uppercase"
+        >
+          ULT II · USADO
+        </button>
+      );
+    }
+
+    if (unlocked) {
+      return (
+        <button
+          type="button"
+          disabled={!canFire}
+          onClick={() => onTriggerUltimate2?.(side)}
+          title={`Ativar Ultimate 2: ${title} (35% da Vida Máxima · Não consome energia da Ultimate 1)`}
+          className="inline-flex shrink-0 items-center gap-1 border-2 px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider text-white uppercase transition-transform hover:scale-105 active:scale-95 disabled:opacity-45"
+          style={{
+            borderColor: color,
+            backgroundColor: `${color}38`,
+            boxShadow: `0 0 12px ${color}88`,
+          }}
+        >
+          <Flame className="h-3 w-3" style={{ color }} />
+          ULT II
+        </button>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        disabled
+        title={`Bloqueado: ${title} — Desbloqueia ao perder 1 barra inteira de vida (35% HP Máx)`}
+        className="inline-flex shrink-0 items-center gap-1 border border-slate-700/80 bg-[#0b1018] px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-wider text-slate-500 uppercase"
+      >
+        <Lock className="h-2.5 w-2.5 text-slate-500" />
+        ULT II
+      </button>
+    );
+  };
+
   const activeCutscene = hud?.possessionCutscene ?? null;
   const activeUltimate = hud?.ultimateCutscene?.active ? hud.ultimateCutscene : null;
   const anyCutsceneActive = Boolean(activeCutscene || activeUltimate);
@@ -554,7 +616,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                   backgroundColor: `${activeUltimate.primaryColor}26`,
                 }}
               >
-                SUPERATAQUE · {activeUltimate.attackerName}
+                {activeUltimate.tier === 2
+                  ? `ULT II · DESPERTAR DE EMERGÊNCIA · ${activeUltimate.attackerName}`
+                  : `SUPERATAQUE · ${activeUltimate.attackerName}`}
               </span>
               <span className="truncate font-display text-xs font-extrabold tracking-wider text-white uppercase sm:text-sm">
                 {activeUltimate.title}
@@ -716,8 +780,9 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 )}
               </div>
 
-              {/* Energy Gauge */}
+              {/* Energy Gauge + Independent ULT II Button */}
               <div className="mt-1 flex items-center gap-2">
+                {renderUltimate2Button(1, p1)}
                 <div className="h-1.5 flex-1 overflow-hidden border border-slate-700 bg-[#0d1218]">
                   <div
                     className="ml-auto h-full bg-sky-400"
@@ -838,6 +903,7 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 <div className="h-1.5 flex-1 overflow-hidden border border-slate-700 bg-[#0d1218]">
                   <div className="h-full bg-sky-400" style={{ width: `${p2EnPct}%` }} />
                 </div>
+                {renderUltimate2Button(2, p2)}
               </div>
 
               <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-[11px] text-slate-300">
@@ -874,6 +940,34 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       </header>
       )}
 
+      {/* EMERGENCY AWAKENING ("DESPERTAR DE EMERGÊNCIA") NON-BLOCKING BANNER */}
+      {!anyCutsceneActive && !cleanMapView && hud?.emergencyAwakening && (
+        <div className="pointer-events-none fixed inset-x-0 top-28 z-20 flex justify-center px-4 sm:top-32">
+          <div
+            className="border-y-2 bg-[#090d16]/95 px-6 py-2.5 text-center shadow-2xl"
+            style={{
+              borderColor: hud.emergencyAwakening.colorHex,
+              boxShadow: `0 0 28px ${hud.emergencyAwakening.colorHex}55`,
+            }}
+          >
+            <div
+              className="flex items-center justify-center gap-2 font-mono-num text-[11px] font-extrabold tracking-[0.28em] uppercase"
+              style={{ color: hud.emergencyAwakening.colorHex }}
+            >
+              <Flame className="h-3.5 w-3.5" />
+              DESPERTAR DE EMERGÊNCIA
+              <Flame className="h-3.5 w-3.5" />
+            </div>
+            <div className="mt-0.5 font-display text-base font-extrabold tracking-wide text-white uppercase sm:text-xl">
+              {hud.emergencyAwakening.fighterName} — {hud.emergencyAwakening.title}
+            </div>
+            <div className="mt-0.5 font-mono-num text-[10px] font-semibold tracking-widest text-amber-300 uppercase">
+              ULT II DESBLOQUEADA · 35% VIDA MÁXIMA
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MATCH FINISHED & LEVEL-UP PROGRESSION OVERLAY */}
       {hud?.phase === 'finished' && (
         <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center bg-black/60 px-4 py-3">
@@ -888,6 +982,29 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 ? `${hud.p1.name} Venceu`
                 : `${hud.p2.name} Venceu`}
             </h2>
+
+            {(() => {
+              const winnerId =
+                hud.winnerSide === 1
+                  ? hud.p1.studentId
+                  : hud.winnerSide === 2
+                  ? hud.p2.studentId
+                  : null;
+              const rivalQuote = getVxClarkVictoryQuote(
+                winnerId,
+                hud.p1.studentId,
+                hud.p2.studentId,
+              );
+              if (!rivalQuote) return null;
+              return (
+                <div className="mx-auto mt-2.5 max-w-xl border border-amber-400/50 bg-black/55 px-3.5 py-2 text-xs text-amber-100">
+                  <span className="font-display font-bold text-amber-300">
+                    {rivalQuote.speaker}:
+                  </span>{' '}
+                  <span className="italic">&ldquo;{rivalQuote.line}&rdquo;</span>
+                </div>
+              );
+            })()}
 
             {/* Horizontal 2-column fighter progression & unlocked moves */}
             <div className="mt-4 grid grid-cols-2 gap-3 border-y border-slate-800 py-3 text-left text-xs">

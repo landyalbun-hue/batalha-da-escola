@@ -411,6 +411,7 @@ export function createFaceTexture(
   hairHex: string,
   accentHex: string,
   genderFrame: 'masculine' | 'feminine',
+  eyeHex?: string,
 ): THREE.CanvasTexture {
   return makePixelTexture(32, 32, (ctx, w, h) => {
     ctx.fillStyle = skinHex;
@@ -433,16 +434,16 @@ export function createFaceTexture(
     ctx.fillRect(6, 11, 7, 2);
     ctx.fillRect(19, 11, 7, 2);
 
-    // Eyes (white sclera + dark iris + subtle accent glint)
+    // Eyes (white sclera + custom/dark iris + subtle glint)
     ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(7, 14, 6, 3);
     ctx.fillRect(19, 14, 6, 3);
 
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = eyeHex || '#111827';
     ctx.fillRect(9, 14, 3, 3);
     ctx.fillRect(20, 14, 3, 3);
 
-    ctx.fillStyle = accentHex;
+    ctx.fillStyle = eyeHex ? '#ffffff' : accentHex;
     ctx.fillRect(10, 15, 1, 1);
     ctx.fillRect(21, 15, 1, 1);
 

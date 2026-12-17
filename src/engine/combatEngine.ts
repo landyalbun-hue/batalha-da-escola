@@ -62,6 +62,11 @@ import {
   getClarkStrengthFactor,
   getLiftingCapacity,
 } from './clarkSystem';
+import {
+  getVxMoveElement,
+  getVxProgressionBonuses,
+  VX_ELEMENT_COLORS,
+} from './vxSystem';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
 import {
@@ -90,6 +95,11 @@ import {
   shouldUseUltimate,
   ultimateRules,
 } from './ultimates/UltimateDamageController';
+import {
+  ULTIMATE_2_RULES,
+  Ultimate2FighterState,
+  Ultimate2System,
+} from './ultimates/Ultimate2System';
 
 const RESOLUTION_MAP: Record<ResolutionPreset, { w: number; h: number } | null> = {
   '320x180': { w: 320, h: 180 },
@@ -240,6 +250,9 @@ interface FighterActor {
   ultimateCheckTimer: number;
   ultimateRetryCooldown: number;
 
+  // Independent Ultimate 2 (Despertar de Emergência) runtime state (resets every battle)
+  ultimate2: Ultimate2FighterState;
+
   // Optional debug wireframes
   hurtboxWire: THREE.Mesh;
   hitboxWire: THREE.Mesh;
@@ -366,6 +379,13 @@ export class CombatEngine {
     subtitle: string;
   } | null = null;
   private ultimateController!: UltimateCinematicController;
+  private emergencyAwakeningBanner: {
+    side: 1 | 2;
+    fighterName: string;
+    title: string;
+    colorHex: string;
+    timer: number;
+  } | null = null;
   private winnerSide: 1 | 2 | 'draw' | null = null;
   private finishReason: BattleHudSnapshot['finishReason'] = null;
   private matchFinishEmitted = false;
@@ -517,6 +537,10 @@ export class CombatEngine {
         this.arena.spawnImpactDecal?.(pos.x, pos.z, radius * 0.72, 'crater');
       },
       onComplete: () => {
+        if (this.fighters) {
+          this.fighters[0].ultimate2.ultimate2Active = false;
+          this.fighters[1].ultimate2.ultimate2Active = false;
+        }
         this.camPosCurrent.copy(this.camera.position);
         this.emitHud();
       },
@@ -906,6 +930,40 @@ export class CombatEngine {
       this.setPaused(false);
     }
     return this.startSuperattackCutscene(attacker, defender);
+  }
+
+  /**
+   * Independent manual activation for Ultimate 2 (Despertar de Emergência).
+   * Available from Level 1 after losing 1 full health bar, 1x per battle, does NOT consume Ultimate 1 energy!
+   */
+  public commandTriggerUltimate2(side: 1 | 2): boolean {
+    if (!this.fighters || this.phase !== 'fighting') return false;
+    const attacker = side === 1 ? this.fighters[0] : this.fighters[1];
+    const defender = side === 1 ? this.fighters[1] : this.fighters[0];
+    const anyCinematic =
+      this.ultimateController.isActive() ||
+      Boolean(this.possessionCutscene) ||
+      Boolean(this.pedroUltimateCutscene);
+    const compatible =
+      !attacker.maikeState?.isTransforming &&
+      defender.maikeState?.trappedOpponent?.targetId !== attacker.student.id;
+
+    if (
+      !Ultimate2System.canActivate({
+        state: attacker.ultimate2,
+        attackerAlive: !attacker.isKO && !attacker.isSurrendered && attacker.hp > 0,
+        defenderAlive: !defender.isKO && !defender.isSurrendered && defender.hp > 0,
+        anyCinematicActive: anyCinematic,
+        compatibleCombatState: compatible,
+      })
+    ) {
+      return false;
+    }
+
+    if (this.paused) {
+      this.setPaused(false);
+    }
+    return this.startUltimate2Cutscene(attacker, defender);
   }
 
   public commandPedroUltimate(
@@ -2344,6 +2402,7 @@ export class CombatEngine {
       this.textures.contactShadow,
       champion.id,
       champion.powerId,
+      champion.skinId,
     );
     rig.root.position.set(0, 0.31, 0);
     rig.root.rotation.y = 0;
@@ -2436,6 +2495,7 @@ export class CombatEngine {
       this.textures.contactShadow,
       student.id,
       student.powerId,
+      student.skinId,
     );
     rig.root.position.copy(spawnPos);
     rig.root.rotation.y = yaw;
@@ -2588,6 +2648,7 @@ export class CombatEngine {
       ultimateUsedThisMatch: false,
       ultimateCheckTimer: 0,
       ultimateRetryCooldown: 0,
+      ultimate2: Ultimate2System.createFighterState(student.id),
       hurtboxWire,
       hitboxWire,
     };
@@ -2691,6 +2752,7 @@ export class CombatEngine {
 
   private clearFighters(): void {
     this.ultimateController.forceCancel();
+    this.emergencyAwakeningBanner = null;
     if (!this.fighters) return;
     for (const f of this.fighters) {
       this.clearOrbitingMetals(f);
@@ -2976,11 +3038,20 @@ export class CombatEngine {
         this.matchTimer = Math.max(0, this.matchTimer - dt);
       }
 
+      if (this.emergencyAwakeningBanner) {
+        this.emergencyAwakeningBanner.timer -= rawDt;
+        if (this.emergencyAwakeningBanner.timer <= 0) {
+          this.emergencyAwakeningBanner = null;
+        }
+      }
+
       this.updateFighter(f1, f2, dt);
       this.updateFighter(f2, f1, dt);
       this.resolveFighterSeparation(f1, f2);
       this.updateArenaProps(dt, f1, f2);
       this.updateProjectilesAndAreas(dt, f1, f2);
+      this.checkEmergencyAwakening(f1);
+      this.checkEmergencyAwakening(f2);
       this.vfx.update(dt);
 
       // Check victory conditions
@@ -4265,6 +4336,39 @@ export class CombatEngine {
       }
     }
 
+    // Autonomous Ultimate 2 (Despertar de Emergência) AI Check — completely independent from Ultimate 1!
+    if (this.phase === 'fighting' && f.ultimate2.ultimate2Unlocked && !f.ultimate2.ultimate2Used) {
+      const anyCinematic =
+        this.ultimateController.isActive() ||
+        Boolean(this.possessionCutscene) ||
+        Boolean(this.pedroUltimateCutscene);
+      const compatible =
+        f.stunTimer <= 0 &&
+        f.knockdownTimer <= 0 &&
+        f.actionLockTimer <= 0 &&
+        !f.meleeHitbox?.active &&
+        !f.maikeState?.isTransforming &&
+        enemy.maikeState?.trappedOpponent?.targetId !== f.student.id;
+      const distToEnemy = f.position.distanceTo(enemy.position);
+
+      if (
+        Ultimate2System.evaluateAiTrigger(
+          f.ultimate2,
+          dt,
+          distToEnemy,
+          f.hp / Math.max(1, f.maxHp),
+          !f.isKO && !f.isSurrendered && f.hp > 0,
+          !enemy.isKO && !enemy.isSurrendered && enemy.hp > 0,
+          anyCinematic,
+          compatible,
+        )
+      ) {
+        if (this.startUltimate2Cutscene(f, enemy)) {
+          return;
+        }
+      }
+    }
+
     // AI Decision step (aims at targeted clone/illusion/summon when engaged or deceived!)
     const enemyView = this.makeRuntimeView(enemy, f);
     if (targetClone) {
@@ -4748,6 +4852,352 @@ export class CombatEngine {
       tech.kind === 'projectile' ? 'projectile' : tech.kind === 'area' ? 'area' : 'other',
       dist,
     );
+
+    // =========================================================================
+    // VX (JONATHAN) — CONTROLE DOS QUATRO ELEMENTOS (12 ATAQUES DISTINTOS)
+    // =========================================================================
+    if (f.power.id === 'controle_quatro_elementos') {
+      const vxBonus = getVxProgressionBonuses(f.student.level || 1);
+      const elem = getVxMoveElement(tech.name);
+      const colors = VX_ELEMENT_COLORS[elem];
+      const vxDmg = powerDamage * vxBonus.normalDamageBonus;
+
+      // Apply VX's progression cooldown efficiency to normal elemental abilities
+      f.techniqueCooldowns[tech.name] = Math.max(1.2, tech.cooldown * vxBonus.cooldownMultiplier);
+
+      if (f.rig.vxRig) {
+        f.rig.vxRig.activeElement = elem;
+        f.rig.vxRig.activeMoveName = tech.name;
+      }
+
+      const handPos = new THREE.Vector3();
+      f.rig.rightHand.getWorldPosition(handPos);
+      handPos.y = Math.max(1.0, handPos.y);
+      const targetCenter = new THREE.Vector3(
+        effectiveTargetPos.x,
+        effectiveTargetAirY + 1.05,
+        effectiveTargetPos.z,
+      );
+      const aimedDir = targetCenter.clone().sub(handPos).normalize();
+
+      switch (tech.name) {
+        // ---- FOGO ----
+        case 'Punho Incandescente': {
+          f.clip = 'punch';
+          f.actionLockTimer = 0.36;
+          f.velocity.copy(dir).multiplyScalar(8.6);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.06,
+            endTime: 0.32,
+            radius: 0.92,
+            damage: vxDmg,
+            knockback: 7.4,
+            limb: 'rightHand',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: colors.primary,
+          };
+          // Interrupt close opponent attack + ignite flame burst
+          if (dist < 4.5 && enemy.actionLockTimer > 0) {
+            enemy.actionLockTimer = Math.max(enemy.actionLockTimer, 0.45);
+            enemy.stunTimer = Math.max(enemy.stunTimer, 0.35);
+          }
+          this.vfx.spawnExplosion(handPos.clone().addScaledVector(dir, 0.5), colors.primary, colors.secondary, 0.95);
+          this.cameraShake = Math.max(this.cameraShake, 0.14);
+          return;
+        }
+        case 'Dragão Carmesim': {
+          f.clip = 'cast';
+          f.actionLockTimer = 0.44;
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: handPos.clone().addScaledVector(aimedDir, 0.55),
+            direction: aimedDir,
+            speed: 15.8 + vxBonus.precisionBonus * 14,
+            radius: 0.62,
+            damage: vxDmg * 1.06,
+            knockback: 8.6,
+            colorHex: '#ff3d00',
+            secondaryHex: '#ffd54f',
+            maxLife: 2.0,
+            isHoming: true,
+            effectTag: 'burn',
+            shape: 'orb',
+          });
+          this.vfx.spawnExplosion(handPos.clone(), '#ff521b', '#ffbd2e', 0.85);
+          return;
+        }
+        case 'Inferno Circular': {
+          f.clip = 'heavy';
+          f.actionLockTimer = 0.48;
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: f.position.clone(),
+            radius: 3.6 + vxBonus.rangeBonus * 0.35,
+            damagePerTick: vxDmg * 0.55,
+            duration: 1.9,
+            colorHex: '#ff4500',
+            secondaryHex: '#fbbf24',
+            effectTag: 'burn',
+          });
+          this.vfx.spawnExplosion(f.position.clone().setY(0.8), '#ff521b', '#fde047', 1.5);
+          if (dist < 4.8) {
+            enemy.velocity.addScaledVector(dir, 10.5);
+            enemy.stunTimer = Math.max(enemy.stunTimer, 0.45);
+          }
+          this.cameraShake = Math.max(this.cameraShake, 0.22);
+          return;
+        }
+
+        // ---- ÁGUA ----
+        case 'Lâmina Aquática': {
+          f.clip = 'cast';
+          f.actionLockTimer = 0.32;
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: handPos.clone().addScaledVector(aimedDir, 0.45),
+            direction: aimedDir,
+            speed: 22.0,
+            radius: 0.44,
+            damage: vxDmg,
+            knockback: 5.8,
+            colorHex: '#0ea5e9',
+            secondaryHex: '#bae6fd',
+            maxLife: 1.5,
+            effectTag: 'none',
+            shape: 'spear',
+            spearLength: 1.35,
+          });
+          return;
+        }
+        case 'Prisão Oceânica': {
+          f.clip = 'charge';
+          f.actionLockTimer = 0.45;
+          const trapPos =
+            dist <= tech.range + vxBonus.rangeBonus
+              ? effectiveTargetPos.clone()
+              : f.position.clone().addScaledVector(dir, tech.range * 0.85);
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: trapPos,
+            radius: 2.35,
+            damagePerTick: vxDmg * 0.35,
+            duration: 2.6,
+            colorHex: '#0284c7',
+            secondaryHex: '#7dd3fc',
+            effectTag: 'slow',
+          });
+          if (dist <= tech.range + vxBonus.rangeBonus && !activeTargetClone) {
+            const enemyRes = (enemy.student.attributes.resistencia + enemy.student.attributes.durabilidade) * 0.5;
+            const holdSec = Math.max(0.55, 1.55 * (1 - enemyRes * 0.0055));
+            enemy.stunTimer = Math.max(enemy.stunTimer, holdSec);
+            enemy.velocity.multiplyScalar(0.15);
+            this.vfx.spawnExplosion(targetCenter, '#0284c7', '#e0f2fe', 1.15);
+          }
+          return;
+        }
+        case 'Tsunami Imperial': {
+          f.clip = 'heavy';
+          f.actionLockTimer = 0.54;
+          const flatDir = dir.clone();
+          flatDir.y = 0;
+          flatDir.normalize();
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: f.position.clone().setY(0.85).addScaledVector(flatDir, 0.9),
+            direction: flatDir,
+            speed: 13.8,
+            radius: 1.05,
+            damage: vxDmg * 1.1,
+            knockback: 12.2,
+            colorHex: '#0369a1',
+            secondaryHex: '#e0f2fe',
+            maxLife: 1.9,
+            effectTag: 'slow',
+            shape: 'orb',
+          });
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: f.position.clone().addScaledVector(flatDir, Math.min(dist, 5.5)),
+            radius: 3.1,
+            damagePerTick: vxDmg * 0.38,
+            duration: 1.7,
+            colorHex: '#0ea5e9',
+            secondaryHex: '#f0f9ff',
+            effectTag: 'slow',
+          });
+          this.cameraShake = Math.max(this.cameraShake, 0.24);
+          return;
+        }
+
+        // ---- TERRA ----
+        case 'Punho Titânico': {
+          f.clip = 'heavy';
+          f.actionLockTimer = 0.46;
+          f.velocity.copy(dir).multiplyScalar(6.5);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.1,
+            endTime: 0.38,
+            radius: 0.98,
+            damage: vxDmg * 1.12,
+            knockback: 11.0,
+            limb: 'rightHand',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: '#b45309',
+          };
+          this.vfx.spawnExplosion(handPos.clone().addScaledVector(dir, 0.4), '#92400e', '#d97706', 1.15);
+          this.cameraShake = Math.max(this.cameraShake, 0.24);
+          return;
+        }
+        case 'Espinhos Tectônicos': {
+          f.clip = 'cast';
+          f.actionLockTimer = 0.46;
+          const lineDist = Math.min(tech.range + vxBonus.rangeBonus, Math.max(3.5, dist + 0.8));
+          for (let step = 1; step <= 3; step++) {
+            const p = f.position.clone().addScaledVector(dir, (lineDist * step) / 3);
+            p.y = 0.35;
+            this.vfx.spawnExplosion(p, '#78350f', '#d97706', 0.85 + step * 0.16);
+          }
+          const spikeTarget = f.position.clone().addScaledVector(dir, lineDist);
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: spikeTarget,
+            radius: 2.3,
+            damagePerTick: vxDmg * 0.62,
+            duration: 1.5,
+            colorHex: '#92400e',
+            secondaryHex: '#f59e0b',
+            effectTag: 'none',
+          });
+          if (dist <= lineDist + 1.4 && !activeTargetClone) {
+            enemy.airVelY = Math.max(enemy.airVelY, 5.8);
+            enemy.airHeight = Math.max(enemy.airHeight, 0.2);
+          }
+          this.cameraShake = Math.max(this.cameraShake, 0.22);
+          return;
+        }
+        case 'Fortaleza Sísmica': {
+          f.clip = 'block';
+          f.actionLockTimer = 0.42;
+          f.shieldTimer = Math.max(f.shieldTimer, 2.6);
+          f.armorBuffTimer = Math.max(f.armorBuffTimer, 2.6);
+          if (f.rig.vxRig) {
+            f.rig.vxRig.earthWallTimer = 2.6;
+          }
+          this.vfx.spawnExplosion(f.position.clone().addScaledVector(dir, 1.05).setY(0.9), '#78350f', '#b45309', 1.15);
+          // Counter-launch rock shards toward the opponent
+          for (let s = -1; s <= 1; s++) {
+            const shardDir = aimedDir.clone();
+            shardDir.x += s * 0.08;
+            shardDir.normalize();
+            this.vfx.spawnProjectile({
+              ownerSide: f.side,
+              techniqueName: tech.name,
+              origin: f.position.clone().setY(1.15).addScaledVector(dir, 1.15),
+              direction: shardDir,
+              speed: 17.5,
+              radius: 0.34,
+              damage: vxDmg * 0.42,
+              knockback: 5.2,
+              colorHex: '#78350f',
+              secondaryHex: '#d97706',
+              maxLife: 1.4,
+              effectTag: 'none',
+              shape: 'shard',
+            });
+          }
+          return;
+        }
+
+        // ---- AR ----
+        case 'Corte Celestial': {
+          f.clip = 'cast';
+          f.actionLockTimer = 0.34;
+          for (const offset of [-0.07, 0.07]) {
+            const bladeDir = aimedDir.clone();
+            bladeDir.x += offset;
+            bladeDir.normalize();
+            this.vfx.spawnProjectile({
+              ownerSide: f.side,
+              techniqueName: tech.name,
+              origin: handPos.clone().addScaledVector(bladeDir, 0.45),
+              direction: bladeDir,
+              speed: 24.0,
+              radius: 0.4,
+              damage: vxDmg * 0.62,
+              knockback: 5.0,
+              colorHex: '#bae6fd',
+              secondaryHex: '#ffffff',
+              maxLife: 1.4,
+              effectTag: 'none',
+              shape: 'spear',
+              spearLength: 1.45,
+            });
+          }
+          return;
+        }
+        case 'Passo do Vendaval': {
+          f.clip = 'dodge';
+          f.actionLockTimer = 0.34;
+          f.dodgeInvulnTimer = Math.max(f.dodgeInvulnTimer, 0.32);
+          f.velocity.copy(dir).multiplyScalar(14.2);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.08,
+            endTime: 0.34,
+            radius: 0.88,
+            damage: vxDmg,
+            knockback: 6.4,
+            limb: 'rightHand',
+            techniqueName: tech.name,
+            isHeavy: false,
+            hasHit: false,
+            colorHex: '#e0f2fe',
+          };
+          this.vfx.spawnExplosion(f.position.clone().setY(0.9), '#bae6fd', '#ffffff', 0.9);
+          return;
+        }
+        case 'Tornado Imperial': {
+          f.clip = 'charge';
+          f.actionLockTimer = 0.5;
+          const vortexPos =
+            dist <= tech.range + vxBonus.rangeBonus
+              ? effectiveTargetPos.clone()
+              : f.position.clone().addScaledVector(dir, tech.range * 0.85);
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: vortexPos,
+            radius: 3.3,
+            damagePerTick: vxDmg * 0.56,
+            duration: 2.3,
+            colorHex: '#e0f2fe',
+            secondaryHex: '#94a3b8',
+            effectTag: 'pull',
+          });
+          this.vfx.spawnExplosion(vortexPos.clone().setY(1.3), '#bae6fd', '#cbd5e1', 1.45);
+          if (dist <= tech.range + vxBonus.rangeBonus && !activeTargetClone) {
+            enemy.airVelY = Math.max(enemy.airVelY, 6.4);
+            enemy.airHeight = Math.max(enemy.airHeight, 0.35);
+            enemy.stunTimer = Math.max(enemy.stunTimer, 0.65);
+          }
+          this.cameraShake = Math.max(this.cameraShake, 0.2);
+          return;
+        }
+      }
+    }
 
     // =========================================================================
     // PEDRO AZEVEDO v2.0 — 6 GOLPES OFICIAIS DE MAGNETISMO
@@ -7459,6 +7909,109 @@ export class CombatEngine {
     return started;
   }
 
+  private checkEmergencyAwakening(f: FighterActor): void {
+    if (f.isKO || f.isSurrendered || f.hp <= 0) return;
+    if (Ultimate2System.checkBarLossUnlock(f.ultimate2, f.hp, f.maxHp)) {
+      const u2Def = Ultimate2System.getDefinition(f.student.id);
+      soundSynth.playAwakening();
+      this.vfx.spawnExplosion(
+        f.position.clone().setY(1.1),
+        f.power.colorHex,
+        '#ffffff',
+        2.1,
+      );
+      this.emergencyAwakeningBanner = {
+        side: f.side,
+        fighterName: f.student.name,
+        title: u2Def.title,
+        colorHex: f.power.colorHex,
+        timer: 2.9,
+      };
+      this.pushLog(
+        f.student.name,
+        `DESPERTAR DE EMERGÊNCIA! ${u2Def.title} pronto!`,
+        'power',
+      );
+      this.emitHud();
+    }
+  }
+
+  private startUltimate2Cutscene(attacker: FighterActor, defender: FighterActor): boolean {
+    const anyCinematic =
+      this.ultimateController.isActive() ||
+      Boolean(this.possessionCutscene) ||
+      Boolean(this.pedroUltimateCutscene);
+    if (
+      !Ultimate2System.canActivate({
+        state: attacker.ultimate2,
+        attackerAlive: !attacker.isKO && !attacker.isSurrendered && attacker.hp > 0,
+        defenderAlive: !defender.isKO && !defender.isSurrendered && defender.hp > 0,
+        anyCinematicActive: anyCinematic,
+        compatibleCombatState: true,
+      })
+    ) {
+      return false;
+    }
+
+    attacker.meleeHitbox = null;
+    defender.meleeHitbox = null;
+    attacker.velocity.set(0, 0, 0);
+    defender.velocity.set(0, 0, 0);
+    attacker.actionLockTimer = 0;
+    defender.actionLockTimer = 0;
+
+    const u2Def = Ultimate2System.getDefinition(attacker.student.id);
+    const clarkBroken =
+      attacker.clarkState !== null &&
+      (attacker.clarkState.glassesState === 'dropped' ||
+        attacker.clarkState.glassesState === 'destroyed');
+
+    const started = this.ultimateController.start(
+      {
+        side: attacker.side,
+        studentId: attacker.student.id,
+        characterName: attacker.student.name,
+        level: attacker.student.level || 1,
+        maxHp: attacker.maxHp,
+        hp: attacker.hp,
+        rig: attacker.rig,
+        pos: attacker.position,
+        facing: attacker.facingYaw,
+        powerId: attacker.power.id,
+        clarkGlassesBroken: clarkBroken,
+      },
+      {
+        side: defender.side,
+        studentId: defender.student.id,
+        characterName: defender.student.name,
+        level: defender.student.level || 1,
+        maxHp: defender.maxHp,
+        hp: defender.hp,
+        rig: defender.rig,
+        pos: defender.position,
+        facing: defender.facingYaw,
+        powerId: defender.power.id,
+      },
+      this.currentArenaId,
+      Math.min(Math.abs(this.arena.bounds.maxX), Math.abs(this.arena.bounds.maxZ)),
+      this.graphics.quality ?? 'high',
+      {
+        tier: 2,
+        overrideDef: u2Def,
+        fixedDamageRatio: ULTIMATE_2_RULES.damageRatio,
+      },
+    );
+
+    if (started) {
+      attacker.ultimate2.ultimate2Used = true;
+      attacker.ultimate2.ultimate2Active = true;
+      attacker.ultimate2.ultimate2Unlocked = false;
+      this.emergencyAwakeningBanner = null;
+      this.emitHud();
+    }
+    return started;
+  }
+
   private getEnemyTargetClone(f: FighterActor): SummonedClone | null {
     if (f.focusedCloneId === null) return null;
     const found = this.vfx.clones.find((c) => c.id === f.focusedCloneId && c.ownerSide !== f.side && c.hp > 0 && c.life > 0);
@@ -8682,6 +9235,8 @@ export class CombatEngine {
           f.muscleStage > 0 ||
           f.frenzyTimer > 0
         ? 0.82
+        : f.ultimate2.ultimate2Unlocked && !f.ultimate2.ultimate2Used
+        ? 0.78
         : f.activeTechniqueTimer > 0
         ? 0.72
         : f.speedBuffTimer > 0
@@ -8952,6 +9507,11 @@ export class CombatEngine {
       clarkHeldObjectKg: f.clarkState ? f.clarkState.heldPropMassKg : undefined,
       clarkLiftingCapacityKg: f.clarkState ? getLiftingCapacity(f.student.level || 1) : undefined,
       ultimateUsed: f.ultimateUsedThisMatch,
+      ultimate2Unlocked: f.ultimate2.ultimate2Unlocked,
+      ultimate2Used: f.ultimate2.ultimate2Used,
+      ultimate2Active: f.ultimate2.ultimate2Active,
+      ultimate2Title: Ultimate2System.getDefinition(f.student.id).title,
+      ultimate2Duration: f.ultimate2.ultimate2Duration,
     });
 
     this.callbacks.onHudUpdate({
@@ -8962,6 +9522,14 @@ export class CombatEngine {
       winnerSide: this.winnerSide,
       finishReason: this.finishReason,
       cinematicBanner: this.cinematicBanner,
+      emergencyAwakening: this.emergencyAwakeningBanner
+        ? {
+            side: this.emergencyAwakeningBanner.side,
+            fighterName: this.emergencyAwakeningBanner.fighterName,
+            title: this.emergencyAwakeningBanner.title,
+            colorHex: this.emergencyAwakeningBanner.colorHex,
+          }
+        : null,
       possessionCutscene: this.pedroUltimateCutscene
         ? {
             title: this.pedroUltimateCutscene.title,

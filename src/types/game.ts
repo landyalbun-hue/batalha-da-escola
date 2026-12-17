@@ -177,6 +177,14 @@ export type StanceStyle =
   | 'poised'
   | 'defensive';
 
+export type CharacterAccessory =
+  | 'none'
+  | 'sunglasses'
+  | 'glasses'
+  | 'headband'
+  | 'scarf'
+  | 'earrings';
+
 export interface CharacterVisualProfile {
   height: number; // meters: 1.58 - 1.94
   shoulderWidth: number; // 0.85 - 1.25 multiplier
@@ -184,6 +192,8 @@ export interface CharacterVisualProfile {
   skinHex: string;
   hairStyle: HairStyle;
   hairHex: string;
+  eyeHex?: string;
+  accessory?: CharacterAccessory;
   outfitStyle: OutfitStyle;
   primaryHex: string;
   secondaryHex: string;
@@ -230,6 +240,8 @@ export interface StudentRecord {
   pactChargesDay?: number;
   maikeInventory?: string[];
   ultimateEnabled?: boolean;
+  skinId?: string;
+  isCustom?: boolean;
 }
 
 export interface LevelUpReport {
@@ -323,6 +335,11 @@ export interface FighterHudSnapshot {
   clarkHeldObjectKg?: number;
   clarkLiftingCapacityKg?: number;
   ultimateUsed?: boolean;
+  ultimate2Unlocked?: boolean;
+  ultimate2Used?: boolean;
+  ultimate2Active?: boolean;
+  ultimate2Title?: string;
+  ultimate2Duration?: number;
 }
 
 export interface BattleHudSnapshot {
@@ -333,6 +350,12 @@ export interface BattleHudSnapshot {
   winnerSide: 1 | 2 | 'draw' | null;
   finishReason: 'Nocaute' | 'Rendição' | 'Decisão por Tempo' | null;
   cinematicBanner: string | null;
+  emergencyAwakening?: {
+    side: 1 | 2;
+    fighterName: string;
+    title: string;
+    colorHex: string;
+  } | null;
   possessionCutscene?: {
     title: string;
     subtitle: string;
@@ -341,6 +364,7 @@ export interface BattleHudSnapshot {
   } | null;
   ultimateCutscene?: {
     active: boolean;
+    tier?: 1 | 2;
     attackerSide: 1 | 2;
     attackerName: string;
     dialogueSpeaker?: string | null;

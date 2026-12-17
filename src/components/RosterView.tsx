@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDownCircle, ArrowUpCircle, Dumbbell, RotateCcw, Search, Shuffle, Sparkles, Swords, X } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Dumbbell, Flame, RotateCcw, Search, Shuffle, Sparkles, Swords, X } from 'lucide-react';
 import { StudentAttributes, StudentRecord } from '../types/game';
 import {
   ATTRIBUTE_LABELS,
@@ -44,6 +44,13 @@ import {
   getUltimateDefinition,
   getUltimateUnlockLevel,
 } from '../engine/ultimates/ultimateRegistry';
+import { getUltimate2Definition } from '../engine/ultimates/ultimate2Registry';
+import {
+  resolveVxSkin,
+  VX_PROGRESSION_MILESTONES,
+  VX_SKINS,
+  VX_STUDENT_ID,
+} from '../engine/vxSystem';
 
 interface RosterViewProps {
   students: StudentRecord[];
@@ -59,6 +66,7 @@ interface RosterViewProps {
   onRerollSinglePower: (studentId: string) => void;
   onRestoreOriginalPowers: () => void;
   onToggleStudentUltimate?: (studentId: string) => void;
+  onChangeStudentSkin?: (studentId: string, skinId: string) => void;
   onResetSave?: () => void;
   gameDay: number;
   onAdvanceGameDay: () => void;
@@ -78,6 +86,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onRerollSinglePower,
   onRestoreOriginalPowers,
   onToggleStudentUltimate,
+  onChangeStudentSkin,
   onResetSave,
   gameDay,
   onAdvanceGameDay,
@@ -635,6 +644,153 @@ export const RosterView: React.FC<RosterViewProps> = ({
                             )}
                           </div>
                         )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* ULTIMATE 2 — DESPERTAR DE EMERGÊNCIA (Independente da Ultimate 1) */}
+                {(() => {
+                  const ult2 = getUltimate2Definition(selected.id);
+                  return (
+                    <div
+                      className="border bg-[#0e131e] p-3.5"
+                      style={{ borderColor: `${ult2.primaryColor}88` }}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Flame className="h-3.5 w-3.5 shrink-0" style={{ color: ult2.primaryColor }} />
+                        <span
+                          className="font-display text-xs font-bold tracking-widest uppercase"
+                          style={{ color: ult2.primaryColor }}
+                        >
+                          Ultimate 2 · Despertar de Emergência
+                        </span>
+                        <span className="border border-amber-400/60 bg-amber-500/15 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-amber-200 uppercase">
+                          Nível 1+ · Ao perder 1 barra de vida
+                        </span>
+                      </div>
+                      <h4 className="mt-1 font-display text-base font-bold text-white">
+                        {ult2.title}
+                      </h4>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                        {ult2.description}
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="border border-slate-800 bg-[#0a0f18] px-2.5 py-1.5 text-[11px]">
+                          <div className="text-[10px] tracking-wider text-slate-400 uppercase">Condição</div>
+                          <div className="mt-0.5 font-mono-num font-bold text-amber-300">
+                            Perder 1 barra inteira (Nv.1+)
+                          </div>
+                        </div>
+                        <div className="border border-slate-800 bg-[#0a0f18] px-2.5 py-1.5 text-[11px]">
+                          <div className="text-[10px] tracking-wider text-slate-400 uppercase">Dano Fixo</div>
+                          <div className="mt-0.5 font-mono-num font-bold text-rose-300">
+                            35% da Vida Máxima
+                          </div>
+                        </div>
+                        <div className="border border-slate-800 bg-[#0a0f18] px-2.5 py-1.5 text-[11px]">
+                          <div className="text-[10px] tracking-wider text-slate-400 uppercase">Cutscene 3D</div>
+                          <div className="mt-0.5 font-mono-num font-bold text-sky-300">
+                            {ult2.durationSec}s em tempo real · 1×/luta
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-2 border-t border-slate-800/80 pt-2 text-[11px] italic text-slate-300">
+                        {ult2.dialogues && ult2.dialogues.length > 0 ? (
+                          <div className="space-y-0.5">
+                            {ult2.dialogues.map((d, idx) => (
+                              <div key={idx}>
+                                <span className="not-italic font-semibold text-amber-200">
+                                  {d.speaker || selected.name}:
+                                </span>{' '}
+                                &ldquo;{d.text}&rdquo;
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="not-italic font-semibold text-amber-200">Fala:</span>{' '}
+                            &ldquo;{ult2.dialogue}&rdquo;
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* VX (Jonathan) — Skins Cosméticas & Progressão Elemental (Nv.1–100) */}
+                {(selected.id === VX_STUDENT_ID || selected.powerId === 'controle_quatro_elementos') && (() => {
+                  const activeSkin = resolveVxSkin(selected.skinId);
+                  return (
+                    <div className="border border-sky-500/55 bg-[#0d1422] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-display text-xs font-bold tracking-wider text-amber-300 uppercase">
+                            VX (Jonathan) · Skins &amp; Controle dos Quatro Elementos
+                          </span>
+                          <div className="mt-0.5 text-[11px] text-slate-300">
+                            20 anos · 1,92 m · 92 kg · Fogo · Água · Terra · Ar (12 ataques únicos)
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-semibold text-sky-300">
+                          Skins são 100% visuais (não alteram status)
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {VX_SKINS.map((sk) => {
+                          const isSelectedSkin = activeSkin === sk.id;
+                          return (
+                            <button
+                              key={sk.id}
+                              type="button"
+                              onClick={() => onChangeStudentSkin?.(selected.id, sk.id)}
+                              className={`border px-3 py-2 text-left transition-colors ${
+                                isSelectedSkin
+                                  ? 'border-amber-400 bg-amber-500/18 text-white'
+                                  : 'border-slate-700 bg-[#101826] text-slate-300 hover:border-amber-400/60'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-display text-xs font-bold text-amber-200">
+                                  {sk.name}
+                                </span>
+                                <span className="font-mono-num text-[10px] font-bold uppercase text-amber-300">
+                                  {isSelectedSkin ? 'Equipada ✓' : 'Selecionar'}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[11px] leading-snug text-slate-300">
+                                {sk.description}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-3">
+                        <div className="mb-1.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase">
+                          Progressão Elemental (10 Marcos · Nv.1 a Nv.100)
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                          {VX_PROGRESSION_MILESTONES.map((m) => {
+                            const reached = studentLevel >= m.level;
+                            return (
+                              <div
+                                key={m.level}
+                                className={`border px-2 py-1 text-[10px] ${
+                                  reached
+                                    ? 'border-amber-400/55 bg-[#172133] text-amber-100'
+                                    : 'border-slate-800 bg-[#0a1019] text-slate-500'
+                                }`}
+                              >
+                                <div className="font-mono-num font-bold">
+                                  Nv.{m.level} {reached ? '✓' : ''}
+                                </div>
+                                <div className="truncate opacity-90">{m.title}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   );

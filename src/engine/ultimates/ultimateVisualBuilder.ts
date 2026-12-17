@@ -2855,6 +2855,798 @@ export function buildUltimateVisualStage(
           }
           glassShards.instanceMatrix.needsUpdate = true;
         }
+        if (attackerLevel < 10) {
+          chains.forEach((c) => {
+            c.visible = false;
+          });
+          rift.visible = false;
+          voidBlades.forEach((b) => {
+            b.visible = false;
+          });
+          glassShards.visible = false;
+        }
+      });
+      break;
+    }
+
+    // ---------------------------------------------------------------------
+    // 41. VX (JONATHAN) — SOBERANIA ELEMENTAL: COLAPSO ABSOLUTO (20s, 25% em 4 estágios)
+    // 0-2s Prep | 2-6s Fogo (5%) | 6-10s Terra (6%) | 10-14s Ar (5%) | 14-19s Água (9%) | 19-20s Final
+    // ---------------------------------------------------------------------
+    case 'vx_elements': {
+      // Stage 1 (2-6s): Giant flame stream + fiery detonation sphere
+      const fireJet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 1.55, 8.2, 16, 1, true),
+        createGlowMaterial('#ff521b', 0.88, true),
+      );
+      fireJet.rotation.x = Math.PI / 2;
+      const fireCore = new THREE.Mesh(
+        new THREE.SphereGeometry(1.6, 18, 14),
+        createCelMaterial('#ffbd2e', gradientMap, {
+          emissive: '#ff3d00',
+          emissiveIntensity: 1.6,
+          transparent: true,
+          opacity: 0.85,
+        }),
+      );
+      customGroup.add(fireJet, fireCore);
+
+      // Stage 2 (6-10s): 14 erupting giant tectonic stone spikes + flying boulders
+      const spikeGeo = new THREE.ConeGeometry(0.46, 3.8, 6);
+      const spikeMat = createCelMaterial('#6b4c32', gradientMap, {
+        emissive: '#92400e',
+        emissiveIntensity: 0.25,
+      });
+      const earthSpikes = new THREE.InstancedMesh(spikeGeo, spikeMat, 14);
+      customGroup.add(earthSpikes);
+
+      // Stage 3 (10-14s): Towering spiraling wind tornado capturing enemy
+      const tornadoGroup = new THREE.Group();
+      for (let i = 0; i < 10; i++) {
+        const tRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.75 + i * 0.32, 0.1, 8, 28),
+          createGlowMaterial(i % 2 === 0 ? '#e0f2fe' : '#94a3b8', 0.72, true),
+        );
+        tRing.rotation.x = Math.PI / 2;
+        tRing.position.y = i * 0.68;
+        tornadoGroup.add(tRing);
+      }
+      customGroup.add(tornadoGroup);
+
+      // Stage 4 (14-19s): Massive pressurized hydro jet + huge water blast dome
+      const hydroJet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.85, 1.85, 9.0, 18, 1, true),
+        createGlowMaterial('#0ea5e9', 0.9, true),
+      );
+      hydroJet.rotation.x = Math.PI / 2;
+      const hydroDome = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 22, 16),
+        createCelMaterial('#7dd3fc', gradientMap, {
+          emissive: '#0284c7',
+          emissiveIntensity: 1.35,
+          transparent: true,
+          opacity: 0.78,
+        }),
+      );
+      const hydroRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.6, 0.28, 10, 36),
+        createGlowMaterial('#e0f2fe', 0.92, true),
+      );
+      hydroRing.rotation.x = Math.PI / 2;
+      customGroup.add(hydroJet, hydroDome, hydroRing);
+
+      addUpdater((t, _fxStage, p, aPos, tPos) => {
+        // Stage 1: Fire (2-6s)
+        const fireOn = t >= 2.0 && t < 6.4;
+        fireJet.visible = fireOn;
+        fireCore.visible = fireOn;
+        if (fireOn) {
+          const fp = THREE.MathUtils.clamp((t - 2.0) / 4.0, 0, 1);
+          fireJet.position.lerpVectors(aPos, tPos, 0.5);
+          fireJet.position.y += 1.25;
+          fireJet.lookAt(tPos.x, tPos.y + 1.25, tPos.z);
+          fireJet.scale.set(0.8 + fp * 0.7, 0.8 + fp * 0.7, 0.4 + Math.min(1, fp * 1.4));
+
+          fireCore.position.set(tPos.x, tPos.y + 1.25, tPos.z);
+          fireCore.rotation.y = t * 5;
+          fireCore.scale.setScalar(0.5 + fp * 1.9);
+        }
+
+        // Stage 2: Earth (6-10.3s)
+        const earthOn = t >= 6.0 && t < 10.4;
+        earthSpikes.visible = earthOn;
+        if (earthOn) {
+          const ep = THREE.MathUtils.clamp((t - 6.0) / 4.0, 0, 1);
+          for (let i = 0; i < 14; i++) {
+            const ang = (i / 14) * Math.PI * 2;
+            const ringR = i < 6 ? 1.15 : 2.55;
+            const rise = Math.min(1, ep * 2.2 - (i % 4) * 0.14);
+            _dummy.position.set(
+              tPos.x + Math.cos(ang) * ringR,
+              -1.6 + Math.max(0, rise) * 3.1,
+              tPos.z + Math.sin(ang) * ringR,
+            );
+            _dummy.rotation.set(Math.sin(ang) * 0.25, ang, Math.cos(ang) * 0.25);
+            _dummy.scale.set(1, 0.75 + (i % 3) * 0.35, 1);
+            _dummy.updateMatrix();
+            earthSpikes.setMatrixAt(i, _dummy.matrix);
+          }
+          earthSpikes.instanceMatrix.needsUpdate = true;
+        }
+
+        // Stage 3: Air Tornado (10-14.3s)
+        const airOn = t >= 10.0 && t < 14.3;
+        tornadoGroup.visible = airOn;
+        if (airOn) {
+          const ap = THREE.MathUtils.clamp((t - 10.0) / 4.0, 0, 1);
+          tornadoGroup.position.set(tPos.x, 0.15, tPos.z);
+          tornadoGroup.rotation.y = t * 14.5;
+          tornadoGroup.scale.setScalar(0.65 + Math.sin(ap * Math.PI) * 0.65);
+        }
+
+        // Stage 4: Water Pressurized Slam & Explosion (14-19.2s)
+        const waterOn = t >= 14.0 && t < 19.2;
+        hydroJet.visible = waterOn && t < 18.2;
+        hydroDome.visible = waterOn && t >= 15.6;
+        hydroRing.visible = waterOn && t >= 16.0;
+        if (waterOn) {
+          const wp = THREE.MathUtils.clamp((t - 14.0) / 5.0, 0, 1);
+          hydroJet.position.lerpVectors(aPos, tPos, 0.5);
+          hydroJet.position.y += 1.8 * (1 - wp * 0.45);
+          hydroJet.lookAt(tPos.x, tPos.y + 0.9, tPos.z);
+          hydroJet.scale.set(0.9 + wp * 0.9, 0.9 + wp * 0.9, 1.15);
+
+          hydroDome.position.set(tPos.x, 0.75, tPos.z);
+          hydroDome.rotation.y = -t * 4.5;
+          hydroDome.scale.setScalar(0.45 + Math.max(0, wp - 0.3) * 3.4);
+
+          hydroRing.position.set(tPos.x, 0.2, tPos.z);
+          hydroRing.scale.setScalar(0.6 + p * 2.8);
+        }
+      });
+      break;
+    }
+
+    // =========================================================================
+    // ULTIMATE 2 (DESPERTAR DE EMERGÊNCIA) BESPOKE 3D SET PIECES
+    // =========================================================================
+    case 'u2_pedro_rupture': {
+      // Two opposing metallic orbital masses + crackling blue electromagnetic rings + crushing core
+      const metalMat = createCelMaterial('#334155', gradientMap, {
+        emissive: '#38bdf8',
+        emissiveIntensity: 0.7,
+      });
+      const leftMass = new THREE.Group();
+      const rightMass = new THREE.Group();
+      for (let i = 0; i < 8; i++) {
+        const shard = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.45 + (i % 3) * 0.18, 0),
+          metalMat,
+        );
+        const a = (i / 8) * Math.PI * 2;
+        shard.position.set(Math.cos(a) * 1.1, Math.sin(a * 2) * 0.65, Math.sin(a) * 1.1);
+        (i % 2 === 0 ? leftMass : rightMass).add(shard);
+      }
+      const emRing1 = new THREE.Mesh(
+        new THREE.TorusGeometry(2.6, 0.12, 8, 36),
+        createGlowMaterial('#38bdf8', 0.9, true),
+      );
+      const emRing2 = new THREE.Mesh(
+        new THREE.TorusGeometry(3.4, 0.1, 8, 36),
+        createGlowMaterial('#818cf8', 0.82, true),
+      );
+      emRing1.rotation.x = Math.PI / 2;
+      emRing2.rotation.x = Math.PI / 3;
+      const crushSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 20, 14),
+        createGlowMaterial('#60a5fa', 0.85, true),
+      );
+      customGroup.add(leftMass, rightMass, emRing1, emRing2, crushSphere);
+
+      addUpdater((t, _fxStage, _p, _aPos, tPos) => {
+        const gather = THREE.MathUtils.clamp((t - 3.0) / 7.0, 0, 1);
+        const crush = THREE.MathUtils.clamp((t - 14.0) / 4.2, 0, 1);
+        const sep = THREE.MathUtils.lerp(4.8, 0.35, crush);
+        leftMass.visible = t >= 3.0 && t < 21.0;
+        rightMass.visible = t >= 3.0 && t < 21.0;
+        leftMass.position.set(tPos.x - sep, 1.8 + Math.sin(t * 3) * 0.3, tPos.z);
+        rightMass.position.set(tPos.x + sep, 1.8 - Math.sin(t * 3) * 0.3, tPos.z);
+        leftMass.rotation.set(t * 2.5, t * 3.8, 0);
+        rightMass.rotation.set(-t * 2.5, -t * 3.8, 0);
+        leftMass.scale.setScalar(0.35 + gather * 0.95);
+        rightMass.scale.setScalar(0.35 + gather * 0.95);
+
+        emRing1.visible = t >= 3.0 && t < 21.0;
+        emRing2.visible = t >= 6.0 && t < 21.0;
+        emRing1.position.set(tPos.x, 1.6, tPos.z);
+        emRing2.position.set(tPos.x, 1.8, tPos.z);
+        emRing1.rotation.z = t * 5.2;
+        emRing2.rotation.y = -t * 4.4;
+        emRing1.scale.setScalar(0.6 + gather * 1.1);
+
+        crushSphere.visible = t >= 17.6 && t < 21.2;
+        if (crushSphere.visible) {
+          const cp = (t - 17.6) / 3.6;
+          crushSphere.position.set(tPos.x, 1.4, tPos.z);
+          crushSphere.scale.setScalar(0.4 + Math.sin(cp * Math.PI) * 2.8);
+        }
+      });
+      break;
+    }
+
+    case 'u2_william_tomb': {
+      // Dark shadow pool + grasping spikes + towering Shadow Colossus silhouette behind William
+      const shadowPool = new THREE.Mesh(
+        new THREE.CircleGeometry(6.8, 32),
+        createGlowMaterial('#3b0764', 0.78, false),
+      );
+      shadowPool.rotation.x = -Math.PI / 2;
+      shadowPool.position.y = 0.06;
+
+      const shadowColossus = new THREE.Group();
+      const colMat = createCelMaterial('#090514', gradientMap, {
+        emissive: '#7e22ce',
+        emissiveIntensity: 0.65,
+      });
+      const colTorso = new THREE.Mesh(new THREE.ConeGeometry(1.5, 4.2, 7), colMat);
+      colTorso.position.y = 2.4;
+      const colHead = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 1), colMat);
+      colHead.position.y = 4.6;
+      const colEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), createGlowMaterial('#e879f9', 1, true));
+      const colEyeR = colEyeL.clone();
+      colEyeL.position.set(-0.26, 4.65, 0.58);
+      colEyeR.position.set(0.26, 4.65, 0.58);
+      shadowColossus.add(colTorso, colHead, colEyeL, colEyeR);
+
+      const spikeGeo = new THREE.ConeGeometry(0.28, 2.8, 5);
+      const spikes = new THREE.InstancedMesh(spikeGeo, colMat, 12);
+      const voidImplosion = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 18, 14),
+        createGlowMaterial('#9333ea', 0.85, true),
+      );
+      customGroup.add(shadowPool, shadowColossus, spikes, voidImplosion);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        shadowPool.visible = t >= 2.5 && t < 21.2;
+        shadowPool.position.set((aPos.x + tPos.x) * 0.5, 0.06, (aPos.z + tPos.z) * 0.5);
+        shadowPool.scale.setScalar(THREE.MathUtils.clamp((t - 2.5) / 4.0, 0.1, 1.35));
+
+        shadowColossus.visible = t >= 9.5 && t < 21.0;
+        if (shadowColossus.visible) {
+          const rise = THREE.MathUtils.clamp((t - 9.5) / 3.0, 0.1, 1);
+          shadowColossus.position.set(aPos.x, -1.8 + rise * 1.8, aPos.z);
+          shadowColossus.lookAt(tPos.x, 0, tPos.z);
+          shadowColossus.scale.setScalar(0.5 + rise * 0.75);
+        }
+
+        spikes.visible = t >= 5.5 && t < 20.5;
+        if (spikes.visible) {
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2 + t * 0.35;
+            const r = t >= 17.5 ? 0.6 : 1.7;
+            _dummy.position.set(tPos.x + Math.cos(a) * r, 0.9, tPos.z + Math.sin(a) * r);
+            _dummy.rotation.set(Math.sin(a) * 0.35, a, Math.cos(a) * 0.35);
+            _dummy.scale.setScalar(0.8 + Math.sin(t * 6 + i) * 0.25);
+            _dummy.updateMatrix();
+            spikes.setMatrixAt(i, _dummy.matrix);
+          }
+          spikes.instanceMatrix.needsUpdate = true;
+        }
+
+        voidImplosion.visible = t >= 17.8 && t < 21.2;
+        if (voidImplosion.visible) {
+          const vp = (t - 17.8) / 3.4;
+          voidImplosion.position.set(tPos.x, 1.3, tPos.z);
+          voidImplosion.scale.setScalar(0.5 + Math.sin(vp * Math.PI) * 2.6);
+        }
+      });
+      break;
+    }
+
+    case 'u2_clark_colossus': {
+      // Torn arena boulder + crimson shock cones + seismic blast dome
+      const boulder = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(1.55, 0),
+        createCelMaterial('#57534e', gradientMap, { emissive: '#dc2626', emissiveIntensity: 0.25 }),
+      );
+      const shockCone = new THREE.Mesh(
+        new THREE.ConeGeometry(2.2, 4.2, 16, 1, true),
+        createGlowMaterial('#ef4444', 0.75, true),
+      );
+      shockCone.rotation.x = Math.PI / 2;
+      const blastRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.4, 0.26, 8, 32),
+        createGlowMaterial('#fbbf24', 0.9, true),
+      );
+      blastRing.rotation.x = Math.PI / 2;
+      customGroup.add(boulder, shockCone, blastRing);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        boulder.visible = t >= 10.0 && t < 18.4;
+        if (boulder.visible) {
+          const throwP = THREE.MathUtils.clamp((t - 12.2) / 5.5, 0, 1);
+          boulder.position.lerpVectors(
+            aPos.clone().setY(3.1),
+            tPos.clone().setY(1.2),
+            throwP * throwP,
+          );
+          boulder.rotation.set(t * 4.5, t * 3.1, 0);
+        }
+        shockCone.visible = (t >= 3.0 && t < 10.0) || (t >= 17.5 && t < 21.0);
+        if (shockCone.visible) {
+          shockCone.position.lerpVectors(aPos, tPos, 0.55).setY(1.4);
+          shockCone.lookAt(tPos.x, 1.4, tPos.z);
+          shockCone.scale.setScalar(0.8 + Math.sin(t * 14) * 0.2);
+        }
+        blastRing.visible = t >= 17.8 && t < 21.2;
+        if (blastRing.visible) {
+          const bp = (t - 17.8) / 3.4;
+          blastRing.position.set(tPos.x, 0.25, tPos.z);
+          blastRing.scale.setScalar(0.5 + bp * 3.6);
+        }
+      });
+      break;
+    }
+
+    case 'u2_helena_zero': {
+      // Frozen arena mirror + 16 crystal spikes + colossal ice prism shattering at impact
+      const iceFloor = new THREE.Mesh(
+        new THREE.CircleGeometry(7.2, 32),
+        createGlowMaterial('#38bdf8', 0.52, true),
+      );
+      iceFloor.rotation.x = -Math.PI / 2;
+      iceFloor.position.y = 0.05;
+
+      const iceMat = createCelMaterial('#bae6fd', gradientMap, {
+        emissive: '#0ea5e9',
+        emissiveIntensity: 0.75,
+        transparent: true,
+        opacity: 0.84,
+      });
+      const spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(0.32, 3.2, 6), iceMat, 16);
+      const giantPrism = new THREE.Mesh(new THREE.OctahedronGeometry(2.1, 0), iceMat);
+      customGroup.add(iceFloor, spikes, giantPrism);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        iceFloor.visible = t >= 2.5 && t < 21.2;
+        iceFloor.position.set((aPos.x + tPos.x) * 0.5, 0.05, (aPos.z + tPos.z) * 0.5);
+        iceFloor.scale.setScalar(THREE.MathUtils.clamp((t - 2.5) / 3.5, 0.1, 1.35));
+
+        spikes.visible = t >= 6.0 && t < 20.8;
+        if (spikes.visible) {
+          const sp = THREE.MathUtils.clamp((t - 6.0) / 3.5, 0, 1);
+          const shatter = t >= 18.0 ? (t - 18.0) * 5.2 : 0;
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            const r = (i % 2 === 0 ? 1.8 : 3.2) + shatter;
+            _dummy.position.set(tPos.x + Math.cos(a) * r, -1.2 + sp * 2.4 + shatter * 0.4, tPos.z + Math.sin(a) * r);
+            _dummy.rotation.set(Math.sin(a) * 0.25 + shatter, a, Math.cos(a) * 0.25);
+            _dummy.scale.setScalar(Math.max(0.1, 1 - shatter * 0.12));
+            _dummy.updateMatrix();
+            spikes.setMatrixAt(i, _dummy.matrix);
+          }
+          spikes.instanceMatrix.needsUpdate = true;
+        }
+
+        giantPrism.visible = t >= 13.5 && t < 18.4;
+        if (giantPrism.visible) {
+          const gp = THREE.MathUtils.clamp((t - 13.5) / 2.2, 0.1, 1);
+          giantPrism.position.set(tPos.x, 1.5, tPos.z);
+          giantPrism.rotation.y = t * 1.4;
+          giantPrism.scale.set(gp * 0.9, gp * 1.45, gp * 0.9);
+        }
+      });
+      break;
+    }
+
+    case 'u2_luke_judgment': {
+      // 30s Infinite white dimension + radiant spatial rifts + colossal descending white sphere
+      const whiteDome = new THREE.Mesh(
+        new THREE.SphereGeometry(18, 20, 14),
+        createGlowMaterial('#f8fafc', 0.32, false),
+      );
+      whiteDome.material.side = THREE.BackSide;
+
+      const judgmentSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(2.6, 24, 16),
+        createCelMaterial('#ffffff', gradientMap, {
+          emissive: '#f0abfc',
+          emissiveIntensity: 1.5,
+          transparent: true,
+          opacity: 0.92,
+        }),
+      );
+      const haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.8, 0.18, 10, 40),
+        createGlowMaterial('#e879f9', 0.95, true),
+      );
+      const riftRing = new THREE.Mesh(
+        new THREE.TorusGeometry(5.2, 0.14, 10, 40),
+        createGlowMaterial('#ffffff', 0.85, true),
+      );
+      haloRing.rotation.x = Math.PI / 2;
+      customGroup.add(whiteDome, judgmentSphere, haloRing, riftRing);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        whiteDome.visible = t >= 9.0 && t < 29.0;
+        whiteDome.position.set((aPos.x + tPos.x) * 0.5, 2, (aPos.z + tPos.z) * 0.5);
+
+        judgmentSphere.visible = t >= 14.5 && t < 28.5;
+        if (judgmentSphere.visible) {
+          const charge = THREE.MathUtils.clamp((t - 14.5) / 7.5, 0.2, 1.45);
+          const drop = THREE.MathUtils.clamp((t - 22.0) / 3.8, 0, 1);
+          judgmentSphere.position.set(tPos.x, THREE.MathUtils.lerp(7.5, 1.3, drop * drop), tPos.z);
+          judgmentSphere.scale.setScalar(charge + drop * 0.95);
+          judgmentSphere.rotation.y = t * 2.5;
+        }
+
+        haloRing.visible = t >= 12.0 && t < 28.8;
+        haloRing.position.set(tPos.x, 1.6, tPos.z);
+        haloRing.rotation.z = t * 3.8;
+        haloRing.scale.setScalar(0.7 + Math.sin(t * 2.4) * 0.25);
+
+        riftRing.visible = t >= 9.5 && t < 28.8;
+        riftRing.position.set(tPos.x, 2.8, tPos.z);
+        riftRing.rotation.set(t * 1.4, t * 2.1, t * 0.9);
+      });
+      break;
+    }
+
+    case 'u2_bill_alpha': {
+      // Primal 4-beast shockwave rings + volcanic T-Rex finale burst
+      const ringA = new THREE.Mesh(
+        new THREE.TorusGeometry(2.5, 0.24, 8, 32),
+        createGlowMaterial('#f59e0b', 0.88, true),
+      );
+      ringA.rotation.x = Math.PI / 2;
+      const magmaDome = new THREE.Mesh(
+        new THREE.SphereGeometry(2.1, 18, 14),
+        createGlowMaterial('#ef4444', 0.82, true),
+      );
+      customGroup.add(ringA, magmaDome);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        ringA.visible = t >= 3.0 && t < 21.0;
+        ringA.position.set(t >= 14 ? tPos.x : aPos.x, 0.22, t >= 14 ? tPos.z : aPos.z);
+        ringA.scale.setScalar(0.8 + ((t * 1.8) % 2.4));
+        magmaDome.visible = t >= 17.5 && t < 21.2;
+        if (magmaDome.visible) {
+          const mp = (t - 17.5) / 3.7;
+          magmaDome.position.set(tPos.x, 1.1, tPos.z);
+          magmaDome.scale.setScalar(0.5 + Math.sin(mp * Math.PI) * 2.5);
+        }
+      });
+      break;
+    }
+
+    case 'u2_jack_horizon': {
+      // Concentric azure-violet gravitational rings + event horizon singularity sphere
+      const horizonCore = new THREE.Mesh(
+        new THREE.SphereGeometry(1.9, 22, 16),
+        createCelMaterial('#1e1b4b', gradientMap, {
+          emissive: '#a855f7',
+          emissiveIntensity: 1.5,
+        }),
+      );
+      const blueRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.1, 0.16, 10, 38),
+        createGlowMaterial('#38bdf8', 0.92, true),
+      );
+      const violetRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.8, 0.14, 10, 38),
+        createGlowMaterial('#c084fc', 0.88, true),
+      );
+      customGroup.add(horizonCore, blueRing, violetRing);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        const show = t >= 6.0 && t < 21.2;
+        horizonCore.visible = show;
+        blueRing.visible = t >= 3.0 && t < 21.2;
+        violetRing.visible = show;
+        if (show) {
+          const travel = THREE.MathUtils.clamp((t - 15.5) / 2.8, 0, 1);
+          const pos = _vA.lerpVectors(aPos.clone().setY(2.2), tPos.clone().setY(1.4), travel);
+          horizonCore.position.copy(pos);
+          const s = t >= 17.8 ? 1.4 + Math.sin(((t - 17.8) / 3.4) * Math.PI) * 2.4 : 0.65 + (t - 6.0) * 0.08;
+          horizonCore.scale.setScalar(s);
+          blueRing.position.copy(pos);
+          violetRing.position.copy(pos);
+          blueRing.rotation.set(t * 2.6, t * 1.9, 0);
+          violetRing.rotation.set(-t * 2.1, 0, t * 2.8);
+        } else if (blueRing.visible) {
+          blueRing.position.set(aPos.x, 1.5, aPos.z);
+          blueRing.rotation.y = t * 4;
+        }
+      });
+      break;
+    }
+
+    case 'u2_lee_ascension': {
+      // Crimson spiraling 8th-gate aura dragon vortex + meteor dive blast
+      const vortex = new THREE.Group();
+      for (let i = 0; i < 8; i++) {
+        const r = new THREE.Mesh(
+          new THREE.TorusGeometry(0.9 + i * 0.28, 0.12, 8, 28),
+          createGlowMaterial(i % 2 === 0 ? '#ef4444' : '#f97316', 0.85, true),
+        );
+        r.rotation.x = Math.PI / 2;
+        r.position.y = i * 0.55;
+        vortex.add(r);
+      }
+      const diveSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 18, 14),
+        createGlowMaterial('#dc2626', 0.88, true),
+      );
+      customGroup.add(vortex, diveSphere);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        vortex.visible = t >= 6.0 && t < 20.8;
+        if (vortex.visible) {
+          vortex.position.set(aPos.x, 0.15, aPos.z);
+          vortex.rotation.y = t * 15;
+        }
+        diveSphere.visible = t >= 17.2 && t < 21.2;
+        if (diveSphere.visible) {
+          const dp = (t - 17.2) / 4.0;
+          diveSphere.position.set(tPos.x, 1.2, tPos.z);
+          diveSphere.scale.setScalar(0.6 + Math.sin(dp * Math.PI) * 2.7);
+        }
+      });
+      break;
+    }
+
+    case 'u2_malakor_extinction': {
+      // 30s Apocalyptic crimson fissures + golden Dharma halo + dark extinction pillar
+      const dharmaRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.6, 0.2, 10, 40),
+        createGlowMaterial('#facc15', 0.92, true),
+      );
+      dharmaRing.rotation.x = Math.PI / 2;
+      const extinctionPillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.8, 3.1, 14, 18, 1, true),
+        createGlowMaterial('#dc2626', 0.86, true),
+      );
+      const darkCore = new THREE.Mesh(
+        new THREE.SphereGeometry(2.4, 20, 14),
+        createCelMaterial('#18181b', gradientMap, { emissive: '#ef4444', emissiveIntensity: 1.4 }),
+      );
+      customGroup.add(dharmaRing, extinctionPillar, darkCore);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        dharmaRing.visible = t >= 3.0 && t < 29.0;
+        dharmaRing.position.set(aPos.x, 4.4, aPos.z);
+        dharmaRing.rotation.z = t * 2.2;
+
+        extinctionPillar.visible = t >= 23.0 && t < 29.0;
+        if (extinctionPillar.visible) {
+          extinctionPillar.position.set(tPos.x, 7.0, tPos.z);
+          extinctionPillar.rotation.y = t * 6.5;
+          const ep = THREE.MathUtils.clamp((t - 23.0) / 3.0, 0.2, 1.5);
+          extinctionPillar.scale.set(ep, 1, ep);
+        }
+
+        darkCore.visible = t >= 21.5 && t < 29.0;
+        if (darkCore.visible) {
+          darkCore.position.set(tPos.x, 1.5, tPos.z);
+          darkCore.scale.setScalar(0.6 + Math.sin(t * 4) * 0.25 + (t >= 25 ? 1.4 : 0));
+        }
+      });
+      break;
+    }
+
+    case 'u2_brutus_destruction': {
+      // Triple seismic ground-shattering domes
+      const dome1 = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        createGlowMaterial('#ea580c', 0.78, true),
+      );
+      const shockRing = new THREE.Mesh(
+        new THREE.TorusGeometry(2.8, 0.28, 8, 32),
+        createGlowMaterial('#fbbf24', 0.9, true),
+      );
+      shockRing.rotation.x = Math.PI / 2;
+      customGroup.add(dome1, shockRing);
+
+      addUpdater((t, _fxStage, _p, _aPos, tPos) => {
+        const hit = t >= 10.0 && t < 21.2;
+        dome1.visible = hit;
+        shockRing.visible = hit;
+        if (hit) {
+          const pulse = t >= 17.8 ? 1.8 + ((t - 17.8) * 1.4) : 0.6 + ((t * 1.4) % 1.4);
+          dome1.position.set(tPos.x, 0.05, tPos.z);
+          dome1.scale.setScalar(pulse);
+          shockRing.position.set(tPos.x, 0.2, tPos.z);
+          shockRing.scale.setScalar(pulse * 1.25);
+        }
+      });
+      break;
+    }
+
+    case 'u2_morkai_apocalypse': {
+      // High-voltage orange-purple storm pillars + colossal Mega Kaiju breath plasma beam
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 2.0, 10.0, 18, 1, true),
+        createGlowMaterial('#a855f7', 0.9, true),
+      );
+      beam.rotation.x = Math.PI / 2;
+      const beamCore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.9, 10.2, 14, 1, true),
+        createGlowMaterial('#fb923c', 0.95, true),
+      );
+      beamCore.rotation.x = Math.PI / 2;
+      const stormRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.4, 0.2, 8, 36),
+        createGlowMaterial('#c084fc', 0.85, true),
+      );
+      stormRing.rotation.x = Math.PI / 2;
+      customGroup.add(beam, beamCore, stormRing);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        const firing = t >= 16.5 && t < 21.2;
+        beam.visible = firing;
+        beamCore.visible = firing;
+        if (firing) {
+          beam.position.lerpVectors(aPos, tPos, 0.5).setY(2.2);
+          beam.lookAt(tPos.x, 1.3, tPos.z);
+          beamCore.position.copy(beam.position);
+          beamCore.quaternion.copy(beam.quaternion);
+          const s = 0.8 + Math.sin(t * 22) * 0.2;
+          beam.scale.set(s, s, 1);
+          beamCore.scale.set(s, s, 1);
+        }
+        stormRing.visible = t >= 3.0 && t < 21.2;
+        stormRing.position.set(tPos.x, 0.25, tPos.z);
+        stormRing.rotation.z = t * 5;
+        stormRing.scale.setScalar(0.8 + Math.sin(t * 6) * 0.35 + (firing ? 0.9 : 0));
+      });
+      break;
+    }
+
+    case 'u2_mistushi_eclipse': {
+      // Dual Demon (crimson) & Angel (gold) orbiting spirit projections converging in radiant eclipse beam
+      const demonSpirit = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.95, 1),
+        createGlowMaterial('#dc2626', 0.9, true),
+      );
+      const angelSpirit = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.95, 1),
+        createGlowMaterial('#fde047', 0.92, true),
+      );
+      const eclipseRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.22, 10, 36),
+        createGlowMaterial('#f59e0b', 0.92, true),
+      );
+      eclipseRing.rotation.x = Math.PI / 2;
+      const eclipseCore = new THREE.Mesh(
+        new THREE.SphereGeometry(2.3, 20, 14),
+        createGlowMaterial('#fef08a', 0.86, true),
+      );
+      customGroup.add(demonSpirit, angelSpirit, eclipseRing, eclipseCore);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        const showSpirits = t >= 3.0 && t < 20.8;
+        demonSpirit.visible = showSpirits;
+        angelSpirit.visible = t >= 10.0 && t < 20.8;
+        if (showSpirits) {
+          const converge = THREE.MathUtils.clamp((t - 15.0) / 3.2, 0, 1);
+          const center = _vA.lerpVectors(aPos, tPos, converge);
+          const r = THREE.MathUtils.lerp(2.2, 0.3, converge);
+          demonSpirit.position.set(center.x + Math.cos(t * 4) * r, 2.2, center.z + Math.sin(t * 4) * r);
+          angelSpirit.position.set(center.x - Math.cos(t * 4) * r, 2.2, center.z - Math.sin(t * 4) * r);
+          demonSpirit.rotation.y = t * 5;
+          angelSpirit.rotation.y = -t * 5;
+        }
+        eclipseRing.visible = t >= 14.0 && t < 21.2;
+        eclipseRing.position.set(tPos.x, 1.4, tPos.z);
+        eclipseRing.rotation.z = t * 4.5;
+        eclipseCore.visible = t >= 17.8 && t < 21.2;
+        if (eclipseCore.visible) {
+          const ep = (t - 17.8) / 3.4;
+          eclipseCore.position.set(tPos.x, 1.4, tPos.z);
+          eclipseCore.scale.setScalar(0.5 + Math.sin(ep * Math.PI) * 2.5);
+        }
+      });
+      break;
+    }
+
+    case 'u2_maike_abyss': {
+      // Lv.<10: agile cyan-white martial impact rings (no Void); Lv.10+: dark abyssal gravity well + crushing implosion
+      const isDimensional = attackerLevel >= 10;
+      const mainRing = new THREE.Mesh(
+        new THREE.TorusGeometry(isDimensional ? 3.8 : 2.4, 0.22, 10, 36),
+        createGlowMaterial(isDimensional ? '#818cf8' : '#38bdf8', 0.9, true),
+      );
+      mainRing.rotation.x = Math.PI / 2;
+      const coreSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(isDimensional ? 2.4 : 1.7, 20, 14),
+        createGlowMaterial(isDimensional ? '#312e81' : '#e0f2fe', 0.88, true),
+      );
+      customGroup.add(mainRing, coreSphere);
+
+      addUpdater((t, _fxStage, _p, _aPos, tPos) => {
+        mainRing.visible = t >= 5.5 && t < 21.2;
+        mainRing.position.set(tPos.x, isDimensional ? 1.5 : 0.25, tPos.z);
+        mainRing.rotation.z = t * 4.2;
+        mainRing.scale.setScalar(0.75 + Math.sin(t * 5) * 0.25 + (t >= 17.8 ? 1.2 : 0));
+
+        coreSphere.visible = t >= 17.6 && t < 21.2;
+        if (coreSphere.visible) {
+          const cp = (t - 17.6) / 3.6;
+          coreSphere.position.set(tPos.x, 1.3, tPos.z);
+          coreSphere.scale.setScalar(0.45 + Math.sin(cp * Math.PI) * (isDimensional ? 2.8 : 2.0));
+        }
+      });
+      break;
+    }
+
+    case 'u2_vx_cataclysm': {
+      // 4 distinct orbiting elemental spheres (Fire, Earth, Air, Water) -> Earth pillars + Water vortex -> Unified 4-element vortex!
+      const elemColors = ['#ff521b', '#b45309', '#e0f2fe', '#0ea5e9'];
+      const orbs = elemColors.map((hex) =>
+        new THREE.Mesh(
+          new THREE.SphereGeometry(0.55, 14, 12),
+          createGlowMaterial(hex, 0.94, true),
+        ),
+      );
+      const earthPillars = new THREE.InstancedMesh(
+        new THREE.ConeGeometry(0.42, 3.5, 6),
+        createCelMaterial('#78350f', gradientMap, { emissive: '#b45309', emissiveIntensity: 0.3 }),
+        10,
+      );
+      const cataclysmVortex = new THREE.Group();
+      for (let i = 0; i < 12; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.1 + i * 0.3, 0.14, 8, 30),
+          createGlowMaterial(elemColors[i % 4], 0.85, true),
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = i * 0.55;
+        cataclysmVortex.add(ring);
+      }
+      customGroup.add(...orbs, earthPillars, cataclysmVortex);
+
+      addUpdater((t, _fxStage, _p, aPos, tPos) => {
+        // 4 orbiting elemental spheres (3-18s)
+        const showOrbs = t >= 2.8 && t < 18.6;
+        const converge = THREE.MathUtils.clamp((t - 14.0) / 3.8, 0, 1);
+        const center = _vA.lerpVectors(aPos, tPos, converge);
+        const orbR = THREE.MathUtils.lerp(2.1, 0.45, converge);
+        orbs.forEach((orb, idx) => {
+          orb.visible = showOrbs;
+          if (showOrbs) {
+            const ang = t * 4.2 + (idx / 4) * Math.PI * 2;
+            orb.position.set(
+              center.x + Math.cos(ang) * orbR,
+              1.9 + Math.sin(t * 5 + idx) * 0.35,
+              center.z + Math.sin(ang) * orbR,
+            );
+            orb.scale.setScalar(0.85 + converge * 0.65);
+          }
+        });
+
+        // Earth pillars erupting around target (10-15s)
+        earthPillars.visible = t >= 9.8 && t < 16.0;
+        if (earthPillars.visible) {
+          const ep = THREE.MathUtils.clamp((t - 9.8) / 2.5, 0, 1);
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            _dummy.position.set(tPos.x + Math.cos(a) * 2.1, -1.4 + ep * 2.8, tPos.z + Math.sin(a) * 2.1);
+            _dummy.rotation.set(Math.sin(a) * 0.2, a, Math.cos(a) * 0.2);
+            _dummy.scale.setScalar(1);
+            _dummy.updateMatrix();
+            earthPillars.setMatrixAt(i, _dummy.matrix);
+          }
+          earthPillars.instanceMatrix.needsUpdate = true;
+        }
+
+        // Unified 4-element cataclysmic vortex (14-21.2s)
+        cataclysmVortex.visible = t >= 13.8 && t < 21.2;
+        if (cataclysmVortex.visible) {
+          const vp = THREE.MathUtils.clamp((t - 13.8) / 3.2, 0.25, 1.35);
+          cataclysmVortex.position.set(tPos.x, 0.15, tPos.z);
+          cataclysmVortex.rotation.y = t * 14;
+          cataclysmVortex.scale.setScalar(vp);
+        }
       });
       break;
     }

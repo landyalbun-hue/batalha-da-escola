@@ -376,6 +376,10 @@ export interface BattleHudSnapshot {
     flashAlpha: number;
     speedLinesAlpha: number;
     impactLanded: boolean;
+    vignetteAlpha?: number;
+    bwImpactAlpha?: number;
+    impactLinesAlpha?: number;
+    fadeBlackAlpha?: number;
   } | null;
   floatingDamages: FloatingDamageEvent[];
   recentLog: CombatLogEntry[];

@@ -536,6 +536,12 @@ export class CombatEngine {
         this.vfx.spawnExplosion(pos.clone().setY(0.8), colorHex, '#ffffff', 2.4);
         this.arena.spawnImpactDecal?.(pos.x, pos.z, radius * 0.72, 'crater');
       },
+      setOriginalArenaVisible: (visible: boolean) => {
+        this.arena.group.visible = visible;
+        this.keyLight.visible = visible;
+        this.rimLight.visible = visible;
+        this.hemiLight.visible = visible;
+      },
       onComplete: () => {
         if (this.fighters) {
           this.fighters[0].ultimate2.ultimate2Active = false;

@@ -16,6 +16,7 @@ import {
 import { UltimateVFXController } from './UltimateVFXController';
 import { UltimateAudioController } from './UltimateAudioController';
 import { UltimateDamageController } from './UltimateDamageController';
+import { ClarkColossusPunchCinematic } from './ClarkColossusPunchCinematic';
 
 export interface UltimateParticipant {
   side: 1 | 2;
@@ -47,6 +48,10 @@ export interface UltimateCutsceneHudState {
   flashAlpha: number;
   speedLinesAlpha: number;
   impactLanded: boolean;
+  vignetteAlpha?: number;
+  bwImpactAlpha?: number;
+  impactLinesAlpha?: number;
+  fadeBlackAlpha?: number;
 }
 
 export interface UltimateControllerCallbacks {
@@ -61,6 +66,7 @@ export interface UltimateControllerCallbacks {
     def: UltimateDefinition,
   ) => void;
   onTemporaryArenaCrater?: (pos: THREE.Vector3, radius: number, colorHex: string) => void;
+  setOriginalArenaVisible?: (visible: boolean) => void;
   onComplete?: (
     attackerSide: 1 | 2,
     defenderSide: 1 | 2,
@@ -118,6 +124,7 @@ function restorePose(rig: ArticulatedCharacterRig, snap: SavedRigPose): void {
  * UltimateVFXController, UltimateAudioController, and UltimateDamageController.
  */
 export class UltimateCinematicController {
+  private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private callbacks: UltimateControllerCallbacks;
 
@@ -126,6 +133,7 @@ export class UltimateCinematicController {
   private vfxController: UltimateVFXController;
   private audioController: UltimateAudioController;
   private damageController: UltimateDamageController;
+  private clarkColossusCinematic: ClarkColossusPunchCinematic | null = null;
 
   private active = false;
   private tier: 1 | 2 = 1;
@@ -151,6 +159,10 @@ export class UltimateCinematicController {
 
   private flashAlpha = 0;
   private speedLinesAlpha = 0;
+  private vignetteAlpha = 0;
+  private bwImpactAlpha = 0;
+  private impactLinesAlpha = 0;
+  private fadeBlackAlpha = 0;
   private phaseStartAttackerY = 0;
   private phaseStartDefenderY = 0;
 
@@ -159,6 +171,7 @@ export class UltimateCinematicController {
     camera: THREE.PerspectiveCamera,
     callbacks: UltimateControllerCallbacks,
   ) {
+    this.scene = scene;
     this.camera = camera;
     this.callbacks = callbacks;
     this.cameraController = new UltimateCameraController(camera);
@@ -249,6 +262,28 @@ export class UltimateCinematicController {
     this.cameraController.captureAndInit(
       new THREE.Vector3(this.attackerOrigin.x, this.attackerOrigin.y + 1.4, this.attackerOrigin.z),
     );
+    this.vignetteAlpha = 0;
+    this.bwImpactAlpha = 0;
+    this.impactLinesAlpha = 0;
+    this.fadeBlackAlpha = 0;
+
+    if (def.visualKey === 'clark_colossus_punch') {
+      this.flashAlpha = 0;
+      this.clarkColossusCinematic = new ClarkColossusPunchCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        this.clarkSeriousMode,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      return true;
+    }
+
     this.transformController.start(
       attacker.rig,
       def,
@@ -295,6 +330,23 @@ export class UltimateCinematicController {
 
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
     const def = this.def;
+
+    // Exclusive 6-scene real-time 3D cinematic branch for Clark Kenny's "Punho do Colosso"
+    if (this.clarkColossusCinematic) {
+      this.elapsed += dt;
+      this.clarkColossusCinematic.update(this.elapsed, dt);
+      const fx = this.clarkColossusCinematic.hudEffects;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.bwImpactAlpha = fx.bwImpactAlpha;
+      this.impactLinesAlpha = fx.impactLinesAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
 
     // Determine current phase cue
     let phaseIndex = def.phases.length - 1;
@@ -456,6 +508,10 @@ export class UltimateCinematicController {
       flashAlpha: this.flashAlpha,
       speedLinesAlpha: this.speedLinesAlpha,
       impactLanded: this.damageController.isApplied() || this.stagedDamageTotalApplied > 0,
+      vignetteAlpha: this.vignetteAlpha,
+      bwImpactAlpha: this.bwImpactAlpha,
+      impactLinesAlpha: this.impactLinesAlpha,
+      fadeBlackAlpha: this.fadeBlackAlpha,
     };
   }
 
@@ -528,7 +584,7 @@ export class UltimateCinematicController {
     }
   }
 
-  private applyExactDamageOnce(): void {
+  private applyExactDamageOnce(skipGenericEffects = false): void {
     if (this.damageController.isApplied() || !this.def || !this.attacker || !this.defender) return;
 
     let applied = 0;
@@ -552,17 +608,18 @@ export class UltimateCinematicController {
     }
 
     this.lastDamageApplied = applied;
-    this.flashAlpha = 0.95;
-
-    this.audioController.playCue('impact', true);
-    this.callbacks.onSfx('impact', this.def);
+    if (!skipGenericEffects) {
+      this.flashAlpha = 0.95;
+      this.audioController.playCue('impact', true);
+      this.callbacks.onSfx('impact', this.def);
+    }
     this.callbacks.onApplyDamage(
       this.attacker.side,
       this.defender.side,
       applied,
       this.def,
     );
-    if (this.callbacks.onTemporaryArenaCrater) {
+    if (!skipGenericEffects && this.callbacks.onTemporaryArenaCrater) {
       this.callbacks.onTemporaryArenaCrater(
         this.defenderOrigin.clone(),
         this.tier === 2 ? 5.0 : 4.4,
@@ -583,6 +640,11 @@ export class UltimateCinematicController {
   }
 
   private cleanupAndRestore(keepPostImpactSeparation: boolean): void {
+    void keepPostImpactSeparation;
+    if (this.clarkColossusCinematic) {
+      this.clarkColossusCinematic.dispose();
+      this.clarkColossusCinematic = null;
+    }
     this.audioController.onCutsceneEnd();
     this.vfxController.dispose();
     this.transformController.restore();
@@ -616,6 +678,10 @@ export class UltimateCinematicController {
     this.savedDefenderPose = null;
     this.flashAlpha = 0;
     this.speedLinesAlpha = 0;
+    this.vignetteAlpha = 0;
+    this.bwImpactAlpha = 0;
+    this.impactLinesAlpha = 0;
+    this.fadeBlackAlpha = 0;
   }
 
   private updateChoreography(

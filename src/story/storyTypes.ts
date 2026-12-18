@@ -472,4 +472,8 @@ export interface StoryRpgSaveState {
     textSpeed: 'normal' | 'rapido' | 'instantaneo';
     autoPlay: boolean;
   };
+  currentNexusZoneId?: string;
+  discoveredZones?: string[];
+  weather?: 'limpo' | 'nublado' | 'chuva' | 'tempestade' | 'neblina';
+  graphicsPreset?: 'baixo' | 'medio' | 'alto' | 'ultra';
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUp,
   BatteryCharging,
   BookOpen,
   ChevronDown,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   ChevronUp,
   Coins,
+  Compass,
   FastForward,
   Gamepad2,
   GraduationCap,
@@ -27,16 +29,19 @@ import {
 import { ArenaId, StudentAttributes, StudentRecord } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
 import {
-  CampusLocationId,
-  CLASS_SCHEDULE,
-  computeStudentPlacements,
-  ExplorableZoneId,
   formatClock,
   getCurrentScheduleSlot,
   getDayPeriod,
-  getLocationById,
-  ISLAND_LOCATIONS,
 } from '../data/campusSchedule';
+import {
+  CampusGraphicsPreset,
+  computeExpandedStudentPlacements,
+  getNexusZone,
+  NEXUS_ZONES,
+  NexusZoneId,
+  storySpotToNexusZone,
+  WeatherCondition,
+} from '../data/nexusWorldCatalog';
 import {
   CampusExplorerEngine,
   CampusFrameSnapshot,
@@ -86,6 +91,12 @@ import {
   StoryHubTab,
   StoryModePanels,
 } from './story/StoryModePanels';
+import {
+  CampusMinimap,
+  CampusSettingsPopover,
+  FullCampusMapModal,
+  LibraryBooksModal,
+} from './story/CampusMapAndHud';
 
 interface IslandCampusModalProps {
   students: StudentRecord[];
@@ -151,10 +162,23 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const [surfaceMode, setSurfaceMode] = useState<'hub' | '3d'>('hub');
   const [activeHubTab, setActiveHubTab] = useState<StoryHubTab>('mapa');
 
-  // 3D Campus Explorer state
-  const [viewMode, setViewMode] = useState<CampusViewMode>('island_map');
-  const [activeZoneId, setActiveZoneId] = useState<ExplorableZoneId>('sala_aula');
-  const [selectedLocId, setSelectedLocId] = useState<CampusLocationId>('sala_aula');
+  // 3D Campus Explorer state (All 20 Explorable Nexus Zones!)
+  const [viewMode, setViewMode] = useState<CampusViewMode>('explore');
+  const [activeZoneId, setActiveZoneId] = useState<NexusZoneId>(
+    () => (rpgState.currentNexusZoneId as NexusZoneId) || 'patio_central',
+  );
+  const [selectedZoneId, setSelectedZoneId] = useState<NexusZoneId>(
+    () => (rpgState.currentNexusZoneId as NexusZoneId) || 'patio_central',
+  );
+  const [weather, setWeather] = useState<WeatherCondition>(() => rpgState.weather || 'limpo');
+  const [graphicsPreset, setGraphicsPreset] = useState<CampusGraphicsPreset>(
+    () => rpgState.graphicsPreset || 'alto',
+  );
+  const [ambientEnabled, setAmbientEnabled] = useState<boolean>(true);
+  const [guidedZoneId, setGuidedZoneId] = useState<NexusZoneId | null>(null);
+  const [fullMapOpen, setFullMapOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [libraryModalCategory, setLibraryModalCategory] = useState<string | null>(null);
   const [clockRunning, setClockRunning] = useState<boolean>(false);
   const [mapDrawerOpen, setMapDrawerOpen] = useState<boolean>(false);
   const [exploreBarCollapsed, setExploreBarCollapsed] = useState<boolean>(false);
@@ -167,10 +191,17 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [snapshot, setSnapshot] = useState<CampusFrameSnapshot>({
-    viewMode: 'island_map',
-    zoneId: 'sala_aula',
+    viewMode: 'explore',
+    zoneId: 'patio_central',
+    floorLabel: 'Pátio Central (120×120m)',
+    playerX: 0,
+    playerY: 0,
+    playerZ: 28,
+    playerYaw: Math.PI,
+    bounds: { minX: -56, maxX: 56, minZ: -56, maxZ: 56 },
     islandPins: [],
     entityTags: [],
+    minimapBlips: [],
     nearest: null,
   });
 
@@ -196,6 +227,17 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     return () => clearTimeout(t);
   }, [toastMsg]);
 
+  // Keyboard shortcut 'M' to toggle Full 20-Location General Map in 3D exploration
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'm' && surfaceMode === '3d' && !activeVnScene && !libraryModalCategory) {
+        setFullMapOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [surfaceMode, activeVnScene, libraryModalCategory]);
+
   // Auto-save Story Mode RPG state whenever it changes
   useEffect(() => {
     saveStoryRpgState(rpgState);
@@ -208,26 +250,36 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const calInfo = useMemo(() => getCalendarInfo(rpgState.day), [rpgState.day]);
   const routineBlock = useMemo(() => getRoutineBlock(rpgState.minuteOfDay), [rpgState.minuteOfDay]);
 
+  const discoveredZones = useMemo<NexusZoneId[]>(() => {
+    const saved = (rpgState.discoveredZones || ['entrada_principal', 'patio_central', 'edificio_academico']) as NexusZoneId[];
+    return saved.includes(activeZoneId) ? saved : [...saved, activeZoneId];
+  }, [rpgState.discoveredZones, activeZoneId]);
+
+  const rankOrder = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'EX'];
+  const rankIdx = rankOrder.indexOf(rpgState.academicRank);
+  const restrictedUnlocked =
+    rankIdx >= 3 || rpgState.completedMissionIds.length >= 2 || rpgState.day >= 3;
+  const undergroundUnlocked =
+    rankIdx >= 3 || rpgState.completedMissionIds.length >= 2 || rpgState.day >= 3;
+
   const placements = useMemo(
-    () => computeStudentPlacements(students, totalMinutes, rpgState.day, activeProtagonist.id),
-    [students, totalMinutes, rpgState.day, activeProtagonist.id],
+    () =>
+      computeExpandedStudentPlacements(
+        students,
+        totalMinutes,
+        rpgState.day,
+        weather,
+        activeProtagonist.id,
+      ),
+    [students, totalMinutes, rpgState.day, activeProtagonist.id, weather],
   );
 
-  const placementsByLocation = useMemo(() => {
-    const map: Record<CampusLocationId, typeof placements> = {
-      sala_aula: [],
-      patio_central: [],
-      cidade_ilha: [],
-      dormitorio_alfa: [],
-      arena_estadio: [],
-      dormitorio_omega: [],
-      biblioteca_lab: [],
-      porto_praia: [],
-      mirante_vulcao: [],
-      torre_conselho: [],
-    };
+  const placementsByZone = useMemo(() => {
+    const map: Record<string, typeof placements> = {};
+    for (const z of NEXUS_ZONES) map[z.id] = [];
     for (const p of placements) {
-      map[p.locationId].push(p);
+      if (!map[p.zoneId]) map[p.zoneId] = [];
+      map[p.zoneId].push(p);
     }
     return map;
   }, [placements]);
@@ -576,24 +628,40 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   );
 
   const enterExploreZone = useCallback(
-    (zone: ExplorableZoneId, customToast?: string) => {
+    (zone: NexusZoneId, customToast?: string) => {
+      if (zone === 'subsolo_secreto' && !undergroundUnlocked) {
+        showToast('Subsolo Secreto bloqueado! Alcance Dia 3, Rank C ou conclua 2 missões.');
+        return;
+      }
+      const meta = getNexusZone(zone);
       setActiveZoneId(zone);
-      setSelectedLocId(zone);
+      setSelectedZoneId(zone);
       setViewMode('explore');
       setSurfaceMode('3d');
       setMapDrawerOpen(false);
-      if (customToast) showToast(customToast);
+      setFullMapOpen(false);
+      if (guidedZoneId === zone) setGuidedZoneId(null);
+      setRpgState((prev) => {
+        const prevDisc = prev.discoveredZones || ['entrada_principal', 'patio_central', 'edificio_academico'];
+        const nextDisc = prevDisc.includes(zone) ? prevDisc : [...prevDisc, zone];
+        return {
+          ...prev,
+          currentSpotId: meta.linkedStorySpotId,
+          currentNexusZoneId: zone,
+          discoveredZones: nextDisc,
+        };
+      });
+      showToast(customToast || `Entrou em ${meta.name}!`);
       soundSynth.playClick();
     },
-    [showToast],
+    [guidedZoneId, showToast, undergroundUnlocked],
   );
 
   const handleEnter3DAtSpot = useCallback(
     (spotId: IslandSpotId) => {
-      const spot = getIslandSpot(spotId);
-      const loc = getLocationById(spot.campusAnchorId);
-      setRpgState((prev) => ({ ...prev, currentSpotId: spotId }));
-      enterExploreZone(loc.exploreZoneId, `Explorando ${spot.shortName} em 3D!`);
+      const zoneId = storySpotToNexusZone(spotId);
+      const meta = getNexusZone(zoneId);
+      enterExploreZone(zoneId, `Explorando ${meta.shortName} em 3D!`);
     },
     [enterExploreZone],
   );
@@ -1002,41 +1070,24 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     soundSynth.playClick();
   }, [activeProtagonist.id, showToast, students]);
 
-  // 3D Direct Location Entry & Interaction handlers
-  const handleDirectEnterLocation = useCallback(
-    (locId: CampusLocationId) => {
-      const loc = getLocationById(locId);
-      setSelectedLocId(locId);
-      if (loc.explorable3D) {
-        enterExploreZone(loc.exploreZoneId, `Entrou em ${loc.shortName} com ${protagonistShortName}!`);
-      } else if (locId === 'arena_estadio') {
-        const opp =
-          placementsByLocation.arena_estadio[0]?.student ||
-          students.find((s) => s.id !== activeProtagonist.id) ||
-          students[1];
-        onStartCampusDuel(opp.id, loc.duelArenaId, {
-          opponentId: opp.id,
-          arenaId: loc.duelArenaId,
-          context: 'spar',
-          label: `Duelo na Arena contra ${opp.name}`,
-        });
-      } else {
-        enterExploreZone(
-          loc.exploreZoneId,
-          `${loc.shortName} · Explorando acesso em ${getLocationById(loc.exploreZoneId).shortName}`,
-        );
-      }
+  // 3D Direct Location Entry & Interaction handlers (All 20 Nexus Zones!)
+  const handleDirectEnterZone = useCallback(
+    (zoneId: NexusZoneId) => {
+      const meta = getNexusZone(zoneId);
+      setSelectedZoneId(zoneId);
+      enterExploreZone(zoneId, `Explorando ${meta.shortName} com ${protagonistShortName}!`);
     },
-    [activeProtagonist.id, enterExploreZone, onStartCampusDuel, placementsByLocation.arena_estadio, protagonistShortName, students],
+    [enterExploreZone, protagonistShortName],
   );
 
-  const handleDirectEnterRef = useRef(handleDirectEnterLocation);
-  handleDirectEnterRef.current = handleDirectEnterLocation;
+  const handleDirectEnterRef = useRef(handleDirectEnterZone);
+  handleDirectEnterRef.current = handleDirectEnterZone;
 
   const openIslandMap3D = useCallback(() => {
     setSurfaceMode('3d');
     setViewMode('island_map');
     setMapDrawerOpen(false);
+    setFullMapOpen(false);
     setStickVisual(null);
     dragStickRef.current = null;
     engineRef.current?.setTouchMoveVector(0, 0, false);
@@ -1047,54 +1098,140 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     (interaction: NearbyInteraction | null) => {
       if (!interaction) return;
       soundSynth.playClick();
+      engineRef.current?.triggerInteractAnimation();
       if (interaction.kind === 'npc' && interaction.studentId) {
         startConversationWithNpc(interaction.studentId);
         return;
       }
+      const hs = interaction.hotspot;
       const act = interaction.hotspotAction;
-      if (act === 'attend_class') {
+      const activeMeta = getNexusZone(activeZoneId);
+
+      if (act === 'travel_zone' && hs?.targetZoneId) {
+        enterExploreZone(hs.targetZoneId);
+      } else if (act === 'attend_class') {
         setSurfaceMode('hub');
         setActiveHubTab('aulas');
-      } else if (act === 'go_courtyard') {
-        enterExploreZone('patio_central');
-      } else if (act === 'go_classroom') {
-        enterExploreZone('sala_aula');
-      } else if (act === 'go_city') {
-        enterExploreZone('cidade_ilha');
-      } else if (act === 'go_dorm') {
-        enterExploreZone('dormitorio_alfa');
       } else if (act === 'open_map') {
-        openIslandMap3D();
+        setFullMapOpen(true);
       } else if (act === 'sleep_next_day') {
         handleSleepNextDay();
       } else if (act === 'study_desk') {
-        onRewardPedro(35, 22, 'inteligencia');
+        const stat = hs?.focusStat || 'inteligencia';
+        onRewardPedro(40, 24, stat);
+        setRpgState((prev) => ({
+          ...prev,
+          knowledge: { ...prev.knowledge, geral: Math.min(100, prev.knowledge.geral + 4) },
+        }));
+        pushTimeForward(25);
+        showToast(`${protagonistShortName} estudou com foco! (+40 XP · +Conhecimento)`);
+      } else if (act === 'open_library_books') {
+        setLibraryModalCategory(hs?.bookCategory || 'historia_mundo');
+      } else if (act === 'eat_meal') {
+        const gain = hs?.energyDelta || 40;
+        setRpgState((prev) => ({
+          ...prev,
+          energy: Math.min(prev.maxEnergy, prev.energy + gain),
+        }));
+        pushTimeForward(20);
+        showToast(`Refeição concluída! (+${gain} Energia)`);
+      } else if (act === 'train_stat') {
+        if (rpgState.energy < 12) {
+          showToast('Energia baixa! Descanse no Dormitório, Refeitório ou Enfermaria.');
+          return;
+        }
+        const stat = hs?.focusStat || 'forcaFisica';
+        setRpgState((prev) => ({
+          ...prev,
+          energy: Math.max(0, prev.energy - 12),
+          powerMastery: Math.min(100, prev.powerMastery + 4),
+          knowledge: { ...prev.knowledge, combate: Math.min(100, prev.knowledge.combate + 3) },
+        }));
+        onRewardPedro(55, 32, stat);
         pushTimeForward(30);
-        showToast(`${protagonistShortName} estudou Estratégia & ${protagonistPower.name}! (+35 XP)`);
+        showToast(`Treino intenso concluído! (+55 XP · +Atributo ${stat.toUpperCase()})`);
+      } else if (act === 'medical_heal') {
+        setRpgState((prev) => ({ ...prev, energy: prev.maxEnergy }));
+        pushTimeForward(15);
+        showToast('Enfermaria Nexus: 100% da Energia e Vitalidade restauradas!');
+      } else if (act === 'power_eval') {
+        setRpgState((prev) => ({
+          ...prev,
+          powerMastery: Math.min(100, prev.powerMastery + 6),
+          knowledge: { ...prev.knowledge, cientifico: Math.min(100, prev.knowledge.cientifico + 6) },
+        }));
+        onRewardPedro(50, 40, 'dominioPoder');
+        pushTimeForward(25);
+        showToast(`Avaliação no Laboratório: Domínio de ${protagonistPower.name} aprimorado! (+50 XP)`);
+      } else if (act === 'watch_colosseum') {
+        setRpgState((prev) => ({
+          ...prev,
+          knowledge: { ...prev.knowledge, estrategico: Math.min(100, prev.knowledge.estrategico + 5) },
+        }));
+        onRewardPedro(40, 20, 'inteligenciaCombate');
+        pushTimeForward(20);
+        showToast('Você assistiu à luta ao vivo no Coliseu! (+40 XP · +Tática)');
+      } else if (act === 'meditate_garden') {
+        const gain = hs?.energyDelta || 30;
+        setRpgState((prev) => ({
+          ...prev,
+          energy: Math.min(prev.maxEnergy, prev.energy + gain),
+          powerMastery: Math.min(100, prev.powerMastery + 3),
+        }));
+        onRewardPedro(35, 25, 'dominioPoder');
+        pushTimeForward(20);
+        showToast(`Meditação serena concluída! (+${gain} Energia · +Domínio)`);
+      } else if (act === 'rooftop_event') {
+        const hereNpc =
+          (placementsByZone[activeZoneId] || [])[0]?.student ||
+          students.find((s) => s.id === 'alice_moura' || s.id === 'helena_vasconcelos') ||
+          students.find((s) => s.id !== activeProtagonist.id);
+        if (hereNpc) {
+          startConversationWithNpc(hereNpc.id);
+        } else {
+          showToast('Brisa tranquila no Terraço Panorâmico (+30 XP Estratégia).');
+          onRewardPedro(30, 15, 'inteligenciaCombate');
+        }
+      } else if (act === 'city_shop') {
+        setSurfaceMode('hub');
+        setActiveHubTab('inventario');
+      } else if (act === 'director_mission') {
+        setSurfaceMode('hub');
+        setActiveHubTab('missoes');
+      } else if (act === 'inspect_secret') {
+        setRpgState((prev) => ({
+          ...prev,
+          credits: prev.credits + 100,
+          reputation: prev.reputation + 25,
+          knowledge: { ...prev.knowledge, cientifico: Math.min(100, prev.knowledge.cientifico + 10) },
+        }));
+        onRewardPedro(90, 50, 'inteligencia');
+        showToast('Arquivos Confidenciais Ômega analisados! (+90 XP · +100 Cr · +25 Reputação)');
       } else if (act === 'start_arena_duel') {
         const opp =
-          placementsByLocation.arena_estadio[0]?.student ||
+          (placementsByZone[activeZoneId] || [])[0]?.student ||
           students.find((s) => s.id !== activeProtagonist.id) ||
           students[1];
-        onStartCampusDuel(opp.id, 'grand_tournament', {
+        onStartCampusDuel(opp.id, activeMeta.duelArenaId, {
           opponentId: opp.id,
-          arenaId: 'grand_tournament',
+          arenaId: activeMeta.duelArenaId,
           context: 'spar',
-          label: `Sparring na Arena contra ${opp.name}`,
+          label: `Combate em ${activeMeta.shortName} contra ${opp.name}`,
         });
       }
     },
     [
       activeProtagonist.id,
+      activeZoneId,
       enterExploreZone,
       handleSleepNextDay,
       onRewardPedro,
       onStartCampusDuel,
-      openIslandMap3D,
-      placementsByLocation.arena_estadio,
+      placementsByZone,
       protagonistPower.name,
       protagonistShortName,
       pushTimeForward,
+      rpgState.energy,
       showToast,
       startConversationWithNpc,
       students,
@@ -1104,21 +1241,21 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const executeInteractionRef = useRef(executeInteraction);
   executeInteractionRef.current = executeInteraction;
 
-  // Mount Three.js Campus & Island Explorer Engine (remains live behind VN scenes!)
+  // Mount Three.js Campus & 20-Zone Explorer Engine
   useEffect(() => {
     if (!canvasMountRef.current) return;
     const engine = new CampusExplorerEngine(
       canvasMountRef.current,
       activeProtagonist,
-      viewMode,
-      activeZoneId,
-      {
-        onSnapshot: (snap) => setSnapshot(snap),
-        onTriggerInteract: () => executeInteractionRef.current(nearestRef.current),
-        onTapIslandLocation: (locId) => handleDirectEnterRef.current(locId),
-      },
+      (snap) => setSnapshot(snap),
+      () => executeInteractionRef.current(nearestRef.current),
+      (zoneId) => handleDirectEnterRef.current(zoneId),
     );
     engine.setLandscapeForced(isLandscapeForced);
+    engine.setWeather(weather);
+    engine.setGraphicsPreset(graphicsPreset);
+    engine.setAmbientAudioEnabled(ambientEnabled);
+    engine.setViewAndZone(viewMode, activeZoneId);
     engineRef.current = engine;
     return () => {
       engine.dispose();
@@ -1132,11 +1269,25 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   }, [isLandscapeForced]);
 
   useEffect(() => {
-    engineRef.current?.setModeAndZone(viewMode, activeZoneId);
+    engineRef.current?.setViewAndZone(viewMode, activeZoneId);
   }, [viewMode, activeZoneId]);
 
   useEffect(() => {
-    engineRef.current?.syncWorldState(
+    engineRef.current?.setWeather(weather);
+    setRpgState((prev) => (prev.weather === weather ? prev : { ...prev, weather }));
+  }, [weather]);
+
+  useEffect(() => {
+    engineRef.current?.setGraphicsPreset(graphicsPreset);
+    setRpgState((prev) => (prev.graphicsPreset === graphicsPreset ? prev : { ...prev, graphicsPreset }));
+  }, [graphicsPreset]);
+
+  useEffect(() => {
+    engineRef.current?.setAmbientAudioEnabled(ambientEnabled);
+  }, [ambientEnabled]);
+
+  useEffect(() => {
+    engineRef.current?.updateWorldClock(
       totalMinutes,
       currentSlot.title,
       currentSlot.professor,
@@ -1146,13 +1297,13 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   }, [totalMinutes, currentSlot, placements]);
 
   useEffect(() => {
-    const frozen = Boolean(activeVnScene || surfaceMode === 'hub');
+    const frozen = Boolean(activeVnScene || surfaceMode === 'hub' || fullMapOpen || libraryModalCategory);
     engineRef.current?.setDialogueFreeze(frozen);
     if (frozen) {
       dragStickRef.current = null;
       setStickVisual(null);
     }
-  }, [activeVnScene, surfaceMode]);
+  }, [activeVnScene, surfaceMode, fullMapOpen, libraryModalCategory]);
 
   const getLocalPointerPos = useCallback(
     (clientX: number, clientY: number) => {
@@ -1209,8 +1360,9 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     engineRef.current?.setTouchMoveVector(dx, dz, false);
   };
 
-  const selectedLocation = useMemo(() => getLocationById(selectedLocId), [selectedLocId]);
-  const selectedLocStudents = placementsByLocation[selectedLocId] || [];
+  const selectedZoneMeta = useMemo(() => getNexusZone(selectedZoneId), [selectedZoneId]);
+  const activeZoneMeta = useMemo(() => getNexusZone(activeZoneId), [activeZoneId]);
+  const selectedZoneStudents = placementsByZone[selectedZoneId] || [];
 
   return (
     <div
@@ -1263,6 +1415,17 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             >
               <GraduationCap className="h-3 w-3" />
               {protagonistShortName} 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFullMapOpen(true);
+                soundSynth.playClick();
+              }}
+              className="flex items-center gap-1 border-l border-amber-500/35 px-2 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20 whitespace-nowrap"
+            >
+              <Compass className="h-3 w-3" />
+              Mapa (20)
             </button>
           </div>
 
@@ -1493,19 +1656,53 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             </div>
           )}
 
-          {/* 3D ISLAND MAP PINS */}
+          {/* TOP-LEFT ANDROID GRAPHICS, WEATHER, AUDIO & CAMERA CONTROLS */}
+          {viewMode === 'explore' && (
+            <div className="pointer-events-none absolute top-13 left-2.5 z-30 flex items-center gap-1.5">
+              <CampusSettingsPopover
+                open={settingsOpen}
+                weather={weather}
+                graphicsPreset={graphicsPreset}
+                ambientEnabled={ambientEnabled}
+                onToggleOpen={() => setSettingsOpen((v) => !v)}
+                onChangeWeather={(w) => {
+                  setWeather(w);
+                  showToast(`Clima alterado: ${w.toUpperCase()}`);
+                }}
+                onChangeGraphics={(p) => {
+                  setGraphicsPreset(p);
+                  showToast(`Gráficos Android: ${p.toUpperCase()}`);
+                }}
+                onToggleAmbient={() => setAmbientEnabled((v) => !v)}
+                onZoomCamera={(delta) => engineRef.current?.adjustCameraDistance(delta)}
+              />
+            </div>
+          )}
+
+          {/* TOP-RIGHT LIVE MINIMAP & FLOOR/SECTOR INDICATOR */}
+          {viewMode === 'explore' && (
+            <CampusMinimap
+              snapshot={snapshot}
+              activeZone={activeZoneMeta}
+              guidedZoneId={guidedZoneId}
+              onOpenFullMap={() => setFullMapOpen(true)}
+              onClearGuide={() => setGuidedZoneId(null)}
+            />
+          )}
+
+          {/* 3D ISLAND MAP PINS (ALL 20 NEXUS ZONES!) */}
           {viewMode === 'island_map' && (
             <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
               {snapshot.islandPins.map((pin) => {
                 if (!pin.visible) return null;
-                const loc = getLocationById(pin.locationId);
-                const occupants = placementsByLocation[pin.locationId] || [];
-                const isClassHere = currentSlot.isClass && currentSlot.locationId === pin.locationId;
+                const meta = getNexusZone(pin.zoneId);
+                const occupants = placementsByZone[pin.zoneId] || [];
+                const isLocked = meta.id === 'subsolo_secreto' && !undergroundUnlocked;
                 return (
                   <button
-                    key={pin.locationId}
+                    key={pin.zoneId}
                     type="button"
-                    onClick={() => handleDirectEnterLocation(pin.locationId)}
+                    onClick={() => handleDirectEnterZone(pin.zoneId)}
                     style={{
                       left: `${pin.x * 100}%`,
                       top: `${pin.y * 100}%`,
@@ -1515,25 +1712,25 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   >
                     <div
                       className={`flex items-center gap-1 border px-1.5 py-0.5 text-left shadow-md ${
-                        isClassHere
-                          ? 'border-amber-300 bg-[#0d0d14]/95 text-white'
+                        isLocked
+                          ? 'border-rose-500/60 bg-[#140a0e]/92 text-rose-200'
                           : 'border-amber-500/45 bg-[#090a10]/90 text-amber-50 hover:border-amber-300'
                       }`}
                     >
-                      <span className="inline-block h-2 w-2 shrink-0" style={{ backgroundColor: loc.accentHex }} />
+                      <span className="inline-block h-2 w-2 shrink-0" style={{ backgroundColor: meta.accentHex }} />
                       <span className="font-display text-[10px] font-bold whitespace-nowrap sm:text-[11px]">
-                        {loc.shortName}
+                        {meta.shortName}
                       </span>
                       <span className="font-mono-num text-[10px] text-amber-300">{occupants.length}</span>
                     </div>
-                    <div className="h-1.5 w-0.5" style={{ backgroundColor: loc.accentHex }} />
+                    <div className="h-1.5 w-0.5" style={{ backgroundColor: meta.accentHex }} />
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* FLOATING 3D ENTITY & HOTSPOT LABELS (Talking launches Visual Novel!) */}
+          {/* FLOATING 3D ENTITY & HOTSPOT LABELS */}
           {viewMode === 'explore' && (
             <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
               {snapshot.entityTags.map((tag) => {
@@ -1545,24 +1742,14 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     onClick={() => {
                       if (tag.kind === 'npc') {
                         startConversationWithNpc(tag.id);
+                      } else if (snapshot.nearest && snapshot.nearest.id === tag.id) {
+                        executeInteraction(snapshot.nearest);
                       } else {
-                        const hs = snapshot.nearest && snapshot.nearest.id === tag.id ? snapshot.nearest : null;
-                        if (hs) executeInteraction(hs);
-                        else if (tag.id === 'chalkboard_class') {
-                          setSurfaceMode('hub');
-                          setActiveHubTab('aulas');
-                        } else if (tag.id === 'exit_courtyard' || tag.id === 'city_to_courtyard' || tag.id === 'dorm_exit') {
-                          enterExploreZone('patio_central');
-                        } else if (tag.id === 'enter_classroom') {
-                          enterExploreZone('sala_aula');
-                        } else if (tag.id === 'walk_to_city') {
-                          enterExploreZone('cidade_ilha');
-                        } else if (tag.id === 'walk_to_dorm') {
-                          enterExploreZone('dormitorio_alfa');
-                        } else if (tag.id === 'open_island_map' || tag.id === 'city_open_map') {
-                          openIslandMap3D();
-                        } else if (tag.id === 'sleep_bed') {
-                          handleSleepNextDay();
+                        const blip = snapshot.minimapBlips.find((b) => b.id === tag.id);
+                        if (blip?.targetZoneId) {
+                          enterExploreZone(blip.targetZoneId);
+                        } else {
+                          showToast('Aproxime-se para interagir (Tecla E ou toque no botão).');
                         }
                       }
                     }}
@@ -1579,16 +1766,15 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                         : 'border-amber-500/40 bg-[#0a0b12]/88 text-amber-50 hover:border-amber-300'
                     }`}
                   >
-                    {tag.sublabel ? `${tag.sublabel} ` : ''}
                     {tag.label}
-                    {tag.isNearest ? ' · Conversar' : ''}
+                    {tag.isNearest ? ' · [E]' : ''}
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* ISLAND MAP DRAWER */}
+          {/* ISLAND MAP DRAWER (20 LOCAIS) */}
           {viewMode === 'island_map' && (
             <div className="pointer-events-none absolute right-2 bottom-0 left-2 z-20 flex flex-col items-center">
               <button
@@ -1602,23 +1788,23 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <ChevronUp className="h-3.5 w-3.5" /> Locais & Alunos · {routineBlock.shortLabel}
+                    <ChevronUp className="h-3.5 w-3.5" /> 20 Ambientes 3D & Alunos · {routineBlock.shortLabel}
                   </>
                 )}
               </button>
               {mapDrawerOpen && (
-                <div className="pointer-events-auto w-full max-w-4xl border border-b-0 border-amber-500/50 bg-[#090a10]/96 p-2.5 shadow-2xl">
+                <div className="pointer-events-auto w-full max-w-5xl border border-b-0 border-amber-500/50 bg-[#090a10]/96 p-2.5 shadow-2xl">
                   <div className="flex items-center gap-1 overflow-x-auto pb-2">
-                    {ISLAND_LOCATIONS.map((loc) => {
-                      const cnt = (placementsByLocation[loc.id] || []).length;
-                      const active = loc.id === selectedLocId;
+                    {NEXUS_ZONES.map((z) => {
+                      const cnt = (placementsByZone[z.id] || []).length;
+                      const active = z.id === selectedZoneId;
                       return (
                         <button
-                          key={loc.id}
+                          key={z.id}
                           type="button"
                           onClick={() => {
-                            setSelectedLocId(loc.id);
-                            engineRef.current?.focusIslandLocation(loc.id);
+                            setSelectedZoneId(z.id);
+                            engineRef.current?.focusIslandZone(z.id);
                           }}
                           className={`flex shrink-0 items-center gap-1 border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
                             active
@@ -1626,8 +1812,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                               : 'border-amber-500/25 bg-[#12131c] text-slate-300'
                           }`}
                         >
-                          <span className="inline-block h-2 w-2" style={{ backgroundColor: loc.accentHex }} />
-                          <span>{loc.shortName}</span>
+                          <span className="inline-block h-2 w-2" style={{ backgroundColor: z.accentHex }} />
+                          <span>{z.shortName}</span>
                           <span className="font-mono-num text-[10px] text-amber-300">{cnt}</span>
                         </button>
                       );
@@ -1635,7 +1821,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-                      {selectedLocStudents.map((p) => (
+                      {selectedZoneStudents.map((p) => (
                         <button
                           key={p.student.id}
                           type="button"
@@ -1650,20 +1836,20 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => handleDirectEnterLocation(selectedLocation.id)}
+                        onClick={() => handleDirectEnterZone(selectedZoneMeta.id)}
                         className="bg-amber-500 px-3 py-1.5 text-[11px] font-bold text-black hover:bg-amber-400 whitespace-nowrap"
                       >
-                        Entrar ({selectedLocation.shortName})
+                        Entrar ({selectedZoneMeta.shortName})
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          const opp = selectedLocStudents[0]?.student || students[1];
-                          onStartCampusDuel(opp.id, selectedLocation.duelArenaId, {
+                          const opp = selectedZoneStudents[0]?.student || students[1];
+                          onStartCampusDuel(opp.id, selectedZoneMeta.duelArenaId, {
                             opponentId: opp.id,
-                            arenaId: selectedLocation.duelArenaId,
+                            arenaId: selectedZoneMeta.duelArenaId,
                             context: 'spar',
-                            label: `Duelo em ${selectedLocation.shortName}`,
+                            label: `Duelo em ${selectedZoneMeta.shortName}`,
                           });
                         }}
                         className="flex items-center gap-1 border border-amber-400/70 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 whitespace-nowrap"
@@ -1678,15 +1864,15 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             </div>
           )}
 
-          {/* EXPLORE MODE PROXIMITY PROMPT, OPTIONAL D-PAD & BOTTOM BAR */}
+          {/* EXPLORE MODE PROXIMITY PROMPT, TOUCH JUMP BUTTON, OPTIONAL D-PAD & BOTTOM BAR */}
           {viewMode === 'explore' && (
             <>
-              {snapshot.nearest && (
-                <div className="pointer-events-auto absolute right-3 bottom-14 z-20">
+              <div className="pointer-events-none absolute right-3 bottom-14 z-20 flex flex-col items-end gap-2">
+                {snapshot.nearest && (
                   <button
                     type="button"
                     onClick={() => executeInteraction(snapshot.nearest)}
-                    className="flex items-center gap-2 border-2 border-amber-400 bg-[#090a10]/95 px-3 py-1.5 text-left shadow-2xl hover:bg-[#1a1509]"
+                    className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400 bg-[#090a10]/95 px-3 py-1.5 text-left shadow-2xl hover:bg-[#1a1509]"
                   >
                     <span className="bg-amber-400 px-1.5 py-0.5 font-mono-num text-[11px] font-extrabold text-black">
                       E
@@ -1700,8 +1886,22 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                       </div>
                     </div>
                   </button>
-                </div>
-              )}
+                )}
+
+                {/* Touch Jump Button (Space on Keyboard) */}
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    engineRef.current?.triggerJump();
+                  }}
+                  className="pointer-events-auto flex h-11 w-11 flex-col items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#090a10]/90 text-amber-200 shadow-xl active:scale-95 active:bg-amber-500 active:text-black"
+                  title="Pular (Barra de Espaço)"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                  <span className="text-[8px] font-extrabold uppercase">Pular</span>
+                </button>
+              </div>
 
               {controlMode === 'dpad' && (
                 <div className="pointer-events-auto absolute bottom-12 left-3 z-20 grid grid-cols-3 gap-1">
@@ -1746,6 +1946,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 </div>
               )}
 
+              {/* BOTTOM QUICK-TRAVEL & CONTROLS BAR */}
               <div className="pointer-events-none absolute right-2 bottom-0 left-2 z-20 flex flex-col items-center">
                 <button
                   type="button"
@@ -1754,7 +1955,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 >
                   {exploreBarCollapsed ? (
                     <>
-                      <ChevronUp className="h-3 w-3" /> Mostrar Locais 3D
+                      <ChevronUp className="h-3 w-3" /> Atalhos 3D ({activeZoneMeta.shortName})
                     </>
                   ) : (
                     <>
@@ -1763,15 +1964,27 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   )}
                 </button>
                 {!exploreBarCollapsed && (
-                  <div className="pointer-events-auto flex w-full max-w-4xl items-center justify-between gap-1.5 overflow-x-auto border border-b-0 border-amber-500/40 bg-[#090a10]/94 px-2 py-1 text-[11px]">
+                  <div className="pointer-events-auto flex w-full max-w-5xl items-center justify-between gap-1.5 overflow-x-auto border border-b-0 border-amber-500/40 bg-[#090a10]/94 px-2 py-1 text-[11px]">
                     <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setFullMapOpen(true)}
+                        className="flex items-center gap-1 border border-amber-400 bg-amber-500 px-2 py-1 text-[11px] font-extrabold text-black whitespace-nowrap"
+                      >
+                        <Compass className="h-3 w-3" />
+                        Mapa 20 Locais
+                      </button>
                       {(
                         [
-                          ['sala_aula', 'Sala de Aula'],
                           ['patio_central', 'Pátio'],
-                          ['cidade_ilha', 'Cidade'],
-                          ['dormitorio_alfa', 'Dormitório'],
-                        ] as [ExplorableZoneId, string][]
+                          ['edificio_academico', 'Acadêmico'],
+                          ['dormitorio_alfa', 'Dorm. Alfa'],
+                          ['centro_treinamento', 'Treino 9S'],
+                          ['coliseu_nexus', 'Coliseu'],
+                          ['jardim_despertos', 'Jardim'],
+                          ['floresta_treinamento', 'Floresta'],
+                          ['cidade_nexus', 'Cidade'],
+                        ] as [NexusZoneId, string][]
                       ).map(([zId, zLabel]) => (
                         <button
                           key={zId}
@@ -1779,8 +1992,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                           onClick={() => enterExploreZone(zId)}
                           className={`border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
                             activeZoneId === zId
-                              ? 'border-amber-400 bg-amber-500 text-black'
-                              : 'border-amber-500/25 bg-[#12131c] text-slate-200'
+                              ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                              : 'border-amber-500/25 bg-[#12131c] text-slate-200 hover:border-amber-400/60'
                           }`}
                         >
                           {zLabel}
@@ -1795,7 +2008,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                         className="flex items-center gap-1 border border-amber-400/70 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200 whitespace-nowrap"
                       >
                         <BookOpen className="h-3 w-3" />
-                        Aulas (12)
+                        Aulas
                       </button>
                     </div>
                     <button
@@ -1825,7 +2038,47 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         </>
       )}
 
-      {/* FULL VISUAL NOVEL STAGE OVERLAY (Portraits above Dialogue Box, Expressions, Branching Choices) */}
+      {/* FULL 20-LOCATION GENERAL MAP MODAL (FAST TRAVEL + WAYPOINT GUIDE + ARTWORK PREVIEWS) */}
+      {fullMapOpen && (
+        <FullCampusMapModal
+          currentZoneId={activeZoneId}
+          discoveredZones={discoveredZones}
+          guidedZoneId={guidedZoneId}
+          placements={placements}
+          undergroundUnlocked={undergroundUnlocked}
+          onFastTravel={(zId) => enterExploreZone(zId)}
+          onSetGuide={(zId) => {
+            setGuidedZoneId(zId);
+            showToast(`Guia ativado para ${getNexusZone(zId).shortName}!`);
+          }}
+          onClose={() => setFullMapOpen(false)}
+        />
+      )}
+
+      {/* BIBLIOTECA NEXUS LORE READER MODAL (7 TOPICS + RESTRICTED SECTION) */}
+      {libraryModalCategory && (
+        <LibraryBooksModal
+          initialCategory={libraryModalCategory}
+          restrictedUnlocked={restrictedUnlocked}
+          onReadBook={(bookTitle, isRestricted) => {
+            onRewardPedro(isRestricted ? 65 : 35, isRestricted ? 35 : 18, 'inteligencia');
+            setRpgState((prev) => ({
+              ...prev,
+              knowledge: {
+                ...prev.knowledge,
+                geral: Math.min(100, prev.knowledge.geral + (isRestricted ? 8 : 4)),
+                cientifico: Math.min(100, prev.knowledge.cientifico + (isRestricted ? 6 : 2)),
+              },
+            }));
+            pushTimeForward(20);
+            showToast(`Leu "${bookTitle}"! (+${isRestricted ? 65 : 35} XP · +Conhecimento)`);
+            setLibraryModalCategory(null);
+          }}
+          onClose={() => setLibraryModalCategory(null)}
+        />
+      )}
+
+      {/* FULL VISUAL NOVEL STAGE OVERLAY */}
       {activeVnScene && (
         <VisualNovelOverlay
           scene={activeVnScene}

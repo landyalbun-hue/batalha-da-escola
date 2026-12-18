@@ -2,33 +2,35 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { StudentRecord } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
+import { DayPeriod, formatClock, getDayPeriod } from '../data/campusSchedule';
 import {
-  CampusLocationId,
-  DayPeriod,
-  ExplorableZoneId,
-  formatClock,
-  getDayPeriod,
-  ISLAND_LOCATIONS,
-  StudentMapPlacement,
-} from '../data/campusSchedule';
+  CampusGraphicsPreset,
+  ExpandedStudentPlacement,
+  GRAPHICS_PRESET_CONFIG,
+  NEXUS_ZONES,
+  NexusZoneId,
+  WeatherCondition,
+  getNexusZone,
+} from '../data/nexusWorldCatalog';
 import {
   animateCharacterRig,
   ArticulatedCharacterRig,
   buildArticulatedCharacter,
 } from './characterMesh';
+import { buildIslandOverviewScene } from './campusSceneBuilder';
 import {
-  buildExplorableZone,
-  buildIslandOverviewScene,
   BuiltCampusZone,
-  paintClassroomChalkboard,
   ZoneHotspot,
-} from './campusSceneBuilder';
+  paintDigitalChalkboard,
+} from './campus/campusTexturesAndProps';
+import { buildNexusZone } from './campus/zonesIndex';
+import { CampusAmbientAudio } from './campus/campusAmbientAudio';
 
 export type CampusViewMode = 'island_map' | 'explore';
 
 export interface ProjectedIslandPin {
-  locationId: CampusLocationId;
-  x: number; // 0..1 normalized viewport
+  zoneId: NexusZoneId;
+  x: number;
   y: number;
   visible: boolean;
 }
@@ -51,34 +53,55 @@ export interface NearbyInteraction {
   label: string;
   sublabel: string;
   studentId?: string;
+  hotspot?: ZoneHotspot;
   hotspotAction?: ZoneHotspot['action'];
+}
+
+export interface MinimapBlip {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+  kind: 'npc' | 'portal' | 'activity';
+  accentHex?: string;
+  targetZoneId?: NexusZoneId;
 }
 
 export interface CampusFrameSnapshot {
   viewMode: CampusViewMode;
-  zoneId: ExplorableZoneId;
+  zoneId: NexusZoneId;
+  floorLabel: string;
+  playerX: number;
+  playerY: number;
+  playerZ: number;
+  playerYaw: number;
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   islandPins: ProjectedIslandPin[];
   entityTags: ProjectedEntityTag[];
+  minimapBlips: MinimapBlip[];
   nearest: NearbyInteraction | null;
 }
 
 interface ActiveNpcActor {
   student: StudentRecord;
   activity: string;
+  behavior: ExpandedStudentPlacement['behavior'];
   rig: ArticulatedCharacterRig;
   position: THREE.Vector3;
   basePosition: THREE.Vector3;
   yaw: number;
   isSeated: boolean;
   wanderSeed: number;
+  waypointIdx: number;
 }
 
-// Reusable math objects (zero GC in animation loop)
+// Reusable math objects (zero per-frame allocations)
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 const _proj = new THREE.Vector3();
 const _camTarget = new THREE.Vector3();
 const _camGoal = new THREE.Vector3();
+const _rainDummy = new THREE.Object3D();
 
 function createContactShadowTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -86,7 +109,7 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   c.height = 64;
   const ctx = c.getContext('2d')!;
   const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  grad.addColorStop(0, 'rgba(0,0,0,0.58)');
+  grad.addColorStop(0, 'rgba(0,0,0,0.56)');
   grad.addColorStop(0.65, 'rgba(0,0,0,0.22)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
@@ -119,6 +142,7 @@ export class CampusExplorerEngine {
   private hemiLight: THREE.HemisphereLight;
   private envRenderTarget: THREE.WebGLRenderTarget;
   private contactShadowTex: THREE.CanvasTexture;
+  private ambientAudio = new CampusAmbientAudio();
 
   private isSoftwareGl: boolean;
   private frameId = 0;
@@ -127,31 +151,50 @@ export class CampusExplorerEngine {
   private elapsed = 0;
   private uiEmitAcc = 0;
 
-  private viewMode: CampusViewMode = 'island_map';
-  private activeZoneId: ExplorableZoneId = 'sala_aula';
+  private viewMode: CampusViewMode = 'explore';
+  private activeZoneId: NexusZoneId = 'patio_central';
   private builtZone: BuiltCampusZone | null = null;
+  private islandOverviewGroup: {
+    group: THREE.Group;
+    waterMeshes: THREE.Mesh[];
+    lampLights: THREE.PointLight[];
+    lampBulbMats: THREE.MeshStandardMaterial[];
+    windowGlowMats: THREE.MeshStandardMaterial[];
+    dispose: () => void;
+  } | null = null;
 
-  // Pedro Azevedo (playable 3rd-person character)
+  // Playable 3rd-person protagonist
   private pedroStudent: StudentRecord;
   private pedroRig: ArticulatedCharacterRig | null = null;
   private pedroPos = new THREE.Vector3();
+  private pedroVelY = 0;
+  private pedroGrounded = true;
   private pedroYaw = Math.PI;
   private pedroMoveSpeed = 0;
-  private pedroClip: 'idle' | 'walk' | 'run' = 'idle';
+  private pedroClip: 'idle' | 'walk' | 'run' | 'punch' | 'jump' = 'idle';
   private pedroClipTime = 0;
+  private interactAnimTimer = 0;
 
-  // NPCs currently spawned in the active explorable zone
+  // NPCs in active zone
   private npcs: ActiveNpcActor[] = [];
   private activeNpcRosterKey = '';
-  private latestPlacements: StudentMapPlacement[] = [];
+  private latestPlacements: ExpandedStudentPlacement[] = [];
+
+  // Weather & Graphics state
+  private weather: WeatherCondition = 'limpo';
+  private graphicsPreset: CampusGraphicsPreset = 'alto';
+  private rainMesh: THREE.InstancedMesh;
+  private rainSeeds: { x: number; y: number; z: number; sp: number }[] = [];
+  private lightningFlash = 0;
 
   // Camera & Input State
   private keys: Record<string, boolean> = {};
   private touchMove = { x: 0, z: 0, sprint: false };
   private cameraYaw = 0;
-  private cameraPitch = 0.42;
+  private cameraPitch = 0.4;
+  private cameraDistance = 6.8;
   private islandYaw = 0.36;
-  private islandFocusPos = new THREE.Vector3(-1.2, 2.5, 0.5);
+  private islandFocusPos = new THREE.Vector3(0, 2.5, 0.5);
   private dragging = false;
   private pointerDownX = 0;
   private pointerDownY = 0;
@@ -163,7 +206,7 @@ export class CampusExplorerEngine {
   private raycaster = new THREE.Raycaster();
   private ndcPointer = new THREE.Vector2();
 
-  // Time-of-day state
+  // Time-of-day & schedule state
   private totalMinutes = 8 * 60 + 15;
   private slotTitle = '1ª Aula: Física dos Poderes';
   private slotProfessor = 'Prof. Jack';
@@ -171,98 +214,120 @@ export class CampusExplorerEngine {
 
   private onSnapshot: (snap: CampusFrameSnapshot) => void;
   private onTriggerInteract: () => void;
-  private onTapIslandLocation?: (locId: CampusLocationId) => void;
+  private onTapIslandZone?: (zoneId: NexusZoneId) => void;
 
   private boundKeyDown: (e: KeyboardEvent) => void;
   private boundKeyUp: (e: KeyboardEvent) => void;
   private boundPointerDown: (e: PointerEvent) => void;
   private boundPointerMove: (e: PointerEvent) => void;
   private boundPointerUp: (e: PointerEvent) => void;
+  private boundWheel: (e: WheelEvent) => void;
   private boundResize: () => void;
 
   constructor(
     container: HTMLElement,
     pedroStudent: StudentRecord,
-    initialMode: CampusViewMode,
-    initialZone: ExplorableZoneId,
-    callbacks: {
-      onSnapshot: (snap: CampusFrameSnapshot) => void;
-      onTriggerInteract: () => void;
-      onTapIslandLocation?: (locId: CampusLocationId) => void;
-    },
+    onSnapshot: (snap: CampusFrameSnapshot) => void,
+    onTriggerInteract: () => void,
+    onTapIslandZone?: (zoneId: NexusZoneId) => void,
   ) {
     this.container = container;
     this.pedroStudent = pedroStudent;
-    this.viewMode = initialMode;
-    this.activeZoneId = initialZone;
-    this.onSnapshot = callbacks.onSnapshot;
-    this.onTriggerInteract = callbacks.onTriggerInteract;
-    this.onTapIslandLocation = callbacks.onTapIslandLocation;
-
+    this.onSnapshot = onSnapshot;
+    this.onTriggerInteract = onTriggerInteract;
+    this.onTapIslandZone = onTapIslandZone;
     this.isSoftwareGl = detectSoftwareWebGL();
+    if (this.isSoftwareGl) {
+      this.graphicsPreset = 'medio';
+    }
+
+    const w = Math.max(container.clientWidth, 320);
+    const h = Math.max(container.clientHeight, 240);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
       powerPreference: 'high-performance',
     });
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.domElement.style.width = '100%';
-    this.renderer.domElement.style.height = '100%';
-    this.renderer.domElement.style.display = 'block';
-    this.container.appendChild(this.renderer.domElement);
+    container.innerHTML = '';
+    container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#6ec6f5');
-    this.scene.fog = new THREE.Fog('#6ec6f5', 34, 130);
+    this.scene.background = new THREE.Color('#78c0f0');
+    this.scene.fog = new THREE.Fog('#93c5fd', 55, 240);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRenderTarget.texture;
     pmrem.dispose();
 
-    const w = Math.max(1, this.container.clientWidth);
-    const h = Math.max(1, this.container.clientHeight);
-    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.2, 260);
-    this.renderer.setSize(w, h, false);
+    this.camera = new THREE.PerspectiveCamera(54, w / h, 0.25, 280);
+    this.camera.position.set(0, 6, 12);
 
-    this.hemiLight = new THREE.HemisphereLight('#c8e6ff', '#4b5563', 0.95);
+    this.hemiLight = new THREE.HemisphereLight('#d8f0ff', '#5c7a56', 0.95);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight('#fff6e0', 1.45);
-    this.sunLight.position.set(18, 28, 16);
-    this.sunLight.castShadow = !this.isSoftwareGl;
-    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.sunLight = new THREE.DirectionalLight('#fff6e0', 1.65);
+    this.sunLight.position.set(28, 42, 24);
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 90;
-    this.sunLight.shadow.camera.left = -24;
-    this.sunLight.shadow.camera.right = 24;
-    this.sunLight.shadow.camera.top = 24;
-    this.sunLight.shadow.camera.bottom = -24;
-    this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.normalBias = 0.02;
+    this.sunLight.shadow.camera.far = 140;
+    const d = 44;
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.bias = -0.0008;
     this.scene.add(this.sunLight);
 
     this.contactShadowTex = createContactShadowTexture();
 
-    // Bind input events
-    this.boundKeyDown = (e: KeyboardEvent) => {
-      if (this.dialogueFreeze) return;
-      this.keys[e.code] = true;
-      if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') {
-        if (this.viewMode === 'explore') {
-          this.onTriggerInteract();
-        }
+    // Weather Rain InstancedMesh (lightweight, single draw call!)
+    const rainCount = 320;
+    const rainGeo = new THREE.BoxGeometry(0.035, 0.95, 0.035);
+    const rainMat = new THREE.MeshBasicMaterial({
+      color: '#cbd5e1',
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    });
+    this.rainMesh = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
+    this.rainMesh.visible = false;
+    this.rainMesh.frustumCulled = false;
+    for (let i = 0; i < rainCount; i++) {
+      this.rainSeeds.push({
+        x: ((i * 37) % 44) - 22,
+        y: (i * 19) % 24,
+        z: ((i * 53) % 44) - 22,
+        sp: 22 + (i % 6) * 3.5,
+      });
+    }
+    this.scene.add(this.rainMesh);
+
+    this.applyGraphicsPreset(this.graphicsPreset);
+
+    // Event bindings
+    this.boundKeyDown = (e) => {
+      const k = e.key.toLowerCase();
+      this.keys[k] = true;
+      if (k === ' ' && this.viewMode === 'explore' && !this.dialogueFreeze) {
+        e.preventDefault();
+        this.triggerJump();
+      }
+      if ((k === 'e' || k === 'enter') && this.viewMode === 'explore' && !this.dialogueFreeze) {
+        this.triggerInteractAnimation();
+        this.onTriggerInteract();
       }
     };
-    this.boundKeyUp = (e: KeyboardEvent) => {
-      this.keys[e.code] = false;
+    this.boundKeyUp = (e) => {
+      this.keys[e.key.toLowerCase()] = false;
     };
-    this.boundPointerDown = (e: PointerEvent) => {
+
+    const dom = this.renderer.domElement;
+    dom.style.touchAction = 'none';
+    this.boundPointerDown = (e) => {
       this.dragging = true;
       this.pointerDownX = e.clientX;
       this.pointerDownY = e.clientY;
@@ -270,43 +335,49 @@ export class CampusExplorerEngine {
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
     };
-    this.boundPointerMove = (e: PointerEvent) => {
+    this.boundPointerMove = (e) => {
       if (!this.dragging) return;
-      const physDx = e.clientX - this.lastPointerX;
-      const physDy = e.clientY - this.lastPointerY;
+      const rawDx = e.clientX - this.lastPointerX;
+      const rawDy = e.clientY - this.lastPointerY;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
-      this.pointerDragDist += Math.hypot(physDx, physDy);
-      const dx = this.isLandscapeForced ? physDy : physDx;
-      const dy = this.isLandscapeForced ? -physDx : physDy;
+      this.pointerDragDist += Math.hypot(rawDx, rawDy);
+      const dx = this.isLandscapeForced ? rawDy : rawDx;
+      const dy = this.isLandscapeForced ? -rawDx : rawDy;
+
       if (this.viewMode === 'island_map') {
-        this.islandYaw -= dx * 0.0065;
-      } else {
-        this.cameraYaw -= dx * 0.0075;
-        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch + dy * 0.0045, 0.2, 0.92);
+        this.islandYaw -= dx * 0.0055;
+      } else if (!this.dialogueFreeze) {
+        this.cameraYaw -= dx * 0.0055;
+        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch + dy * 0.0042, 0.14, 1.08);
       }
     };
-    this.boundPointerUp = (e: PointerEvent) => {
-      const wasDrag = this.dragging;
+    this.boundPointerUp = (e) => {
+      const wasTap = this.dragging && this.pointerDragDist < 12;
       this.dragging = false;
-      if (wasDrag && this.viewMode === 'island_map' && this.pointerDragDist < 12) {
-        this.handleIslandCanvasTap(e.clientX, e.clientY);
+      if (wasTap && this.viewMode === 'island_map' && this.onTapIslandZone) {
+        this.handleIslandTap(e.clientX, e.clientY);
       }
     };
-    this.boundResize = () => this.handleResize();
+    this.boundWheel = (e) => {
+      if (this.viewMode !== 'explore') return;
+      this.adjustCameraDistance(e.deltaY > 0 ? 0.7 : -0.7);
+    };
+    this.boundResize = () => this.resize();
 
     window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('keyup', this.boundKeyUp);
-    this.renderer.domElement.addEventListener('pointerdown', this.boundPointerDown);
+    window.addEventListener('resize', this.boundResize);
+    dom.addEventListener('pointerdown', this.boundPointerDown);
     window.addEventListener('pointermove', this.boundPointerMove);
     window.addEventListener('pointerup', this.boundPointerUp);
-    window.addEventListener('resize', this.boundResize);
+    dom.addEventListener('wheel', this.boundWheel, { passive: true });
 
-    this.rebuildActiveScene();
-    this.applyLightingForTime();
+    // Start in Pátio Central 3D
+    this.loadSceneForState('explore', 'patio_central');
 
     this.lastNow = performance.now();
-    this.startLoop();
+    this.loop(this.lastNow);
   }
 
   public setLandscapeForced(forced: boolean): void {
@@ -316,84 +387,96 @@ export class CampusExplorerEngine {
   public setDialogueFreeze(frozen: boolean): void {
     this.dialogueFreeze = frozen;
     if (frozen) {
-      this.keys = {};
       this.touchMove.x = 0;
       this.touchMove.z = 0;
       this.touchMove.sprint = false;
     }
   }
 
-  public setTouchMoveVector(dx: number, dz: number, sprint = false): void {
-    this.touchMove.x = THREE.MathUtils.clamp(dx, -1, 1);
-    this.touchMove.z = THREE.MathUtils.clamp(dz, -1, 1);
+  public setTouchMoveVector(x: number, z: number, sprint: boolean): void {
+    this.touchMove.x = THREE.MathUtils.clamp(x, -1, 1);
+    this.touchMove.z = THREE.MathUtils.clamp(z, -1, 1);
     this.touchMove.sprint = sprint;
   }
 
-  private handleIslandCanvasTap(clientX: number, clientY: number): void {
-    if (!this.builtZone || !this.onTapIslandLocation) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    let nx = 0;
-    let ny = 0;
-    if (this.isLandscapeForced) {
-      const lx = clientY - rect.top;
-      const ly = rect.right - clientX;
-      nx = (lx / Math.max(1, rect.height)) * 2 - 1;
-      ny = -(ly / Math.max(1, rect.width)) * 2 + 1;
-    } else {
-      nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-      ny = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
-    }
-    this.ndcPointer.set(nx, ny);
-    this.raycaster.setFromCamera(this.ndcPointer, this.camera);
-    const hits = this.raycaster.intersectObjects(this.builtZone.group.children, true);
-    if (hits.length === 0) return;
-    const pt = hits[0].point;
-
-    let bestLoc: CampusLocationId | null = null;
-    let bestDist = 7.2;
-    for (const loc of ISLAND_LOCATIONS) {
-      const d = Math.hypot(pt.x - loc.islandAnchor[0], pt.z - loc.islandAnchor[2]);
-      if (d < bestDist) {
-        bestDist = d;
-        bestLoc = loc.id;
-      }
-    }
-    if (bestLoc) {
-      this.onTapIslandLocation(bestLoc);
+  public triggerJump(): void {
+    if (this.viewMode !== 'explore' || this.dialogueFreeze) return;
+    if (this.pedroGrounded) {
+      this.pedroVelY = 7.4;
+      this.pedroGrounded = false;
     }
   }
 
-  public rotateCameraBy(deltaYaw: number): void {
-    if (this.viewMode === 'island_map') {
-      this.islandYaw += deltaYaw;
-    } else {
-      this.cameraYaw += deltaYaw;
+  public triggerInteractAnimation(): void {
+    this.interactAnimTimer = 0.45;
+  }
+
+  public adjustCameraDistance(delta: number): void {
+    this.cameraDistance = THREE.MathUtils.clamp(this.cameraDistance + delta, 3.8, 12.5);
+  }
+
+  public setWeather(weather: WeatherCondition): void {
+    if (this.weather === weather) return;
+    this.weather = weather;
+    const zoneMeta = getNexusZone(this.activeZoneId);
+    this.ambientAudio.startOrUpdate(zoneMeta.ambientTrack, weather);
+    this.applyLightingForTime();
+  }
+
+  public setGraphicsPreset(preset: CampusGraphicsPreset): void {
+    this.graphicsPreset = preset;
+    this.applyGraphicsPreset(preset);
+    if (this.viewMode === 'explore') {
+      this.syncNpcsInZone(true);
     }
   }
 
-  public focusIslandLocation(locId: CampusLocationId): void {
-    const loc = ISLAND_LOCATIONS.find((l) => l.id === locId);
-    if (!loc) return;
-    this.islandFocusPos.set(loc.islandAnchor[0] * 0.42, 2.5, loc.islandAnchor[2] * 0.42);
+  public setAmbientAudioEnabled(enabled: boolean): void {
+    this.ambientAudio.setEnabled(enabled);
   }
 
-  public setModeAndZone(mode: CampusViewMode, zoneId: ExplorableZoneId): void {
-    const changed = this.viewMode !== mode || this.activeZoneId !== zoneId;
-    this.viewMode = mode;
-    this.activeZoneId = zoneId;
-    if (changed) {
-      this.rebuildActiveScene();
-      this.applyLightingForTime();
-      this.emitSnapshot();
+  private applyGraphicsPreset(preset: CampusGraphicsPreset): void {
+    const cfg = GRAPHICS_PRESET_CONFIG[preset];
+    const cap = this.isSoftwareGl ? Math.min(cfg.pixelRatioCap, 1.0) : cfg.pixelRatioCap;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
+    this.renderer.shadowMap.enabled = cfg.shadows && !this.isSoftwareGl;
+    this.sunLight.castShadow = cfg.shadows && !this.isSoftwareGl;
+    this.sunLight.shadow.mapSize.set(cfg.shadowMapSize, cfg.shadowMapSize);
+    if (this.sunLight.shadow.map) {
+      this.sunLight.shadow.map.dispose();
+      this.sunLight.shadow.map = null;
+    }
+    this.camera.far = cfg.viewDistance + 60;
+    this.camera.updateProjectionMatrix();
+    this.applyLightingForTime();
+  }
+
+  public setProtagonist(student: StudentRecord): void {
+    if (this.pedroStudent.id === student.id && this.pedroStudent.name === student.name) return;
+    this.pedroStudent = student;
+    if (this.viewMode === 'explore') {
+      this.spawnProtagonist();
     }
   }
 
-  public syncWorldState(
+  public setViewAndZone(mode: CampusViewMode, zoneId: NexusZoneId): void {
+    if (this.viewMode === mode && (mode === 'island_map' || this.activeZoneId === zoneId)) {
+      return;
+    }
+    this.loadSceneForState(mode, zoneId);
+  }
+
+  public focusIslandZone(zoneId: NexusZoneId): void {
+    const meta = getNexusZone(zoneId);
+    this.islandFocusPos.set(meta.islandAnchor[0] * 0.4, 2.5, meta.islandAnchor[2] * 0.4);
+  }
+
+  public updateWorldClock(
     totalMinutes: number,
     slotTitle: string,
     slotProfessor: string,
     isClassActive: boolean,
-    placements: StudentMapPlacement[],
+    placements: ExpandedStudentPlacement[],
   ): void {
     this.totalMinutes = totalMinutes;
     this.slotTitle = slotTitle;
@@ -401,10 +484,12 @@ export class CampusExplorerEngine {
     this.isClassActive = isClassActive;
     this.latestPlacements = placements;
 
+    if (this.viewMode === 'explore') {
+      this.syncNpcsInZone(false);
+    }
     this.applyLightingForTime();
-
     if (this.builtZone?.chalkboardCanvas) {
-      paintClassroomChalkboard(
+      paintDigitalChalkboard(
         this.builtZone.chalkboardCanvas,
         formatClock(totalMinutes),
         slotTitle,
@@ -412,640 +497,778 @@ export class CampusExplorerEngine {
         isClassActive,
       );
     }
-
-    if (this.viewMode === 'explore') {
-      this.syncNpcsForCurrentZone();
-    }
   }
 
-  private handleResize(): void {
+  public resize(): void {
     if (this.disposed) return;
-    const w = Math.max(1, this.container.clientWidth);
-    const h = Math.max(1, this.container.clientHeight);
+    const w = Math.max(this.container.clientWidth, 320);
+    const h = Math.max(this.container.clientHeight, 240);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h, false);
+    this.renderer.setSize(w, h);
   }
 
-  private clearActiveScene(): void {
-    if (this.pedroRig) {
-      this.scene.remove(this.pedroRig.root);
-      this.pedroRig.dispose();
-      this.pedroRig = null;
-    }
-    for (const npc of this.npcs) {
-      this.scene.remove(npc.rig.root);
-      npc.rig.dispose();
-    }
-    this.npcs = [];
-    this.activeNpcRosterKey = '';
-
+  private clearActiveWorld(): void {
     if (this.builtZone) {
       this.scene.remove(this.builtZone.group);
       this.builtZone.dispose();
       this.builtZone = null;
     }
+    if (this.islandOverviewGroup) {
+      this.scene.remove(this.islandOverviewGroup.group);
+      this.islandOverviewGroup.dispose();
+      this.islandOverviewGroup = null;
+    }
+    if (this.pedroRig) {
+      this.scene.remove(this.pedroRig.root);
+      this.pedroRig = null;
+    }
+    for (const npc of this.npcs) {
+      this.scene.remove(npc.rig.root);
+    }
+    this.npcs = [];
+    this.activeNpcRosterKey = '';
   }
 
-  private rebuildActiveScene(): void {
-    this.clearActiveScene();
+  private loadSceneForState(mode: CampusViewMode, zoneId: NexusZoneId): void {
+    this.clearActiveWorld();
+    this.viewMode = mode;
+    this.activeZoneId = zoneId;
 
-    if (this.viewMode === 'island_map') {
-      this.builtZone = buildIslandOverviewScene();
-      this.scene.add(this.builtZone.group);
-      this.camera.position.set(16, 22, 30);
-      this.camera.lookAt(0, 2.6, 0);
-      return;
+    if (mode === 'island_map') {
+      const ov = buildIslandOverviewScene();
+      this.islandOverviewGroup = {
+        group: ov.group,
+        waterMeshes: ov.waterMeshes,
+        lampLights: ov.lampLights,
+        lampBulbMats: ov.lampBulbMats,
+        windowGlowMats: ov.windowGlowMats,
+        dispose: ov.dispose,
+      };
+      this.scene.add(ov.group);
+      this.camera.fov = 44;
+      this.camera.updateProjectionMatrix();
+      this.ambientAudio.startOrUpdate('campus_breeze', this.weather);
+    } else {
+      const built = buildNexusZone(zoneId);
+      this.builtZone = built;
+      this.scene.add(built.group);
+      this.camera.fov = 54;
+      this.camera.updateProjectionMatrix();
+
+      this.pedroPos.copy(built.spawnPos);
+      this.pedroVelY = 0;
+      this.pedroGrounded = true;
+      this.pedroYaw = built.spawnYaw;
+      this.cameraYaw = built.spawnYaw + Math.PI;
+      this.cameraPitch = 0.36;
+
+      this.spawnProtagonist();
+      this.syncNpcsInZone(true);
+
+      const zoneMeta = getNexusZone(zoneId);
+      this.ambientAudio.startOrUpdate(zoneMeta.ambientTrack, this.weather);
+
+      if (built.chalkboardCanvas) {
+        paintDigitalChalkboard(
+          built.chalkboardCanvas,
+          formatClock(this.totalMinutes),
+          this.slotTitle,
+          this.slotProfessor,
+          this.isClassActive,
+        );
+      }
     }
 
-    // Explorable 3D Zone with Pedro Azevedo!
-    this.builtZone = buildExplorableZone(this.activeZoneId);
-    this.scene.add(this.builtZone.group);
+    this.applyLightingForTime();
+    this.emitSnapshot();
+  }
 
-    this.pedroPos.copy(this.builtZone.spawnPos);
-    this.pedroPos.y = this.builtZone.getFloorHeightAt(this.pedroPos.x, this.pedroPos.z);
-    this.pedroYaw = this.builtZone.spawnYaw;
-    this.cameraYaw = this.activeZoneId === 'sala_aula' ? 0.14 : 0;
-    this.cameraPitch = this.activeZoneId === 'sala_aula' ? 0.36 : 0.42;
+  private createContactShadow(): THREE.Mesh {
+    const disc = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.15, 1.15),
+      new THREE.MeshBasicMaterial({
+        map: this.contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.72,
+      }),
+    );
+    disc.rotation.x = -Math.PI * 0.5;
+    disc.position.y = 0.03;
+    return disc;
+  }
 
-    const pedroPower = getPowerById(this.pedroStudent.powerId);
-    this.pedroRig = buildArticulatedCharacter(
+  private spawnProtagonist(): void {
+    if (this.pedroRig) {
+      this.scene.remove(this.pedroRig.root);
+      this.pedroRig = null;
+    }
+    const power = getPowerById(this.pedroStudent.powerId);
+    const rig = buildArticulatedCharacter(
       this.pedroStudent.visual,
-      pedroPower.colorHex,
+      power.colorHex,
       this.contactShadowTex,
       this.pedroStudent.id,
       this.pedroStudent.powerId,
+      this.pedroStudent.skinId,
     );
-    this.pedroRig.auraRing.visible = false;
-    this.pedroRig.root.position.copy(this.pedroPos);
-    this.pedroRig.root.rotation.y = this.pedroYaw;
-    this.scene.add(this.pedroRig.root);
-
-    if (this.builtZone.chalkboardCanvas) {
-      paintClassroomChalkboard(
-        this.builtZone.chalkboardCanvas,
-        formatClock(this.totalMinutes),
-        this.slotTitle,
-        this.slotProfessor,
-        this.isClassActive,
-      );
-    }
-
-    this.syncNpcsForCurrentZone();
-
-    // Snap camera immediately behind Pedro on zone entry
-    const camDist = this.activeZoneId === 'dormitorio_alfa' ? 5.6 : 7.4;
-    this.camera.position.set(
-      this.pedroPos.x + Math.sin(this.cameraYaw) * camDist,
-      this.pedroPos.y + 3.4,
-      this.pedroPos.z + Math.cos(this.cameraYaw) * camDist,
-    );
-    this.camera.lookAt(this.pedroPos.x, this.pedroPos.y + 1.3, this.pedroPos.z);
+    rig.root.scale.setScalar(1.0);
+    rig.root.position.copy(this.pedroPos);
+    rig.root.rotation.y = this.pedroYaw;
+    this.scene.add(rig.root);
+    this.pedroRig = rig;
   }
 
-  private syncNpcsForCurrentZone(): void {
+  private syncNpcsInZone(force: boolean): void {
     if (!this.builtZone || this.viewMode !== 'explore') return;
 
-    const inZone = this.latestPlacements
-      .filter((p) => p.locationId === this.activeZoneId)
-      .slice(0, this.activeZoneId === 'sala_aula' ? 14 : 10);
+    const maxAllowed = GRAPHICS_PRESET_CONFIG[this.graphicsPreset].maxNpcs;
+    const here = this.latestPlacements
+      .filter((p) => p.zoneId === this.activeZoneId && p.student.id !== this.pedroStudent.id)
+      .slice(0, maxAllowed);
 
-    const nextKey = `${this.activeZoneId}|${this.isClassActive}|${inZone
-      .map((p) => `${p.student.id}:${p.isSeatedInClass ? 1 : 0}`)
-      .join(',')}`;
-    if (nextKey === this.activeNpcRosterKey) return;
-    this.activeNpcRosterKey = nextKey;
+    const rosterKey = here.map((p) => `${p.student.id}:${p.isSeated ? 1 : 0}:${p.behavior}`).join('|');
+    if (!force && rosterKey === this.activeNpcRosterKey) {
+      for (const npc of this.npcs) {
+        const match = here.find((p) => p.student.id === npc.student.id);
+        if (match) npc.activity = match.activity;
+      }
+      return;
+    }
+    this.activeNpcRosterKey = rosterKey;
 
-    // Dispose previous NPC rigs cleanly
     for (const npc of this.npcs) {
       this.scene.remove(npc.rig.root);
-      npc.rig.dispose();
     }
     this.npcs = [];
 
-    let seatIdx = 0;
-    let standIdx = 0;
-    const seats = this.builtZone.seatSpots;
-    const stands = this.builtZone.standingSpots;
+    const zone = this.builtZone;
+    let seatCursor = 0;
+    let standCursor = 0;
 
-    inZone.forEach((placement, idx) => {
-      const s = placement.student;
-      const pw = getPowerById(s.powerId);
+    for (let i = 0; i < here.length; i++) {
+      const p = here[i];
+      const power = getPowerById(p.student.powerId);
       const rig = buildArticulatedCharacter(
-        s.visual,
-        pw.colorHex,
+        p.student.visual,
+        power.colorHex,
         this.contactShadowTex,
-        s.id,
-        s.powerId,
+        p.student.id,
+        p.student.powerId,
+        p.student.skinId,
       );
-      rig.auraRing.visible = false;
+      rig.root.scale.setScalar(0.98);
 
-      let px = 0;
-      let py = 0;
-      let pz = 0;
+      let pos: THREE.Vector3;
       let yaw = 0;
       let seated = false;
 
-      if (
-        (s.role === 'Professor' || s.id === 'prof_jack') &&
-        this.builtZone!.professorSpot
-      ) {
-        const sp = this.builtZone!.professorSpot;
-        px = sp.x;
-        py = sp.y;
-        pz = sp.z;
-        yaw = sp.yaw;
-      } else if (placement.isSeatedInClass && seatIdx < seats.length) {
-        const seat = seats[seatIdx++];
-        px = seat.x;
-        py = seat.y;
-        pz = seat.z;
-        yaw = seat.yaw;
+      if (p.isSeated && seatCursor < zone.seatSpots.length) {
+        const s = zone.seatSpots[seatCursor++];
+        pos = new THREE.Vector3(s.x, s.y - 0.32, s.z);
+        yaw = s.yaw;
         seated = true;
-      } else if (standIdx < stands.length) {
-        const st = stands[standIdx++];
-        px = st.x;
-        py = st.y;
-        pz = st.z;
+      } else if (standCursor < zone.standingSpots.length) {
+        const st = zone.standingSpots[standCursor++];
+        pos = new THREE.Vector3(st.x, st.y, st.z);
         yaw = st.yaw;
       } else {
-        const ang = (idx / Math.max(1, inZone.length)) * Math.PI * 2;
-        px = Math.cos(ang) * 4.2;
-        pz = Math.sin(ang) * 3.4;
-        py = this.builtZone!.getFloorHeightAt(px, pz);
-        yaw = -ang;
+        const a = (i / Math.max(1, here.length)) * Math.PI * 2;
+        const rx = Math.min(10, (zone.bounds.maxX - zone.bounds.minX) * 0.22);
+        const rz = Math.min(10, (zone.bounds.maxZ - zone.bounds.minZ) * 0.22);
+        const cx = (zone.bounds.minX + zone.bounds.maxX) * 0.5;
+        const cz = (zone.bounds.minZ + zone.bounds.maxZ) * 0.5;
+        pos = new THREE.Vector3(cx + Math.cos(a) * rx, 0, cz + Math.sin(a) * rz);
+        yaw = -a;
       }
 
-      const pos = new THREE.Vector3(px, py, pz);
       rig.root.position.copy(pos);
       rig.root.rotation.y = yaw;
       this.scene.add(rig.root);
 
       this.npcs.push({
-        student: s,
-        activity: placement.activity,
+        student: p.student,
+        activity: p.activity,
+        behavior: p.behavior,
         rig,
-        position: pos,
+        position: pos.clone(),
         basePosition: pos.clone(),
         yaw,
         isSeated: seated,
-        wanderSeed: idx * 1.93 + 0.7,
+        wanderSeed: i * 1.9 + 0.7,
+        waypointIdx: i % Math.max(1, zone.patrolWaypoints?.length || 1),
       });
-    });
+    }
   }
 
   private applyLightingForTime(): void {
     const period: DayPeriod = getDayPeriod(this.totalMinutes);
-    const isIndoor =
-      this.viewMode === 'explore' &&
-      (this.activeZoneId === 'sala_aula' || this.activeZoneId === 'dormitorio_alfa');
+    const zoneMeta = getNexusZone(this.activeZoneId);
+    const isIndoor = this.viewMode === 'explore' && zoneMeta.isIndoor;
+    const presetCfg = GRAPHICS_PRESET_CONFIG[this.graphicsPreset];
 
-    let skyHex = '#68c2f4';
-    let sunHex = '#fff7e6';
-    let sunIntensity = 1.45;
-    let hemiSky = '#d0ebff';
-    let hemiGround = '#4b5563';
+    let skyHex = '#7cc2f2';
+    let fogHex = '#9fd3f7';
+    let sunHex = '#fff5df';
+    let sunInt = 1.65;
+    let hemiSky = '#daf0ff';
+    let hemiGnd = '#5d7a55';
     let hemiInt = 0.95;
-    let windowEmissive = '#7dd3fc';
-    let windowIntensity = 0.65;
-    let lampIntensity = 0;
+    let lampInt = 0.0;
+    let winEmissive = 0.24;
 
     if (period === 'manha') {
-      skyHex = '#6ec6f5';
-      sunHex = '#fff5dc';
-      sunIntensity = 1.45;
-      hemiSky = '#d8f0ff';
-      hemiInt = 0.96;
-      windowEmissive = '#bae6fd';
-      windowIntensity = isIndoor ? 1.05 : 0.22;
-      lampIntensity = isIndoor ? 1.1 : 0;
-    } else if (period === 'tarde') {
-      skyHex = '#4fb3ee';
-      sunHex = '#ffffff';
-      sunIntensity = 1.6;
-      hemiSky = '#e0f2fe';
-      hemiInt = 1.0;
-      windowEmissive = '#e0f2fe';
-      windowIntensity = isIndoor ? 1.15 : 0.18;
-      lampIntensity = isIndoor ? 0.9 : 0;
+      skyHex = '#f5a87a';
+      fogHex = '#f7be95';
+      sunHex = '#ffd09c';
+      sunInt = 1.35;
+      hemiSky = '#ffe0bf';
+      hemiGnd = '#5b5263';
+      hemiInt = 0.85;
+      lampInt = 0.45;
+      winEmissive = 0.38;
     } else if (period === 'entardecer') {
-      // Iconic Yu-Gi-Oh! GX Tag Force golden-amber sunset!
-      skyHex = '#e27d46';
-      sunHex = '#ff9d52';
-      sunIntensity = 1.35;
-      hemiSky = '#fdba74';
-      hemiGround = '#4c2d3b';
-      hemiInt = 0.86;
-      windowEmissive = '#fb923c';
-      windowIntensity = isIndoor ? 1.25 : 1.05;
-      lampIntensity = isIndoor ? 2.6 : 4.2;
-    } else {
-      // Starry island night with warm lit windows & lamps
-      skyHex = '#0d172b';
-      sunHex = '#93c5fd';
-      sunIntensity = 0.55;
-      hemiSky = '#1e3a5f';
-      hemiGround = '#0f172a';
-      hemiInt = 0.62;
-      windowEmissive = isIndoor ? '#1e3a5f' : '#fbbf24';
-      windowIntensity = isIndoor ? 0.45 : 1.45;
-      lampIntensity = isIndoor ? 3.4 : 6.2;
+      skyHex = '#df7b54';
+      fogHex = '#e6946b';
+      sunHex = '#ffaa63';
+      sunInt = 1.45;
+      hemiSky = '#ffba84';
+      hemiGnd = '#4a3d52';
+      hemiInt = 0.85;
+      lampInt = 1.05;
+      winEmissive = 0.58;
+    } else if (period === 'noite') {
+      skyHex = '#0a1228';
+      fogHex = '#101a38';
+      sunHex = '#8fb4ff';
+      sunInt = 0.65;
+      hemiSky = '#243a68';
+      hemiGnd = '#111827';
+      hemiInt = 0.55;
+      lampInt = 1.65;
+      winEmissive = 0.95;
     }
 
-    const bgColor = isIndoor ? '#121826' : skyHex;
-    if (this.scene.background instanceof THREE.Color) {
-      this.scene.background.set(bgColor);
-    }
-    if (this.scene.fog instanceof THREE.Fog) {
-      this.scene.fog.color.set(bgColor);
-      this.scene.fog.near = isIndoor ? 28 : 34;
-      this.scene.fog.far = isIndoor ? 95 : 135;
+    // Weather atmospheric modulation (outdoors & island map)
+    let fogNear = Math.min(48, presetCfg.viewDistance * 0.26);
+    let fogFar = presetCfg.viewDistance;
+
+    if (!isIndoor) {
+      if (this.weather === 'nublado') {
+        skyHex = period === 'noite' ? '#0b1324' : '#7b8fa6';
+        fogHex = period === 'noite' ? '#131d33' : '#94a3b8';
+        sunInt *= 0.68;
+      } else if (this.weather === 'chuva') {
+        skyHex = period === 'noite' ? '#080e1c' : '#556982';
+        fogHex = period === 'noite' ? '#0e172a' : '#64748b';
+        sunInt *= 0.52;
+        lampInt = Math.max(lampInt, 0.95);
+        fogNear = 24;
+        fogFar = Math.min(fogFar, 130);
+      } else if (this.weather === 'tempestade') {
+        skyHex = '#151f33';
+        fogHex = '#1e293b';
+        sunInt *= 0.36;
+        lampInt = Math.max(lampInt, 1.45);
+        fogNear = 18;
+        fogFar = Math.min(fogFar, 105);
+      } else if (this.weather === 'neblina') {
+        skyHex = period === 'noite' ? '#182236' : '#cbd5e1';
+        fogHex = period === 'noite' ? '#1e293b' : '#cbd5e1';
+        sunInt *= 0.62;
+        fogNear = 12;
+        fogFar = Math.min(fogFar, 72);
+      }
     }
 
+    // Special dark/underground indoor atmosphere
+    if (this.viewMode === 'explore' && this.activeZoneId === 'subsolo_secreto') {
+      skyHex = '#070a12';
+      fogHex = '#0a101a';
+      sunInt = 0.35;
+      hemiInt = 0.42;
+      fogNear = 10;
+      fogFar = 46;
+    } else if (isIndoor) {
+      hemiInt = Math.max(hemiInt, 0.92);
+      lampInt = Math.max(lampInt, 0.92);
+    }
+
+    this.scene.background = new THREE.Color(skyHex);
+    this.scene.fog = new THREE.Fog(fogHex, fogNear, fogFar);
     this.sunLight.color.set(sunHex);
-    this.sunLight.intensity = sunIntensity;
+    this.sunLight.intensity = sunInt + this.lightningFlash * 2.2;
     this.hemiLight.color.set(hemiSky);
-    this.hemiLight.groundColor.set(hemiGround);
+    this.hemiLight.groundColor.set(hemiGnd);
     this.hemiLight.intensity = hemiInt;
 
-    if (this.builtZone) {
-      for (const wm of this.builtZone.windowGlowMats) {
-        wm.emissive.set(windowEmissive);
-        wm.emissiveIntensity = windowIntensity;
+    const lights = this.builtZone?.lampLights || this.islandOverviewGroup?.lampLights || [];
+    for (const l of lights) l.intensity = lampInt;
+    const bulbs = this.builtZone?.lampBulbMats || this.islandOverviewGroup?.lampBulbMats || [];
+    for (const m of bulbs) m.emissiveIntensity = Math.max(0.28, lampInt);
+    const wins = this.builtZone?.windowGlowMats || this.islandOverviewGroup?.windowGlowMats || [];
+    for (const w of wins) w.emissiveIntensity = winEmissive;
+
+    // Show rain streaks only outdoors during rain/storm
+    const showRain = !isIndoor && (this.weather === 'chuva' || this.weather === 'tempestade');
+    this.rainMesh.visible = showRain;
+  }
+
+  private handleIslandTap(clientX: number, clientY: number): void {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const nx = (clientX - rect.left) / Math.max(rect.width, 1);
+    const ny = (clientY - rect.top) / Math.max(rect.height, 1);
+    this.ndcPointer.set(nx * 2 - 1, -(ny * 2 - 1));
+    this.raycaster.setFromCamera(this.ndcPointer, this.camera);
+
+    // Find closest projected NexusZone pin on the aerial island overview
+    let bestZone: NexusZoneId | null = null;
+    let bestDist = 0.085;
+    for (const z of NEXUS_ZONES) {
+      _proj.set(z.islandAnchor[0], z.islandAnchor[1], z.islandAnchor[2]).project(this.camera);
+      if (_proj.z > 1) continue;
+      const sx = (_proj.x + 1) * 0.5;
+      const sy = (1 - _proj.y) * 0.5;
+      const d = Math.hypot(sx - nx, sy - ny);
+      if (d < bestDist) {
+        bestDist = d;
+        bestZone = z.id;
       }
-      for (const ll of this.builtZone.lampLights) {
-        ll.intensity = lampIntensity;
-      }
-      for (const bm of this.builtZone.lampBulbMats) {
-        bm.emissiveIntensity = lampIntensity > 0.5 ? 1.55 : 0.35;
-      }
+    }
+    if (bestZone && this.onTapIslandZone) {
+      this.onTapIslandZone(bestZone);
     }
   }
 
-  private resolveCollisions(nx: number, nz: number): { x: number; z: number } {
-    if (!this.builtZone) return { x: nx, z: nz };
-    let x = THREE.MathUtils.clamp(nx, this.builtZone.bounds.minX, this.builtZone.bounds.maxX);
-    let z = THREE.MathUtils.clamp(nz, this.builtZone.bounds.minZ, this.builtZone.bounds.maxZ);
-    const pad = 0.38;
-
+  private collidesAt(x: number, y: number, z: number): boolean {
+    if (!this.builtZone) return false;
+    const pad = 0.42;
     for (const c of this.builtZone.colliders) {
-      if (x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) {
-        const dLeft = Math.abs(x - (c.minX - pad));
-        const dRight = Math.abs(c.maxX + pad - x);
-        const dFront = Math.abs(z - (c.minZ - pad));
-        const dBack = Math.abs(c.maxZ + pad - z);
-        const minD = Math.min(dLeft, dRight, dFront, dBack);
-        if (minD === dLeft) x = c.minX - pad;
-        else if (minD === dRight) x = c.maxX + pad;
-        else if (minD === dFront) z = c.minZ - pad;
-        else z = c.maxZ + pad;
+      if (c.minY !== undefined && y < c.minY) continue;
+      if (c.maxY !== undefined && y > c.maxY) continue;
+      if (x + pad > c.minX && x - pad < c.maxX && z + pad > c.minZ && z - pad < c.maxZ) {
+        return true;
       }
     }
-    return { x, z };
+    return false;
   }
 
-  private updateExplorePedro(dt: number): void {
+  private updatePlayer(dt: number): void {
     if (!this.builtZone || !this.pedroRig) return;
 
-    // Q / E or mouse drag rotates camera smoothly
-    if (!this.dialogueFreeze) {
-      if (this.keys['KeyQ']) this.cameraYaw += dt * 1.9;
-      if (this.keys['KeyR']) this.cameraYaw -= dt * 1.9;
+    if (this.interactAnimTimer > 0) {
+      this.interactAnimTimer = Math.max(0, this.interactAnimTimer - dt);
     }
 
-    let inX = this.touchMove.x;
-    let inZ = this.touchMove.z;
+    let ix = this.touchMove.x;
+    let iz = this.touchMove.z;
+    let sprint = this.touchMove.sprint;
+
     if (!this.dialogueFreeze) {
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) inZ -= 1;
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) inZ += 1;
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) inX -= 1;
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) inX += 1;
+      if (this.keys['w'] || this.keys['arrowup']) iz -= 1;
+      if (this.keys['s'] || this.keys['arrowdown']) iz += 1;
+      if (this.keys['a'] || this.keys['arrowleft']) ix -= 1;
+      if (this.keys['d'] || this.keys['arrowright']) ix += 1;
+      if (this.keys['shift']) sprint = true;
+    } else {
+      ix = 0;
+      iz = 0;
+      sprint = false;
     }
 
-    const mag = Math.hypot(inX, inZ);
-    const sprinting = Boolean(
-      this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.touchMove.sprint,
-    );
-
+    const mag = Math.hypot(ix, iz);
     if (mag > 0.08) {
-      const clampedMag = Math.min(1, mag);
-      const nx = inX / mag;
-      const nz = inZ / mag;
-      // Camera-relative horizontal movement
+      const nx = ix / Math.max(1, mag);
+      const nz = iz / Math.max(1, mag);
+
+      // Camera-relative world movement vector
       const sinY = Math.sin(this.cameraYaw);
       const cosY = Math.cos(this.cameraYaw);
-      const moveX = nx * cosY + nz * sinY;
-      const moveZ = -nx * sinY + nz * cosY;
+      const worldX = nx * cosY + nz * sinY;
+      const worldZ = -nx * sinY + nz * cosY;
 
-      const baseSpeed = sprinting ? 6.6 : 4.3;
-      const speed = baseSpeed * Math.max(0.45, clampedMag);
-      const targetX = this.pedroPos.x + moveX * speed * dt;
-      const targetZ = this.pedroPos.z + moveZ * speed * dt;
-      const resolved = this.resolveCollisions(targetX, targetZ);
-      this.pedroPos.x = resolved.x;
-      this.pedroPos.z = resolved.z;
+      const targetSpeed = sprint ? 10.2 : mag > 0.72 ? 6.6 : 4.0;
+      this.pedroMoveSpeed = THREE.MathUtils.lerp(this.pedroMoveSpeed, targetSpeed, Math.min(1, dt * 11));
 
-      const desiredYaw = Math.atan2(moveX, moveZ);
-      let diff = desiredYaw - this.pedroYaw;
+      const nextX = THREE.MathUtils.clamp(
+        this.pedroPos.x + worldX * this.pedroMoveSpeed * dt,
+        this.builtZone.bounds.minX,
+        this.builtZone.bounds.maxX,
+      );
+      const nextZ = THREE.MathUtils.clamp(
+        this.pedroPos.z + worldZ * this.pedroMoveSpeed * dt,
+        this.builtZone.bounds.minZ,
+        this.builtZone.bounds.maxZ,
+      );
+
+      // Axis-separated sliding collision so the player glides smoothly past walls/furniture!
+      if (!this.collidesAt(nextX, this.pedroPos.y, this.pedroPos.z)) {
+        this.pedroPos.x = nextX;
+      }
+      if (!this.collidesAt(this.pedroPos.x, this.pedroPos.y, nextZ)) {
+        this.pedroPos.z = nextZ;
+      }
+
+      const targetYaw = Math.atan2(worldX, worldZ);
+      let diff = targetYaw - this.pedroYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.pedroYaw += diff * Math.min(1, dt * 12);
-
-      this.pedroMoveSpeed = speed;
-      this.pedroClip = sprinting ? 'run' : 'walk';
     } else {
-      this.pedroMoveSpeed = 0;
-      this.pedroClip = 'idle';
+      this.pedroMoveSpeed = THREE.MathUtils.lerp(this.pedroMoveSpeed, 0, Math.min(1, dt * 14));
     }
 
-    const floorY = this.builtZone.getFloorHeightAt(this.pedroPos.x, this.pedroPos.z);
-    this.pedroPos.y = THREE.MathUtils.damp(this.pedroPos.y, floorY, 14, dt);
+    // Floor height & vertical jump / stair climbing physics
+    const groundY = this.builtZone.getFloorHeightAt(this.pedroPos.x, this.pedroPos.z, this.pedroPos.y);
+    if (!this.pedroGrounded) {
+      this.pedroVelY -= 20.5 * dt;
+      this.pedroPos.y += this.pedroVelY * dt;
+      if (this.pedroPos.y <= groundY) {
+        this.pedroPos.y = groundY;
+        this.pedroVelY = 0;
+        this.pedroGrounded = true;
+      }
+    } else {
+      // Smooth stair climb/descend interpolation
+      this.pedroPos.y = THREE.MathUtils.lerp(this.pedroPos.y, groundY, Math.min(1, dt * 16));
+    }
 
     this.pedroRig.root.position.copy(this.pedroPos);
     this.pedroRig.root.rotation.y = this.pedroYaw;
 
-    this.pedroClipTime += dt;
-    animateCharacterRig(
-      this.pedroRig,
-      this.pedroClip,
-      this.pedroClipTime,
-      this.elapsed,
-      dt,
-      0,
-      0,
-      0,
-      1,
-    );
-
-    // Smooth 3rd-person Tag Force follow camera
-    const camDist = this.activeZoneId === 'dormitorio_alfa' ? 5.2 : 7.2;
-    const camHeight = 1.9 + Math.sin(this.cameraPitch) * camDist;
-    const horizDist = Math.cos(this.cameraPitch) * camDist;
-    _camGoal.set(
-      this.pedroPos.x + Math.sin(this.cameraYaw) * horizDist,
-      this.pedroPos.y + camHeight,
-      this.pedroPos.z + Math.cos(this.cameraYaw) * horizDist,
-    );
-    // Keep camera inside classroom/dorm walls cleanly
-    if (this.activeZoneId === 'sala_aula') {
-      _camGoal.x = THREE.MathUtils.clamp(_camGoal.x, -9.8, 9.8);
-      _camGoal.z = THREE.MathUtils.clamp(_camGoal.z, -8.5, 8.2);
-      _camGoal.y = THREE.MathUtils.clamp(_camGoal.y, 1.8, 6.0);
-    } else if (this.activeZoneId === 'dormitorio_alfa') {
-      _camGoal.x = THREE.MathUtils.clamp(_camGoal.x, -5.4, 5.4);
-      _camGoal.z = THREE.MathUtils.clamp(_camGoal.z, -4.4, 5.4);
-      _camGoal.y = THREE.MathUtils.clamp(_camGoal.y, 1.5, 4.0);
+    // Select animation clip
+    const airHeight = Math.max(0, this.pedroPos.y - groundY);
+    if (this.interactAnimTimer > 0) {
+      this.pedroClip = 'punch';
+    } else if (!this.pedroGrounded && airHeight > 0.15) {
+      this.pedroClip = 'jump';
+    } else if (this.pedroMoveSpeed > 5.8) {
+      this.pedroClip = 'run';
+    } else if (this.pedroMoveSpeed > 0.35) {
+      this.pedroClip = 'walk';
+    } else {
+      this.pedroClip = 'idle';
     }
-
-    const dampK = 1 - Math.exp(-8.5 * dt);
-    this.camera.position.lerp(_camGoal, dampK);
-    _camTarget.set(this.pedroPos.x, this.pedroPos.y + 1.35, this.pedroPos.z);
-    this.camera.lookAt(_camTarget);
+    this.pedroClipTime += dt * (this.pedroClip === 'run' ? 1.35 : 1.0);
+    animateCharacterRig(this.pedroRig, this.pedroClip, this.pedroClipTime, this.elapsed, dt, airHeight, 0, 0, 1);
   }
 
   private updateNpcs(dt: number): void {
+    if (!this.builtZone) return;
+    const waypoints = this.builtZone.patrolWaypoints || [];
+
     for (const npc of this.npcs) {
       if (npc.isSeated) {
-        // Animate gentle seated breathing & listening in the Tag Force classroom!
-        animateCharacterRig(npc.rig, 'idle', this.elapsed + npc.wanderSeed, this.elapsed, dt, 0, 0, 0, 1);
-        // Apply seated posture cleanly
-        npc.rig.pelvis.position.y = npc.rig.basePelvisY - 0.34;
-        npc.rig.leftHip.rotation.x = -1.35;
-        npc.rig.rightHip.rotation.x = -1.35;
-        npc.rig.leftKnee.rotation.x = 1.35;
-        npc.rig.rightKnee.rotation.x = 1.35;
-        npc.rig.leftShoulder.rotation.x = -0.58;
-        npc.rig.rightShoulder.rotation.x = -0.58;
-        npc.rig.head.rotation.y = Math.sin(this.elapsed * 0.7 + npc.wanderSeed) * 0.14;
-      } else {
-        // Gentle idle + subtle turn toward Pedro when he walks close!
-        const distToPedro = npc.position.distanceTo(this.pedroPos);
-        if (distToPedro < 3.4) {
-          const toPedroYaw = Math.atan2(
-            this.pedroPos.x - npc.position.x,
-            this.pedroPos.z - npc.position.z,
-          );
-          let diff = toPedroYaw - npc.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          npc.yaw += diff * Math.min(1, dt * 6);
-        }
+        npc.rig.root.position.copy(npc.position);
         npc.rig.root.rotation.y = npc.yaw;
         animateCharacterRig(npc.rig, 'idle', this.elapsed + npc.wanderSeed, this.elapsed, dt, 0, 0, 0, 1);
+        continue;
       }
+
+      // Autonomous jogging/strolling along zone patrol waypoints with simple player avoidance!
+      if ((npc.behavior === 'jog' || npc.behavior === 'stroll') && waypoints.length >= 2) {
+        const target = waypoints[npc.waypointIdx % waypoints.length];
+        _v1.subVectors(target, npc.position);
+        _v1.y = 0;
+        const dist = _v1.length();
+        const distPlayer = npc.position.distanceTo(this.pedroPos);
+
+        if (dist < 1.6) {
+          npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
+        } else if (distPlayer > 1.75) {
+          const spd = npc.behavior === 'jog' ? 4.4 : 1.85;
+          _v1.normalize();
+          const nx = npc.position.x + _v1.x * spd * dt;
+          const nz = npc.position.z + _v1.z * spd * dt;
+          if (!this.collidesAt(nx, npc.position.y, nz)) {
+            npc.position.x = nx;
+            npc.position.z = nz;
+            npc.position.y = this.builtZone.getFloorHeightAt(nx, nz, npc.position.y);
+          } else {
+            npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
+          }
+          npc.yaw = Math.atan2(_v1.x, _v1.z);
+          npc.rig.root.position.copy(npc.position);
+          npc.rig.root.rotation.y = npc.yaw;
+          animateCharacterRig(
+            npc.rig,
+            npc.behavior === 'jog' ? 'run' : 'walk',
+            this.elapsed * (npc.behavior === 'jog' ? 1.25 : 0.9) + npc.wanderSeed,
+            this.elapsed,
+            dt,
+            0,
+            0,
+            0,
+            1,
+          );
+          continue;
+        }
+      }
+
+      // Training / Sparring / Idle expressive loop
+      npc.rig.root.position.copy(npc.position);
+      npc.rig.root.rotation.y = npc.yaw + Math.sin(this.elapsed * 0.45 + npc.wanderSeed) * 0.16;
+      const clip = npc.behavior === 'train' || npc.behavior === 'spar' ? 'punch' : 'idle';
+      animateCharacterRig(
+        npc.rig,
+        clip,
+        this.elapsed * (clip === 'punch' ? 0.72 : 1.0) + npc.wanderSeed,
+        this.elapsed,
+        dt,
+        0,
+        0,
+        0,
+        1,
+      );
     }
   }
 
-  private updateIslandCamera(dt: number): void {
-    const radius = 31.0;
-    const elev = 23.5;
+  private updateCamera(dt: number): void {
+    if (this.viewMode === 'island_map') {
+      const r = 34;
+      const camX = this.islandFocusPos.x + Math.sin(this.islandYaw) * r;
+      const camZ = this.islandFocusPos.z + Math.cos(this.islandYaw) * r;
+      _camGoal.set(camX, 23.5, camZ);
+      this.camera.position.lerp(_camGoal, Math.min(1, dt * 6));
+      this.camera.lookAt(this.islandFocusPos);
+      return;
+    }
+
+    _camTarget.set(this.pedroPos.x, this.pedroPos.y + 1.55, this.pedroPos.z);
+    const dist = this.cameraDistance;
+    const hDist = Math.cos(this.cameraPitch) * dist;
+    const vDist = Math.sin(this.cameraPitch) * dist + 0.55;
+
     _camGoal.set(
-      this.islandFocusPos.x + Math.sin(this.islandYaw) * radius,
-      elev,
-      this.islandFocusPos.z + Math.cos(this.islandYaw) * radius,
+      _camTarget.x + Math.sin(this.cameraYaw) * hDist,
+      _camTarget.y + vDist,
+      _camTarget.z + Math.cos(this.cameraYaw) * hDist,
     );
-    const damp = 1 - Math.exp(-5.0 * dt);
-    this.camera.position.lerp(_camGoal, damp);
-    _camTarget.lerp(this.islandFocusPos, damp);
+
+    // Prevent camera from clipping through indoor walls & ceilings
+    if (this.builtZone?.cameraClamp) {
+      const cl = this.builtZone.cameraClamp;
+      _camGoal.x = THREE.MathUtils.clamp(_camGoal.x, cl.minX, cl.maxX);
+      _camGoal.z = THREE.MathUtils.clamp(_camGoal.z, cl.minZ, cl.maxZ);
+      _camGoal.y = THREE.MathUtils.clamp(_camGoal.y, cl.minY, cl.maxY);
+    } else {
+      _camGoal.y = Math.max(0.9, _camGoal.y);
+    }
+
+    this.camera.position.lerp(_camGoal, Math.min(1, dt * 11));
     this.camera.lookAt(_camTarget);
   }
 
-  private projectToScreen(worldPos: THREE.Vector3): { x: number; y: number; visible: boolean } {
-    _proj.copy(worldPos).project(this.camera);
-    const visible = _proj.z >= -1 && _proj.z <= 1 && _proj.x >= -1.05 && _proj.x <= 1.05 && _proj.y >= -1.05 && _proj.y <= 1.05;
-    return {
-      x: (_proj.x + 1) * 0.5,
-      y: (1 - _proj.y) * 0.5,
-      visible,
-    };
-  }
-
-  private computeNearestInteraction(): NearbyInteraction | null {
-    if (this.viewMode !== 'explore' || !this.builtZone) return null;
-
-    let bestDist = Infinity;
-    let nearest: NearbyInteraction | null = null;
-
-    for (const npc of this.npcs) {
-      const d = this.pedroPos.distanceTo(npc.position);
-      if (d < 2.65 && d < bestDist) {
-        bestDist = d;
-        nearest = {
-          kind: 'npc',
-          id: npc.student.id,
-          label: `Conversar com ${npc.student.name}`,
-          sublabel: npc.activity,
-          studentId: npc.student.id,
-        };
+  private updateWeatherParticles(dt: number): void {
+    if (this.weather === 'tempestade') {
+      if (this.lightningFlash > 0) {
+        this.lightningFlash = Math.max(0, this.lightningFlash - dt * 4.5);
+        this.sunLight.intensity = 0.6 + this.lightningFlash * 2.5;
+      } else if (Math.random() < dt * 0.14) {
+        this.lightningFlash = 1.0;
       }
+    } else if (this.lightningFlash > 0) {
+      this.lightningFlash = 0;
     }
 
-    for (const hs of this.builtZone.hotspots) {
-      const d = this.pedroPos.distanceTo(hs.position);
-      if (d < hs.radius && d < bestDist) {
-        bestDist = d;
-        nearest = {
-          kind: 'hotspot',
-          id: hs.id,
-          label: hs.label,
-          sublabel: hs.sublabel,
-          hotspotAction: hs.action,
-        };
-      }
-    }
+    if (!this.rainMesh.visible) return;
+    const factor = GRAPHICS_PRESET_CONFIG[this.graphicsPreset].particleFactor;
+    const activeCount = Math.min(this.rainSeeds.length, Math.max(60, Math.floor(this.rainSeeds.length * factor)));
+    this.rainMesh.count = activeCount;
+    const cx = this.viewMode === 'explore' ? this.pedroPos.x : 0;
+    const cy = this.viewMode === 'explore' ? this.pedroPos.y : 2;
+    const cz = this.viewMode === 'explore' ? this.pedroPos.z : 0;
+    const tilt = this.weather === 'tempestade' ? 0.24 : 0.08;
 
-    return nearest;
+    for (let i = 0; i < activeCount; i++) {
+      const r = this.rainSeeds[i];
+      r.y -= r.sp * dt;
+      if (r.y < 0) r.y = 22 + (i % 4);
+      _rainDummy.position.set(cx + r.x, cy + r.y, cz + r.z);
+      _rainDummy.rotation.set(0, 0, tilt);
+      _rainDummy.updateMatrix();
+      this.rainMesh.setMatrixAt(i, _rainDummy.matrix);
+    }
+    this.rainMesh.instanceMatrix.needsUpdate = true;
   }
 
   private emitSnapshot(): void {
     const islandPins: ProjectedIslandPin[] = [];
     const entityTags: ProjectedEntityTag[] = [];
+    const minimapBlips: MinimapBlip[] = [];
     let nearest: NearbyInteraction | null = null;
+    let nearestDist = Infinity;
 
     if (this.viewMode === 'island_map') {
-      for (const loc of ISLAND_LOCATIONS) {
-        _v1.set(loc.islandAnchor[0], loc.islandAnchor[1] + 1.2, loc.islandAnchor[2]);
-        const p = this.projectToScreen(_v1);
+      for (const z of NEXUS_ZONES) {
+        _proj.set(z.islandAnchor[0], z.islandAnchor[1] + 1.1, z.islandAnchor[2]).project(this.camera);
+        const visible = _proj.z >= -1 && _proj.z <= 1;
         islandPins.push({
-          locationId: loc.id,
-          x: p.x,
-          y: p.y,
-          visible: p.visible,
+          zoneId: z.id,
+          x: (_proj.x + 1) * 0.5,
+          y: (1 - _proj.y) * 0.5,
+          visible,
         });
       }
     } else if (this.builtZone) {
-      nearest = this.computeNearestInteraction();
+      // NPCs -> nearest check + screen tags + minimap blips
       for (const npc of this.npcs) {
-        const d = this.pedroPos.distanceTo(npc.position);
-        if (d > 14) continue;
-        _v2.set(
-          npc.position.x,
-          npc.position.y + (npc.isSeated ? 1.55 : 2.05),
-          npc.position.z,
-        );
-        const p = this.projectToScreen(_v2);
-        if (p.visible) {
-          entityTags.push({
-            id: npc.student.id,
-            label: npc.student.name.split(' ')[0],
-            sublabel: npc.student.role === 'Professor' ? 'Prof.' : undefined,
+        minimapBlips.push({
+          id: npc.student.id,
+          label: npc.student.name,
+          x: npc.position.x,
+          z: npc.position.z,
+          kind: 'npc',
+          accentHex: '#38bdf8',
+        });
+        const dist = npc.position.distanceTo(this.pedroPos);
+        if (dist < 3.4 && dist < nearestDist) {
+          nearestDist = dist;
+          nearest = {
             kind: 'npc',
-            x: p.x,
-            y: p.y,
-            visible: true,
-            isNearest: nearest?.kind === 'npc' && nearest.id === npc.student.id,
-          });
+            id: npc.student.id,
+            label: `Conversar com ${npc.student.name}`,
+            sublabel: npc.activity,
+            studentId: npc.student.id,
+          };
+        }
+        if (dist < 22) {
+          _proj.set(npc.position.x, npc.position.y + 2.25, npc.position.z).project(this.camera);
+          if (_proj.z >= -1 && _proj.z <= 1) {
+            entityTags.push({
+              id: npc.student.id,
+              label: npc.student.name,
+              sublabel: npc.activity,
+              kind: 'npc',
+              x: (_proj.x + 1) * 0.5,
+              y: (1 - _proj.y) * 0.5,
+              visible: true,
+              isNearest: false,
+            });
+          }
         }
       }
+
+      // Hotspots -> nearest check + screen tags + minimap blips
       for (const hs of this.builtZone.hotspots) {
-        _v2.set(hs.position.x, hs.position.y + 1.75, hs.position.z);
-        const p = this.projectToScreen(_v2);
-        if (p.visible) {
-          entityTags.push({
+        minimapBlips.push({
+          id: hs.id,
+          label: hs.label,
+          x: hs.position.x,
+          z: hs.position.z,
+          kind: hs.action === 'travel_zone' ? 'portal' : 'activity',
+          accentHex: hs.accentHex || '#f59e0b',
+          targetZoneId: hs.targetZoneId,
+        });
+        const dist = hs.position.distanceTo(this.pedroPos);
+        if (dist <= hs.radius && dist < nearestDist) {
+          nearestDist = dist;
+          nearest = {
+            kind: 'hotspot',
             id: hs.id,
             label: hs.label,
-            kind: 'hotspot',
-            x: p.x,
-            y: p.y,
-            visible: true,
-            isNearest: nearest?.kind === 'hotspot' && nearest.id === hs.id,
-            accentHex: '#f59e0b',
-          });
+            sublabel: hs.sublabel,
+            hotspot: hs,
+            hotspotAction: hs.action,
+          };
+        }
+        if (dist < 28) {
+          _proj.set(hs.position.x, hs.position.y + 2.35, hs.position.z).project(this.camera);
+          if (_proj.z >= -1 && _proj.z <= 1) {
+            entityTags.push({
+              id: hs.id,
+              label: hs.label,
+              sublabel: hs.sublabel,
+              kind: 'hotspot',
+              x: (_proj.x + 1) * 0.5,
+              y: (1 - _proj.y) * 0.5,
+              visible: true,
+              isNearest: false,
+              accentHex: hs.accentHex,
+            });
+          }
+        }
+      }
+
+      if (nearest) {
+        for (const t of entityTags) {
+          if (t.id === nearest.id) t.isNearest = true;
         }
       }
     }
+
+    const floorLabel =
+      this.viewMode === 'explore' && this.builtZone?.getFloorLabelAt
+        ? this.builtZone.getFloorLabelAt(this.pedroPos.x, this.pedroPos.y, this.pedroPos.z)
+        : getNexusZone(this.activeZoneId).shortName;
 
     this.onSnapshot({
       viewMode: this.viewMode,
       zoneId: this.activeZoneId,
+      floorLabel,
+      playerX: this.pedroPos.x,
+      playerY: this.pedroPos.y,
+      playerZ: this.pedroPos.z,
+      playerYaw: this.pedroYaw,
+      bounds: this.builtZone?.bounds || { minX: -40, maxX: 40, minZ: -40, maxZ: 40 },
       islandPins,
       entityTags,
+      minimapBlips,
       nearest,
     });
   }
 
-  private afterDraw(cb: () => void): void {
-    const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    if (!gl || typeof gl.fenceSync !== 'function') {
-      this.frameId = window.setTimeout(cb, 80);
-      return;
+  private loop = (now: number): void => {
+    if (this.disposed) return;
+    this.frameId = requestAnimationFrame(this.loop);
+
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastNow) / 1000));
+    this.lastNow = now;
+    this.elapsed += dt;
+
+    if (this.viewMode === 'explore') {
+      this.updatePlayer(dt);
+      this.updateNpcs(dt);
+      const presetCfg = GRAPHICS_PRESET_CONFIG[this.graphicsPreset];
+      this.builtZone?.updateDynamic?.(
+        this.elapsed,
+        dt,
+        getDayPeriod(this.totalMinutes),
+        this.pedroPos,
+        presetCfg.particleFactor,
+        presetCfg.forestSectorRadius,
+      );
     }
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
-    const poll = () => {
-      if (this.disposed) {
-        if (sync) gl.deleteSync(sync);
-        return;
-      }
-      const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-      if (state === gl.UNSIGNALED) {
-        this.frameId = window.setTimeout(poll, 5);
-      } else {
-        if (sync) gl.deleteSync(sync);
-        this.frameId = window.setTimeout(cb, 80);
-      }
-    };
-    this.frameId = window.setTimeout(poll, 5);
-  }
 
-  private startLoop(): void {
-    const tick = () => {
-      if (this.disposed) return;
-      const now = performance.now();
-      const rawDt = Math.min(0.06, Math.max(0.001, (now - this.lastNow) / 1000));
-      this.lastNow = now;
-      this.elapsed += rawDt;
+    this.updateWeatherParticles(dt);
+    this.updateCamera(dt);
+    this.renderer.render(this.scene, this.camera);
 
-      const period = getDayPeriod(this.totalMinutes);
-      this.builtZone?.updateDynamic?.(this.elapsed, rawDt, period);
-
-      if (this.viewMode === 'island_map') {
-        this.updateIslandCamera(rawDt);
-      } else {
-        this.updateExplorePedro(rawDt);
-        this.updateNpcs(rawDt);
-      }
-
-      this.renderer.render(this.scene, this.camera);
-
-      this.uiEmitAcc += rawDt;
-      if (this.uiEmitAcc >= 0.06) {
-        this.uiEmitAcc = 0;
-        this.emitSnapshot();
-      }
-
-      if (this.isSoftwareGl) {
-        this.afterDraw(tick);
-      } else {
-        this.frameId = requestAnimationFrame(tick);
-      }
-    };
-
-    if (this.isSoftwareGl) {
-      this.frameId = window.setTimeout(tick, 16);
-    } else {
-      this.frameId = requestAnimationFrame(tick);
+    this.uiEmitAcc += dt;
+    if (this.uiEmitAcc >= 0.08) {
+      this.uiEmitAcc = 0;
+      this.emitSnapshot();
     }
-  }
+  };
 
   public dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
-    clearTimeout(this.frameId);
-
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('keyup', this.boundKeyUp);
-    this.renderer.domElement.removeEventListener('pointerdown', this.boundPointerDown);
+    window.removeEventListener('resize', this.boundResize);
     window.removeEventListener('pointermove', this.boundPointerMove);
     window.removeEventListener('pointerup', this.boundPointerUp);
-    window.removeEventListener('resize', this.boundResize);
+    this.renderer.domElement.removeEventListener('pointerdown', this.boundPointerDown);
+    this.renderer.domElement.removeEventListener('wheel', this.boundWheel);
 
-    this.clearActiveScene();
+    this.clearActiveWorld();
+    this.ambientAudio.dispose();
+    this.rainMesh.geometry.dispose();
+    (this.rainMesh.material as THREE.Material).dispose();
     this.contactShadowTex.dispose();
     this.envRenderTarget.dispose();
     this.renderer.dispose();
-    if (this.renderer.domElement.parentNode === this.container) {
-      this.container.removeChild(this.renderer.domElement);
-    }
   }
 }

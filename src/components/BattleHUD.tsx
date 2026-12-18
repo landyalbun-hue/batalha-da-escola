@@ -521,6 +521,32 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       {/* NARUTO STORM 3 3D SUPERATTACK CINEMA LETTERBOX & EXCLUSIVE DIALOGUE */}
       {activeUltimate && (
         <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between">
+          {/* Temporary black-and-white high-contrast impact frame (Scene 4 Mega Soco) */}
+          {(activeUltimate.bwImpactAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-0"
+              style={{
+                opacity: activeUltimate.bwImpactAlpha,
+                backdropFilter: 'grayscale(1) contrast(1.88) brightness(1.08)',
+                WebkitBackdropFilter: 'grayscale(1) contrast(1.88) brightness(1.08)',
+              }}
+            />
+          )}
+
+          {/* High-contrast monochrome manga radial impact lines focusing on punch contact */}
+          {(activeUltimate.impactLinesAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[5]"
+              style={{
+                opacity: activeUltimate.impactLinesAlpha,
+                background:
+                  'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.92) 0deg 1.1deg, transparent 1.1deg 3.2deg, rgba(0,0,0,0.88) 3.2deg 4.6deg, transparent 4.6deg 7.2deg)',
+                maskImage: 'radial-gradient(circle at 50% 50%, transparent 24%, black 72%)',
+                WebkitMaskImage: 'radial-gradient(circle at 50% 50%, transparent 24%, black 72%)',
+              }}
+            />
+          )}
+
           {/* Dynamic anime speed-line vignette during high-speed rushes */}
           {activeUltimate.speedLinesAlpha > 0.02 && (
             <div
@@ -534,6 +560,18 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
             />
           )}
 
+          {/* Dramatic focusing edge vignette (intensifies during fist concentration & impact) */}
+          {(activeUltimate.vignetteAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[6]"
+              style={{
+                opacity: activeUltimate.vignetteAlpha,
+                background:
+                  'radial-gradient(circle at 50% 50%, transparent 26%, rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0.96) 100%)',
+              }}
+            />
+          )}
+
           {/* Impact white/accent detonation flash */}
           {activeUltimate.flashAlpha > 0.02 && (
             <div
@@ -542,6 +580,14 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 opacity: Math.min(0.82, activeUltimate.flashAlpha),
                 background: `radial-gradient(circle at 50% 50%, #ffffff 0%, ${activeUltimate.accentColor} 55%, transparent 100%)`,
               }}
+            />
+          )}
+
+          {/* Smooth dark cinematic arena transition curtain */}
+          {(activeUltimate.fadeBlackAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[15] bg-black"
+              style={{ opacity: Math.min(1, activeUltimate.fadeBlackAlpha ?? 0) }}
             />
           )}
 

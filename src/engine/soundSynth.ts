@@ -419,6 +419,150 @@ class RetroSoundSynth {
     }
   }
 
+  public playClarkHeartbeat(intensity = 0.7): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const vol = Math.min(0.32, 0.14 + intensity * 0.16);
+    const beats = [
+      { offset: 0, f0: 66, f1: 28, dur: 0.16, v: vol },
+      { offset: 0.18, f0: 56, f1: 24, dur: 0.22, v: vol * 0.85 },
+    ];
+    for (const b of beats) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(b.f0, now + b.offset);
+      osc.frequency.exponentialRampToValueAtTime(b.f1, now + b.offset + b.dur);
+      gain.gain.setValueAtTime(0.001, now + b.offset);
+      gain.gain.linearRampToValueAtTime(b.v, now + b.offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + b.offset + b.dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + b.offset);
+      osc.stop(now + b.offset + b.dur + 0.02);
+    }
+  }
+
+  public playClarkTensionRumble(intensity = 0.6): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.78;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(48 + intensity * 18, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + dur);
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.11 + intensity * 0.1, now + 0.18);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.03);
+    this.playNoiseBurst(0.55, 0.08 + intensity * 0.09, 260 + intensity * 240);
+  }
+
+  public playClarkSonicLaunch(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Explosive ground takeoff + air pressure tear
+    this.playNoiseBurst(0.5, 0.24, 980);
+    this.playNoiseBurst(0.32, 0.16, 2200);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(125, now);
+    osc.frequency.exponentialRampToValueAtTime(26, now + 0.58);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(340, now);
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.connect(lp);
+    lp.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.64);
+  }
+
+  public playClarkColossusImpact(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Ultra-deep tectonic sub-bass punch + pressurized shockwave crack (100% physical, zero electric tones)
+    this.playNoiseBurst(0.12, 0.32, 1900);
+    this.playNoiseBurst(0.95, 0.28, 480);
+
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(92, now);
+    sub.frequency.exponentialRampToValueAtTime(19, now + 1.35);
+    subGain.gain.setValueAtTime(0.36, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.42);
+    sub.connect(subGain);
+    subGain.connect(ctx.destination);
+    sub.start(now);
+    sub.stop(now + 1.46);
+
+    const body = ctx.createOscillator();
+    const bodyFilter = ctx.createBiquadFilter();
+    const bodyGain = ctx.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(155, now);
+    body.frequency.exponentialRampToValueAtTime(24, now + 0.9);
+    bodyFilter.type = 'lowpass';
+    bodyFilter.frequency.setValueAtTime(320, now);
+    bodyGain.gain.setValueAtTime(0.26, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+    body.connect(bodyFilter);
+    bodyFilter.connect(bodyGain);
+    bodyGain.connect(ctx.destination);
+    body.start(now);
+    body.stop(now + 0.98);
+  }
+
+  public playClarkRockShatter(scale = 1): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const v = Math.min(0.3, 0.16 * scale);
+    this.playNoiseBurst(0.38, v, 860);
+    this.playNoiseBurst(0.22, v * 0.78, 1650);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(88, now);
+    osc.frequency.exponentialRampToValueAtTime(27, now + 0.34);
+    gain.gain.setValueAtTime(v, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.38);
+  }
+
+  public playClarkCraterSkid(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playNoiseBurst(1.45, 0.2, 520);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(62, now);
+    osc.frequency.exponentialRampToValueAtTime(25, now + 1.35);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 1.45);
+  }
+
   private playNoiseBurst(duration: number, volume: number, cutoffHz: number): void {
     const ctx = this.ensureContext();
     if (!ctx) return;

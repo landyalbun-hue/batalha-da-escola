@@ -541,6 +541,7 @@ export class CombatEngine {
           this.fighters[0].ultimate2.ultimate2Active = false;
           this.fighters[1].ultimate2.ultimate2Active = false;
         }
+        this.resetFightersPositionsAfterUltimate();
         this.camPosCurrent.copy(this.camera.position);
         this.emitHud();
       },
@@ -1011,6 +1012,9 @@ export class CombatEngine {
     m.hp = f.hp;
     m.maxHp = f.maxHp;
     if (!beginPossession(m)) return false;
+
+    this.clearBattlePowersForCutscene();
+    this.resetFightersPositionsAfterUltimate();
 
     const actorOrigin = f.position.clone();
     actorOrigin.y = 0;
@@ -1512,6 +1516,9 @@ export class CombatEngine {
     const enemy = this.fighters[f.side === 1 ? 1 : 0];
     if (!enemy || enemy.isKO || enemy.isSurrendered) return false;
 
+    this.clearBattlePowersForCutscene();
+    this.resetFightersPositionsAfterUltimate();
+
     const actorOrigin = f.position.clone();
     actorOrigin.y = 0;
     const targetOrigin = enemy.position.clone();
@@ -1860,6 +1867,7 @@ export class CombatEngine {
     }
     const f = this.fighters[cs.fighterSide - 1];
     this.clearPedroUltimateCutsceneVisuals();
+    this.resetFightersPositionsAfterUltimate();
 
     if (f) {
       f.clip = 'cast';
@@ -7850,6 +7858,83 @@ export class CombatEngine {
     soundSynth.playUltimateCue('whoosh');
   }
 
+  /**
+   * Immediately clears all active in-battle powers (projectiles, area fields, clones/summons,
+   * particles, slash bursts, orbiting metals, dimensional prisons, and lifted props) when a
+   * superattack cutscene begins so the stage is clean.
+   */
+  private clearBattlePowersForCutscene(): void {
+    this.vfx.clearAll();
+    this.resetArenaProps();
+    if (!this.fighters) return;
+    for (const f of this.fighters) {
+      this.clearOrbitingMetals(f);
+      if (f.maikePrisonMesh) {
+        this.scene.remove(f.maikePrisonMesh);
+        f.maikePrisonMesh = undefined;
+      }
+      if (f.maikeState) {
+        f.maikeState.trappedOpponent = null;
+        f.maikeState.portalTimer = 0;
+      }
+      f.meleeHitbox = null;
+      f.pendingTech = null;
+      f.pendingPropId = null;
+      f.focusedCloneId = null;
+      f.isCharging = false;
+      f.chargeTimer = 0;
+      f.lanceChargeProgress = 0;
+      f.activeTechniqueTimer = 0;
+      f.activeTechniqueLabel = null;
+      f.shieldTimer = 0;
+      f.metalShieldTimer = 0;
+      f.shadowArmorTimer = 0;
+      f.invisTimer = 0;
+      f.isLevitating = false;
+      f.targetAltitude = 0;
+      f.actionLockTimer = 0;
+      f.stunTimer = 0;
+      f.knockdownTimer = 0;
+      f.velocity.set(0, 0, 0);
+      f.airHeight = 0;
+      f.airVelY = 0;
+    }
+  }
+
+  /**
+   * Resets both fighters cleanly to standard grounded opposing positions in the arena center
+   * (zero lingering air height, velocity, or mid-air tilt).
+   */
+  private resetFightersPositionsAfterUltimate(): void {
+    if (!this.fighters) return;
+    const [f1, f2] = this.fighters;
+    const span = Math.min(3.4, Math.max(2.6, Math.min(Math.abs(this.arena.bounds.maxX), Math.abs(this.arena.bounds.maxZ)) - 4.5));
+
+    const resetOne = (f: FighterActor, x: number, yaw: number) => {
+      f.position.set(x, 0, 0);
+      f.velocity.set(0, 0, 0);
+      f.airHeight = 0;
+      f.airVelY = 0;
+      f.isLevitating = false;
+      f.targetAltitude = 0;
+      f.facingYaw = yaw;
+      f.meleeHitbox = null;
+      f.actionLockTimer = 0;
+      f.stunTimer = 0;
+      f.knockdownTimer = 0;
+      if (!f.isKO && !f.isSurrendered) {
+        f.clip = 'idle';
+        f.clipTime = 0;
+      }
+      f.rig.root.position.set(x, 0, 0);
+      f.rig.root.rotation.set(0, yaw, 0);
+      f.rig.pelvis.position.set(0, f.rig.basePelvisY, 0);
+    };
+
+    resetOne(f1, -span, Math.PI / 2);
+    resetOne(f2, span, -Math.PI / 2);
+  }
+
   private startSuperattackCutscene(attacker: FighterActor, defender: FighterActor): boolean {
     if (
       this.ultimateController.isActive() ||
@@ -7859,12 +7944,8 @@ export class CombatEngine {
       return false;
     }
 
-    attacker.meleeHitbox = null;
-    defender.meleeHitbox = null;
-    attacker.velocity.set(0, 0, 0);
-    defender.velocity.set(0, 0, 0);
-    attacker.actionLockTimer = 0;
-    defender.actionLockTimer = 0;
+    this.clearBattlePowersForCutscene();
+    this.resetFightersPositionsAfterUltimate();
 
     const clarkBroken =
       attacker.clarkState !== null &&
@@ -7953,12 +8034,8 @@ export class CombatEngine {
       return false;
     }
 
-    attacker.meleeHitbox = null;
-    defender.meleeHitbox = null;
-    attacker.velocity.set(0, 0, 0);
-    defender.velocity.set(0, 0, 0);
-    attacker.actionLockTimer = 0;
-    defender.actionLockTimer = 0;
+    this.clearBattlePowersForCutscene();
+    this.resetFightersPositionsAfterUltimate();
 
     const u2Def = Ultimate2System.getDefinition(attacker.student.id);
     const clarkBroken =

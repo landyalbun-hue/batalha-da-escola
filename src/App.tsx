@@ -53,6 +53,7 @@ import { CharacterCreatorModal } from './components/CharacterCreatorModal';
 import { CUSTOM_HERO_ID } from './data/customCharacterSystem';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { useAndroidApp, vibrateAndroid } from './hooks/useAndroidApp';
+import { StoryDuelRequest, StoryDuelResult } from './story/storyTypes';
 
 type ActiveModal =
   | null
@@ -110,6 +111,8 @@ export default function App() {
   const vsBackHandlerRef = useRef<(() => void) | null>(null);
   const [cutsceneChampionId, setCutsceneChampionId] = useState<string | null>(null);
   const [wishUnlockedMoves, setWishUnlockedMoves] = useState<string[]>([]);
+  const activeStoryDuelRef = useRef<StoryDuelRequest | null>(null);
+  const [lastStoryDuelResult, setLastStoryDuelResult] = useState<StoryDuelResult | null>(null);
 
   // Horizontal simulator enforcement on portrait viewports (e.g. Android phones held vertically)
   const [isPortraitViewport, setIsPortraitViewport] = useState<boolean>(
@@ -361,6 +364,22 @@ export default function App() {
 
       if (nextTournamentAfterMatch) {
         setTournament(nextTournamentAfterMatch);
+      }
+
+      // If this 3D combat duel originated from Story Mode, capture its result and return smoothly to Story Mode!
+      if (activeStoryDuelRef.current) {
+        const req = activeStoryDuelRef.current;
+        activeStoryDuelRef.current = null;
+        const protagonistWon = summary.winnerId === summary.p1Id;
+        setLastStoryDuelResult({
+          request: req,
+          winnerId: summary.winnerId,
+          protagonistWon,
+          reason: summary.reason,
+        });
+        window.setTimeout(() => {
+          setActiveModal('island_campus');
+        }, 1600);
       }
 
       // Automatically transition into the 3D Champion Cutscene & Pedido do Campeão when a tournament is won!
@@ -636,7 +655,8 @@ export default function App() {
   );
 
   const handleStartCampusDuel = useCallback(
-    (opponentId: string, arenaId: ArenaId) => {
+    (opponentId: string, arenaId: ArenaId, request?: StoryDuelRequest) => {
+      activeStoryDuelRef.current = request || null;
       setActiveModal(null);
       startDuel(activeStoryProtagonistId, opponentId, null, arenaId);
     },
@@ -1101,13 +1121,15 @@ export default function App() {
         />
       )}
 
-      {/* STORY MODE: YU-GI-OH GX TAG FORCE STYLE ISLAND MAP + 3D CLASSROOM & CAMPUS EXPLORATION */}
+      {/* STORY MODE: RPG ESCOLAR, VISUAL NOVEL & 3D CAMPUS EXPLORATION */}
       {activeModal === 'island_campus' && (
         <IslandCampusModal
           students={students}
           gameDay={gameDay}
           storyProtagonistId={activeStoryProtagonistId}
           isLandscapeForced={isLandscapeForced}
+          lastStoryDuelResult={lastStoryDuelResult}
+          onConsumeStoryDuelResult={() => setLastStoryDuelResult(null)}
           onChangeStoryProtagonist={setStoryProtagonistId}
           onClose={closeOverlaySmart}
           onAdvanceGameDay={handleAdvanceGameDay}

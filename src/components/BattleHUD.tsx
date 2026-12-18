@@ -14,7 +14,6 @@ import {
   FastForward,
   Flame,
   Home,
-  Lock,
   MapPin,
   Orbit,
   Pause,
@@ -47,6 +46,7 @@ import { getEquipmentById } from '../engine/maikeSystem';
 import { CLARK_GLASSES_LABELS, formatMassKg } from '../engine/clarkSystem';
 import { getVxClarkVictoryQuote } from '../engine/vxSystem';
 import { getUltimateDefinition, getUltimateUnlockLevel } from '../engine/ultimates/ultimateRegistry';
+import { getUltimate2Definition } from '../engine/ultimates/ultimate2Registry';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface BattleHUDProps {
@@ -478,63 +478,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
     );
   };
 
-  const renderUltimate2Button = (side: 1 | 2, snap: typeof p1) => {
-    const unlocked = Boolean(snap?.ultimate2Unlocked && !snap?.ultimate2Used);
-    const used = Boolean(snap?.ultimate2Used);
-    const canFire =
-      unlocked &&
-      hud?.phase === 'fighting' &&
-      !anyCutsceneActive &&
-      (snap?.hp ?? 0) > 0;
-    const color = snap?.colorHex || '#f59e0b';
-    const title = snap?.ultimate2Title || 'Despertar de Emergência';
-
-    if (used) {
-      return (
-        <button
-          type="button"
-          disabled
-          title={`${title} — Já utilizado nesta batalha`}
-          className="inline-flex shrink-0 items-center gap-1 border border-slate-800 bg-[#090d14] px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-wider text-slate-600 uppercase"
-        >
-          ULT II · USADO
-        </button>
-      );
-    }
-
-    if (unlocked) {
-      return (
-        <button
-          type="button"
-          disabled={!canFire}
-          onClick={() => onTriggerUltimate2?.(side)}
-          title={`Ativar Ultimate 2: ${title} (35% da Vida Máxima · Não consome energia da Ultimate 1)`}
-          className="inline-flex shrink-0 items-center gap-1 border-2 px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider text-white uppercase transition-transform hover:scale-105 active:scale-95 disabled:opacity-45"
-          style={{
-            borderColor: color,
-            backgroundColor: `${color}38`,
-            boxShadow: `0 0 12px ${color}88`,
-          }}
-        >
-          <Flame className="h-3 w-3" style={{ color }} />
-          ULT II
-        </button>
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        disabled
-        title={`Bloqueado: ${title} — Desbloqueia ao perder 1 barra inteira de vida (35% HP Máx)`}
-        className="inline-flex shrink-0 items-center gap-1 border border-slate-700/80 bg-[#0b1018] px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-wider text-slate-500 uppercase"
-      >
-        <Lock className="h-2.5 w-2.5 text-slate-500" />
-        ULT II
-      </button>
-    );
-  };
-
   const activeCutscene = hud?.possessionCutscene ?? null;
   const activeUltimate = hud?.ultimateCutscene?.active ? hud.ultimateCutscene : null;
   const anyCutsceneActive = Boolean(activeCutscene || activeUltimate);
@@ -780,9 +723,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 )}
               </div>
 
-              {/* Energy Gauge + Independent ULT II Button */}
+              {/* Energy Gauge */}
               <div className="mt-1 flex items-center gap-2">
-                {renderUltimate2Button(1, p1)}
                 <div className="h-1.5 flex-1 overflow-hidden border border-slate-700 bg-[#0d1218]">
                   <div
                     className="ml-auto h-full bg-sky-400"
@@ -903,7 +845,6 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 <div className="h-1.5 flex-1 overflow-hidden border border-slate-700 bg-[#0d1218]">
                   <div className="h-full bg-sky-400" style={{ width: `${p2EnPct}%` }} />
                 </div>
-                {renderUltimate2Button(2, p2)}
               </div>
 
               <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-[11px] text-slate-300">
@@ -1383,25 +1324,87 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
           )}
         </button>
 
-        {!dockCollapsed && onTriggerUltimate && !hud?.ultimateCutscene?.active && !hud?.possessionCutscene && (
+        {!dockCollapsed && (onTriggerUltimate || onTriggerUltimate2) && !hud?.ultimateCutscene?.active && !hud?.possessionCutscene && (
           <div className="mb-1.5 flex w-full max-w-6xl items-center justify-between gap-2">
             {([1, 2] as const).map((side) => {
               const stu = side === 1 ? p1Student : p2Student;
               const snap = side === 1 ? p1 : p2;
-              const ult = getUltimateDefinition(stu.id);
+              const isFighting = hud?.phase === 'fighting';
+
+              // Super Ataque 1 state
+              const ult1 = getUltimateDefinition(stu.id);
               const reqLv = getUltimateUnlockLevel(stu.id);
               const curLv = snap?.level ?? stu.level ?? 1;
-              const unlocked = curLv >= reqLv;
-              const enabled = stu.ultimateEnabled !== false;
-              const used = Boolean(snap?.ultimateUsed);
-              const isFighting = hud?.phase === 'fighting';
-              const ready = isFighting && unlocked && enabled && !used;
+              const u1Unlocked = curLv >= reqLv;
+              const u1Enabled = stu.ultimateEnabled !== false;
+              const u1Used = Boolean(snap?.ultimateUsed);
+              const u1Ready = isFighting && u1Unlocked && u1Enabled && !u1Used && Boolean(onTriggerUltimate);
 
-              const statusText = !enabled
+              // Super Ataque 2 (Despertar de Emergência) replaces Super Ataque 1 ONLY after losing the 1st health bar!
+              const ult2 = getUltimate2Definition(stu.id);
+              const u2Unlocked = Boolean(snap?.ultimate2Unlocked && !snap?.ultimate2Used);
+              const u2Used = Boolean(snap?.ultimate2Used);
+              const u2Ready = isFighting && u2Unlocked && (snap?.hp ?? 0) > 0 && Boolean(onTriggerUltimate2);
+
+              // Show Super Ataque 2 when unlocked (1st bar lost), or when already spent and U1 isn't ready
+              const showUlt2 = u2Unlocked || (u2Used && !u1Ready);
+
+              if (showUlt2) {
+                const u2Color = ult2.primaryColor || snap?.colorHex || '#f59e0b';
+                const u2StatusText = u2Used
+                  ? 'Super Ataque 2 · Já utilizado'
+                  : !isFighting
+                  ? 'Aguarde'
+                  : 'Ativar Super Ataque 2 · Despertar';
+
+                return (
+                  <button
+                    key={side}
+                    type="button"
+                    disabled={!u2Ready}
+                    onClick={() => onTriggerUltimate2?.(side)}
+                    title={`${stu.name} — ${ult2.title} (${u2StatusText})`}
+                    style={
+                      u2Ready
+                        ? {
+                            borderColor: u2Color,
+                            backgroundColor: `${u2Color}24`,
+                            boxShadow: `0 0 18px ${u2Color}66`,
+                          }
+                        : undefined
+                    }
+                    className={`flex min-w-0 flex-1 items-center gap-2 border-2 px-2.5 py-1.5 text-left transition-all ${
+                      side === 2 ? 'flex-row-reverse text-right' : ''
+                    } ${
+                      u2Ready
+                        ? 'text-white hover:brightness-125 active:scale-[0.99]'
+                        : 'cursor-not-allowed border-slate-800 bg-[#0c1119]/85 text-slate-500'
+                    }`}
+                  >
+                    <Flame
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: u2Ready ? u2Color : '#475569' }}
+                    />
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <div className="truncate font-display text-[11px] font-extrabold tracking-wide uppercase">
+                        ULT II · {stu.name} · {ult2.title}
+                      </div>
+                      <div
+                        className="truncate font-mono-num text-[10px] font-bold"
+                        style={{ color: u2Ready ? u2Color : undefined }}
+                      >
+                        {u2StatusText}
+                      </div>
+                    </div>
+                  </button>
+                );
+              }
+
+              const statusText = !u1Enabled
                 ? 'Desativado'
-                : !unlocked
+                : !u1Unlocked
                 ? `Requer Nv.${reqLv}`
-                : used
+                : u1Used
                 ? 'Já utilizado'
                 : !isFighting
                 ? 'Aguarde'
@@ -1411,36 +1414,36 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
                 <button
                   key={side}
                   type="button"
-                  disabled={!ready}
-                  onClick={() => onTriggerUltimate(side)}
-                  title={`${stu.name} — ${ult.title} (${statusText})`}
+                  disabled={!u1Ready}
+                  onClick={() => onTriggerUltimate?.(side)}
+                  title={`${stu.name} — ${ult1.title} (${statusText})`}
                   style={
-                    ready
+                    u1Ready
                       ? {
-                          borderColor: ult.primaryColor,
-                          boxShadow: `0 0 14px ${ult.primaryColor}44`,
+                          borderColor: ult1.primaryColor,
+                          boxShadow: `0 0 14px ${ult1.primaryColor}44`,
                         }
                       : undefined
                   }
                   className={`flex min-w-0 flex-1 items-center gap-2 border px-2.5 py-1.5 text-left transition-all ${
                     side === 2 ? 'flex-row-reverse text-right' : ''
                   } ${
-                    ready
+                    u1Ready
                       ? 'bg-[#101929]/95 text-white hover:brightness-125 active:scale-[0.99]'
                       : 'cursor-not-allowed border-slate-800 bg-[#0c1119]/85 text-slate-500'
                   }`}
                 >
                   <Sparkles
                     className="h-4 w-4 shrink-0"
-                    style={{ color: ready ? ult.primaryColor : '#475569' }}
+                    style={{ color: u1Ready ? ult1.primaryColor : '#475569' }}
                   />
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="truncate font-display text-[11px] font-bold tracking-wide uppercase">
-                      {stu.name} · {ult.title}
+                      {stu.name} · {ult1.title}
                     </div>
                     <div
                       className="truncate font-mono-num text-[10px] font-semibold"
-                      style={{ color: ready ? ult.primaryColor : undefined }}
+                      style={{ color: u1Ready ? ult1.primaryColor : undefined }}
                     >
                       {statusText}
                     </div>

@@ -1,0 +1,1264 @@
+# ACADEMIA NEXUS: ASCENSÃO DOS DESPERTOS
+
+## GRANDE ATUALIZAÇÃO DO MODO HISTÓRIA — RPG ESCOLAR E VISUAL NOVEL
+
+## 1. INSTRUÇÕES PRINCIPAIS
+
+Atualize diretamente o projeto existente da Academia Nexus: Ascensão dos Despertos.
+
+Não recrie o jogo do zero.
+
+Preserve os modelos 3D, personagens, poderes, skins, arenas, superataques, animações, sistemas de combate e demais modos existentes.
+
+Esta atualização deverá expandir principalmente o modo história, transformando-o em um RPG escolar com elementos de Visual Novel, simulação social, exploração e progressão de poderes.
+
+O mundo deverá funcionar de maneira dinâmica, permitindo que os alunos evoluam, desenvolvam relacionamentos, participem de campeonatos e realizem atividades independentemente das ações do jogador.
+
+## 2. ARQUIVO ZIP COM AS IMAGENS
+
+Será fornecido junto com este script o arquivo:
+
+Nexus_Visual_Novel_Pacote_Inicial.zip
+
+Esse ZIP contém imagens dos personagens, organizadas em pastas individuais identificadas pelos respectivos nomes.
+
+Utilize essas imagens como recursos visuais do sistema de diálogos.
+
+O pacote inicial contém os retratos dos personagens e as expressões já separadas de VX. Verifique quais expressões estão disponíveis e produza as variações restantes, utilizando os retratos originais como referência.
+
+Não substitua os rostos originais por personagens genéricos.
+
+Preserve rigorosamente:
+
+- Identidade facial.
+- Formato do cabelo.
+- Cor dos olhos.
+- Cor da pele.
+- Uniforme.
+- Acessórios.
+- Estilo artístico.
+- Características individuais.
+
+Cada imagem deverá ser associada ao ID correto do personagem.
+
+Não utilizar a mesma imagem para representar todas as emoções.
+
+## 3. SISTEMA DE DIÁLOGOS ESTILO VISUAL NOVEL
+
+Reformular completamente as conversas do modo história.
+
+Quando o jogador iniciar uma conversa com um aluno, deverá aparecer uma interface de Visual Novel.
+
+### Interface
+
+- Retrato do personagem acima da caixa de diálogo.
+- Nome do personagem.
+- Texto da conversa.
+- Animação de digitação.
+- Botão para avançar.
+- Botão para acelerar o texto.
+- Reprodução automática opcional.
+- Histórico de conversas.
+- Escolhas de respostas.
+- Indicadores discretos de relacionamento.
+- Transições suaves entre expressões.
+
+O cenário 3D atual deverá permanecer visível ao fundo.
+
+Aplicar um desfoque leve ou escurecimento durante conversas importantes.
+
+Quando houver dois ou mais personagens conversando, mostrar os retratos dos participantes, destacando aquele que estiver falando.
+
+O retrato dos personagens que não estiverem falando poderá ficar levemente escurecido.
+
+### Expressões obrigatórias
+
+Cada aluno deverá possuir pelo menos oito imagens individuais:
+
+1. neutro.png
+2. feliz.png
+3. irritado.png
+4. triste.png
+5. surpreso.png
+6. assustado.png
+7. confiante.png
+8. determinado.png
+
+As expressões deverão mudar automaticamente conforme a emoção de cada fala.
+
+Exemplo de estrutura de diálogo:
+
+{ "speaker": "VX", "expression": "confiante", "text": "Espero que você consiga acompanhar meu ritmo.", "relationshipChange": 2 }
+
+Cada fala deverá permitir configurar:
+
+- Personagem.
+- Expressão.
+- Texto.
+- Animação.
+- Efeito sonoro.
+- Alteração de amizade.
+- Alteração de romance.
+- Condições de desbloqueio.
+- Próximo diálogo.
+- Escolhas disponíveis.
+
+## 4. PERSONALIDADE INDIVIDUAL DOS ALUNOS
+
+Cada aluno deverá possuir uma personalidade própria que influencie seu comportamento.
+
+Criar atributos de personalidade:
+
+- Inteligência.
+- Coragem.
+- Disciplina.
+- Arrogância.
+- Empatia.
+- Timidez.
+- Competitividade.
+- Lealdade.
+- Sociabilidade.
+- Ambição.
+- Controle emocional.
+- Ciúmes.
+- Interesse acadêmico.
+
+Utilizar esses atributos para determinar:
+
+- Respostas durante conversas.
+- Comportamento nas aulas.
+- Escolha de amizades.
+- Formação de rivalidades.
+- Interesse em treinamentos.
+- Participação em torneios.
+- Aceitação de convites.
+- Comportamento em encontros.
+- Reações a vitórias e derrotas.
+- Desenvolvimento de relacionamentos.
+
+Os alunos não deverão responder todos da mesma maneira.
+
+Um personagem arrogante deverá reagir de maneira diferente de um personagem tímido ou gentil.
+
+## 5. SISTEMA DE AMIZADE
+
+Criar um sistema de relacionamento individual entre todos os alunos.
+
+A amizade deverá variar de -100 até 100.
+
+Classificação:
+
+- -100 até -51: inimigos.
+- -50 até -1: rivais.
+- 0 até 19: desconhecidos.
+- 20 até 39: conhecidos.
+- 40 até 59: amigos.
+- 60 até 79: grandes amigos.
+- 80 até 100: melhores amigos.
+
+Cada aluno deverá possuir uma pontuação de amizade independente com cada outro aluno.
+
+A amizade não deverá existir apenas entre o jogador e os personagens.
+
+Os NPCs também poderão desenvolver amizades entre si.
+
+### Ações que aumentam amizade
+
+- Conversar.
+- Treinar juntos.
+- Ajudar em missões.
+- Presentear.
+- Defender um colega.
+- Estudar juntos.
+- Participar de eventos.
+- Compartilhar refeições.
+- Comemorar vitórias.
+- Apoiar após derrotas.
+- Cumprir promessas.
+- Realizar atividades em dupla.
+
+### Ações que diminuem amizade
+
+- Insultar.
+- Trair a confiança.
+- Abandonar missões.
+- Descumprir promessas.
+- Humilhar durante conversas.
+- Agir contra os interesses do personagem.
+- Rejeitar repetidamente pedidos importantes.
+
+Evitar que o jogador consiga maximizar a amizade repetindo infinitamente o mesmo diálogo.
+
+Aplicar limites diários e redução de recompensas para atividades repetidas.
+
+### Benefícios da amizade
+
+Amigos poderão:
+
+- Convidar o jogador para atividades.
+- Oferecer missões exclusivas.
+- Compartilhar informações.
+- Ensinar técnicas.
+- Ajudar em combates.
+- Formar equipes.
+- Oferecer presentes.
+- Defender o jogador em conflitos.
+- Desbloquear cenas especiais.
+
+Preservar as amizades já estabelecidas nas histórias dos personagens, incluindo a amizade entre VX e Clark Kenny.
+
+## 6. SISTEMA DE RIVALIDADE
+
+Criar uma variável de rivalidade independente da amizade.
+
+Dois alunos poderão ser melhores amigos e, ao mesmo tempo, rivais competitivos.
+
+A rivalidade poderá surgir através de:
+
+- Resultados de torneios.
+- Disputas acadêmicas.
+- Diferenças de rank.
+- Desafios de combate.
+- Comparação de poderes.
+- Provocações.
+- Competições esportivas.
+
+Rivais poderão desafiar uns aos outros espontaneamente.
+
+Rivalidades amigáveis deverão incentivar treinamentos e evolução.
+
+Rivalidades negativas poderão gerar discussões, afastamentos e conflitos sociais.
+
+## 7. SISTEMA DE ROMANCE
+
+Adicionar rotas de romance opcionais com as personagens femininas adultas elegíveis.
+
+O romance deverá possuir uma pontuação independente da amizade.
+
+A amizade elevada não deverá garantir automaticamente um relacionamento romântico.
+
+Criar os seguintes atributos:
+
+- Amizade.
+- Interesse romântico.
+- Confiança.
+- Afinidade.
+- Comprometimento.
+- Compatibilidade.
+
+As personagens deverão possuir preferências, limites e personalidades diferentes.
+
+O jogador poderá escolher desenvolver uma amizade ou iniciar uma rota romântica.
+
+As personagens poderão aceitar, recusar ou encerrar relacionamentos conforme suas decisões e acontecimentos da história.
+
+### Estágios do romance
+
+- 0 a 19: sem interesse romântico.
+- 20 a 39: curiosidade e aproximação.
+- 40 a 59: interesse romântico.
+- 60 a 79: sentimentos desenvolvidos.
+- 80 a 89: possibilidade de declaração.
+- 90 a 100: relacionamento consolidado, mediante aceitação.
+
+O relacionamento não deverá começar automaticamente apenas por alcançar determinada pontuação.
+
+Deverá existir uma cena específica de declaração e uma resposta da personagem.
+
+### Expressões românticas
+
+Além das oito expressões normais, cada personagem feminina elegível deverá possuir pelo menos seis expressões adicionais:
+
+- apaixonada.png
+- corada.png
+- timida.png
+- enciumada.png
+- emocionada.png
+- carinhosa.png
+
+Essas imagens deverão ficar dentro de uma subpasta chamada romance.
+
+As expressões deverão manter total fidelidade ao rosto original da personagem.
+
+### Atividades românticas
+
+- Caminhar pela academia.
+- Estudar juntos.
+- Almoçar juntos.
+- Assistir ao pôr do sol.
+- Passear pela cidade.
+- Visitar a praia.
+- Trocar presentes.
+- Participar de festivais.
+- Conversar em locais tranquilos.
+- Apoiar a personagem em momentos difíceis.
+- Comemorar aniversários.
+- Participar de encontros especiais.
+
+Cada encontro deverá possuir escolhas de diálogo e consequências.
+
+## 8. ROTAS INDIVIDUAIS DE ROMANCE
+
+Cada personagem deverá possuir uma história romântica própria, sem reutilizar os mesmos diálogos apenas trocando nomes.
+
+Criar pelo menos seis capítulos individuais por rota, com eventos, escolhas, conflitos, desenvolvimento emocional e finais diferentes.
+
+### Helena Vasconcelos
+
+Tema: quebrando o gelo.
+
+Inicialmente reservada e difícil de se aproximar. O jogador deverá conquistar sua confiança respeitando seu espaço.
+
+Locais especiais: biblioteca, jardins e áreas tranquilas.
+
+### Luna Martins
+
+Tema: alguém que finalmente me enxerga.
+
+Sua história deverá envolver confiança, inseguranças e o desejo de ser compreendida.
+
+Locais especiais: jardins noturnos, corredores e pontos tranquilos da ilha.
+
+### Sofia Nakamura
+
+Tema: quem cuida de quem cuida dos outros.
+
+Sua rota deverá envolver empatia, apoio emocional e o equilíbrio entre ajudar os outros e cuidar de si mesma.
+
+Locais especiais: enfermaria, jardins e dormitórios.
+
+### Isadora Black
+
+Tema: sentimentos que não precisam ser lidos.
+
+Sua rota deverá explorar confiança, privacidade e a dificuldade de estabelecer conexões genuínas sendo uma telepata.
+
+Locais especiais: biblioteca e salas de estudo.
+
+### Bianca Reis
+
+Tema: liberdade ao seu lado.
+
+Uma rota envolvendo aventuras, exploração, espontaneidade e liberdade.
+
+Locais especiais: montanhas, praia e mirantes.
+
+### Vitória Campos
+
+Tema: além das barreiras.
+
+Uma história envolvendo proteção, confiança e vulnerabilidade emocional.
+
+Locais especiais: arena, jardins e pátio.
+
+### Alice Moura
+
+Tema: sentimentos que não são ilusões.
+
+Uma rota divertida, brincalhona e emocional.
+
+Alice poderá criar ilusões para surpreender o jogador, organizar encontros e realizar brincadeiras.
+
+Sua história deverá explorar a diferença entre ilusões e sentimentos verdadeiros.
+
+Locais especiais: cerejeira, pátio, festivais e jardins.
+
+### Clara Fernandes
+
+Tema: sentimentos que florescem.
+
+Uma história tranquila envolvendo natureza, crescimento pessoal e companheirismo.
+
+Locais especiais: estufa, floresta e jardins.
+
+### Aurora Klein
+
+Tema: a gravidade da aproximação.
+
+Sua rota começará com desafios intelectuais, competições acadêmicas e respeito mútuo.
+
+A rivalidade poderá evoluir gradualmente para interesse romântico.
+
+Locais especiais: laboratório, biblioteca e observatório.
+
+### Maya Oliveira
+
+Tema: a frequência do coração.
+
+Uma história envolvendo música, expressão emocional e momentos compartilhados.
+
+Locais especiais: sala de música, festivais e praia.
+
+### Yumi Tanaka
+
+Tema: encontros inesperados.
+
+Uma rota dinâmica com aventuras, surpresas e visitas a diferentes lugares da ilha.
+
+Locais especiais: cidade, praia e pontos de exploração.
+
+### Serena Valente
+
+Tema: uma luz nos dias difíceis.
+
+Uma história envolvendo apoio emocional, esperança e superação.
+
+Locais especiais: jardins, praia e mirantes.
+
+### Naomi Silva
+
+Tema: ser aceita como realmente é.
+
+Sua rota deverá explorar identidade, confiança e aceitação pessoal.
+
+Locais especiais: laboratório, floresta e áreas tranquilas.
+
+### Estrutura das rotas
+
+Capítulo 1: primeiro contato.
+
+Capítulo 2: aproximação.
+
+Capítulo 3: descoberta de interesses pessoais.
+
+Capítulo 4: conflito individual.
+
+Capítulo 5: desenvolvimento da confiança.
+
+Capítulo 6: declaração e decisão.
+
+Após concluir a rota, continuar oferecendo eventos de relacionamento.
+
+Criar finais positivos, finais de amizade e finais de afastamento.
+
+Não obrigar o jogador a seguir uma rota romântica.
+
+## 9. SISTEMA DE CALENDÁRIO
+
+Criar um calendário funcional dentro do modo história.
+
+O calendário deverá registrar:
+
+- Dia atual.
+- Semana.
+- Mês.
+- Horário.
+- Dia da semana.
+- Próximos torneios.
+- Aulas programadas.
+- Missões disponíveis.
+- Eventos sociais.
+- Aniversários.
+- Encontros marcados.
+- Festivais.
+- Compromissos.
+
+O tempo deverá avançar conforme as atividades realizadas.
+
+Conversas rápidas poderão consumir poucos minutos.
+
+Treinamentos, aulas, missões e encontros deverão consumir períodos maiores.
+
+O jogador poderá consultar o calendário a qualquer momento.
+
+## 10. ROTINA DIÁRIA DA ACADEMIA
+
+Implementar uma rotina escolar funcional.
+
+07:00–08:00: café da manhã e socialização.
+
+08:00–10:00: aulas teóricas.
+
+10:00–12:00: aulas práticas.
+
+12:00–14:00: almoço e tempo livre.
+
+14:00–17:00: missões e exploração.
+
+17:00–19:00: treinamentos individuais ou em grupo.
+
+19:00–22:00: eventos sociais, estudos, amizades e encontros.
+
+22:00 em diante: descanso e atividades noturnas permitidas.
+
+Os alunos deverão circular pelos locais da academia conforme suas rotinas.
+
+Não manter todos os personagens permanentemente no mesmo lugar.
+
+Cada aluno poderá possuir uma rotina personalizada conforme sua personalidade.
+
+Alunos disciplinados deverão frequentar mais aulas.
+
+Alunos competitivos deverão treinar com maior frequência.
+
+Alunos sociáveis deverão participar mais de atividades em grupo.
+
+## 11. SISTEMA DE AULAS
+
+Adicionar aulas que realmente contribuam para a evolução dos personagens.
+
+### Disciplinas
+
+- Teoria dos poderes.
+- Controle de energia.
+- Combate corpo a corpo.
+- Estratégia de combate.
+- Controle emocional.
+- Resistência física.
+- Técnicas defensivas.
+- Técnicas ofensivas.
+- História dos despertos.
+- Pesquisa e desenvolvimento de poderes.
+- Trabalho em equipe.
+- Primeiros socorros.
+
+### Recompensas sugeridas
+
+Aula teórica:
+
+- 100 XP.
+- 5 pontos de conhecimento.
+
+Aula prática:
+
+- 200 XP.
+- 3 pontos de conhecimento.
+- Experiência de domínio do poder.
+
+Treinamento individual:
+
+- 150 XP.
+- 1 ponto de conhecimento.
+- Evolução dos atributos treinados.
+
+Estudo em dupla:
+
+- 100 XP.
+- 5 pontos de conhecimento.
+- Aumento de amizade.
+
+Os NPCs também deverão receber essas recompensas ao participar das atividades.
+
+Não limitar a progressão ao personagem controlado pelo jogador.
+
+## 12. SISTEMA DE CONHECIMENTO
+
+Criar um atributo de conhecimento independente do nível.
+
+O conhecimento deverá representar o entendimento teórico e técnico dos poderes.
+
+Dividir o conhecimento em categorias:
+
+- Conhecimento geral.
+- Conhecimento do próprio poder.
+- Conhecimento de combate.
+- Conhecimento estratégico.
+- Conhecimento científico.
+- Conhecimento sobre outros poderes.
+
+O conhecimento deverá influenciar:
+
+- Precisão dos ataques.
+- Controle dos poderes.
+- Eficiência energética.
+- Capacidade de desenvolver técnicas.
+- Inteligência artificial de combate.
+- Identificação de fraquezas.
+- Aprendizado de novas habilidades.
+- Promoção acadêmica.
+
+Um personagem poderá possuir um nível elevado, mas pouco conhecimento técnico.
+
+Outro personagem poderá possuir um nível menor e utilizar seu poder com maior eficiência.
+
+Não permitir que o conhecimento altere indevidamente o dano fixo dos superataques existentes.
+
+## 13. SISTEMA DE EXPERIÊNCIA E NÍVEIS
+
+Preservar a progressão de nível existente no jogo.
+
+Integrar as novas fontes de experiência.
+
+Recompensas iniciais sugeridas:
+
+- Aula teórica: 100 XP.
+- Aula prática: 200 XP.
+- Treinamento: 150 XP.
+- Missão fácil: 250 XP.
+- Missão intermediária: 500 XP.
+- Missão difícil: 800 XP.
+- Missão de elite: 2.000 XP.
+- Vitória em partida de torneio: 1.500 XP.
+- Campeão do torneio: 5.000 XP adicionais.
+
+Adaptar esses valores à curva de experiência já existente, evitando progressão excessivamente rápida.
+
+Todos os alunos deverão possuir progressão individual.
+
+Registrar:
+
+- Nível.
+- Experiência atual.
+- Experiência necessária.
+- Conhecimento.
+- Domínio do poder.
+- Técnicas desbloqueadas.
+- Rank acadêmico.
+- Histórico de treinamento.
+- Vitórias e derrotas.
+
+## 14. SISTEMA DE RANK ACADÊMICO
+
+Criar um sistema de classificação independente da raridade dos poderes.
+
+Os ranks serão:
+
+F, E, D, C, B, A, S, SS, SSS e EX.
+
+Requisitos mínimos sugeridos:
+
+Rank F: nível 1.
+
+Rank E: nível 5.
+
+Rank D: nível 10.
+
+Rank C: nível 20.
+
+Rank B: nível 30.
+
+Rank A: nível 40.
+
+Rank S: nível 50.
+
+Rank SS: nível 65.
+
+Rank SSS: nível 80.
+
+Rank EX: nível 100.
+
+Alcançar o nível mínimo não deverá garantir automaticamente a promoção.
+
+A promoção deverá considerar:
+
+- Nível.
+- Conhecimento.
+- Domínio do poder.
+- Desempenho em torneios.
+- Missões concluídas.
+- Avaliações acadêmicas.
+- Testes de promoção.
+
+Um aluno com poder comum poderá alcançar o rank EX.
+
+Um aluno com poder mítico poderá permanecer em um rank baixo caso não desenvolva suas capacidades.
+
+Não confundir rank acadêmico com raridade do poder.
+
+## 15. DESBLOQUEIO DE NOVAS TÉCNICAS
+
+Criar um sistema de aprendizado de técnicas individuais.
+
+As técnicas deverão respeitar a natureza do poder de cada personagem.
+
+Requisitos possíveis:
+
+- Nível mínimo.
+- Conhecimento mínimo.
+- Domínio do poder.
+- Rank acadêmico.
+- Treinamentos específicos.
+- Missões especiais.
+- Aprovação de professores.
+- Conquistas em torneios.
+
+Exemplo de estrutura:
+
+{ "techniqueId": "vx_elemental_combo", "characterId": "vx", "requiredLevel": 20, "requiredKnowledge": 100, "requiredMastery": 35, "requiredRank": "C", "unlocked": false }
+
+Preservar os requisitos originais das técnicas e transformações já existentes.
+
+Não desbloquear antecipadamente evoluções que possuam níveis específicos.
+
+As novas técnicas deverão possuir animações, efeitos, colisões, danos, tempos de recarga e comportamento de IA próprios.
+
+## 16. SISTEMA DE TORNEIOS PERIÓDICOS
+
+A Academia Nexus deverá organizar campeonatos a cada 15 dias dentro do modo história.
+
+Calendário inicial:
+
+Dia 15: Torneio dos Novatos.
+
+Dia 30: Campeonato Acadêmico.
+
+Dia 45: Torneio dos Despertos.
+
+Dia 60: Campeonato de Elite.
+
+Dia 75: Torneio dos Mestres.
+
+Dia 90: Grande Campeonato Nexus.
+
+Após o dia 90, continuar realizando campeonatos periodicamente.
+
+### Funcionamento
+
+- Anunciar o campeonato com antecedência.
+- Abrir inscrições.
+- Exibir os participantes.
+- Gerar o chaveamento.
+- Realizar sorteios.
+- Organizar combates eliminatórios.
+- Exibir resultados.
+- Atualizar o ranking.
+- Entregar recompensas.
+- Registrar o campeão.
+
+Utilizar o sistema de combate 3D existente.
+
+Permitir que o jogador:
+
+- Participe do torneio.
+- Assista aos combates.
+- Consulte o chaveamento.
+- Acompanhe seus amigos.
+- Analise os resultados.
+- Consulte o histórico dos campeões.
+
+O torneio deverá acontecer mesmo que o jogador não participe.
+
+Os resultados dos combates entre NPCs deverão ser calculados utilizando seus atributos, poderes, inteligência, técnicas e níveis.
+
+Não escolher vencedores de maneira puramente aleatória.
+
+### Recompensas
+
+- Experiência.
+- Conhecimento.
+- Pontos de classificação.
+- Reputação.
+- Possibilidade de promoção.
+- Desbloqueio de técnicas.
+- Troféus.
+- Títulos.
+- Reconhecimento dos demais alunos.
+
+Criar uma cerimônia de premiação após cada campeonato.
+
+Adicionar diálogos de comemoração, frustração, surpresa e rivalidade conforme os resultados.
+
+## 17. RANKING DOS ALUNOS
+
+Criar um menu de classificação geral da academia.
+
+Exibir:
+
+- Posição.
+- Retrato.
+- Nome.
+- Poder.
+- Nível.
+- Rank acadêmico.
+- Pontos de classificação.
+- Vitórias.
+- Derrotas.
+- Torneios vencidos.
+- Missões concluídas.
+- Conhecimento.
+- Domínio do poder.
+
+O ranking deverá mudar dinamicamente conforme os acontecimentos.
+
+Criar também classificações específicas:
+
+- Melhores combatentes.
+- Melhores estudantes.
+- Maior domínio de poder.
+- Alunos mais ativos.
+- Campeões de torneios.
+
+## 18. MAPA EXPLORÁVEL DA ILHA
+
+Expandir o mapa existente do modo história.
+
+Adicionar pontos interativos para:
+
+- Academia.
+- Salas de aula.
+- Biblioteca.
+- Laboratório.
+- Enfermaria.
+- Refeitório.
+- Dormitórios.
+- Pátio.
+- Arena.
+- Academia de treinamento físico.
+- Jardim.
+- Cerejeira.
+- Floresta.
+- Montanhas.
+- Cavernas.
+- Cidade.
+- Lojas.
+- Praia.
+- Mirantes.
+- Áreas de treinamento avançado.
+
+Cada local deverá possuir atividades próprias.
+
+Ao selecionar um local, mostrar:
+
+- Personagens presentes.
+- Horário de funcionamento.
+- Missões disponíveis.
+- Eventos ativos.
+- Atividades possíveis.
+- Tempo de deslocamento.
+
+Os personagens deverão mudar de localização conforme o horário e seus compromissos.
+
+## 19. SISTEMA DE MISSÕES
+
+Criar missões espalhadas pelo mapa.
+
+Adicionar um mural de missões na academia.
+
+### Categorias
+
+- Missões principais.
+- Missões secundárias.
+- Missões acadêmicas.
+- Missões de treinamento.
+- Missões de exploração.
+- Missões de amizade.
+- Missões de relacionamento.
+- Missões individuais de personagens.
+- Missões em equipe.
+- Missões recorrentes.
+
+### Dificuldades
+
+F, E, D, C, B, A, S, SS, SSS e EX.
+
+Cada missão deverá possuir:
+
+- Nome.
+- Descrição.
+- Localização.
+- Objetivos.
+- Personagem responsável.
+- Dificuldade.
+- Requisitos.
+- Prazo, quando necessário.
+- Recompensas.
+- Consequências.
+- Estado de progresso.
+
+### Exemplos
+
+Missão: treinamento em dupla.
+
+Objetivo: realizar uma sessão de treinamento com outro aluno.
+
+Recompensa: experiência, domínio do poder e amizade.
+
+Missão: pesquisa elemental.
+
+Objetivo: coletar informações e estudar diferentes manifestações de poderes elementais.
+
+Recompensa: experiência e conhecimento.
+
+Missão: exploração da floresta.
+
+Objetivo: explorar pontos determinados do mapa.
+
+Recompensa: experiência e descoberta de locais.
+
+Missão: ajudar um colega.
+
+Objetivo: conversar com um aluno e ajudá-lo a resolver um problema pessoal.
+
+Recompensa: amizade e desbloqueio de novos diálogos.
+
+## 20. MISSÕES REALIZADAS PELOS NPCs
+
+Os demais alunos deverão poder realizar missões independentemente do jogador.
+
+Cada aluno deverá avaliar:
+
+- Dificuldade.
+- Rank exigido.
+- Nível recomendado.
+- Recompensas.
+- Afinidade com a atividade.
+- Disponibilidade.
+- Possíveis companheiros.
+- Risco da missão.
+
+Os NPCs poderão formar equipes entre si.
+
+Após concluir uma missão, deverão receber experiência, conhecimento e recompensas.
+
+O jogador poderá encontrar alunos retornando de missões e conversar sobre os acontecimentos.
+
+Criar um histórico das missões realizadas por cada personagem.
+
+## 21. SIMULAÇÃO DINÂMICA DA VIDA DOS ALUNOS
+
+Implementar um sistema de simulação social e acadêmica.
+
+A cada dia, os alunos deverão tomar decisões baseadas em suas personalidades.
+
+Possíveis atividades:
+
+- Frequentar aulas.
+- Estudar.
+- Treinar.
+- Descansar.
+- Conversar.
+- Fazer amizades.
+- Desenvolver rivalidades.
+- Realizar missões.
+- Participar de torneios.
+- Aprender técnicas.
+- Formar equipes.
+- Visitar locais.
+- Participar de eventos.
+
+O mundo não deverá depender exclusivamente do jogador para evoluir.
+
+Exemplo:
+
+Enquanto o jogador realiza uma missão na floresta, VX e Clark poderão treinar juntos, Alice poderá conversar com outros alunos e Aurora poderá estudar no laboratório.
+
+Todos deverão receber os benefícios correspondentes às atividades realizadas.
+
+A simulação deverá ocorrer por blocos de tempo, evitando processamento constante desnecessário.
+
+## 22. SISTEMA DE REPUTAÇÃO
+
+Criar uma reputação geral do jogador dentro da academia.
+
+A reputação deverá ser influenciada por:
+
+- Resultados de torneios.
+- Missões concluídas.
+- Comportamento social.
+- Desempenho acadêmico.
+- Rank.
+- Ajudar outros alunos.
+- Conquistas.
+- Respeito aos compromissos.
+
+Classificações sugeridas:
+
+- Desconhecido.
+- Reconhecido.
+- Respeitado.
+- Popular.
+- Admirado.
+- Referência acadêmica.
+- Lenda da Academia Nexus.
+
+A reputação deverá alterar diálogos, convites, oportunidades e reações dos personagens.
+
+Não obrigar todos os alunos a gostar do jogador apenas porque ele possui uma reputação elevada.
+
+## 23. SISTEMA DE EVENTOS DINÂMICOS
+
+Criar acontecimentos que possam ocorrer durante a rotina.
+
+Exemplos:
+
+- Convite para treinamento.
+- Discussão entre colegas.
+- Desafio de combate.
+- Festa de aniversário.
+- Festival acadêmico.
+- Competição de conhecimentos.
+- Encontro na praia.
+- Sessão de estudos.
+- Pedido de ajuda.
+- Celebração após torneios.
+- Reconciliação entre amigos.
+- Desenvolvimento de rivalidades.
+- Convites românticos.
+- Descoberta de uma nova técnica.
+
+Os eventos deverão possuir condições de ativação.
+
+Evitar repetir constantemente os mesmos acontecimentos.
+
+Registrar os eventos já concluídos.
+
+## 24. MENU DO MODO HISTÓRIA
+
+Criar uma interface organizada contendo:
+
+- Continuar história.
+- Mapa da ilha.
+- Calendário.
+- Missões.
+- Relacionamentos.
+- Perfil do jogador.
+- Conhecimento.
+- Técnicas.
+- Ranking acadêmico.
+- Torneios.
+- Histórico de eventos.
+- Inventário.
+- Configurações.
+
+Exibir no painel principal:
+
+- Dia atual.
+- Horário.
+- Localização.
+- Nível.
+- Rank.
+- Experiência.
+- Energia.
+- Próxima atividade.
+- Próximo torneio.
+
+Manter a identidade visual preta e dourada da Academia Nexus.
+
+## 25. MENU DE RELACIONAMENTOS
+
+Criar uma tela específica para consultar os relacionamentos.
+
+Cada personagem deverá possuir:
+
+- Retrato.
+- Nome.
+- Personalidade.
+- Amizade.
+- Rivalidade.
+- Confiança.
+- Interesse romântico, quando aplicável.
+- Última interação.
+- Informações descobertas.
+- Atividades disponíveis.
+
+Permitir selecionar um personagem para visualizar seu perfil detalhado.
+
+Não revelar automaticamente todos os gostos, segredos e preferências.
+
+Essas informações deverão ser descobertas através da convivência.
+
+## 26. SISTEMA DE ESCOLHAS E CONSEQUÊNCIAS
+
+Os diálogos deverão oferecer escolhas reais.
+
+Exemplo:
+
+Clark convida o jogador para treinar.
+
+Opção 1: aceitar o treinamento.
+
+Consequência: experiência e aumento de amizade.
+
+Opção 2: recusar educadamente.
+
+Consequência: nenhuma penalidade significativa.
+
+Opção 3: provocar Clark e propor um combate.
+
+Consequência: aumento de rivalidade e possível desafio.
+
+Opção 4: aceitar, mas marcar outro horário.
+
+Consequência: compromisso adicionado ao calendário.
+
+As escolhas deverão alterar variáveis e desbloquear acontecimentos futuros.
+
+Evitar escolhas que mudem apenas uma frase sem produzir consequências quando a decisão for importante.
+
+## 27. SISTEMA DE ENERGIA E DESCANSO
+
+Adicionar energia diária para equilibrar as atividades.
+
+Energia máxima inicial: 100.
+
+Custos sugeridos:
+
+- Conversa rápida: 0 a 2.
+- Aula teórica: 5.
+- Aula prática: 10.
+- Treinamento intenso: 15.
+- Missão fácil: 10.
+- Missão difícil: 25.
+- Encontro: 5.
+- Combate de torneio: 15.
+
+Dormir deverá recuperar energia.
+
+Refeições e descanso poderão recuperar parcialmente.
+
+Energia baixa deverá influenciar o desempenho e a disponibilidade para atividades intensas.
+
+Aplicar o sistema de forma equilibrada, sem impedir excessivamente a exploração.
+
+## 28. ORGANIZAÇÃO DAS IMAGENS
+
+Utilizar as pastas do ZIP fornecido.
+
+Padronizar os arquivos seguindo esta estrutura:
+
+assets/visual_novel/personagens/
+
+Dentro de cada pasta individual:
+
+- neutro.png
+- feliz.png
+- irritado.png
+- triste.png
+- surpreso.png
+- assustado.png
+- confiante.png
+- determinado.png
+
+Para personagens femininas elegíveis:
+
+romance/
+
+- apaixonada.png
+- corada.png
+- timida.png
+- enciumada.png
+- emocionada.png
+- carinhosa.png
+
+Utilizar um manifesto JSON para associar os arquivos aos IDs dos personagens.
+
+Exemplo:
+
+{ "characterId": "vx", "displayName": "VX", "expressions": { "neutral": "vx/neutro.png", "happy": "vx/feliz.png", "angry": "vx/irritado.png", "sad": "vx/triste.png", "surprised": "vx/surpreso.png", "scared": "vx/assustado.png", "confident": "vx/confiante.png", "determined": "vx/determinado.png" } }
+
+Adaptar os caminhos aos nomes reais das pastas do ZIP.
+
+Caso alguma expressão ainda não exista, registrar a pendência e utilizar temporariamente o retrato neutro.
+
+Não considerar uma expressão concluída apenas porque o sistema possui uma imagem substituta.
+
+## 29. SISTEMA DE SALVAMENTO
+
+Salvar permanentemente:
+
+- Dia e horário.
+- Localização.
+- Nível do jogador.
+- Experiência.
+- Conhecimento.
+- Rank.
+- Energia.
+- Técnicas desbloqueadas.
+- Amizades.
+- Rivalidades.
+- Relacionamentos.
+- Rotas românticas.
+- Escolhas realizadas.
+- Missões.
+- Inventário.
+- Histórico de torneios.
+- Ranking.
+- Progressão individual dos NPCs.
+- Eventos concluídos.
+- Compromissos futuros.
+
+Criar salvamento automático:
+
+- Após concluir aulas.
+- Após missões.
+- Após combates.
+- Após decisões importantes.
+- Após torneios.
+- Ao dormir.
+- Ao sair do modo história.
+
+Preservar a compatibilidade com os dados de salvamento anteriores sempre que possível.
+
+## 30. OTIMIZAÇÃO PARA ANDROID
+
+O jogo deverá permanecer otimizado para celulares.
+
+Implementar:
+
+- Carregamento de retratos sob demanda.
+- Cache limitado de imagens.
+- Compactação de texturas.
+- Liberação de imagens não utilizadas.
+- Simulação dos NPCs por blocos de tempo.
+- Carregamento assíncrono.
+- Limitação de personagens renderizados simultaneamente.
+- Reutilização de objetos.
+- Configurações gráficas ajustáveis.
+
+Não carregar todas as expressões de todos os personagens simultaneamente.
+
+Carregar apenas as imagens necessárias para a conversa atual.
+
+Os sistemas sociais deverão funcionar sem prejudicar o desempenho dos combates 3D.
+
+## 31. TESTES OBRIGATÓRIOS
+
+Antes de concluir a atualização, verificar:
+
+- O modo história abre corretamente.
+- Os retratos aparecem acima dos diálogos.
+- As expressões mudam conforme as falas.
+- As escolhas alteram os relacionamentos.
+- As amizades são individuais.
+- Os NPCs desenvolvem relações entre si.
+- As rotas românticas possuem histórias diferentes.
+- As expressões românticas funcionam.
+- O calendário avança corretamente.
+- Os alunos recebem experiência após as aulas.
+- O conhecimento é atualizado.
+- Os alunos evoluem independentemente do jogador.
+- Os torneios acontecem nos dias programados.
+- O chaveamento funciona.
+- Os resultados atualizam o ranking.
+- Os ranks podem evoluir de F até EX.
+- As técnicas são desbloqueadas corretamente.
+- As missões aparecem no mapa.
+- Os NPCs realizam missões.
+- Os eventos possuem consequências.
+- O salvamento funciona.
+- Os demais modos permanecem funcionando.
+- Os personagens e poderes anteriores foram preservados.
+
+## 32. ENTREGA FINAL
+
+Implementar todos esses sistemas dentro do projeto original.
+
+Não entregar apenas imagens, demonstrações de interface ou descrições conceituais.
+
+Entregar:
+
+- Código-fonte atualizado.
+- Modo história funcional.
+- Sistema de Visual Novel.
+- Imagens organizadas.
+- Sistema de amizade e rivalidade.
+- Rotas de romance.
+- Calendário.
+- Rotina escolar.
+- Sistema de conhecimento.
+- Progressão individual dos alunos.
+- Sistema de torneios.
+- Ranking de F até EX.
+- Sistema de missões.
+- Mapa interativo.
+- Sistema de eventos.
+- Sistema de salvamento.
+- APK atualizado e instalável.
+
+Utilizar o processo original de compilação do projeto, garantindo compatibilidade com Android 14.
+
+Verificar o alinhamento, a assinatura digital e a instalação do APK.
+
+Não afirmar que funcionalidades foram implementadas ou testadas sem realmente executar essas etapas.
+
+O objetivo final é criar uma academia viva, onde cada aluno possui sua própria personalidade, rotina, relacionamentos, história e evolução, tornando cada campanha diferente das anteriores.

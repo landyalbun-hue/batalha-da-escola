@@ -94,10 +94,10 @@ function capturePose(rig: ArticulatedCharacterRig): SavedRigPose {
 }
 
 function restorePose(rig: ArticulatedCharacterRig, snap: SavedRigPose): void {
-  rig.root.position.copy(snap.pos);
+  rig.root.position.set(snap.pos.x, 0, snap.pos.z);
   rig.root.rotation.set(0, snap.rotY, 0);
   rig.root.visible = snap.visible;
-  rig.pelvis.position.set(0, snap.pelvisY, 0);
+  rig.pelvis.position.set(0, rig.basePelvisY, 0);
   rig.pelvis.rotation.set(0, 0, 0);
   rig.torso.rotation.set(0, 0, 0);
   rig.neck.rotation.set(0, 0, 0);
@@ -151,6 +151,8 @@ export class UltimateCinematicController {
 
   private flashAlpha = 0;
   private speedLinesAlpha = 0;
+  private phaseStartAttackerY = 0;
+  private phaseStartDefenderY = 0;
 
   constructor(
     scene: THREE.Scene,
@@ -220,26 +222,28 @@ export class UltimateCinematicController {
     this.savedAttackerPose = capturePose(attacker.rig);
     this.savedDefenderPose = capturePose(defender.rig);
 
-    // Establish clean cinematic stage geometry centered inside arena bounds
-    const mid = _vTmp1.addVectors(attacker.pos, defender.pos).multiplyScalar(0.5);
-    const maxStageCenter = Math.max(2.0, arenaRadius - 5.2);
-    const midLen = Math.hypot(mid.x, mid.z);
-    if (midLen > maxStageCenter) {
-      mid.x = (mid.x / midLen) * maxStageCenter;
-      mid.z = (mid.z / midLen) * maxStageCenter;
-    }
-    mid.y = 0;
+    // Always reset BOTH fighters cleanly to grounded opposing center-arena positions (y = 0)
+    const stageHalfSpan = Math.min(3.4, Math.max(2.6, arenaRadius - 4.5));
+    const atkX = attacker.side === 1 ? -stageHalfSpan : stageHalfSpan;
+    const defX = defender.side === 1 ? -stageHalfSpan : stageHalfSpan;
+    this.attackerOrigin.set(atkX, 0, 0);
+    this.defenderOrigin.set(defX, 0, 0);
 
-    this.forwardDir.set(defender.pos.x - attacker.pos.x, 0, defender.pos.z - attacker.pos.z);
-    if (this.forwardDir.lengthSq() < 0.01) {
-      this.forwardDir.set(attacker.side === 1 ? 1 : -1, 0, 0);
-    } else {
-      this.forwardDir.normalize();
-    }
+    this.forwardDir.set(defX - atkX, 0, 0).normalize();
     this.rightDir.crossVectors(_upVec, this.forwardDir).normalize();
 
-    this.attackerOrigin.copy(mid).addScaledVector(this.forwardDir, -3.2);
-    this.defenderOrigin.copy(mid).addScaledVector(this.forwardDir, 3.2);
+    // Immediately ground and orient both rigs so neither starts floating from prior combat jumps
+    const aYaw = Math.atan2(this.forwardDir.x, this.forwardDir.z);
+    attacker.pos.copy(this.attackerOrigin);
+    defender.pos.copy(this.defenderOrigin);
+    attacker.rig.root.position.copy(this.attackerOrigin);
+    attacker.rig.root.rotation.set(0, aYaw, 0);
+    attacker.rig.pelvis.position.set(0, attacker.rig.basePelvisY, 0);
+    defender.rig.root.position.copy(this.defenderOrigin);
+    defender.rig.root.rotation.set(0, aYaw + Math.PI, 0);
+    defender.rig.pelvis.position.set(0, defender.rig.basePelvisY, 0);
+    this.phaseStartAttackerY = 0;
+    this.phaseStartDefenderY = 0;
 
     // Initialize dedicated camera, transformation, and quality-scaled VFX controllers
     this.cameraController.captureAndInit(
@@ -312,9 +316,11 @@ export class UltimateCinematicController {
       this.audioController.setArenaSilence(this.elapsed >= 1.2 && this.elapsed < 14.0);
     }
 
-    // Phase entry triggers (SFX + subtle accent flash)
+    // Phase entry triggers (capture grounded/airborne height + SFX + subtle accent flash)
     if (phaseIndex !== this.lastPhaseIndex) {
       this.lastPhaseIndex = phaseIndex;
+      this.phaseStartAttackerY = Math.max(0, this.attacker.rig.root.position.y);
+      this.phaseStartDefenderY = Math.max(0, this.defender.rig.root.position.y);
       if (phase.sfx) {
         const bypassSilence = def.visualKey === 'maya_requiem' && this.elapsed >= 14.0;
         this.audioController.playCue(phase.sfx, bypassSilence);
@@ -585,17 +591,19 @@ export class UltimateCinematicController {
 
     if (this.attacker && this.savedAttackerPose) {
       restorePose(this.attacker.rig, this.savedAttackerPose);
-      if (keepPostImpactSeparation) {
-        this.attacker.pos.copy(this.attackerOrigin);
-        this.attacker.rig.root.position.copy(this.attackerOrigin);
-      }
+      const aYaw = Math.atan2(this.forwardDir.x, this.forwardDir.z);
+      this.attacker.pos.copy(this.attackerOrigin);
+      this.attacker.pos.y = 0;
+      this.attacker.rig.root.position.copy(this.attackerOrigin);
+      this.attacker.rig.root.rotation.set(0, aYaw, 0);
     }
     if (this.defender && this.savedDefenderPose) {
       restorePose(this.defender.rig, this.savedDefenderPose);
-      if (keepPostImpactSeparation) {
-        this.defender.pos.copy(this.defenderOrigin);
-        this.defender.rig.root.position.copy(this.defenderOrigin);
-      }
+      const dYaw = Math.atan2(-this.forwardDir.x, -this.forwardDir.z);
+      this.defender.pos.copy(this.defenderOrigin);
+      this.defender.pos.y = 0;
+      this.defender.rig.root.position.copy(this.defenderOrigin);
+      this.defender.rig.root.rotation.set(0, dYaw, 0);
     }
 
     this.active = false;
@@ -621,30 +629,41 @@ export class UltimateCinematicController {
     const aRig = this.attacker.rig;
     const dRig = this.defender.rig;
 
-    // 1. World positioning along cinematic stage
+    // 1. World positioning along cinematic stage — strictly grounded (y = 0) unless levitation/dive is part of the move!
     const aPos = _vTmp1.copy(this.attackerOrigin);
     const dPos = _vTmp2.copy(this.defenderOrigin);
+    aPos.y = 0;
+    dPos.y = 0;
 
     if (phase.attackerPose === 'levitate_dominion') {
-      aPos.y = 2.6 + Math.sin(t * 2.6) * 0.22;
+      const lift = Math.min(1, p * 2.2);
+      const targetY = 2.4 + Math.sin(t * 2.4) * 0.16;
+      aPos.y = THREE.MathUtils.lerp(this.phaseStartAttackerY, targetY, lift);
     } else if (phase.attackerPose === 'sky_dive') {
-      const dive = Math.min(1, p * 1.35);
+      const dive = Math.min(1, p * 1.45);
       aPos.lerpVectors(
-        this.attackerOrigin.clone().setY(6.2),
-        this.defenderOrigin.clone().addScaledVector(this.forwardDir, -1.1).setY(0.9),
+        this.attackerOrigin.clone().setY(4.8),
+        this.defenderOrigin.clone().addScaledVector(this.forwardDir, -1.25).setY(0),
         dive * dive,
       );
     } else if (phase.attackerPose === 'rush_combo') {
-      const rushOffset = Math.sin(t * 16) * 0.65;
+      const rushOffset = Math.sin(t * 16) * 0.55;
       aPos.copy(this.defenderOrigin).addScaledVector(this.forwardDir, -1.35 + rushOffset * 0.35);
-      aPos.addScaledVector(this.rightDir, Math.cos(t * 14) * 0.85);
+      aPos.addScaledVector(this.rightDir, Math.cos(t * 14) * 0.75);
+      aPos.y = 0;
     } else if (phase.attackerPose === 'slingshot_pull') {
       aPos.addScaledVector(this.forwardDir, -2.2 * Math.sin(p * Math.PI * 0.5));
+      aPos.y = 0;
     } else if (phase.attackerPose === 'ground_slam') {
-      aPos.copy(this.defenderOrigin).addScaledVector(this.forwardDir, -1.6);
-      aPos.y = Math.max(0, Math.sin(p * Math.PI) * 1.9);
+      aPos.copy(this.defenderOrigin).addScaledVector(this.forwardDir, -1.55);
+      // Crisp slam leap only at start of slam, then grounded firmly on impact
+      aPos.y = p < 0.42 ? Math.sin((p / 0.42) * Math.PI) * 1.2 : 0;
     } else if (phase.attackerPose === 'calm_land') {
-      aPos.y = Math.max(0, (1 - p) * 1.8);
+      // ONLY descend if the attacker was actually airborne in the previous phase! Never pop up from ground!
+      aPos.y =
+        this.phaseStartAttackerY > 0.08
+          ? THREE.MathUtils.lerp(this.phaseStartAttackerY, 0, Math.min(1, p * 1.4))
+          : 0;
     }
 
     if (phase.defenderPose === 'rush_blocked') {
@@ -654,17 +673,28 @@ export class UltimateCinematicController {
         this.attackerOrigin.clone().addScaledVector(this.forwardDir, 1.85),
         lunge,
       );
-    } else if (phase.defenderPose === 'lifted_air') {
-      dPos.y = 2.1 + Math.sin(t * 4.5) * 0.25;
-    } else if (phase.defenderPose === 'barrage_hit') {
-      dPos.y = 1.0 + Math.abs(Math.sin(t * 18)) * 0.45;
-      dPos.addScaledVector(this.rightDir, Math.sin(t * 36) * 0.22);
-    } else if (phase.defenderPose === 'blasted_impact') {
-      dPos.addScaledVector(this.forwardDir, p * 2.2);
-      dPos.y = Math.max(0, Math.sin(p * Math.PI) * 1.8);
-    } else if (phase.defenderPose === 'crater_down') {
-      dPos.addScaledVector(this.forwardDir, 2.2);
       dPos.y = 0;
+    } else if (phase.defenderPose === 'lifted_air') {
+      const lift = Math.min(1, p * 2.2);
+      const targetY = 1.9 + Math.sin(t * 3.8) * 0.16;
+      dPos.y = THREE.MathUtils.lerp(this.phaseStartDefenderY, targetY, lift);
+    } else if (phase.defenderPose === 'barrage_hit') {
+      // Grounded hit stagger — no random mid-air floating!
+      dPos.y = 0;
+      dPos.addScaledVector(this.rightDir, Math.sin(t * 36) * 0.2);
+      dPos.addScaledVector(this.forwardDir, Math.abs(Math.sin(t * 18)) * 0.25);
+    } else if (phase.defenderPose === 'blasted_impact') {
+      dPos.addScaledVector(this.forwardDir, p * 2.0);
+      dPos.y = p < 0.26 ? Math.sin((p / 0.26) * Math.PI) * 0.48 : 0;
+    } else if (phase.defenderPose === 'crater_down') {
+      dPos.addScaledVector(this.forwardDir, 2.0);
+      dPos.y = 0;
+    } else {
+      // Smoothly return to ground if defender was previously lifted
+      dPos.y =
+        this.phaseStartDefenderY > 0.08
+          ? THREE.MathUtils.lerp(this.phaseStartDefenderY, 0, Math.min(1, p * 2.0))
+          : 0;
     }
 
     // Yumi Tanaka teleports defender to rapidly shifting heights & angles during 10-15s

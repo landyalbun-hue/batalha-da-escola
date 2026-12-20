@@ -1027,7 +1027,7 @@ export const INITIAL_30_POWERS: PowerDefinition[] = [
     baseCooldown: 2.3,
     weakness: 'Alternar os quatro elementos sob pressão exige ritmo tático rigoroso e gestão inteligente de recargas.',
     combatBehavior: 'Analisa distância, velocidade do oponente e janelas de contra-ataque para encadear Fogo, Água, Terra e Ar em combos fluidos sem repetir golpes.',
-    evolutionPotential: 'Nv.1 Domínio Inicial → Nv.5 Superataque Soberania Elemental (25% fixo) → Nv.10 Precisão → Nv.20 Recarga → Nv.30 Alcance → Nv.40 Troca Elemental → Nv.50 Combos → Nv.70 Mestre da Natureza → Nv.85 Soberania dos Elementos → Nv.100 Domínio Elemental Absoluto.',
+    evolutionPotential: 'Nv.1 Domínio Inicial → Nv.5 Superataque Supremacia Elemental (25% fixo) → Nv.10 Precisão → Nv.20 Recarga → Nv.30 Alcance → Nv.40 Troca Elemental → Nv.50 Combos → Nv.70 Mestre da Natureza → Nv.85 Soberania dos Elementos → Nv.100 Domínio Elemental Absoluto.',
     isInitial30: true,
     techniques: [
       // FOGO (3 ataques)

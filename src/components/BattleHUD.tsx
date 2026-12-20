@@ -591,6 +591,310 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
             />
           )}
 
+          {/* LUKE U2 — Scene 1: Cartoon ink-line & colorful paint-drip circular reality warp */}
+          {(activeUltimate.cartoonPaintWarpAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[14] overflow-hidden"
+              style={{
+                opacity: Math.min(1, activeUltimate.cartoonPaintWarpAlpha ?? 0),
+                background:
+                  'repeating-conic-gradient(from 0deg at 50% 50%, #38bdf8 0deg 20deg, #facc15 20deg 40deg, #f43f5e 40deg 60deg, #4ade80 60deg 80deg, #a855f7 80deg 100deg, #09090b 100deg 104deg)',
+                transform: `scale(${1 + (activeUltimate.cartoonPaintWarpProgress ?? 0) * 0.45}) rotate(${(activeUltimate.cartoonPaintWarpProgress ?? 0) * 180}deg)`,
+              }}
+            />
+          )}
+
+          {/* LUKE U2 — Scene 2: Elastic colorful cartoon title card "LUKE — O PROTAGONISTA ABSOLUTO" */}
+          {(activeUltimate.cartoonTitleAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-x-0 top-16 z-[16] flex justify-center px-4 sm:top-20"
+              style={{
+                opacity: Math.min(1, activeUltimate.cartoonTitleAlpha ?? 0),
+                transform: `scale(${0.65 + (activeUltimate.cartoonTitleProgress ?? 1) * 0.35}) rotate(-2deg)`,
+              }}
+            >
+              <div
+                className="relative border-[4px] border-zinc-950 bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 px-5 py-2.5 text-center sm:px-8 sm:py-3.5"
+                style={{
+                  boxShadow: '6px 6px 0px #09090b',
+                }}
+              >
+                <div
+                  className="font-display text-[11px] font-black tracking-[0.26em] text-sky-900 uppercase sm:text-xs"
+                  style={{ textShadow: '1px 1px 0px #ffffff' }}
+                >
+                  EPISÓDIO ESPECIAL
+                </div>
+                <div
+                  className="font-display text-lg font-black tracking-wide text-white uppercase sm:text-3xl"
+                  style={{
+                    WebkitTextStroke: '2px #09090b',
+                    textShadow: '3px 3px 0px #09090b',
+                  }}
+                >
+                  LUKE — O PROTAGONISTA ABSOLUTO
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* LUKE U2 — Scene 4: Yellow-and-red comic radial action lines during giant kick impact */}
+          {(activeUltimate.cartoonRadialBgAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(0.88, activeUltimate.cartoonRadialBgAlpha ?? 0),
+                background:
+                  'repeating-conic-gradient(from 4deg at 50% 50%, #facc15 0deg 9deg, #ef4444 9deg 18deg, #fde047 18deg 24deg, #dc2626 24deg 30deg)',
+                maskImage: 'radial-gradient(circle at 50% 50%, transparent 26%, rgba(0,0,0,0.92) 66%)',
+                WebkitMaskImage: 'radial-gradient(circle at 50% 50%, transparent 26%, rgba(0,0,0,0.92) 66%)',
+              }}
+            />
+          )}
+
+          {/* LUKE U2 — Scene 4: Giant comic "POW!" starburst overlay */}
+          {(activeUltimate.cartoonPowAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[17] flex items-center justify-center"
+              style={{
+                opacity: Math.min(1, activeUltimate.cartoonPowAlpha ?? 0),
+              }}
+            >
+              <div
+                className="relative flex items-center justify-center"
+                style={{
+                  transform: `scale(${activeUltimate.cartoonPowScale ?? 1}) rotate(-8deg)`,
+                }}
+              >
+                <svg
+                  viewBox="0 0 260 190"
+                  className="h-44 w-64 drop-shadow-[6px_6px_0px_#09090b] sm:h-60 sm:w-80"
+                >
+                  <polygon
+                    points="130,6 154,48 206,18 196,68 252,72 212,108 248,152 190,148 184,186 136,154 92,186 84,144 26,158 58,112 10,80 68,68 48,20 104,48"
+                    fill="#fde047"
+                    stroke="#09090b"
+                    strokeWidth="9"
+                    strokeLinejoin="round"
+                  />
+                  <polygon
+                    points="130,26 148,58 188,36 180,74 224,78 194,106 220,138 176,136 170,164 134,140 100,164 94,132 50,142 74,108 38,84 82,76 68,38 110,58"
+                    fill="#f97316"
+                    stroke="#09090b"
+                    strokeWidth="5"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span
+                  className="absolute font-display text-5xl font-black tracking-tight text-white italic sm:text-7xl"
+                  style={{
+                    WebkitTextStroke: '3px #09090b',
+                    textShadow: '4px 4px 0px #09090b',
+                  }}
+                >
+                  POW!
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* LUKE U2 — Scene 5: Crisp "TLIM!" cartoon sky twinkle callout */}
+          {(activeUltimate.cartoonTlimAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed z-[16] -translate-x-1/2 -translate-y-1/2"
+              style={{
+                left: `${activeUltimate.cartoonTlimX ?? 50}%`,
+                top: `${Math.max(18, (activeUltimate.cartoonTlimY ?? 28) - 8)}%`,
+                opacity: Math.min(1, activeUltimate.cartoonTlimAlpha ?? 0),
+                transform: `translate(-50%, -50%) scale(${0.75 + (activeUltimate.cartoonTlimAlpha ?? 0) * 0.4})`,
+              }}
+            >
+              <span
+                className="font-display text-2xl font-black tracking-wider text-yellow-200 italic sm:text-4xl"
+                style={{
+                  WebkitTextStroke: '2px #09090b',
+                  textShadow: '3px 3px 0px #09090b',
+                }}
+              >
+                ★ TLIM! ★
+              </span>
+            </div>
+          )}
+
+          {/* LUKE U2 — Scene 6: Classic black circular IRIS-OUT closing around Luke */}
+          {(activeUltimate.cartoonIrisProgress ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[15]"
+              style={{
+                background: (() => {
+                  const p = Math.min(1, Math.max(0, activeUltimate.cartoonIrisProgress ?? 0));
+                  const holePct = Math.max(0, (1 - p) * 78);
+                  return `radial-gradient(circle at 50% 48%, transparent ${holePct}%, #09090b ${holePct + 1.4}%)`;
+                })(),
+              }}
+            />
+          )}
+
+          {/* LUKE U2 — Scene 6: Classic cartoon "FIM DO EPISÓDIO!" title card */}
+          {(activeUltimate.cartoonEndCardAlpha ?? 0) > 0.02 && (
+            <div
+              className="pointer-events-none fixed inset-x-0 top-20 z-[18] flex justify-center px-4 sm:top-24"
+              style={{
+                opacity: Math.min(1, activeUltimate.cartoonEndCardAlpha ?? 0),
+              }}
+            >
+              <div
+                className="border-[4px] border-amber-300 bg-zinc-950/95 px-6 py-2.5 text-center sm:px-9 sm:py-3"
+                style={{ boxShadow: '5px 5px 0px #facc15' }}
+              >
+                <span
+                  className="font-display text-xl font-black tracking-[0.14em] text-yellow-300 uppercase sm:text-3xl"
+                  style={{ textShadow: '3px 3px 0px #000000' }}
+                >
+                  FIM DO EPISÓDIO!
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* ALICE MOURA — Illusion reality-warp purple/pink chromatic veil */}
+          {(activeUltimate.aliceWarpTintAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(0.85, activeUltimate.aliceWarpTintAlpha ?? 0),
+                background:
+                  'radial-gradient(circle at 50% 48%, rgba(236,72,153,0.12) 15%, rgba(126,34,206,0.42) 62%, rgba(12,4,24,0.82) 100%)',
+                mixBlendMode: 'screen',
+              }}
+            />
+          )}
+
+          {/* ALICE MOURA U1 — Scene 6: Glass-shatter fracture lines breaking the Oceanic Illusion */}
+          {(activeUltimate.aliceGlassShatterAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[16] overflow-hidden"
+              style={{
+                opacity: Math.min(1, activeUltimate.aliceGlassShatterAlpha ?? 0),
+              }}
+            >
+              <svg
+                viewBox="0 0 1000 560"
+                preserveAspectRatio="none"
+                className="h-full w-full"
+                style={{
+                  transform: `scale(${1 + (activeUltimate.aliceGlassShatterProgress ?? 0) * 0.14})`,
+                  transition: 'transform 60ms linear',
+                }}
+              >
+                <g stroke="#f8fafc" strokeOpacity="0.92" fill="none">
+                  <path d="M500 280 L120 40 L0 10" strokeWidth="2.8" />
+                  <path d="M500 280 L380 0" strokeWidth="2.2" />
+                  <path d="M500 280 L650 20 L740 0" strokeWidth="2.6" />
+                  <path d="M500 280 L940 70 L1000 50" strokeWidth="2.4" />
+                  <path d="M500 280 L1000 295" strokeWidth="2.5" />
+                  <path d="M500 280 L890 480 L1000 555" strokeWidth="2.8" />
+                  <path d="M500 280 L610 560" strokeWidth="2.2" />
+                  <path d="M500 280 L310 490 L220 560" strokeWidth="2.6" />
+                  <path d="M500 280 L70 430 L0 480" strokeWidth="2.4" />
+                  <path d="M500 280 L0 235" strokeWidth="2.2" />
+                  {/* Concentric fracture web */}
+                  <polygon
+                    points="430,220 535,205 585,265 550,340 455,348 410,290"
+                    strokeWidth="1.9"
+                    stroke="#fbcfe8"
+                  />
+                  <polygon
+                    points="320,145 555,115 710,210 665,405 420,435 280,320"
+                    strokeWidth="1.5"
+                    stroke="#bae6fd"
+                    strokeOpacity="0.72"
+                  />
+                  {/* Translucent reflective glass shards */}
+                  <polygon
+                    points="500,280 585,265 650,150 535,205"
+                    fill="#f472b6"
+                    fillOpacity="0.18"
+                    strokeWidth="1.2"
+                  />
+                  <polygon
+                    points="500,280 430,220 320,145 410,290"
+                    fill="#e0f2fe"
+                    fillOpacity="0.20"
+                    strokeWidth="1.2"
+                  />
+                  <polygon
+                    points="500,280 550,340 665,405 585,265"
+                    fill="#c084fc"
+                    fillOpacity="0.16"
+                    strokeWidth="1.2"
+                  />
+                </g>
+              </svg>
+            </div>
+          )}
+
+          {/* ALICE MOURA U2 — Scene 6: Blurred disoriented 1st-person awakening haze inside real arena */}
+          {(activeUltimate.aliceWakeBlurAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[14]"
+              style={{
+                opacity: Math.min(1, activeUltimate.aliceWakeBlurAlpha ?? 0),
+                background:
+                  'radial-gradient(ellipse 68% 58% at 50% 48%, rgba(255,255,255,0.22) 0%, rgba(244,226,255,0.34) 38%, rgba(15,8,28,0.82) 78%, rgba(2,2,8,0.96) 100%)',
+              }}
+            />
+          )}
+
+          {/* PEDRO L — Electromagnetic field pulse & refraction rim */}
+          {(activeUltimate.pedroMagneticPulseAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(1, activeUltimate.pedroMagneticPulseAlpha ?? 0),
+                background:
+                  'radial-gradient(circle at 50% 48%, transparent 32%, rgba(148,163,184,0.16) 64%, rgba(56,189,248,0.34) 84%, rgba(15,23,42,0.58) 100%)',
+                boxShadow: 'inset 0 0 72px rgba(56,189,248,0.35)',
+              }}
+            />
+          )}
+
+          {/* PEDRO L U1 — Incandescent induction heat-shimmer border */}
+          {(activeUltimate.pedroThermalDistortAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(1, activeUltimate.pedroThermalDistortAlpha ?? 0),
+                background:
+                  'radial-gradient(ellipse 76% 68% at 50% 50%, transparent 44%, rgba(255,122,24,0.18) 76%, rgba(253,224,71,0.32) 92%, rgba(180,42,10,0.48) 100%)',
+                boxShadow: 'inset 0 0 90px rgba(255,102,16,0.42)',
+              }}
+            />
+          )}
+
+          {/* ELEMENTAL & PSYCHIC CINEMATICS — Atmospheric radial aura rim */}
+          {(activeUltimate.elementalRadialTintAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(1, activeUltimate.elementalRadialTintAlpha ?? 0),
+                background: `radial-gradient(ellipse 74% 66% at 50% 50%, transparent 46%, ${activeUltimate.elementalRadialTintColor || activeUltimate.primaryColor}38 82%, ${activeUltimate.elementalRadialTintColor || activeUltimate.primaryColor}66 100%)`,
+              }}
+            />
+          )}
+
+          {/* ISADORA BLACK — Telepathic visual-duplication & psychic interference rim */}
+          {(activeUltimate.elementalChromaticGhostAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[13]"
+              style={{
+                opacity: Math.min(1, activeUltimate.elementalChromaticGhostAlpha ?? 0),
+                boxShadow:
+                  'inset 14px 0 64px rgba(192,132,252,0.55), inset -14px 0 64px rgba(244,114,182,0.45), inset 0 0 90px rgba(88,28,135,0.65)',
+              }}
+            />
+          )}
+
           {/* Top Cinema Letterbox Bar */}
           <div
             className="pointer-events-auto relative z-20 flex h-12 items-center justify-between border-b-2 bg-black/95 px-4 sm:h-14 sm:px-6"

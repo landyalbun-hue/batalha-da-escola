@@ -223,8 +223,8 @@ export const VX_PROGRESSION_MILESTONES: readonly VxProgressionMilestone[] = [
   },
   {
     level: 5,
-    title: 'Soberania Elemental Desbloqueada',
-    summary: 'Desbloqueia o Superataque cinematográfico Soberania Elemental — Colapso Absoluto (25% fixo).',
+    title: 'Supremacia Elemental Desbloqueada',
+    summary: 'Desbloqueia o Superataque cinematográfico Supremacia Elemental (25% fixo).',
   },
   {
     level: 10,

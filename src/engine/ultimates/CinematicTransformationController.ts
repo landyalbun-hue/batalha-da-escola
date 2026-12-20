@@ -204,25 +204,6 @@ export class CinematicTransformationController {
     this.currentSubjectScale = 1.0;
     this.overridesHumanSkeleton = false;
 
-    // -----------------------------------------------------------------------
-    // 01. PEDRO L — PURE BLACK EYES ALWAYS + temporary liquid-iron armor shimmer
-    // -----------------------------------------------------------------------
-    if (key === 'pedro_planetary' && rig.pedroLRig) {
-      let expr: PedroLExpression = 'serio';
-      if (elapsed < 3.5) expr = 'focado';
-      else if (elapsed < 8.0) expr = 'determinado';
-      else if (elapsed < 12.0) expr = 'confiante';
-      else if (elapsed < 17.0) expr = 'focado';
-      else if (elapsed < 21.0) expr = 'fechado';
-      else if (elapsed < 25.5) expr = 'irritado';
-      else expr = 'neutro';
-      rig.pedroLRig.setExpression(expr);
-
-      const showTempArmor = elapsed >= 4.0 && elapsed <= 25.5;
-      rig.pedroLRig.armorSections.forEach((sec) => {
-        sec.group.visible = showTempArmor;
-      });
-    }
 
     // -----------------------------------------------------------------------
     // 03. CLARK KENNY — Serious expression if glasses broken/dropped
@@ -546,16 +527,6 @@ export class CinematicTransformationController {
     // ULTIMATE 2 (DESPERTAR DE EMERGÊNCIA) EXCLUSIVE 3D TRANSFORMATIONS
     // =========================================================================
 
-    // U2: PEDRO L — Pure black eyes ALWAYS, intense focus -> fury -> calm
-    if (key === 'u2_pedro_rupture' && rig.pedroLRig) {
-      let expr: PedroLExpression = 'serio';
-      if (elapsed < 3.0) expr = 'focado';
-      else if (elapsed < 10.0) expr = 'determinado';
-      else if (elapsed < 18.0) expr = 'irritado';
-      else if (elapsed < 21.0) expr = 'focado';
-      else expr = 'neutro';
-      rig.pedroLRig.setExpression(expr);
-    }
 
     // U2: CLARK KENNY — Removes sunglasses at 0-3s if intact, switches to serious expression
     if (key === 'u2_clark_colossus' && rig.clarkRig) {

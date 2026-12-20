@@ -48,6 +48,7 @@ import { MorkaiViewerModal } from './components/MorkaiViewerModal';
 import { MaikeViewerModal } from './components/MaikeViewerModal';
 import { ClarkViewerModal } from './components/ClarkViewerModal';
 import { PedroLViewerModal } from './components/PedroLViewerModal';
+import { RaijinDragonViewerModal } from './components/RaijinDragonViewerModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
 import { CharacterCreatorModal } from './components/CharacterCreatorModal';
 import { CUSTOM_HERO_ID } from './data/customCharacterSystem';
@@ -64,6 +65,7 @@ type ActiveModal =
   | 'roster'
   | 'tournament'
   | 'catalog'
+  | 'raijin_viewer'
   | 'pedro_l_viewer'
   | 'morkai_viewer'
   | 'maike_viewer'
@@ -196,6 +198,7 @@ export default function App() {
       return;
     }
     if (
+      activeModal === 'raijin_viewer' ||
       activeModal === 'pedro_l_viewer' ||
       activeModal === 'clark_viewer' ||
       activeModal === 'maike_viewer' ||
@@ -1009,6 +1012,7 @@ export default function App() {
       {/* TEST MODE HUB (3D VIEWERS & 200 POWERS CATALOG) */}
       {activeModal === 'test_mode' && (
         <TestModeModal
+          onOpenRaijinViewer={() => setActiveModal('raijin_viewer')}
           onOpenPedroLViewer={() => setActiveModal('pedro_l_viewer')}
           onOpenClarkViewer={() => setActiveModal('clark_viewer')}
           onOpenMaikeViewer={() => setActiveModal('maike_viewer')}
@@ -1090,6 +1094,11 @@ export default function App() {
           initialLevel={students.find((s) => s.id === 'pedro_azevedo')?.level || 15}
           onClose={() => setActiveModal('test_mode')}
         />
+      )}
+
+      {/* 360-DEGREE 3D RAIJIN — DRAGÃO CELESTIAL DO TROVÃO VALIDATION VIEWER (TEST MODE) */}
+      {activeModal === 'raijin_viewer' && (
+        <RaijinDragonViewerModal onClose={() => setActiveModal('test_mode')} />
       )}
 
       {/* 360-DEGREE 3D CLARK KENNY & SUPERFORÇA INTERACTIVE VIEWER & PHYSICS TEST LAB (TEST MODE) */}

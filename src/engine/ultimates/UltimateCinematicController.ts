@@ -17,6 +17,37 @@ import { UltimateVFXController } from './UltimateVFXController';
 import { UltimateAudioController } from './UltimateAudioController';
 import { UltimateDamageController } from './UltimateDamageController';
 import { ClarkColossusPunchCinematic } from './ClarkColossusPunchCinematic';
+import {
+  LukeCartoonHudEffects,
+  LukeProtagonistUltimateCinematic,
+} from './LukeProtagonistUltimateCinematic';
+import { VxSupremaciaElementalCinematic } from './VxSupremaciaElementalCinematic';
+import { VxDragaoCelestialCinematic } from './VxDragaoCelestialCinematic';
+import {
+  AliceAbismoPesadelosCinematic,
+  AliceCinematicHudEffects,
+} from './AliceAbismoPesadelosCinematic';
+import { AliceHorizonteLoucuraCinematic } from './AliceHorizonteLoucuraCinematic';
+import type { PedroCinematicHudEffects } from './PedroMagneticAssets';
+import { PedroPontaIncandescenteCinematic } from './PedroPontaIncandescenteCinematic';
+import { PedroColapsoMagneticoCinematic } from './PedroColapsoMagneticoCinematic';
+import type { ElementalCinematicHudEffects } from './ElementalCinematicShared';
+import {
+  GabrielPunhosTitasCinematic,
+  GabrielTitaPrimordialCinematic,
+} from './GabrielGeoCinematics';
+import {
+  IsadoraFragmentacaoMentalCinematic,
+  IsadoraSoberaniaConscienciaCinematic,
+} from './IsadoraTelepatiaCinematics';
+import {
+  MiguelDragaoJulgamentoCinematic,
+  MiguelVelocidadeRelampagoCinematic,
+} from './MiguelEletroCinematics';
+import {
+  BiancaDancaMilLaminasCinematic,
+  BiancaImperatrizFuracoesCinematic,
+} from './BiancaAeroCinematics';
 
 export interface UltimateParticipant {
   side: 1 | 2;
@@ -52,6 +83,27 @@ export interface UltimateCutsceneHudState {
   bwImpactAlpha?: number;
   impactLinesAlpha?: number;
   fadeBlackAlpha?: number;
+  cartoonPaintWarpAlpha?: number;
+  cartoonPaintWarpProgress?: number;
+  cartoonTitleAlpha?: number;
+  cartoonTitleProgress?: number;
+  cartoonRadialBgAlpha?: number;
+  cartoonPowAlpha?: number;
+  cartoonPowScale?: number;
+  cartoonTlimAlpha?: number;
+  cartoonTlimX?: number;
+  cartoonTlimY?: number;
+  cartoonIrisProgress?: number;
+  cartoonEndCardAlpha?: number;
+  aliceGlassShatterAlpha?: number;
+  aliceGlassShatterProgress?: number;
+  aliceWakeBlurAlpha?: number;
+  aliceWarpTintAlpha?: number;
+  pedroThermalDistortAlpha?: number;
+  pedroMagneticPulseAlpha?: number;
+  elementalRadialTintAlpha?: number;
+  elementalRadialTintColor?: string;
+  elementalChromaticGhostAlpha?: number;
 }
 
 export interface UltimateControllerCallbacks {
@@ -134,6 +186,22 @@ export class UltimateCinematicController {
   private audioController: UltimateAudioController;
   private damageController: UltimateDamageController;
   private clarkColossusCinematic: ClarkColossusPunchCinematic | null = null;
+  private lukeCartoonCinematic: LukeProtagonistUltimateCinematic | null = null;
+  private lukeCartoonHudFx: LukeCartoonHudEffects | null = null;
+  private vxSupremaciaCinematic: VxSupremaciaElementalCinematic | null = null;
+  private vxDragaoCinematic: VxDragaoCelestialCinematic | null = null;
+  private aliceAbismoCinematic: AliceAbismoPesadelosCinematic | null = null;
+  private aliceHorizonteCinematic: AliceHorizonteLoucuraCinematic | null = null;
+  private aliceHudFx: AliceCinematicHudEffects | null = null;
+  private pedroPontaCinematic: PedroPontaIncandescenteCinematic | null = null;
+  private pedroColapsoCinematic: PedroColapsoMagneticoCinematic | null = null;
+  private pedroHudFx: PedroCinematicHudEffects | null = null;
+  private elementalCinematic: {
+    update: (elapsed: number, dt: number) => void;
+    dispose: () => void;
+    readonly hudEffects: ElementalCinematicHudEffects;
+  } | null = null;
+  private elementalHudFx: ElementalCinematicHudEffects | null = null;
 
   private active = false;
   private tier: 1 | 2 = 1;
@@ -284,6 +352,159 @@ export class UltimateCinematicController {
       return true;
     }
 
+    if (def.visualKey === 'u2_luke_protagonist') {
+      this.flashAlpha = 0;
+      this.lukeCartoonCinematic = new LukeProtagonistUltimateCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.lukeCartoonHudFx = this.lukeCartoonCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'vx_supremacia_elemental') {
+      this.flashAlpha = 0;
+      this.vxSupremaciaCinematic = new VxSupremaciaElementalCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      return true;
+    }
+
+    if (def.visualKey === 'u2_vx_dragao_celestial') {
+      this.flashAlpha = 0;
+      this.vxDragaoCinematic = new VxDragaoCelestialCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      return true;
+    }
+
+    if (def.visualKey === 'alice_abismo_pesadelos') {
+      this.flashAlpha = 0;
+      this.aliceAbismoCinematic = new AliceAbismoPesadelosCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.aliceHudFx = this.aliceAbismoCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'u2_alice_horizonte_loucura') {
+      this.flashAlpha = 0;
+      this.aliceHorizonteCinematic = new AliceHorizonteLoucuraCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.aliceHudFx = this.aliceHorizonteCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'pedro_ponta_incandescente') {
+      this.flashAlpha = 0;
+      this.pedroPontaCinematic = new PedroPontaIncandescenteCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.pedroHudFx = this.pedroPontaCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'u2_pedro_colapso_magnetico') {
+      this.flashAlpha = 0;
+      this.pedroColapsoCinematic = new PedroColapsoMagneticoCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.pedroHudFx = this.pedroColapsoCinematic.hudEffects;
+      return true;
+    }
+
+    const elemCbs = {
+      setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+      onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+    };
+    switch (def.visualKey) {
+      case 'gabriel_punhos_titas':
+        this.elementalCinematic = new GabrielPunhosTitasCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_gabriel_tita_primordial':
+        this.elementalCinematic = new GabrielTitaPrimordialCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'isadora_fragmentacao_mental':
+        this.elementalCinematic = new IsadoraFragmentacaoMentalCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_isadora_soberania_consciencia':
+        this.elementalCinematic = new IsadoraSoberaniaConscienciaCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'miguel_velocidade_relampago':
+        this.elementalCinematic = new MiguelVelocidadeRelampagoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_miguel_dragao_julgamento':
+        this.elementalCinematic = new MiguelDragaoJulgamentoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'bianca_danca_mil_laminas':
+        this.elementalCinematic = new BiancaDancaMilLaminasCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_bianca_imperatriz_furacoes':
+        this.elementalCinematic = new BiancaImperatrizFuracoesCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+    }
+    if (this.elementalCinematic) {
+      this.flashAlpha = 0;
+      this.elementalHudFx = this.elementalCinematic.hudEffects;
+      return true;
+    }
+
     this.transformController.start(
       attacker.rig,
       def,
@@ -341,6 +562,132 @@ export class UltimateCinematicController {
       this.vignetteAlpha = fx.vignetteAlpha;
       this.bwImpactAlpha = fx.bwImpactAlpha;
       this.impactLinesAlpha = fx.impactLinesAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 30-second 6-scene real-time 3D Cartoon Dimension branch for Luke's "O Protagonista Absoluto"
+    if (this.lukeCartoonCinematic) {
+      this.elapsed += dt;
+      this.lukeCartoonCinematic.update(this.elapsed, dt);
+      const fx = this.lukeCartoonCinematic.hudEffects;
+      this.lukeCartoonHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 20-second 6-scene 3D cinematic branch for VX Superattack 1: "Supremacia Elemental"
+    if (this.vxSupremaciaCinematic) {
+      this.elapsed += dt;
+      this.vxSupremaciaCinematic.update(this.elapsed, dt);
+      const fx = this.vxSupremaciaCinematic.hudEffects;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 22-second 7-scene 3D aerial cinematic branch for VX Ultimate 2: "Dragão Celestial"
+    if (this.vxDragaoCinematic) {
+      this.elapsed += dt;
+      this.vxDragaoCinematic.update(this.elapsed, dt);
+      const fx = this.vxDragaoCinematic.hudEffects;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 22-second 6-scene Oceanic Horror Illusion branch for Alice Moura Superattack 1: "Abismo dos Pesadelos"
+    if (this.aliceAbismoCinematic) {
+      this.elapsed += dt;
+      this.aliceAbismoCinematic.update(this.elapsed, dt);
+      const fx = this.aliceAbismoCinematic.hudEffects;
+      this.aliceHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 22-second 6-scene Astral Cosmic Illusion branch for Alice Moura Ultimate 2: "Horizonte da Loucura"
+    if (this.aliceHorizonteCinematic) {
+      this.elapsed += dt;
+      this.aliceHorizonteCinematic.update(this.elapsed, dt);
+      const fx = this.aliceHorizonteCinematic.hudEffects;
+      this.aliceHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 22-second 6-scene Liquid Iron Induction Railgun branch for Pedro L Superattack 1: "Ponta Incandescente Suprema"
+    if (this.pedroPontaCinematic) {
+      this.elapsed += dt;
+      this.pedroPontaCinematic.update(this.elapsed, dt);
+      const fx = this.pedroPontaCinematic.hudEffects;
+      this.pedroHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 22-second 7-scene Industrial Magnetic Apocalypse branch for Pedro L Ultimate 2: "Colapso Magnético"
+    if (this.pedroColapsoCinematic) {
+      this.elapsed += dt;
+      this.pedroColapsoCinematic.update(this.elapsed, dt);
+      const fx = this.pedroColapsoCinematic.hudEffects;
+      this.pedroHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 22-second 3D cinematic branch for Gabriel Rocha, Isadora Black, Miguel Torres & Bianca Reis (8 ultimates)
+    if (this.elementalCinematic) {
+      this.elapsed += dt;
+      this.elementalCinematic.update(this.elapsed, dt);
+      const fx = this.elementalCinematic.hudEffects;
+      this.elementalHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
       this.fadeBlackAlpha = fx.fadeBlackAlpha;
       if (this.elapsed >= def.durationSec) {
         this.finish();
@@ -512,6 +859,27 @@ export class UltimateCinematicController {
       bwImpactAlpha: this.bwImpactAlpha,
       impactLinesAlpha: this.impactLinesAlpha,
       fadeBlackAlpha: this.fadeBlackAlpha,
+      cartoonPaintWarpAlpha: this.lukeCartoonHudFx?.cartoonPaintWarpAlpha ?? 0,
+      cartoonPaintWarpProgress: this.lukeCartoonHudFx?.cartoonPaintWarpProgress ?? 0,
+      cartoonTitleAlpha: this.lukeCartoonHudFx?.cartoonTitleAlpha ?? 0,
+      cartoonTitleProgress: this.lukeCartoonHudFx?.cartoonTitleProgress ?? 0,
+      cartoonRadialBgAlpha: this.lukeCartoonHudFx?.cartoonRadialBgAlpha ?? 0,
+      cartoonPowAlpha: this.lukeCartoonHudFx?.cartoonPowAlpha ?? 0,
+      cartoonPowScale: this.lukeCartoonHudFx?.cartoonPowScale ?? 0.4,
+      cartoonTlimAlpha: this.lukeCartoonHudFx?.cartoonTlimAlpha ?? 0,
+      cartoonTlimX: this.lukeCartoonHudFx?.cartoonTlimX ?? 50,
+      cartoonTlimY: this.lukeCartoonHudFx?.cartoonTlimY ?? 28,
+      cartoonIrisProgress: this.lukeCartoonHudFx?.cartoonIrisProgress ?? 0,
+      cartoonEndCardAlpha: this.lukeCartoonHudFx?.cartoonEndCardAlpha ?? 0,
+      aliceGlassShatterAlpha: this.aliceHudFx?.aliceGlassShatterAlpha ?? 0,
+      aliceGlassShatterProgress: this.aliceHudFx?.aliceGlassShatterProgress ?? 0,
+      aliceWakeBlurAlpha: this.aliceHudFx?.aliceWakeBlurAlpha ?? 0,
+      aliceWarpTintAlpha: this.aliceHudFx?.aliceWarpTintAlpha ?? 0,
+      pedroThermalDistortAlpha: this.pedroHudFx?.pedroThermalDistortAlpha ?? 0,
+      pedroMagneticPulseAlpha: this.pedroHudFx?.pedroMagneticPulseAlpha ?? 0,
+      elementalRadialTintAlpha: this.elementalHudFx?.radialTintAlpha ?? 0,
+      elementalRadialTintColor: this.elementalHudFx?.radialTintColor,
+      elementalChromaticGhostAlpha: this.elementalHudFx?.chromaticGhostAlpha ?? 0,
     };
   }
 
@@ -644,6 +1012,44 @@ export class UltimateCinematicController {
     if (this.clarkColossusCinematic) {
       this.clarkColossusCinematic.dispose();
       this.clarkColossusCinematic = null;
+    }
+    if (this.lukeCartoonCinematic) {
+      this.lukeCartoonCinematic.dispose();
+      this.lukeCartoonCinematic = null;
+      this.lukeCartoonHudFx = null;
+    }
+    if (this.vxSupremaciaCinematic) {
+      this.vxSupremaciaCinematic.dispose();
+      this.vxSupremaciaCinematic = null;
+    }
+    if (this.vxDragaoCinematic) {
+      this.vxDragaoCinematic.dispose();
+      this.vxDragaoCinematic = null;
+    }
+    if (this.aliceAbismoCinematic) {
+      this.aliceAbismoCinematic.dispose();
+      this.aliceAbismoCinematic = null;
+      this.aliceHudFx = null;
+    }
+    if (this.aliceHorizonteCinematic) {
+      this.aliceHorizonteCinematic.dispose();
+      this.aliceHorizonteCinematic = null;
+      this.aliceHudFx = null;
+    }
+    if (this.pedroPontaCinematic) {
+      this.pedroPontaCinematic.dispose();
+      this.pedroPontaCinematic = null;
+      this.pedroHudFx = null;
+    }
+    if (this.pedroColapsoCinematic) {
+      this.pedroColapsoCinematic.dispose();
+      this.pedroColapsoCinematic = null;
+      this.pedroHudFx = null;
+    }
+    if (this.elementalCinematic) {
+      this.elementalCinematic.dispose();
+      this.elementalCinematic = null;
+      this.elementalHudFx = null;
     }
     this.audioController.onCutsceneEnd();
     this.vfxController.dispose();

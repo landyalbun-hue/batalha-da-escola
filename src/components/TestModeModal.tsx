@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, Dumbbell, Flame, Magnet, Sparkles } from 'lucide-react';
+import { ArrowLeft, BookOpen, Dumbbell, Flame, Magnet, Sparkles, Zap } from 'lucide-react';
 
 interface TestModeModalProps {
+  onOpenRaijinViewer: () => void;
   onOpenPedroLViewer: () => void;
   onOpenClarkViewer: () => void;
   onOpenMaikeViewer: () => void;
@@ -11,6 +12,7 @@ interface TestModeModalProps {
 }
 
 export const TestModeModal: React.FC<TestModeModalProps> = ({
+  onOpenRaijinViewer,
   onOpenPedroLViewer,
   onOpenClarkViewer,
   onOpenMaikeViewer,
@@ -42,6 +44,28 @@ export const TestModeModal: React.FC<TestModeModalProps> = ({
 
         {/* Dedicated 3D Lab & Encyclopedia Test Stations */}
         <div className="grid grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-5">
+          <button
+            onClick={onOpenRaijinViewer}
+            className="flex flex-col items-start justify-between gap-3 border border-sky-400/90 bg-[#08172b] p-4 text-left transition-colors hover:border-cyan-300 hover:bg-[#0d2240] sm:col-span-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center border border-cyan-300/80 bg-[#147CFF] text-white">
+                <Zap className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-display text-sm font-extrabold text-white">
+                  Raijin 3D — Dragão Celestial do Trovão (Miguel Torres)
+                </div>
+                <div className="text-[11px] text-sky-300">
+                  200 m · 134 Ossos · Câmeras 360°, Boca 80°, Voo, Rugido, Mergulho &amp; Anatomia Sem Efeitos
+                </div>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-300">
+              Valide isoladamente o novo modelo 3D de Raijin em vista frontal, lateral, traseira, superior e close da cabeça, alternando entre boca aberta/fechada, animações de voo/rugido/mergulho/formação e ativando ou desativando os efeitos elétricos.
+            </p>
+          </button>
+
           <button
             onClick={onOpenPedroLViewer}
             className="flex flex-col items-start justify-between gap-3 border border-cyan-400/85 bg-[#0a1828] p-4 text-left transition-colors hover:border-amber-400 hover:bg-[#0f243b] sm:col-span-2"

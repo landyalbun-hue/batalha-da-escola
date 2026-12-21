@@ -197,9 +197,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
 
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
           <div>
-            <h2 className="font-display text-sm font-bold text-amber-300">
+            <h2 className="font-display text-sm font-bold text-[#f5d38c]">
               Mapa Interativo da Ilha · 20 Locais
             </h2>
             <p className="text-[11px] text-slate-400">
@@ -214,8 +214,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 onClick={() => setSpotFilter(cat)}
                 className={`border px-2 py-1 text-[11px] font-semibold capitalize whitespace-nowrap ${
                   spotFilter === cat
-                    ? 'border-amber-400 bg-amber-500 text-black'
-                    : 'border-amber-500/25 bg-[#111219] text-slate-300 hover:border-amber-400'
+                    ? 'border-[#e5b85c] rounded-xl bg-[#e5b85c] text-slate-950 font-semibold'
+                    : 'rounded-xl border-white/10 bg-white/5 text-slate-300 hover:border-[#e5b85c]'
                 }`}
               >
                 {cat}
@@ -234,8 +234,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 key={spot.id}
                 className={`flex flex-col justify-between border p-3 transition-colors ${
                   isHere
-                    ? 'border-amber-400 bg-[#151209]'
-                    : 'border-amber-500/20 bg-[#0d0e14] hover:border-amber-500/50'
+                    ? 'rounded-2xl border-[#e5b85c]/55 bg-[#151c2e]'
+                    : 'rounded-2xl border-white/10 bg-[#0e1422]/90 hover:border-white/25'
                 }`}
               >
                 <div>
@@ -246,7 +246,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                           className="inline-block h-2 w-2 shrink-0"
                           style={{ backgroundColor: spot.accentHex }}
                         />
-                        <h3 className="font-display text-xs font-bold text-amber-100">
+                        <h3 className="font-display text-xs font-bold text-white">
                           {spot.name}
                         </h3>
                       </div>
@@ -255,7 +255,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       </div>
                     </div>
                     {isHere && (
-                      <span className="border border-amber-400/60 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 whitespace-nowrap">
+                      <span className="border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/18 px-1.5 py-0.5 text-[10px] font-bold text-slate-100 whitespace-nowrap">
                         Você está aqui
                       </span>
                     )}
@@ -276,9 +276,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                             key={npc.id}
                             type="button"
                             onClick={() => onStartNpcConversation(npc.id)}
-                            className="flex items-center gap-1 border border-amber-500/30 bg-[#161720] px-1.5 py-0.5 text-[10px] text-amber-100 hover:border-amber-400 hover:bg-amber-500/15"
+                            className="flex items-center gap-1 border border-white/12 bg-[#141b2d] px-1.5 py-0.5 text-[10px] text-white hover:border-[#e5b85c] rounded-lg hover:bg-[#e5b85c]/"
                           >
-                            <MessageSquare className="h-2.5 w-2.5 text-amber-400" />
+                            <MessageSquare className="h-2.5 w-2.5 text-[#e5b85c]" />
                             <span>{npc.name}</span>
                           </button>
                         ))}
@@ -296,7 +296,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       type="button"
                       disabled={!isOpen}
                       onClick={() => onTravelToSpot(spot.id)}
-                      className="flex items-center gap-1 bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-black hover:bg-amber-400 disabled:opacity-40 whitespace-nowrap"
+                      className="flex items-center gap-1 rounded-xl bg-[#e5b85c] px-2.5 py-1 text-[11px] font-bold text-black hover:bg-[#f0c770] disabled:opacity-40 whitespace-nowrap"
                     >
                       <MapPin className="h-3 w-3" />
                       Ir ({spot.travelMinutes}m)
@@ -307,7 +307,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                         key={act.id}
                         type="button"
                         onClick={() => onRunSpotActivity(spot.id, act.id)}
-                        className="flex items-center gap-1 border border-amber-400/70 bg-amber-500/15 px-2 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500 hover:text-black whitespace-nowrap"
+                        className="flex items-center gap-1 border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 px-2 py-1 text-[11px] font-semibold text-slate-100 hover:bg-amber-500 hover:text-black whitespace-nowrap"
                       >
                         <Sparkles className="h-3 w-3" />
                         {act.label}
@@ -317,9 +317,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                   <button
                     type="button"
                     onClick={() => onEnter3DAtSpot(spot.id)}
-                    className="flex items-center gap-1 border border-slate-700 bg-[#141621] px-2 py-1 text-[11px] text-slate-200 hover:border-amber-400 whitespace-nowrap"
+                    className="flex items-center gap-1 border border-slate-700 bg-[#141b2d] px-2 py-1 text-[11px] text-slate-200 hover:border-[#e5b85c] whitespace-nowrap"
                   >
-                    <Compass className="h-3 w-3 text-amber-300" />
+                    <Compass className="h-3 w-3 text-[#f5d38c]" />
                     Explorar 3D
                   </button>
                 </div>
@@ -335,9 +335,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
   if (activeTab === 'aulas') {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
           <div>
-            <h2 className="font-display text-sm font-bold text-amber-300">
+            <h2 className="font-display text-sm font-bold text-[#f5d38c]">
               Grade Curricular · 12 Disciplinas da Academia Nexus
             </h2>
             <p className="text-[11px] text-slate-400">
@@ -347,7 +347,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
           <button
             type="button"
             onClick={() => onAttendClass(recommendedClass)}
-            className="flex items-center gap-1.5 bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400 whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-xl bg-[#e5b85c] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#f0c770] whitespace-nowrap"
           >
             <BookOpen className="h-3.5 w-3.5" />
             Aula Recomendada: {recommendedClass.name}
@@ -360,12 +360,12 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             return (
               <div
                 key={subj.id}
-                className="flex flex-col justify-between border border-amber-500/25 bg-[#0d0e14] p-3"
+                className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display text-xs font-bold text-amber-100">{subj.name}</h3>
-                    <span className="text-[10px] font-semibold uppercase text-amber-300 whitespace-nowrap">
+                    <h3 className="font-display text-xs font-bold text-white">{subj.name}</h3>
+                    <span className="text-[10px] font-semibold uppercase text-[#f5d38c] whitespace-nowrap">
                       {subj.scheduleBlock === 'teorica' ? 'Teórica' : 'Prática'}
                     </span>
                   </div>
@@ -373,7 +373,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     {subj.professor} · {subj.durationMinutes} min · -{subj.energyCost} Energia
                   </div>
                   <p className="mt-1.5 text-[11px] text-slate-300">{subj.description}</p>
-                  <div className="mt-2 font-mono-num text-[10px] text-amber-200/90">
+                  <div className="mt-2 font-mono-num text-[10px] text-slate-100/90">
                     +{subj.xpReward} XP · +{subj.knowledgeReward} {KNOWLEDGE_LABELS[subj.knowledgeCategory]} · +{subj.masteryReward}% Domínio
                   </div>
                 </div>
@@ -382,7 +382,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     type="button"
                     disabled={doneToday || state.energy < subj.energyCost}
                     onClick={() => onAttendClass(subj)}
-                    className="w-full border border-amber-400/60 bg-amber-500/15 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500 hover:text-black disabled:opacity-40"
+                    className="w-full border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 py-1.5 text-[11px] font-bold text-slate-100 hover:bg-amber-500 hover:text-black disabled:opacity-40"
                   >
                     {doneToday
                       ? 'Concluída Hoje'
@@ -404,12 +404,12 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
     const activeIds = new Set(state.activeMissions.filter((m) => m.status === 'ativa').map((m) => m.missionId));
     return (
       <div className="space-y-4">
-        <div className="border-b border-amber-500/25 pb-2">
-          <h2 className="font-display text-sm font-bold text-amber-300">
+        <div className="border-b border-white/10 pb-2">
+          <h2 className="font-display text-sm font-bold text-[#f5d38c]">
             Mural Oficial de Missões (Ranks F → EX)
           </h2>
           <p className="text-[11px] text-slate-400">
-            Concluídas por você: <strong className="font-mono-num text-amber-200">{state.completedMissionIds.length}</strong> · Outros alunos também executam missões de forma autônoma!
+            Concluídas por você: <strong className="font-mono-num text-slate-100">{state.completedMissionIds.length}</strong> · Outros alunos também executam missões de forma autônoma!
           </p>
         </div>
 
@@ -423,11 +423,11 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
               ? students.find((s) => s.id === m.requiresDuelOpponentId)
               : null;
             return (
-              <div key={m.id} className="flex flex-col justify-between border border-amber-500/25 bg-[#0d0e14] p-3">
+              <div key={m.id} className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display text-xs font-bold text-amber-100">{m.title}</h3>
-                    <span className="border border-amber-400/60 bg-amber-500/15 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-amber-300 whitespace-nowrap">
+                    <h3 className="font-display text-xs font-bold text-white">{m.title}</h3>
+                    <span className="border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#f5d38c] whitespace-nowrap">
                       Rank {m.rank}
                     </span>
                   </div>
@@ -435,7 +435,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     {m.category.replace('_', ' ')} · {m.durationMinutes} min · -{m.energyCost} Energia · Nv. rec. {m.minLevel}
                   </div>
                   <p className="mt-1.5 text-[11px] text-slate-300">{m.description}</p>
-                  <div className="mt-2 font-mono-num text-[10px] text-amber-200">
+                  <div className="mt-2 font-mono-num text-[10px] text-slate-100">
                     +{m.rewardXp} XP · +{m.rewardCredits} Cr · +{m.rewardReputation} Rep · +{m.knowledgeGain} {KNOWLEDGE_LABELS[m.knowledgeCategory]}
                   </div>
                   {duelOpp && (
@@ -450,7 +450,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     <button
                       type="button"
                       onClick={() => onAcceptMission(m)}
-                      className="border border-amber-400/60 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500 hover:text-black whitespace-nowrap"
+                      className="border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 px-2.5 py-1 text-[11px] font-bold text-slate-100 hover:bg-amber-500 hover:text-black whitespace-nowrap"
                     >
                       Aceitar Missão
                     </button>
@@ -460,7 +460,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                         type="button"
                         disabled={state.energy < m.energyCost}
                         onClick={() => onExecuteMission(m)}
-                        className="bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-black hover:bg-amber-400 disabled:opacity-40 whitespace-nowrap"
+                        className="rounded-xl bg-[#e5b85c] px-2.5 py-1 text-[11px] font-bold text-black hover:bg-[#f0c770] disabled:opacity-40 whitespace-nowrap"
                       >
                         {duelOpp ? 'Iniciar Combate 3D' : 'Executar Solo'}
                       </button>
@@ -483,8 +483,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
         </div>
 
         {/* Autonomous NPC Mission Log */}
-        <div className="border border-amber-500/25 bg-[#0b0c12] p-3">
-          <div className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+        <div className="rounded-2xl border border-white/10 bg-[#0c111e]/90 p-3">
+          <div className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
             <ScrollText className="h-3.5 w-3.5" />
             Atividade Recente dos Alunos da Ilha (Simulação Viva)
           </div>
@@ -492,7 +492,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             {state.npcMissionHistory.slice(0, 8).map((log) => (
               <div key={log.id} className="flex items-start justify-between gap-2 border-b border-white/5 pb-1">
                 <span className="text-slate-200">
-                  <strong className="font-mono-num text-amber-300">D{log.day} {log.timeStr}</strong> · {log.summary}
+                  <strong className="font-mono-num text-[#f5d38c]">D{log.day} {log.timeStr}</strong> · {log.summary}
                 </span>
                 <span className={log.success ? 'text-emerald-400 whitespace-nowrap' : 'text-rose-400 whitespace-nowrap'}>
                   {log.success ? 'Sucesso' : 'Parcial'}
@@ -540,8 +540,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 onClick={() => setRelFilter(id)}
                 className={`border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
                   relFilter === id
-                    ? 'border-amber-400 bg-amber-500 text-black'
-                    : 'border-amber-500/25 bg-[#111219] text-slate-300'
+                    ? 'border-[#e5b85c] rounded-xl bg-[#e5b85c] text-slate-950 font-semibold'
+                    : 'rounded-xl border-white/10 bg-white/5 text-slate-300'
                 }`}
               >
                 {label}
@@ -561,8 +561,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                   onClick={() => setSelectedRelId(st.id)}
                   className={`flex w-full items-center gap-2.5 border p-2 text-left transition-colors ${
                     active
-                      ? 'border-amber-400 bg-[#191408]'
-                      : 'border-amber-500/20 bg-[#0d0e14] hover:border-amber-500/50'
+                      ? 'border-[#e5b85c] bg-[#161e30]'
+                      : 'rounded-2xl border-white/10 bg-[#0e1422]/90 hover:border-white/25'
                   }`}
                 >
                   <img
@@ -572,7 +572,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="truncate font-display text-xs font-bold text-amber-100">
+                      <span className="truncate font-display text-xs font-bold text-white">
                         {st.name}
                       </span>
                       {isRom && (
@@ -583,7 +583,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       )}
                     </div>
                     <div className="text-[10px] text-slate-400">
-                      Amiz. <strong className="font-mono-num text-amber-200">{r?.amizade ?? 0}</strong> ({getFriendshipTier(r?.amizade ?? 0)}) · Rival <strong className="font-mono-num text-rose-300">{r?.rivalidade ?? 0}</strong>
+                      Amiz. <strong className="font-mono-num text-slate-100">{r?.amizade ?? 0}</strong> ({getFriendshipTier(r?.amizade ?? 0)}) · Rival <strong className="font-mono-num text-rose-300">{r?.rivalidade ?? 0}</strong>
                     </div>
                   </div>
                 </button>
@@ -593,25 +593,25 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
         </div>
 
         {selected && rel && meta && (
-          <div className="space-y-3 border border-amber-500/30 bg-[#0d0e14] p-3 lg:col-span-7">
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3 lg:col-span-7">
             <div className="flex items-start gap-3 border-b border-white/10 pb-3">
               <img
                 src={getStudentPortraitUrl(selected)}
                 alt={selected.name}
-                className="h-20 w-20 shrink-0 border border-amber-400/70 object-cover object-top"
+                className="h-20 w-20 shrink-0 border border-[#e5b85c]/55 object-cover object-top"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-amber-200">
+                  <h3 className="font-display text-base font-bold text-slate-100">
                     {selected.name}
                   </h3>
-                  <span className="font-mono-num text-[11px] text-amber-300">
+                  <span className="font-mono-num text-[11px] text-[#f5d38c]">
                     Nv.{selected.level} · Rank {state.npcProgress[selected.id]?.academicRank || selected.rank}
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-300">
                   {getPowerById(selected.powerId).name} · {selected.age} anos · Local atual:{' '}
-                  <strong className="text-amber-200">
+                  <strong className="text-slate-100">
                     {ISLAND_SPOTS.find((sp) => sp.id === state.npcProgress[selected.id]?.currentSpotId)?.shortName || 'Campus'}
                   </strong>
                 </div>
@@ -624,7 +624,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
               <div className="border border-white/10 bg-black/30 p-2">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Amizade ({getFriendshipTier(rel.amizade)})</span>
-                  <strong className="font-mono-num text-amber-300">{rel.amizade}/100</strong>
+                  <strong className="font-mono-num text-[#f5d38c]">{rel.amizade}/100</strong>
                 </div>
                 <div className="mt-1 h-1.5 bg-slate-800">
                   <div className="h-full bg-amber-400" style={{ width: `${Math.max(0, Math.min(100, (rel.amizade + 100) / 2))}%` }} />
@@ -716,7 +716,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
               <button
                 type="button"
                 onClick={() => onStartNpcConversation(selected.id)}
-                className="flex items-center gap-1 bg-amber-500 px-3 py-1.5 text-[11px] font-bold text-black hover:bg-amber-400 whitespace-nowrap"
+                className="flex items-center gap-1 rounded-xl bg-[#e5b85c] px-3 py-1.5 text-[11px] font-bold text-black hover:bg-[#f0c770] whitespace-nowrap"
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 Conversar (Visual Novel)
@@ -731,7 +731,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     label: `Sparring 3D contra ${selected.name}`,
                   })
                 }
-                className="flex items-center gap-1 border border-amber-400/60 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500 hover:text-black whitespace-nowrap"
+                className="flex items-center gap-1 border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 px-2.5 py-1.5 text-[11px] font-semibold text-slate-100 hover:bg-amber-500 hover:text-black whitespace-nowrap"
               >
                 <Swords className="h-3.5 w-3.5" />
                 Duelo 3D
@@ -741,7 +741,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             {/* Gift Giving */}
             <div className="border-t border-white/10 pt-2">
               <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                <Gift className="h-3 w-3 text-amber-400" />
+                <Gift className="h-3 w-3 text-[#e5b85c]" />
                 Dar Presente do Inventário
               </div>
               {ownedGifts.length === 0 ? (
@@ -755,7 +755,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       key={g.id}
                       type="button"
                       onClick={() => onGiveGift(selected.id, g)}
-                      className="border border-amber-500/35 bg-[#151621] px-2 py-1 text-[10px] text-amber-100 hover:border-amber-400"
+                      className="border border-white/12 bg-[#141b2d] px-2 py-1 text-[10px] text-white hover:border-[#e5b85c]"
                     >
                       {g.name} (x{state.inventory[g.id]})
                     </button>
@@ -787,9 +787,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
   if (activeTab === 'calendario') {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
           <div>
-            <h2 className="font-display text-sm font-bold text-amber-300">
+            <h2 className="font-display text-sm font-bold text-[#f5d38c]">
               Calendário Acadêmico · Mês {cal.month} · Semana {cal.week} · Dia {cal.day} ({cal.weekdayName})
             </h2>
             <p className="text-[11px] text-slate-400">
@@ -799,7 +799,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
           <button
             type="button"
             onClick={onSleepNextDay}
-            className="flex items-center gap-1.5 border border-amber-400/70 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500 hover:text-black whitespace-nowrap"
+            className="flex items-center gap-1.5 border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 px-3 py-1.5 text-xs font-bold text-slate-100 hover:bg-amber-500 hover:text-black whitespace-nowrap"
           >
             <Moon className="h-3.5 w-3.5" />
             Descansar até Amanhã (07:00)
@@ -813,8 +813,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
         )}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="border border-amber-500/25 bg-[#0d0e14] p-3">
-            <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+            <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
               <Calendar className="h-3.5 w-3.5" />
               Rotina Diária da Academia (8 Blocos)
             </h3>
@@ -826,11 +826,11 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     key={b.id}
                     className={`flex items-center justify-between border px-2.5 py-1.5 ${
                       isNow
-                        ? 'border-amber-400 bg-amber-500/15 text-amber-100'
+                        ? 'border-[#e5b85c] rounded-xl bg-[#e5b85c]/14 text-white'
                         : 'border-white/10 bg-black/25 text-slate-300'
                     }`}
                   >
-                    <span className="font-mono-num text-[10px] text-amber-300">
+                    <span className="font-mono-num text-[10px] text-[#f5d38c]">
                       {formatTimeHHMM(b.startMinute)}–{formatTimeHHMM(b.endMinute)}
                     </span>
                     <span className="font-medium">{b.label}</span>
@@ -840,8 +840,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             </div>
           </div>
 
-          <div className="border border-amber-500/25 bg-[#0d0e14] p-3">
-            <h3 className="mb-2 font-display text-xs font-bold text-amber-300">
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+            <h3 className="mb-2 font-display text-xs font-bold text-[#f5d38c]">
               Compromissos & Eventos Marcados
             </h3>
             {state.appointments.length === 0 ? (
@@ -850,7 +850,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
               <div className="space-y-1.5 text-[11px]">
                 {state.appointments.slice(0, 10).map((ap) => (
                   <div key={ap.id} className="border border-white/10 bg-black/25 p-2">
-                    <div className="flex justify-between font-semibold text-amber-200">
+                    <div className="flex justify-between font-semibold text-slate-100">
                       <span>{ap.title}</span>
                       <span className="font-mono-num text-[10px]">
                         Dia {ap.day} · {formatTimeHHMM(ap.minuteOfDay)}
@@ -875,19 +875,19 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="border border-amber-500/30 bg-[#0d0e14] p-3">
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
             <div className="flex items-center gap-3">
               <img
                 src={getStudentPortraitUrl(protagonist)}
                 alt={protagonist.name}
-                className="h-16 w-16 border border-amber-400 object-cover object-top"
+                className="h-16 w-16 border border-[#e5b85c] object-cover object-top"
               />
               <div>
-                <h2 className="font-display text-base font-bold text-amber-200">{protagonist.name}</h2>
+                <h2 className="font-display text-base font-bold text-slate-100">{protagonist.name}</h2>
                 <div className="text-xs text-slate-300">
-                  {getPowerById(protagonist.powerId).name} · Nível <strong className="font-mono-num text-amber-300">{protagonist.level}</strong>
+                  {getPowerById(protagonist.powerId).name} · Nível <strong className="font-mono-num text-[#f5d38c]">{protagonist.level}</strong>
                 </div>
-                <div className="text-[11px] text-amber-300">
+                <div className="text-[11px] text-[#f5d38c]">
                   Rank Acadêmico {state.academicRank} · {getReputationTier(state.reputation)} ({state.reputation} Rep.)
                 </div>
               </div>
@@ -896,7 +896,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-center text-[11px]">
               <div className="border border-white/10 bg-black/30 p-1.5">
                 <div className="text-[10px] text-slate-400">Domínio Poder</div>
-                <div className="font-mono-num text-sm font-bold text-amber-300">{Math.round(state.powerMastery)}%</div>
+                <div className="font-mono-num text-sm font-bold text-[#f5d38c]">{Math.round(state.powerMastery)}%</div>
               </div>
               <div className="border border-white/10 bg-black/30 p-1.5">
                 <div className="text-[10px] text-slate-400">Conhec. Médio</div>
@@ -911,9 +911,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             </div>
 
             {/* Rank F -> EX Promotion Exam (Independent of Power Rarity!) */}
-            <div className="mt-3 border border-amber-500/35 bg-[#151209] p-2.5">
+            <div className="mt-3 border border-white/12 bg-[#151c2e] p-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-display text-xs font-bold text-amber-300">
+                <span className="font-display text-xs font-bold text-[#f5d38c]">
                   Promoção de Rank Acadêmico (Independente da Raridade)
                 </span>
                 {promoCheck.nextRank && (
@@ -935,7 +935,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                         targetRank: promoCheck.nextRank!,
                       })
                     }
-                    className="mt-2 w-full bg-amber-500 py-1.5 text-xs font-bold text-black hover:bg-amber-400"
+                    className="mt-2 w-full bg-amber-500 py-1.5 text-xs font-bold text-black hover:bg-[#f0c770]"
                   >
                     Iniciar Exame Prático 3D para Rank {promoCheck.nextRank}
                   </button>
@@ -945,14 +945,14 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                   </div>
                 )
               ) : (
-                <div className="mt-1 text-xs text-amber-200">Você atingiu o topo absoluto: Rank EX!</div>
+                <div className="mt-1 text-xs text-slate-100">Você atingiu o topo absoluto: Rank EX!</div>
               )}
             </div>
           </div>
 
           {/* 6 Knowledge Categories */}
-          <div className="border border-amber-500/30 bg-[#0d0e14] p-3">
-            <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+            <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
               <BookOpen className="h-3.5 w-3.5" />
               Conhecimento Acadêmico (6 Categorias)
             </h3>
@@ -961,7 +961,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 <div key={cat}>
                   <div className="flex justify-between">
                     <span className="text-slate-200">{KNOWLEDGE_LABELS[cat]}</span>
-                    <strong className="font-mono-num text-amber-300">{Math.round(state.knowledge[cat])}/100</strong>
+                    <strong className="font-mono-num text-[#f5d38c]">{Math.round(state.knowledge[cat])}/100</strong>
                   </div>
                   <div className="mt-0.5 h-1.5 bg-slate-800">
                     <div
@@ -976,8 +976,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
         </div>
 
         {/* Unlockable Techniques */}
-        <div className="border border-amber-500/30 bg-[#0d0e14] p-3">
-          <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+        <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+          <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
             <Zap className="h-3.5 w-3.5" />
             Técnicas Desbloqueáveis (Nível + Rank + Conhecimento + Domínio)
           </h3>
@@ -986,8 +986,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
               <div key={tech.id} className="flex flex-col justify-between border border-white/10 bg-black/30 p-2.5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-xs font-bold text-amber-100">{tech.name}</span>
-                    <span className="text-[10px] text-amber-300">{tech.category}</span>
+                    <span className="font-display text-xs font-bold text-white">{tech.name}</span>
+                    <span className="text-[10px] text-[#f5d38c]">{tech.category}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-300">{tech.description}</p>
                   <div className="mt-1.5 font-mono-num text-[10px] text-slate-400">
@@ -1004,7 +1004,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       type="button"
                       disabled={!canUnlock}
                       onClick={() => onUnlockTechnique(tech.id)}
-                      className="border border-amber-400/70 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500 hover:text-black disabled:opacity-35"
+                      className="border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 px-2.5 py-1 text-[11px] font-bold text-slate-100 hover:bg-amber-500 hover:text-black disabled:opacity-35"
                     >
                       {canUnlock ? 'Desbloquear Técnica' : 'Requisitos Pendentes'}
                     </button>
@@ -1022,8 +1022,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
   if (activeTab === 'ranking') {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
-          <h2 className="font-display text-sm font-bold text-amber-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <h2 className="font-display text-sm font-bold text-[#f5d38c]">
             Ranking Dinâmico da Academia Nexus
           </h2>
           <div className="flex flex-wrap gap-1">
@@ -1043,8 +1043,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 onClick={() => setRankTab(k)}
                 className={`border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
                   rankTab === k
-                    ? 'border-amber-400 bg-amber-500 text-black'
-                    : 'border-amber-500/25 bg-[#111219] text-slate-300'
+                    ? 'border-[#e5b85c] rounded-xl bg-[#e5b85c] text-slate-950 font-semibold'
+                    : 'rounded-xl border-white/10 bg-white/5 text-slate-300'
                 }`}
               >
                 {lbl}
@@ -1053,9 +1053,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-amber-500/25 bg-[#0d0e14]">
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0e1422]/90">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-amber-500/25 bg-black/50 text-[10px] uppercase tracking-wider text-amber-300">
+            <thead className="border-b border-white/10 bg-black/50 text-[10px] uppercase tracking-wider text-[#f5d38c]">
               <tr>
                 <th className="px-2.5 py-2">#</th>
                 <th className="px-2.5 py-2">Estudante</th>
@@ -1080,8 +1080,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                     ? row.tournamentsWon
                     : row.overallScore;
                 return (
-                  <tr key={row.student.id} className={isMe ? 'bg-amber-500/15' : ''}>
-                    <td className="px-2.5 py-1.5 font-mono-num font-bold text-amber-300">{i + 1}</td>
+                  <tr key={row.student.id} className={isMe ? 'rounded-xl bg-[#e5b85c]/14' : ''}>
+                    <td className="px-2.5 py-1.5 font-mono-num font-bold text-[#f5d38c]">{i + 1}</td>
                     <td className="px-2.5 py-1.5">
                       <div className="flex items-center gap-2">
                         <img
@@ -1099,9 +1099,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                         </div>
                       </div>
                     </td>
-                    <td className="px-2.5 py-1.5 font-mono-num font-bold text-amber-200">{row.academicRank}</td>
+                    <td className="px-2.5 py-1.5 font-mono-num font-bold text-slate-100">{row.academicRank}</td>
                     <td className="px-2.5 py-1.5 font-mono-num text-slate-200">Nv.{row.student.level}</td>
-                    <td className="px-2.5 py-1.5 text-right font-mono-num font-bold text-amber-300">
+                    <td className="px-2.5 py-1.5 text-right font-mono-num font-bold text-[#f5d38c]">
                       {rankTab === 'torneios' ? `${val} título(s)` : val}
                     </td>
                   </tr>
@@ -1122,9 +1122,9 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
           <div>
-            <h2 className="font-display text-sm font-bold text-amber-300">
+            <h2 className="font-display text-sm font-bold text-[#f5d38c]">
               Torneios Periódicos do Modo História (A cada 15 dias)
             </h2>
             <p className="text-[11px] text-slate-400">
@@ -1135,7 +1135,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             <button
               type="button"
               onClick={onLaunchTournamentNow}
-              className="flex items-center gap-1.5 bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400 whitespace-nowrap"
+              className="flex items-center gap-1.5 rounded-xl bg-[#e5b85c] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#f0c770] whitespace-nowrap"
             >
               <Trophy className="h-3.5 w-3.5" />
               Abrir Inscrições da Edição #{cal.tournamentEdition}
@@ -1144,21 +1144,21 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
         </div>
 
         {t ? (
-          <div className="space-y-3 border border-amber-500/35 bg-[#0d0e14] p-3">
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
               <div>
-                <h3 className="font-display text-sm font-bold text-amber-200">
+                <h3 className="font-display text-sm font-bold text-slate-100">
                   {t.name} (Edição #{t.edition})
                 </h3>
                 <div className="text-[11px] text-slate-400">
-                  Dia oficial: {t.scheduledDay} · Status: <strong className="text-amber-300">{t.status}</strong> · Inscrição do jogador: {t.playerRegistered ? 'Confirmada' : 'Opcional'}
+                  Dia oficial: {t.scheduledDay} · Status: <strong className="text-[#f5d38c]">{t.status}</strong> · Inscrição do jogador: {t.playerRegistered ? 'Confirmada' : 'Opcional'}
                 </div>
               </div>
               {!t.playerRegistered && t.status !== 'encerrado' && (
                 <button
                   type="button"
                   onClick={onRegisterTournament}
-                  className="bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400 whitespace-nowrap"
+                  className="rounded-xl bg-[#e5b85c] px-3 py-1.5 text-xs font-bold text-black hover:bg-[#f0c770] whitespace-nowrap"
                 >
                   Inscrever {protagonist.name} no Torneio
                 </button>
@@ -1171,7 +1171,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 const rMatches = t.matches.filter((m) => m.round === roundIdx);
                 return (
                   <div key={roundIdx} className="space-y-2">
-                    <div className="font-display text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    <div className="font-display text-[11px] font-bold uppercase tracking-wider text-[#f5d38c]">
                       {roundTitle}
                     </div>
                     {rMatches.map((m) => {
@@ -1179,11 +1179,11 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       const hasPlayer = m.p1Id === protagonist.id || m.p2Id === protagonist.id;
                       return (
                         <div key={m.id} className="border border-white/10 bg-black/40 p-2 text-xs">
-                          <div className={m.winnerId === m.p1Id ? 'font-bold text-amber-300' : 'text-slate-200'}>
+                          <div className={m.winnerId === m.p1Id ? 'font-bold text-[#f5d38c]' : 'text-slate-200'}>
                             {findName(m.p1Id)}
                           </div>
                           <div className="my-0.5 text-[10px] text-slate-500">vs</div>
-                          <div className={m.winnerId === m.p2Id ? 'font-bold text-amber-300' : 'text-slate-200'}>
+                          <div className={m.winnerId === m.p2Id ? 'font-bold text-[#f5d38c]' : 'text-slate-200'}>
                             {findName(m.p2Id)}
                           </div>
                           {m.winnerId && (
@@ -1197,7 +1197,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onFightTournamentMatch3D(m)}
-                                  className="flex-1 bg-amber-500 py-1 text-[10px] font-bold text-black hover:bg-amber-400"
+                                  className="flex-1 bg-amber-500 py-1 text-[10px] font-bold text-black hover:bg-[#f0c770]"
                                 >
                                   Lutar em 3D
                                 </button>
@@ -1205,7 +1205,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onSimulateTournamentMatch(m)}
-                                className="flex-1 border border-amber-400/60 bg-amber-500/15 py-1 text-[10px] font-semibold text-amber-200 hover:bg-amber-500 hover:text-black"
+                                className="flex-1 border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/14 py-1 text-[10px] font-semibold text-slate-100 hover:bg-amber-500 hover:text-black"
                               >
                                 {hasPlayer ? 'Simular' : 'Resolver Luta'}
                               </button>
@@ -1220,14 +1220,14 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             </div>
           </div>
         ) : (
-          <div className="border border-amber-500/20 bg-[#0d0e14] p-4 text-xs text-slate-300">
-            Faltam <strong className="font-mono-num text-amber-300">{cal.daysUntilTournament} dias</strong> para o próximo campeonato oficial (Dia {cal.nextTournamentDay}). Você também pode abrir a chave agora para testar o torneio!
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-4 text-xs text-slate-300">
+            Faltam <strong className="font-mono-num text-[#f5d38c]">{cal.daysUntilTournament} dias</strong> para o próximo campeonato oficial (Dia {cal.nextTournamentDay}). Você também pode abrir a chave agora para testar o torneio!
           </div>
         )}
 
         {/* Champion Hall */}
-        <div className="border border-amber-500/25 bg-[#0d0e14] p-3">
-          <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+        <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+          <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
             <Crown className="h-3.5 w-3.5" />
             Galeria de Campeões do Modo História
           </h3>
@@ -1237,10 +1237,10 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             <div className="space-y-1.5 text-xs">
               {state.championArchive.map((c) => (
                 <div key={c.edition} className="flex flex-wrap justify-between border-b border-white/10 pb-1">
-                  <span className="font-semibold text-amber-100">
+                  <span className="font-semibold text-white">
                     #{c.edition} {c.name} (Dia {c.day})
                   </span>
-                  <span className="text-amber-300">
+                  <span className="text-[#f5d38c]">
                     Campeão: <strong>{c.championName}</strong> · Vice: {c.runnerUpName}
                   </span>
                 </div>
@@ -1260,10 +1260,10 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.25em] text-red-400 uppercase">
-                <Flame className="h-3.5 w-3.5 text-amber-400" />
+                <Flame className="h-3.5 w-3.5 text-[#e5b85c]" />
                 Arco Especial do Modo História · Protocolo Ômega
               </div>
-              <h2 className="mt-1 font-display text-base font-black text-amber-200 sm:text-lg">
+              <h2 className="mt-1 font-display text-base font-black text-slate-100 sm:text-lg">
                 Os Seis Demônios Primordiais &amp; A Ascensão de Nexus
               </h2>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300">
@@ -1293,7 +1293,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                 key={ev.id}
                 className={`flex flex-col justify-between gap-3 border p-3.5 ${
                   isNexus
-                    ? 'border-amber-400/90 bg-gradient-to-br from-[#1f0b13] via-[#170c26] to-[#1a1106] md:col-span-2'
+                    ? 'border-[#e5b85c]/55 bg-gradient-to-br from-[#1f0b13] via-[#170c26] to-[#1a1106] md:col-span-2'
                     : 'border-red-500/35 bg-[#0d0c14]'
                 }`}
               >
@@ -1321,12 +1321,12 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                         Nv. Rec. {ev.recommendedLevel}+
                       </span>
                     </div>
-                    <h3 className="mt-1 font-display text-sm font-black text-amber-100">
+                    <h3 className="mt-1 font-display text-sm font-black text-white">
                       {ev.title}
                     </h3>
                     <p className="mt-0.5 text-[11px] text-slate-300">{ev.subtitle}</p>
                     <div className="mt-1.5 text-[10px] text-slate-400">
-                      <span className="text-amber-300 font-semibold">Local:</span> {ev.locationLabel} ·{' '}
+                      <span className="text-[#f5d38c] font-semibold">Local:</span> {ev.locationLabel} ·{' '}
                       <span className="text-rose-300 font-semibold">U1:</span> {meta.u1Title} ({Math.round(meta.u1DamageRatio * 100)}%) ·{' '}
                       <span className="text-purple-300 font-semibold">U2:</span> {meta.u2Title} ({Math.round(meta.u2DamageRatio * 100)}%)
                     </div>
@@ -1352,7 +1352,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       <button
                         type="button"
                         onClick={onOpenNexusFusionCinematic}
-                        className="flex items-center gap-1 border border-amber-400/80 bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400 hover:text-black"
+                        className="flex items-center gap-1 border border-[#e5b85c]/55 rounded-xl bg-[#e5b85c]/18 px-2.5 py-1 text-[11px] font-bold text-slate-100 hover:bg-[#f0c770] hover:text-black"
                       >
                         <Sparkles className="h-3 w-3" />
                         Fusão 45s
@@ -1386,13 +1386,13 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
   // 9. INVENTÁRIO, LOJA, HISTÓRICO DE EVENTOS & CONFIGURAÇÕES
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
         <div>
-          <h2 className="font-display text-sm font-bold text-amber-300">
+          <h2 className="font-display text-sm font-bold text-[#f5d38c]">
             Inventário, Loja da Ilha & Histórico de Eventos
           </h2>
           <p className="text-[11px] text-slate-400">
-            Créditos disponíveis: <strong className="font-mono-num text-amber-300">{state.credits} Cr</strong> · Auto-save local ativo.
+            Créditos disponíveis: <strong className="font-mono-num text-[#f5d38c]">{state.credits} Cr</strong> · Auto-save local ativo.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -1429,8 +1429,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="border border-amber-500/25 bg-[#0d0e14] p-3">
-          <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+        <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+          <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
             <ShoppingBag className="h-3.5 w-3.5" />
             Loja de Presentes & Suprimentos
           </h3>
@@ -1440,7 +1440,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
               return (
                 <div key={item.id} className="flex items-center justify-between gap-2 border border-white/10 bg-black/30 p-2">
                   <div className="min-w-0">
-                    <div className="font-semibold text-amber-100">
+                    <div className="font-semibold text-white">
                       {item.name} {qty > 0 ? <span className="font-mono-num text-emerald-400">· x{qty}</span> : null}
                     </div>
                     <div className="text-[10px] text-slate-400">{item.description}</div>
@@ -1459,7 +1459,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
                       type="button"
                       disabled={state.credits < item.price}
                       onClick={() => onBuyGift(item)}
-                      className="bg-amber-500 px-2 py-1 font-mono-num text-[10px] font-bold text-black hover:bg-amber-400 disabled:opacity-35 whitespace-nowrap"
+                      className="rounded-xl bg-[#e5b85c] px-2 py-1 font-mono-num text-[10px] font-bold text-black hover:bg-[#f0c770] disabled:opacity-35 whitespace-nowrap"
                     >
                       {item.price} Cr
                     </button>
@@ -1471,15 +1471,15 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
         </div>
 
         <div className="space-y-3">
-          <div className="border border-amber-500/25 bg-[#0d0e14] p-3">
-            <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3">
+            <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
               <Award className="h-3.5 w-3.5" />
               Histórico de Eventos da Temporada
             </h3>
             <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
               {state.eventHistory.slice(0, 20).map((ev) => (
                 <div key={ev.id} className="border-b border-white/10 pb-1">
-                  <div className="font-semibold text-amber-200">
+                  <div className="font-semibold text-slate-100">
                     <span className="font-mono-num">D{ev.day} {ev.timeStr}</span> · {ev.title}
                   </div>
                   <div className="text-slate-300">{ev.outcome}</div>
@@ -1488,15 +1488,15 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
             </div>
           </div>
 
-          <div className="border border-amber-500/25 bg-[#0d0e14] p-3 text-[11px] text-slate-300">
-            <div className="mb-1 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
+          <div className="rounded-2xl border border-white/10 bg-[#0e1422]/90 p-3 text-[11px] text-slate-300">
+            <div className="mb-1 flex items-center gap-1.5 font-display text-xs font-bold text-[#f5d38c]">
               <Shield className="h-3.5 w-3.5" />
               Manifesto de Retratos Visual Novel (49 Personagens · Incl. 7 Demônios Primordiais)
             </div>
             <p>
               Todos os 49 personagens (incluindo os 6 Demônios Primordiais e Nexus) utilizam retratos oficiais com 8 expressões padrão e 6 expressões românticas para as 13 personagens elegíveis. Para usar artes dedicadas adicionais, coloque os PNGs em{' '}
-              <code className="text-amber-200">public/assets/visual_novel/personagens/&lt;personagem&gt;/</code> seguindo{' '}
-              <code className="text-amber-200">manifest.json</code>.
+              <code className="text-slate-100">public/assets/visual_novel/personagens/&lt;personagem&gt;/</code> seguindo{' '}
+              <code className="text-slate-100">manifest.json</code>.
             </p>
           </div>
         </div>

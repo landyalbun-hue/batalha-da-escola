@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BatteryCharging,
+  ArrowUp,
   BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Coins,
   Compass,
   FastForward,
   Gamepad2,
@@ -14,6 +13,7 @@ import {
   Hand,
   LayoutGrid,
   Map as MapIcon,
+  MessageSquare,
   Moon,
   Pause,
   Play,
@@ -36,6 +36,7 @@ import {
   CampusGraphicsPreset,
   computeExpandedStudentPlacements,
   getNexusZone,
+  GRAPHICS_PRESET_CONFIG,
   NEXUS_ZONES,
   NexusZoneId,
   storySpotToNexusZone,
@@ -1409,210 +1410,121 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   return (
     <div
       ref={modalRootRef}
-      className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#06070b] text-slate-100 select-none"
+      className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#070a12] text-slate-100 select-none"
     >
-      {/* FULL-SCREEN ISOLATED 3D WEBGL CAMPUS CANVAS (Visible behind VN & in 3D Mode) */}
+      {/* FULL-SCREEN ISOLATED 3D WEBGL CAMPUS CANVAS */}
       <div ref={canvasMountRef} className="absolute inset-0 h-full w-full touch-none" />
-
-      {/* BLACK & GOLD TOP STORY SUMMARY BAR */}
-      <header className="relative z-30 flex h-11 shrink-0 items-center justify-between gap-2 overflow-x-auto border-b border-amber-500/35 bg-[#08090e]/95 px-2.5 shadow-lg">
-        {/* Left: Mode Switch (Hub RPG vs Mapa 3D vs Explorar 3D) + Protagonist */}
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div className="flex items-center border border-amber-500/40 bg-[#101118]">
-            <button
-              type="button"
-              onClick={() => {
-                setSurfaceMode('hub');
-                soundSynth.playClick();
-              }}
-              className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ${
-                surfaceMode === 'hub'
-                  ? 'bg-amber-500 text-black'
-                  : 'text-amber-100 hover:text-amber-300'
-              }`}
-            >
-              <LayoutGrid className="h-3 w-3" />
-              Hub RPG
-            </button>
-            <button
-              type="button"
-              onClick={openIslandMap3D}
-              className={`flex items-center gap-1 px-2 py-1 text-[11px] font-bold whitespace-nowrap ${
-                surfaceMode === '3d' && viewMode === 'island_map'
-                  ? 'bg-amber-500 text-black'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <MapIcon className="h-3 w-3" />
-              Ilha 3D
-            </button>
-            <button
-              type="button"
-              onClick={() => enterExploreZone(activeZoneId)}
-              className={`flex items-center gap-1 px-2 py-1 text-[11px] font-bold whitespace-nowrap ${
-                surfaceMode === '3d' && viewMode === 'explore'
-                  ? 'bg-amber-500 text-black'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <GraduationCap className="h-3 w-3" />
-              {protagonistShortName} 3D
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setFullMapOpen(true);
-                soundSynth.playClick();
-              }}
-              className="flex items-center gap-1 border-l border-amber-500/35 px-2 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20 whitespace-nowrap"
-            >
-              <Compass className="h-3 w-3" />
-              Mapa (20)
-            </button>
-          </div>
-
-          {/* Quick Protagonist Selector: VX (Official Chibi 2.5D), Pedro L, and Custom Hero */}
-          <div className="flex items-center border border-amber-500/35 bg-[#101422]">
-            <button
-              type="button"
-              onClick={() => {
-                onChangeStoryProtagonist('vx');
-                showToast('Protagonista 2.5D: VX (Jonathan)');
-              }}
-              className={`px-2 py-1 text-[10px] font-extrabold whitespace-nowrap ${
-                activeProtagonist.id === 'vx'
-                  ? 'bg-rose-500 text-white'
-                  : 'text-rose-200 hover:text-white'
-              }`}
-            >
-              VX
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onChangeStoryProtagonist('pedro_azevedo');
-                showToast('Protagonista: Pedro L');
-              }}
-              className={`px-2 py-1 text-[10px] font-bold whitespace-nowrap ${
-                activeProtagonist.id === 'pedro_azevedo'
-                  ? 'bg-amber-400 text-black'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              Pedro L
-            </button>
-            {customHero && (
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeStoryProtagonist(customHero.id);
-                  showToast(`Protagonista: ${customHero.name}`);
-                }}
-                className={`max-w-[90px] truncate px-2 py-1 text-[10px] font-bold whitespace-nowrap ${
-                  activeProtagonist.id === customHero.id
-                    ? 'bg-emerald-400 text-black'
-                    : 'text-emerald-200 hover:text-white'
-                }`}
-              >
-                {customHero.name}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Center: Live RPG Summary (Day, Clock, Rank, Level, Energy, Credits, Tournament) */}
-        <div className="flex shrink-0 items-center gap-2 text-[11px] whitespace-nowrap">
-          <div className="flex items-center gap-1.5 border border-amber-500/40 bg-[#11121a] px-2 py-0.5">
-            <PeriodIcon className="h-3 w-3 text-amber-300" />
-            <span className="font-mono-num font-bold text-amber-300">
-              D{calInfo.day} {calInfo.weekdayShort}
-            </span>
-            <span className="font-mono-num font-extrabold text-white">{clockStr}</span>
-            <span className="hidden text-slate-400 md:inline">· {routineBlock.shortLabel}</span>
-          </div>
-
-          <div className="hidden items-center gap-2 border border-amber-500/25 bg-[#11121a] px-2 py-0.5 sm:flex">
-            <span className="font-mono-num font-bold text-amber-200">
-              Rank {rpgState.academicRank} · Nv.{activeProtagonist.level}
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="flex items-center gap-0.5 font-mono-num text-emerald-300">
-              <BatteryCharging className="h-3 w-3" />
-              {rpgState.energy}%
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="flex items-center gap-0.5 font-mono-num text-amber-300">
-              <Coins className="h-3 w-3" />
-              {rpgState.credits}
-            </span>
-            <span className="hidden items-center gap-0.5 font-mono-num text-amber-200 lg:flex">
-              <span className="mr-1 text-slate-600">·</span>
-              <Trophy className="h-3 w-3 text-amber-400" />
-              Torneio D{calInfo.nextTournamentDay}
-            </span>
-          </div>
-
-          {surfaceMode === '3d' && (
-            <>
-              <button
-                type="button"
-                onClick={() => setClockRunning((r) => !r)}
-                className="border border-amber-500/35 bg-[#101118] p-1 text-amber-200 hover:border-amber-400"
-                title={clockRunning ? 'Pausar relógio' : 'Retomar relógio'}
-              >
-                {clockRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  pushTimeForward(30);
-                  soundSynth.playClick();
-                }}
-                className="border border-amber-500/35 bg-[#101118] px-1.5 py-0.5 font-mono-num text-[10px] text-amber-200 hover:border-amber-400"
-              >
-                +30m
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* Right: Next Block & Exit */}
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              pushTimeForward(60);
-              soundSynth.playClick();
-            }}
-            title="Avançar 1 hora"
-            className="border border-amber-500/35 bg-[#101118] px-2 py-1 text-[10px] font-semibold text-amber-200 hover:border-amber-400 whitespace-nowrap"
-          >
-            <FastForward className="inline h-3 w-3 mr-0.5" />
-            +1h
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex items-center gap-1 border border-rose-500/75 bg-rose-600/90 px-2 py-1 text-[11px] font-bold text-white hover:bg-rose-500 whitespace-nowrap"
-          >
-            <X className="h-3 w-3" />
-            Sair
-          </button>
-        </div>
-      </header>
 
       {/* TOAST NOTIFICATION */}
       {toastMsg && (
-        <div className="pointer-events-none absolute top-13 left-1/2 z-50 -translate-x-1/2 border border-amber-400 bg-[#0b0c12]/96 px-3.5 py-1.5 text-xs font-semibold text-amber-200 shadow-2xl whitespace-nowrap">
+        <div className="pointer-events-none absolute top-4 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-white/15 bg-[#0b101d]/94 px-4 py-2 text-xs font-medium text-slate-100 shadow-2xl whitespace-nowrap">
           {toastMsg}
         </div>
       )}
 
-      {/* BLACK & GOLD STORY MODE RPG HUB OVERLAY */}
+      {/* =====================================================================
+          MODERN ANIME-ACADEMY STORY HUB OVERLAY (surfaceMode === 'hub')
+      ===================================================================== */}
       {surfaceMode === 'hub' && !activeVnScene && (
-        <div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#06070b]/88">
-          {/* Organized Horizontal Navigation Tabs */}
-          <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-amber-500/25 bg-[#090a10]/95 px-2.5 py-1.5">
+        <div className="relative z-20 flex min-h-0 flex-1 flex-col bg-[#080c15]/92">
+          {/* Clean 3-Zone Editorial Hub Header */}
+          <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#0b101c]/95 px-4 py-2.5 sm:px-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/20 bg-[#141c2e]">
+                <img
+                  src={resolveVnPortrait(activeProtagonist, 'confiante').imageUrl}
+                  alt={activeProtagonist.name}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-sm font-semibold text-white truncate">
+                    Academia Nexus
+                  </span>
+                  <span className="hidden text-xs text-slate-400 sm:inline whitespace-nowrap">
+                    · {protagonistShortName} · Rank {rpgState.academicRank} · Nv.{activeProtagonist.level}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] text-slate-400 whitespace-nowrap">
+                  <PeriodIcon className="h-3 w-3 text-[#e5b85c]" />
+                  <span className="font-mono-num text-slate-200">
+                    Dia {calInfo.day} ({calInfo.weekdayShort}) · {clockStr}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-num text-emerald-300">EN {rpgState.energy}%</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-num text-[#e5b85c]">{rpgState.credits} Cr</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Center: Clean Mode Actions */}
+            <div className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 p-1 md:flex">
+              <button
+                type="button"
+                onClick={() => enterExploreZone(activeZoneId)}
+                className="flex items-center gap-1.5 rounded-lg bg-[#e5b85c] px-3 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-[#f0c770] whitespace-nowrap"
+              >
+                <GraduationCap className="h-3.5 w-3.5" />
+                Explorar 3D
+              </button>
+              <button
+                type="button"
+                onClick={openIslandMap3D}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white whitespace-nowrap"
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                Ilha 3D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFullMapOpen(true);
+                  soundSynth.playClick();
+                }}
+                className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white whitespace-nowrap"
+              >
+                <Compass className="h-3.5 w-3.5 text-[#e5b85c]" />
+                Atlas (20)
+              </button>
+            </div>
+
+            {/* Right: Protagonist quick switch + Time + Exit */}
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => enterExploreZone(activeZoneId)}
+                className="flex items-center gap-1 rounded-xl bg-[#e5b85c] px-2.5 py-1.5 text-xs font-semibold text-slate-950 md:hidden whitespace-nowrap"
+              >
+                3D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  pushTimeForward(60);
+                  soundSynth.playClick();
+                }}
+                title="Avançar 1 hora"
+                className="flex items-center gap-1 rounded-xl border border-white/12 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 whitespace-nowrap"
+              >
+                <FastForward className="h-3 w-3 text-[#e5b85c]" />
+                +1h
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex items-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/30 whitespace-nowrap"
+              >
+                <X className="h-3.5 w-3.5" />
+                Sair
+              </button>
+            </div>
+          </header>
+
+          {/* Clean Horizontal Tab Bar */}
+          <nav className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/8 bg-[#0b101c]/80 px-4 py-2 sm:px-6">
             {STORY_HUB_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeHubTab === tab.id;
@@ -1624,10 +1536,10 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     setActiveHubTab(tab.id);
                     soundSynth.playClick();
                   }}
-                  className={`flex shrink-0 items-center gap-1.5 border px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                  className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? 'border-amber-400 bg-amber-500 text-black'
-                      : 'border-amber-500/20 bg-[#11121a] text-slate-300 hover:border-amber-400/60 hover:text-amber-100'
+                      ? 'bg-[#e5b85c] text-slate-950 font-semibold'
+                      : 'text-slate-300 hover:bg-white/8 hover:text-white'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -1638,7 +1550,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           </nav>
 
           {/* Main Scrollable Hub Content */}
-          <main className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
+          <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mx-auto max-w-5xl">
               <StoryModePanels
                 activeTab={activeHubTab}
@@ -1718,29 +1630,25 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         </div>
       )}
 
-      {/* 3D CAMPUS EXPLORATION & AERIAL ISLAND MODE */}
+      {/* =====================================================================
+          FULL-VIEWPORT 3D EXPLORATION & AERIAL ISLAND HUD (surfaceMode === '3d')
+          100% Unobstructed Center · Floating Minimalist Corner Cards
+      ===================================================================== */}
       {surfaceMode === '3d' && !activeVnScene && (
         <>
-          {/* FLOATING TOUCH-DRAG ANALOG JOYSTICK ZONE (Left Half — Tag Force Mobile Control) */}
+          {/* LEFT-HALF TOUCH-DRAG VIRTUAL ANALOG ZONE (Seamless, zero box clutter) */}
           {viewMode === 'explore' && controlMode === 'drag' && (
             <div
               onPointerDown={handleDragPadDown}
               onPointerMove={handleDragPadMove}
               onPointerUp={handleDragPadUp}
               onPointerCancel={handleDragPadUp}
-              className="absolute top-11 bottom-10 left-0 z-10 w-[50%] touch-none"
-              aria-label="Analógico virtual 8 direções"
+              className="absolute top-20 bottom-14 left-0 z-10 w-[44%] touch-none"
+              aria-label="Analógico virtual de movimento"
             >
               {!stickVisual && (
-                <div className="pointer-events-none absolute bottom-6 left-4 flex flex-col items-center gap-1">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-amber-400/50 bg-[#08101c]/55 shadow-lg">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/80 bg-amber-500/40">
-                      <Hand className="h-4 w-4 text-amber-100" />
-                    </div>
-                  </div>
-                  <span className="border border-amber-500/40 bg-[#080d18]/85 px-1.5 py-0.5 text-[9px] font-bold text-amber-100">
-                    Mover (8 Dir.)
-                  </span>
+                <div className="pointer-events-none absolute bottom-5 left-5 flex h-16 w-16 items-center justify-center rounded-full border border-white/18 bg-[#0a0f1c]/42 shadow-lg">
+                  <div className="h-7 w-7 rounded-full border border-white/30 bg-white/15" />
                 </div>
               )}
             </div>
@@ -1753,102 +1661,186 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 top: `${stickVisual.originY}px`,
                 transform: 'translate(-50%, -50%)',
               }}
-              className="pointer-events-none absolute z-20 flex h-24 w-24 items-center justify-center rounded-full border-2 border-amber-400/85 bg-[#08101c]/55"
+              className="pointer-events-none absolute z-20 flex h-24 w-24 items-center justify-center rounded-full border border-white/30 bg-[#0a0f1c]/45"
             >
               <div
                 style={{ transform: `translate(${stickVisual.dx}px, ${stickVisual.dy}px)` }}
-                className={`h-10 w-10 rounded-full border-2 shadow-lg ${
+                className={`h-10 w-10 rounded-full border shadow-lg ${
                   stickVisual.sprinting
-                    ? 'border-amber-100 bg-rose-500/95'
-                    : 'border-amber-200 bg-amber-400/90'
+                    ? 'border-[#f5d38c] bg-[#e5b85c]/90'
+                    : 'border-white/70 bg-white/80'
                 }`}
               />
             </div>
           )}
 
-          {/* TOP-LEFT TAG FORCE LOCATION PLATE, PROTAGONIST PORTRAIT CARD & ANDROID SETTINGS */}
-          {viewMode === 'explore' && (
-            <div className="pointer-events-none absolute top-13 left-2.5 z-30 flex flex-col items-start gap-1.5">
-              {/* Tag Force Location & Protagonist Status Card */}
-              <div className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400/75 bg-[#08101c]/92 pr-2.5 shadow-xl">
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden border-r border-amber-500/45 bg-[#101a2e]">
-                  <img
-                    src={resolveVnPortrait(activeProtagonist, 'confiante').imageUrl}
-                    alt={activeProtagonist.name}
-                    className="h-full w-full object-cover object-top"
-                  />
-                </div>
-                <div className="py-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-display text-xs font-extrabold text-amber-200">
-                      {activeZoneMeta.shortName}
-                    </span>
-                    <span className="font-mono-num text-[9px] font-bold text-emerald-300">
-                      Nv.{activeProtagonist.level}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-300">
-                    <span className="font-semibold text-white">{protagonistShortName}</span>
-                    <span className="text-slate-500">·</span>
-                    <span className="font-mono-num text-emerald-300">EN {rpgState.energy}%</span>
-                    <span className="text-slate-500">·</span>
-                    <span className="font-mono-num text-amber-300">Rank {rpgState.academicRank}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <CampusSettingsPopover
-                  open={settingsOpen}
-                  weather={weather}
-                  graphicsPreset={graphicsPreset}
-                  maxFps={maxFps}
-                  ambientEnabled={ambientEnabled}
-                  onToggleOpen={() => setSettingsOpen((v) => !v)}
-                  onChangeWeather={(w) => {
-                    setWeather(w);
-                    showToast(`Clima alterado: ${w.toUpperCase()}`);
-                  }}
-                  onChangeGraphics={(p) => {
-                    setGraphicsPreset(p);
-                    showToast(`Gráficos Android: ${p.toUpperCase()}`);
-                  }}
-                  onChangeMaxFps={(fps) => {
-                    setMaxFps(fps);
-                    showToast(`Limite de FPS: ${fps} FPS`);
-                  }}
-                  onToggleAmbient={() => setAmbientEnabled((v) => !v)}
-                  onZoomCamera={(delta) => engineRef.current?.adjustCameraDistance(delta)}
+          {/* FLOATING TOP-LEFT: LOCATION, CLOCK & PROTAGONIST STATUS */}
+          <div className="pointer-events-none absolute top-3 left-3 z-30 flex items-start gap-2.5 sm:top-4 sm:left-4">
+            <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-white/12 bg-[#0a0f1c]/84 py-2 pr-4 pl-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
+              <button
+                type="button"
+                onClick={() => {
+                  setSurfaceMode('hub');
+                  setActiveHubTab('perfil');
+                  soundSynth.playClick();
+                }}
+                title="Abrir perfil e status do protagonista"
+                className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/20 bg-[#141c2e] transition-transform hover:scale-105"
+              >
+                <img
+                  src={resolveVnPortrait(activeProtagonist, 'confiante').imageUrl}
+                  alt={activeProtagonist.name}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-top"
                 />
-                {activeZoneId === 'patio_central' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (activeProtagonist.id !== 'vx') onChangeStoryProtagonist('vx');
-                      setActiveVnScene(buildVxClarkPatioScene('patio', rpgState.day, rpgState.minuteOfDay));
-                      soundSynth.playClick();
-                    }}
-                    className="pointer-events-auto border border-rose-400/70 bg-[#1a0d16]/94 px-2 py-1 text-[10px] font-extrabold text-rose-200 hover:bg-rose-500 hover:text-white whitespace-nowrap"
-                  >
-                    Cena: VX & Clark
-                  </button>
-                )}
+              </button>
+
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-sm font-semibold text-white truncate">
+                    {viewMode === 'island_map' ? 'Vista Aérea · Ilha Nexus' : activeZoneMeta.shortName}
+                  </span>
+                  <span className="font-mono-num text-[11px] font-medium text-[#e5b85c] whitespace-nowrap">
+                    {clockStr}
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400 whitespace-nowrap">
+                  <PeriodIcon className="h-3 w-3 text-[#e5b85c]" />
+                  <span>
+                    Dia {calInfo.day} {calInfo.weekdayShort}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{protagonistShortName}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-num text-slate-300">Rank {rpgState.academicRank}</span>
+                  <span className="hidden sm:inline" aria-hidden="true">·</span>
+                  <span className="hidden font-mono-num text-[#e5b85c] sm:inline">{rpgState.credits} Cr</span>
+                </div>
+                {/* Ultra-clean thin energy bar */}
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                      style={{ width: `${Math.max(4, Math.min(100, rpgState.energy))}%` }}
+                    />
+                  </div>
+                  <span className="font-mono-num text-[10px] text-emerald-300">{rpgState.energy}%</span>
+                </div>
               </div>
             </div>
-          )}
+          </div>
 
-          {/* TOP-RIGHT LIVE MINIMAP & FLOOR/SECTOR INDICATOR */}
-          {viewMode === 'explore' && (
-            <CampusMinimap
-              snapshot={snapshot}
-              activeZone={activeZoneMeta}
-              guidedZoneId={guidedZoneId}
-              onOpenFullMap={() => setFullMapOpen(true)}
-              onClearGuide={() => setGuidedZoneId(null)}
-            />
-          )}
+          {/* FLOATING TOP-RIGHT: SLEEK ACTION STRIP + CIRCULAR RADAR MINIMAP */}
+          <div className="pointer-events-none absolute top-3 right-3 z-30 flex flex-col items-end gap-2.5 sm:top-4 sm:right-4">
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSurfaceMode('hub');
+                  soundSynth.playClick();
+                }}
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-white/14 bg-[#0a0f1c]/86 px-3 text-xs font-medium text-slate-100 shadow-lg transition-colors hover:border-[#e5b85c]/60 hover:text-white whitespace-nowrap"
+              >
+                <LayoutGrid className="h-3.5 w-3.5 text-[#e5b85c]" />
+                <span>Menu</span>
+              </button>
 
-          {/* 3D ISLAND MAP PINS (ALL 20 NEXUS ZONES!) */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewMode === 'island_map') enterExploreZone(activeZoneId);
+                  else openIslandMap3D();
+                }}
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-white/14 bg-[#0a0f1c]/86 px-3 text-xs font-medium text-slate-200 shadow-lg transition-colors hover:border-white/30 hover:text-white whitespace-nowrap"
+              >
+                {viewMode === 'island_map' ? (
+                  <>
+                    <GraduationCap className="h-3.5 w-3.5 text-[#e5b85c]" />
+                    <span>Explorar</span>
+                  </>
+                ) : (
+                  <>
+                    <MapIcon className="h-3.5 w-3.5 text-[#e5b85c]" />
+                    <span className="hidden sm:inline">Ilha 3D</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setClockRunning((r) => !r)}
+                title={clockRunning ? 'Pausar relógio' : 'Retomar relógio'}
+                className="hidden h-9 w-9 items-center justify-center rounded-xl border border-white/14 bg-[#0a0f1c]/86 text-slate-200 shadow-lg transition-colors hover:border-white/30 hover:text-white sm:flex"
+              >
+                {clockRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  pushTimeForward(60);
+                  soundSynth.playClick();
+                }}
+                title="Avançar 1 hora"
+                className="hidden h-9 items-center gap-1 rounded-xl border border-white/14 bg-[#0a0f1c]/86 px-2.5 text-xs font-medium text-slate-200 shadow-lg transition-colors hover:border-white/30 hover:text-white sm:flex whitespace-nowrap"
+              >
+                <FastForward className="h-3 w-3 text-[#e5b85c]" />
+                +1h
+              </button>
+
+              <CampusSettingsPopover
+                open={settingsOpen}
+                weather={weather}
+                graphicsPreset={graphicsPreset}
+                maxFps={maxFps}
+                ambientEnabled={ambientEnabled}
+                protagonistId={activeProtagonist.id}
+                customHeroOption={customHero ? { id: customHero.id, name: customHero.name } : null}
+                onChangeProtagonist={(id) => {
+                  onChangeStoryProtagonist(id);
+                  const chosen = id === 'vx' ? 'VX' : id === 'pedro_azevedo' ? 'Pedro L' : customHero?.name || 'Herói';
+                  showToast(`Protagonista alterado para ${chosen}`);
+                }}
+                onResetCamera={() => engineRef.current?.resetCameraBehindPlayer()}
+                onToggleOpen={() => setSettingsOpen((v) => !v)}
+                onChangeWeather={(w) => {
+                  setWeather(w);
+                  showToast(`Clima: ${w}`);
+                }}
+                onChangeGraphics={(p) => {
+                  setGraphicsPreset(p);
+                  showToast(`Gráficos: ${GRAPHICS_PRESET_CONFIG[p].label}`);
+                }}
+                onChangeMaxFps={(fps) => {
+                  setMaxFps(fps);
+                  showToast(`Limite: ${fps} FPS`);
+                }}
+                onToggleAmbient={() => setAmbientEnabled((v) => !v)}
+                onZoomCamera={(delta) => engineRef.current?.adjustCameraDistance(delta)}
+              />
+
+              <button
+                type="button"
+                onClick={onClose}
+                title="Voltar ao Menu Principal"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/35 bg-[#1b0d14]/86 text-rose-200 shadow-lg transition-colors hover:bg-rose-600 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {viewMode === 'explore' && (
+              <CampusMinimap
+                snapshot={snapshot}
+                activeZone={activeZoneMeta}
+                guidedZoneId={guidedZoneId}
+                onOpenFullMap={() => setFullMapOpen(true)}
+                onClearGuide={() => setGuidedZoneId(null)}
+              />
+            )}
+          </div>
+
+          {/* 3D ISLAND MAP PINS (ALL 20 NEXUS ZONES) */}
           {viewMode === 'island_map' && (
             <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
               {snapshot.islandPins.map((pin) => {
@@ -1869,26 +1861,28 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     className="pointer-events-auto absolute z-10 flex flex-col items-center transition-transform hover:z-20 hover:scale-105"
                   >
                     <div
-                      className={`flex items-center gap-1 border px-1.5 py-0.5 text-left shadow-md ${
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-left shadow-lg ${
                         isLocked
-                          ? 'border-rose-500/60 bg-[#140a0e]/92 text-rose-200'
-                          : 'border-amber-500/45 bg-[#090a10]/90 text-amber-50 hover:border-amber-300'
+                          ? 'border-rose-500/45 bg-[#160b10]/90 text-rose-200'
+                          : 'border-white/18 bg-[#0a0f1c]/88 text-slate-100 hover:border-[#e5b85c]'
                       }`}
                     >
-                      <span className="inline-block h-2 w-2 shrink-0" style={{ backgroundColor: meta.accentHex }} />
-                      <span className="font-display text-[10px] font-bold whitespace-nowrap sm:text-[11px]">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: meta.accentHex }} />
+                      <span className="font-display text-[11px] font-medium whitespace-nowrap">
                         {meta.shortName}
                       </span>
-                      <span className="font-mono-num text-[10px] text-amber-300">{occupants.length}</span>
+                      {occupants.length > 0 && (
+                        <span className="font-mono-num text-[10px] text-[#e5b85c]">{occupants.length}</span>
+                      )}
                     </div>
-                    <div className="h-1.5 w-0.5" style={{ backgroundColor: meta.accentHex }} />
+                    <div className="h-2 w-px bg-white/40" />
                   </button>
                 );
               })}
             </div>
           )}
 
-          {/* FLOATING 3D ENTITY & HOTSPOT LABELS */}
+          {/* SUBTLE FLOATING 3D ENTITY & PORTAL TAGS (Nearby only) */}
           {viewMode === 'explore' && (
             <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
               {snapshot.entityTags.map((tag) => {
@@ -1916,16 +1910,16 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                       top: `${tag.y * 100}%`,
                       transform: 'translate(-50%, -100%)',
                     }}
-                    className={`pointer-events-auto absolute border px-1.5 py-0.5 text-[10px] font-semibold shadow whitespace-nowrap ${
+                    className={`pointer-events-auto absolute rounded-lg border px-2.5 py-0.5 text-[11px] font-medium shadow-md transition-colors whitespace-nowrap ${
                       tag.isNearest
-                        ? 'border-amber-300 bg-amber-500 text-black'
+                        ? 'border-[#f5d38c] bg-[#e5b85c] text-slate-950 font-semibold'
                         : tag.kind === 'hotspot'
-                        ? 'border-amber-500/75 bg-[#0e0f17]/92 text-amber-200 hover:bg-amber-500 hover:text-black'
-                        : 'border-amber-500/40 bg-[#0a0b12]/88 text-amber-50 hover:border-amber-300'
+                        ? 'border-white/20 bg-[#0b101d]/84 text-[#f5d38c] hover:border-[#e5b85c]'
+                        : 'border-white/14 bg-[#0b101d]/78 text-slate-100 hover:border-white/35'
                     }`}
                   >
                     {tag.label}
-                    {tag.isNearest ? ' · [E]' : ''}
+                    {tag.isNearest ? ' · E' : ''}
                   </button>
                 );
               })}
@@ -1934,25 +1928,25 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
 
           {/* ISLAND MAP DRAWER (20 LOCAIS) */}
           {viewMode === 'island_map' && (
-            <div className="pointer-events-none absolute right-2 bottom-0 left-2 z-20 flex flex-col items-center">
+            <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-20 flex flex-col items-center">
               <button
                 type="button"
                 onClick={() => setMapDrawerOpen((v) => !v)}
-                className="pointer-events-auto flex items-center gap-1.5 border border-b-0 border-amber-500/60 bg-[#090a10]/95 px-3 py-1 text-[11px] font-bold text-amber-200 hover:text-white whitespace-nowrap"
+                className="pointer-events-auto flex items-center gap-1.5 rounded-t-xl border border-b-0 border-white/14 bg-[#0a0f1c]/92 px-4 py-1.5 text-xs font-medium text-slate-200 hover:text-white whitespace-nowrap"
               >
                 {mapDrawerOpen ? (
                   <>
-                    <ChevronDown className="h-3.5 w-3.5" /> Descer Painel
+                    <ChevronDown className="h-3.5 w-3.5 text-[#e5b85c]" /> Ocultar locais
                   </>
                 ) : (
                   <>
-                    <ChevronUp className="h-3.5 w-3.5" /> 20 Ambientes 3D & Alunos · {routineBlock.shortLabel}
+                    <ChevronUp className="h-3.5 w-3.5 text-[#e5b85c]" /> 20 Locais da Ilha · {routineBlock.shortLabel}
                   </>
                 )}
               </button>
               {mapDrawerOpen && (
-                <div className="pointer-events-auto w-full max-w-5xl border border-b-0 border-amber-500/50 bg-[#090a10]/96 p-2.5 shadow-2xl">
-                  <div className="flex items-center gap-1 overflow-x-auto pb-2">
+                <div className="pointer-events-auto w-full max-w-5xl rounded-2xl border border-white/14 bg-[#0a0f1c]/94 p-3.5 shadow-2xl">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-2.5">
                     {NEXUS_ZONES.map((z) => {
                       const cnt = (placementsByZone[z.id] || []).length;
                       const active = z.id === selectedZoneId;
@@ -1964,40 +1958,40 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                             setSelectedZoneId(z.id);
                             engineRef.current?.focusIslandZone(z.id);
                           }}
-                          className={`flex shrink-0 items-center gap-1 border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
+                          className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
                             active
-                              ? 'border-amber-400 bg-amber-500/20 text-white'
-                              : 'border-amber-500/25 bg-[#12131c] text-slate-300'
+                              ? 'border-[#e5b85c] bg-[#e5b85c]/20 text-white'
+                              : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
                           }`}
                         >
-                          <span className="inline-block h-2 w-2" style={{ backgroundColor: z.accentHex }} />
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: z.accentHex }} />
                           <span>{z.shortName}</span>
-                          <span className="font-mono-num text-[10px] text-amber-300">{cnt}</span>
+                          {cnt > 0 && <span className="font-mono-num text-[10px] text-[#e5b85c]">{cnt}</span>}
                         </button>
                       );
                     })}
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
                       {selectedZoneStudents.map((p) => (
                         <button
                           key={p.student.id}
                           type="button"
                           onClick={() => startConversationWithNpc(p.student.id)}
-                          className="flex shrink-0 items-center gap-1 border border-amber-500/30 bg-[#12131c] px-2 py-1 text-[11px] text-amber-50 hover:border-amber-400 whitespace-nowrap"
+                          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200 hover:border-[#e5b85c]/60 whitespace-nowrap"
                         >
-                          <Users className="h-3 w-3 text-amber-400" />
+                          <Users className="h-3 w-3 text-[#e5b85c]" />
                           <span>{p.student.name}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleDirectEnterZone(selectedZoneMeta.id)}
-                        className="bg-amber-500 px-3 py-1.5 text-[11px] font-bold text-black hover:bg-amber-400 whitespace-nowrap"
+                        className="rounded-xl bg-[#e5b85c] px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-[#f0c770] whitespace-nowrap"
                       >
-                        Entrar ({selectedZoneMeta.shortName})
+                        Explorar {selectedZoneMeta.shortName}
                       </button>
                       <button
                         type="button"
@@ -2010,9 +2004,9 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                             label: `Duelo em ${selectedZoneMeta.shortName}`,
                           });
                         }}
-                        className="flex items-center gap-1 border border-amber-400/70 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 whitespace-nowrap"
+                        className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/12 whitespace-nowrap"
                       >
-                        <Swords className="h-3.5 w-3.5" />
+                        <Swords className="h-3.5 w-3.5 text-[#e5b85c]" />
                         Duelo
                       </button>
                     </div>
@@ -2022,32 +2016,59 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             </div>
           )}
 
-          {/* RIGHT-SIDE TAG FORCE MOBILE ACTION CLUSTER (Interagir, Correr, Mapa, Menu) */}
+          {/* CONSOLE-RPG ERGONOMIC BOTTOM-RIGHT ACTION CLUSTER (Interagir, Correr, Pular) */}
           {viewMode === 'explore' && (
             <>
-              <div className="pointer-events-none absolute right-3 bottom-12 z-20 flex flex-col items-end gap-2">
+              <div className="pointer-events-none absolute right-4 bottom-12 z-20 flex flex-col items-end gap-2.5 sm:right-5 sm:bottom-10">
                 {snapshot.nearest && (
                   <button
                     type="button"
                     onClick={() => executeInteraction(snapshot.nearest)}
-                    className="pointer-events-auto flex items-center gap-2 border-2 border-amber-300 bg-[#08101c]/96 px-3 py-1.5 text-left shadow-2xl hover:bg-[#19160a]"
+                    className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-[#e5b85c]/65 bg-[#0a0f1c]/92 px-3.5 py-2 text-left shadow-2xl transition-transform hover:scale-[1.02]"
                   >
-                    <span className="bg-amber-400 px-1.5 py-0.5 font-mono-num text-[11px] font-extrabold text-black">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#e5b85c] font-mono-num text-xs font-bold text-slate-950">
                       E
                     </span>
-                    <div>
-                      <div className="font-display text-xs font-bold text-amber-200 whitespace-nowrap">
+                    <div className="min-w-0">
+                      <div className="font-display text-xs font-semibold text-white whitespace-nowrap">
                         {snapshot.nearest.label}
                       </div>
-                      <div className="max-w-[190px] truncate text-[10px] text-slate-300">
+                      <div className="max-w-[200px] truncate text-[11px] text-slate-400">
                         {snapshot.nearest.sublabel}
                       </div>
                     </div>
                   </button>
                 )}
 
-                <div className="pointer-events-auto grid grid-cols-2 gap-2">
-                  {/* INTERAGIR (Primary Mobile Action Button) */}
+                <div className="pointer-events-auto flex items-end gap-2.5">
+                  {/* Pular */}
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.triggerJump()}
+                    title="Pular (Espaço)"
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/18 bg-[#0a0f1c]/82 text-slate-200 shadow-lg transition-all active:scale-95 hover:border-white/40 hover:text-white"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+
+                  {/* Correr */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSprintLocked((v) => !v);
+                      soundSynth.playClick();
+                    }}
+                    title={sprintLocked ? 'Desativar corrida' : 'Correr (Shift)'}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-all active:scale-95 ${
+                      sprintLocked
+                        ? 'border-[#f5d38c] bg-[#e5b85c] text-slate-950'
+                        : 'border-white/18 bg-[#0a0f1c]/82 text-slate-200 hover:border-white/40'
+                    }`}
+                  >
+                    <FastForward className="h-4 w-4" />
+                  </button>
+
+                  {/* Interagir (Primary circular action) */}
                   <button
                     type="button"
                     onClick={() => {
@@ -2057,72 +2078,28 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                         showToast('Aproxime-se de um aluno ou portal para interagir.');
                       }
                     }}
-                    className={`flex h-12 min-w-[78px] flex-col items-center justify-center border-2 px-2 shadow-xl active:scale-95 ${
+                    title="Interagir (E)"
+                    className={`flex h-14 w-14 items-center justify-center rounded-full border shadow-xl transition-all active:scale-95 ${
                       snapshot.nearest
-                        ? 'border-amber-200 bg-amber-400 text-black'
-                        : 'border-amber-500/50 bg-[#08101c]/92 text-amber-100'
+                        ? 'border-[#f5d38c] bg-[#e5b85c] text-slate-950'
+                        : 'border-white/22 bg-[#0b1120]/88 text-slate-100 hover:border-[#e5b85c]/60'
                     }`}
                   >
-                    <Hand className="h-4 w-4" />
-                    <span className="text-[9px] font-extrabold uppercase tracking-wider">Interagir</span>
-                  </button>
-
-                  {/* CORRER (Toggle/Hold Sprint Button) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSprintLocked((v) => !v);
-                      soundSynth.playClick();
-                    }}
-                    className={`flex h-12 min-w-[78px] flex-col items-center justify-center border-2 px-2 shadow-xl active:scale-95 ${
-                      sprintLocked
-                        ? 'border-rose-300 bg-rose-500 text-white'
-                        : 'border-sky-400/55 bg-[#08101c]/92 text-sky-100'
-                    }`}
-                  >
-                    <FastForward className="h-4 w-4" />
-                    <span className="text-[9px] font-extrabold uppercase tracking-wider">
-                      {sprintLocked ? 'Correndo' : 'Correr'}
-                    </span>
-                  </button>
-
-                  {/* MAPA (Illustrated Isometric General Academy Map) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFullMapOpen(true);
-                      soundSynth.playClick();
-                    }}
-                    className="flex h-11 min-w-[78px] flex-col items-center justify-center border border-amber-400/60 bg-[#08101c]/92 px-2 text-amber-200 shadow-lg active:scale-95"
-                  >
-                    <Compass className="h-3.5 w-3.5" />
-                    <span className="text-[9px] font-bold uppercase tracking-wider">Mapa</span>
-                  </button>
-
-                  {/* MENU (Opens Full Hub RPG Systems) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSurfaceMode('hub');
-                      soundSynth.playClick();
-                    }}
-                    className="flex h-11 min-w-[78px] flex-col items-center justify-center border border-amber-400/60 bg-[#08101c]/92 px-2 text-amber-200 shadow-lg active:scale-95"
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    <span className="text-[9px] font-bold uppercase tracking-wider">Menu</span>
+                    <Hand className="h-5 w-5" />
                   </button>
                 </div>
               </div>
 
+              {/* Optional Compact Rounded D-Pad */}
               {controlMode === 'dpad' && (
-                <div className="pointer-events-auto absolute bottom-12 left-3 z-20 grid grid-cols-3 gap-1">
+                <div className="pointer-events-auto absolute bottom-12 left-4 z-20 grid grid-cols-3 gap-1.5">
                   <div />
                   <button
                     type="button"
                     onPointerDown={() => setTouchDir(0, -1)}
                     onPointerUp={() => setTouchDir(0, 0)}
                     onPointerLeave={() => setTouchDir(0, 0)}
-                    className="flex h-10 w-10 items-center justify-center border border-amber-500/50 bg-[#090a10]/90 text-white active:bg-amber-500 active:text-black"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/18 bg-[#0a0f1c]/86 text-white active:bg-[#e5b85c] active:text-slate-950"
                   >
                     <ChevronUp className="h-5 w-5" />
                   </button>
@@ -2132,7 +2109,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     onPointerDown={() => setTouchDir(-1, 0)}
                     onPointerUp={() => setTouchDir(0, 0)}
                     onPointerLeave={() => setTouchDir(0, 0)}
-                    className="flex h-10 w-10 items-center justify-center border border-amber-500/50 bg-[#090a10]/90 text-white active:bg-amber-500 active:text-black"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/18 bg-[#0a0f1c]/86 text-white active:bg-[#e5b85c] active:text-slate-950"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -2141,7 +2118,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     onPointerDown={() => setTouchDir(0, 1)}
                     onPointerUp={() => setTouchDir(0, 0)}
                     onPointerLeave={() => setTouchDir(0, 0)}
-                    className="flex h-10 w-10 items-center justify-center border border-amber-500/50 bg-[#090a10]/90 text-white active:bg-amber-500 active:text-black"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/18 bg-[#0a0f1c]/86 text-white active:bg-[#e5b85c] active:text-slate-950"
                   >
                     <ChevronDown className="h-5 w-5" />
                   </button>
@@ -2150,47 +2127,47 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     onPointerDown={() => setTouchDir(1, 0)}
                     onPointerUp={() => setTouchDir(0, 0)}
                     onPointerLeave={() => setTouchDir(0, 0)}
-                    className="flex h-10 w-10 items-center justify-center border border-amber-500/50 bg-[#090a10]/90 text-white active:bg-amber-500 active:text-black"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/18 bg-[#0a0f1c]/86 text-white active:bg-[#e5b85c] active:text-slate-950"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
                 </div>
               )}
 
-              {/* BOTTOM QUICK-TRAVEL & CONTROLS BAR */}
-              <div className="pointer-events-none absolute right-2 bottom-0 left-2 z-20 flex flex-col items-center">
+              {/* COLLAPSIBLE BOTTOM-CENTER DOCK (Starts collapsed for 100% viewport clarity!) */}
+              <div className="pointer-events-none absolute right-3 bottom-2.5 left-3 z-20 flex flex-col items-center">
                 <button
                   type="button"
                   onClick={() => setExploreBarCollapsed((v) => !v)}
-                  className="pointer-events-auto flex items-center gap-1 border border-b-0 border-amber-500/40 bg-[#090a10]/92 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200 whitespace-nowrap"
+                  className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/14 bg-[#0a0f1c]/84 px-3.5 py-1 text-[11px] font-medium text-slate-300 shadow-lg transition-colors hover:border-white/30 hover:text-white whitespace-nowrap"
                 >
                   {exploreBarCollapsed ? (
                     <>
-                      <ChevronUp className="h-3 w-3" /> Atalhos 3D ({activeZoneMeta.shortName})
+                      <ChevronUp className="h-3.5 w-3.5 text-[#e5b85c]" /> Atalhos rápidos
                     </>
                   ) : (
                     <>
-                      <ChevronDown className="h-3 w-3" /> Descer Barra
+                      <ChevronDown className="h-3.5 w-3.5 text-[#e5b85c]" /> Ocultar atalhos
                     </>
                   )}
                 </button>
                 {!exploreBarCollapsed && (
-                  <div className="pointer-events-auto flex w-full max-w-5xl items-center justify-between gap-1.5 overflow-x-auto border border-b-0 border-amber-500/40 bg-[#090a10]/94 px-2 py-1 text-[11px]">
-                    <div className="flex shrink-0 items-center gap-1">
+                  <div className="pointer-events-auto mt-1.5 flex w-full max-w-4xl items-center justify-between gap-2 overflow-x-auto rounded-2xl border border-white/14 bg-[#0a0f1c]/92 px-3 py-2 text-xs shadow-2xl">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setFullMapOpen(true)}
-                        className="flex items-center gap-1 border border-amber-400 bg-amber-500 px-2 py-1 text-[11px] font-extrabold text-black whitespace-nowrap"
+                        className="flex items-center gap-1.5 rounded-lg bg-[#e5b85c] px-2.5 py-1 font-semibold text-slate-950 whitespace-nowrap"
                       >
-                        <Compass className="h-3 w-3" />
-                        Mapa 20 Locais
+                        <Compass className="h-3.5 w-3.5" />
+                        Atlas (20)
                       </button>
                       {(
                         [
                           ['patio_central', 'Pátio'],
                           ['edificio_academico', 'Acadêmico'],
                           ['dormitorio_alfa', 'Dorm. Alfa'],
-                          ['centro_treinamento', 'Treino 9S'],
+                          ['centro_treinamento', 'Treino'],
                           ['coliseu_nexus', 'Coliseu'],
                           ['jardim_despertos', 'Jardim'],
                           ['floresta_treinamento', 'Floresta'],
@@ -2201,24 +2178,38 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                           key={zId}
                           type="button"
                           onClick={() => enterExploreZone(zId)}
-                          className={`border px-2 py-1 text-[11px] font-semibold whitespace-nowrap ${
+                          className={`rounded-lg px-2.5 py-1 font-medium transition-colors whitespace-nowrap ${
                             activeZoneId === zId
-                              ? 'border-amber-400 bg-amber-500/25 text-amber-200'
-                              : 'border-amber-500/25 bg-[#12131c] text-slate-200 hover:border-amber-400/60'
+                              ? 'bg-white/15 text-[#f5d38c]'
+                              : 'text-slate-300 hover:bg-white/8 hover:text-white'
                           }`}
                         >
                           {zLabel}
                         </button>
                       ))}
+                      {activeZoneId === 'patio_central' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (activeProtagonist.id !== 'vx') onChangeStoryProtagonist('vx');
+                            setActiveVnScene(buildVxClarkPatioScene('patio', rpgState.day, rpgState.minuteOfDay));
+                            soundSynth.playClick();
+                          }}
+                          className="flex items-center gap-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 font-medium text-rose-200 hover:bg-rose-500/25 whitespace-nowrap"
+                        >
+                          <MessageSquare className="h-3 w-3" />
+                          VX & Clark
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
                           setSurfaceMode('hub');
                           setActiveHubTab('aulas');
                         }}
-                        className="flex items-center gap-1 border border-amber-400/70 bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-200 whitespace-nowrap"
+                        className="flex items-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2.5 py-1 font-medium text-slate-200 hover:bg-white/10 whitespace-nowrap"
                       >
-                        <BookOpen className="h-3 w-3" />
+                        <BookOpen className="h-3 w-3 text-[#e5b85c]" />
                         Aulas
                       </button>
                     </div>
@@ -2229,15 +2220,15 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                         engineRef.current?.setTouchMoveVector(0, 0, false);
                         setStickVisual(null);
                       }}
-                      className="flex shrink-0 items-center gap-1 border border-amber-500/45 bg-[#12131c] px-2 py-1 text-[11px] font-semibold text-amber-200 whitespace-nowrap"
+                      className="flex shrink-0 items-center gap-1.5 rounded-lg border border-white/12 bg-white/5 px-2.5 py-1 font-medium text-slate-200 hover:bg-white/10 whitespace-nowrap"
                     >
                       {controlMode === 'drag' ? (
                         <>
-                          <Hand className="h-3 w-3 text-amber-300" /> Arrastar
+                          <Hand className="h-3.5 w-3.5 text-[#e5b85c]" /> Analógico
                         </>
                       ) : (
                         <>
-                          <Gamepad2 className="h-3 w-3 text-amber-300" /> Botões
+                          <Gamepad2 className="h-3.5 w-3.5 text-[#e5b85c]" /> Botões
                         </>
                       )}
                     </button>
@@ -2249,7 +2240,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         </>
       )}
 
-      {/* ILLUSTRATED ISOMETRIC GENERAL MAP MODAL (ALL 20 NEXUS LOCATIONS!) */}
+      {/* TACTICAL AERIAL WORLD ATLAS MODAL (ALL 20 NEXUS LOCATIONS) */}
       {fullMapOpen && (
         <FullCampusMapModal
           currentZoneId={activeZoneId}
@@ -2267,13 +2258,13 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           onFastTravel={(zId) => enterExploreZone(zId)}
           onSetGuide={(zId) => {
             setGuidedZoneId(zId);
-            showToast(`Guia ativado para ${getNexusZone(zId).shortName}!`);
+            showToast(`Rota definida para ${getNexusZone(zId).shortName}`);
           }}
           onClose={() => setFullMapOpen(false)}
         />
       )}
 
-      {/* BIBLIOTECA NEXUS LORE READER MODAL (7 TOPICS + RESTRICTED SECTION) */}
+      {/* BIBLIOTECA NEXUS LORE READER MODAL */}
       {libraryModalCategory && (
         <LibraryBooksModal
           initialCategory={libraryModalCategory}
@@ -2289,14 +2280,14 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
               },
             }));
             pushTimeForward(20);
-            showToast(`Leu "${bookTitle}"! (+${isRestricted ? 65 : 35} XP · +Conhecimento)`);
+            showToast(`Leu "${bookTitle}" (+${isRestricted ? 65 : 35} XP)`);
             setLibraryModalCategory(null);
           }}
           onClose={() => setLibraryModalCategory(null)}
         />
       )}
 
-      {/* FULL VISUAL NOVEL STAGE OVERLAY */}
+      {/* CINEMATIC VISUAL NOVEL DIALOGUE OVERLAY */}
       {activeVnScene && (
         <VisualNovelOverlay
           scene={activeVnScene}

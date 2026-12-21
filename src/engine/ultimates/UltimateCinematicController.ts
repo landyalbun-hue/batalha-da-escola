@@ -48,6 +48,28 @@ import {
   BiancaDancaMilLaminasCinematic,
   BiancaImperatrizFuracoesCinematic,
 } from './BiancaAeroCinematics';
+import {
+  GorathColapsoContinentalCinematic,
+  GorathPunhoNucleoCinematic,
+  IgnarDragaoInfernoCinematic,
+  IgnarSolExtincaoCinematic,
+} from './PrimordialGorathIgnarCinematics';
+import {
+  ZephyrosPrisaoTornadosCinematic,
+  ZephyrosJulgamentoAtmosfericoCinematic,
+  ThalassLeviataAbissalCinematic,
+  ThalassPressaoProfundezasCinematic,
+} from './PrimordialZephyrosThalassCinematics';
+import {
+  RaikronDeusTempestadeCinematic,
+  RaikronDragaoPlasmaCinematic,
+  SylvarFlorestaCondenacaoCinematic,
+  SylvarFlorApocalipseCinematic,
+} from './PrimordialRaikronSylvarCinematics';
+import {
+  NexusConvergenciaSeisElementosCinematic,
+  NexusGeneseApocalipseCinematic,
+} from './PrimordialNexusCinematics';
 
 export interface UltimateParticipant {
   side: 1 | 2;
@@ -497,6 +519,48 @@ export class UltimateCinematicController {
         break;
       case 'u2_bianca_imperatriz_furacoes':
         this.elementalCinematic = new BiancaImperatrizFuracoesCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'gorath_colapso_continental':
+        this.elementalCinematic = new GorathColapsoContinentalCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_gorath_punho_nucleo':
+        this.elementalCinematic = new GorathPunhoNucleoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'ignar_dragao_inferno':
+        this.elementalCinematic = new IgnarDragaoInfernoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_ignar_sol_extincao':
+        this.elementalCinematic = new IgnarSolExtincaoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'zephyros_prisao_tornados':
+        this.elementalCinematic = new ZephyrosPrisaoTornadosCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_zephyros_julgamento_atmosferico':
+        this.elementalCinematic = new ZephyrosJulgamentoAtmosfericoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'thalass_leviata_abissal':
+        this.elementalCinematic = new ThalassLeviataAbissalCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_thalass_pressao_profundezas':
+        this.elementalCinematic = new ThalassPressaoProfundezasCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'raikron_deus_tempestade':
+        this.elementalCinematic = new RaikronDeusTempestadeCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_raikron_dragao_plasma':
+        this.elementalCinematic = new RaikronDragaoPlasmaCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'sylvar_floresta_condenacao':
+        this.elementalCinematic = new SylvarFlorestaCondenacaoCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_sylvar_flor_apocalipse':
+        this.elementalCinematic = new SylvarFlorApocalipseCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'nexus_convergencia_elementos':
+        this.elementalCinematic = new NexusConvergenciaSeisElementosCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
+        break;
+      case 'u2_nexus_genese_apocalipse':
+        this.elementalCinematic = new NexusGeneseApocalipseCinematic(this.scene, this.camera, attacker.rig, defender.rig, quality, elemCbs);
         break;
     }
     if (this.elementalCinematic) {

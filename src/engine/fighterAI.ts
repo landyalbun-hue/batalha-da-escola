@@ -110,6 +110,9 @@ export class FighterAI {
   private vxLastTechName: string | null = null;
   private vxLastElement: VxElement | null = null;
   private vxComboQueue: string[] = [];
+  private nexusLastTechName: string | null = null;
+  private nexusLastElement: string | null = null;
+  private nexusRecentMoves: string[] = [];
 
   public reset(): void {
     this.memory = {
@@ -128,6 +131,9 @@ export class FighterAI {
     this.vxLastTechName = null;
     this.vxLastElement = null;
     this.vxComboQueue = [];
+    this.nexusLastTechName = null;
+    this.nexusLastElement = null;
+    this.nexusRecentMoves = [];
   }
 
   /**
@@ -435,6 +441,123 @@ export class FighterAI {
           tScore += dist <= 4.6 ? 30 : -18;
         } else if (tech.name === 'Projétil Metálico') {
           tScore += dist >= 3.4 ? 26 : -8;
+        }
+      }
+
+      // Os Seis Demônios Primordiais & Nexus — Dedicated Tactical AI Profiles
+      const sid = self.student.id;
+      if (sid === 'gorath') {
+        // Silent, territorial, defensive colossus: armor up -> immobilize -> earthquake/granite crush
+        if (tech.name === 'Armadura mineral') tScore += hpRatio < 0.85 || enemy.isAttacking ? 54 : 18;
+        else if (tech.name === 'Prisão rochosa') tScore += dist > 3.6 && dist < 11 ? 48 : 12;
+        else if (tech.name === 'Terremoto localizado') tScore += dist <= 8.2 ? 56 : -22;
+        else if (tech.name === 'Punho de granito') tScore += dist <= 3.6 ? 52 : -30;
+        else if (tech.name === 'Espinhos subterrâneos') tScore += dist > 3.2 && dist < 11.5 ? 44 : 10;
+        else if (tech.name === 'Projéteis de obsidiana') tScore += dist >= 5.5 ? 42 : 4;
+      } else if (sid === 'ignar') {
+        // Arrogant, relentless volcanic pressure: rush with magma -> volcanic burst -> flames
+        if (tech.name === 'Investida de magma') tScore += dist > 3.5 && dist < 10 ? 58 : 14;
+        else if (tech.name === 'Explosão vulcânica') tScore += dist <= 7.8 ? 62 : -18;
+        else if (tech.name === 'Punho incandescente') tScore += dist <= 3.5 ? 50 : -24;
+        else if (tech.name === 'Rajada de chamas' || tech.name === 'Lâminas flamejantes') tScore += dist >= 4.0 ? 48 : 14;
+        else if (tech.name === 'Muralha infernal') tScore += enemy.isAttacking || dist < 6.5 ? 44 : 18;
+      } else if (sid === 'zephyros') {
+        // Supersonic, evasive, provoking ranged skirmisher: space out, slice from afar, tornado traps
+        if (tech.name === 'Barreira atmosférica') tScore += self.incomingThreat || dist < 4.4 ? 60 : 12;
+        else if (tech.name === 'Corte de vácuo' || tech.name === 'Lâmina de vento') tScore += dist >= 4.2 ? 56 : 12;
+        else if (tech.name === 'Tornado localizado') tScore += dist > 3.5 && dist < 11.8 ? 52 : 10;
+        else if (tech.name === 'Investida supersônica') tScore += dist > 4.5 && enemyHpRatio < 0.65 ? 50 : 20;
+        else if (tech.name === 'Rajada de pressão') tScore += dist < 6.0 ? 48 : 14;
+      } else if (sid === 'thalass') {
+        // Patient, cold strategist: fluid counter -> bind -> crushing abyssal cannon
+        if (tech.name === 'Corpo fluido') tScore += self.incomingThreat || enemy.isAttacking ? 64 : 10;
+        else if (tech.name === 'Prisão líquida') tScore += dist > 3.2 && dist < 11 ? 54 : 14;
+        else if (tech.name === 'Canhão abissal') tScore += enemy.isStunned || dist >= 5.2 ? 58 : 18;
+        else if (tech.name === 'Onda esmagadora') tScore += dist <= 9.5 ? 50 : 8;
+        else if (tech.name === 'Chicote aquático') tScore += dist <= 7.2 ? 46 : -14;
+        else if (tech.name === 'Lâmina de água pressurizada') tScore += dist >= 4.0 ? 46 : 16;
+      } else if (sid === 'raikron') {
+        // Impatient, ultra-fast combo rusher: charge field -> lightning dash -> plasma burst
+        if (tech.name === 'Investida relâmpago') tScore += dist > 3.0 && dist < 11.8 ? 64 : 18;
+        else if (tech.name === 'Explosão de plasma') tScore += dist <= 8.5 ? 60 : -15;
+        else if (tech.name === 'Descarga em cadeia' || tech.name === 'Lança de eletricidade') tScore += dist >= 4.0 ? 52 : 16;
+        else if (tech.name === 'Punho elétrico') tScore += dist <= 3.6 ? 54 : -24;
+        else if (tech.name === 'Campo eletrostático') tScore += energyRatio > 0.45 ? 46 : 12;
+      } else if (sid === 'sylvar') {
+        // Calm, hyper-intelligent terrain controller: regen when hurt, root traps & explosive seeds
+        if (tech.name === 'Regeneração vegetal') tScore += hpRatio < 0.72 ? 86 : -20;
+        else if (tech.name === 'Prisão de cipós') tScore += dist > 3.0 && dist < 11.5 ? 58 : 14;
+        else if (tech.name === 'Espinhos subterrâneos') tScore += dist > 2.8 && dist < 11.8 ? 52 : 12;
+        else if (tech.name === 'Sementes explosivas') tScore += dist >= 4.8 ? 54 : 16;
+        else if (tech.name === 'Chicote de raízes') tScore += dist <= 8.0 ? 48 : -16;
+        else if (tech.name === 'Punho de madeira') tScore += dist <= 3.8 ? 52 : -22;
+      } else if (sid === 'nexus') {
+        // Sovereign Boss AI: intelligent 6-element combos, conductivity/root traps, anti-spam & Resonance chaining
+        const enemyClose = dist <= 4.4;
+        const enemyMid = dist > 4.4 && dist <= 11.0;
+        const enemyFar = dist > 11.0;
+        const nexusMoveElem =
+          tech.name === 'Punho Tectônico' || tech.name === 'Erupção de Obsidiana' || tech.name === 'Fortaleza Continental'
+            ? 'earth'
+            : tech.name === 'Lança do Núcleo Solar' || tech.name === 'Erupção Infernal' || tech.name === 'Garras da Combustão'
+              ? 'fire'
+              : tech.name === 'Guilhotina Atmosférica' || tech.name === 'Investida Supersônica' || tech.name === 'Vórtice Esmagador'
+                ? 'air'
+                : tech.name === 'Canhão Abissal' || tech.name === 'Serpente das Profundezas' || tech.name === 'Prisão Oceânica'
+                  ? 'water'
+                  : tech.name === 'Punho do Trovão' || tech.name === 'Lança Celestial' || tech.name === 'Dragão Elétrico Primordial'
+                    ? 'lightning'
+                    : 'plant';
+
+        // Anti-spam variety + Ressonância Elemental incentive (strongly favors switching elements!)
+        if (this.nexusLastTechName === tech.name) tScore -= 65;
+        else if (this.nexusRecentMoves.includes(tech.name)) tScore -= 28;
+        if (this.nexusLastElement && this.nexusLastElement !== nexusMoveElem) tScore += 22;
+
+        // Defense against aggressive melee / incoming threats
+        if (tech.name === 'Fortaleza Continental') {
+          tScore += self.incomingThreat || (enemyClose && enemy.isAttacking) || hpRatio < 0.48 ? 82 : -18;
+        }
+        // Combo Finisher #1: Root Trap or Ocean Prison -> Lightning Conductivity Punish!
+        else if (tech.name === 'Dragão Elétrico Primordial' || tech.name === 'Lança Celestial') {
+          const setupActive = enemy.isStunned || this.nexusLastElement === 'water' || this.nexusLastElement === 'plant';
+          tScore += setupActive ? 92 : enemyFar || enemyMid ? 64 : 18;
+        }
+        // Combo Setup: Raízes da Ruína & Prisão Oceânica immobilize target at mid-range
+        else if (tech.name === 'Raízes da Ruína' || tech.name === 'Prisão Oceânica') {
+          tScore += !enemy.isStunned && (enemyMid || enemyClose) ? 78 : 14;
+        }
+        // Wind high-speed gap-closer when enemy backs off
+        else if (tech.name === 'Investida Supersônica') {
+          tScore += enemyFar || (enemyMid && enemyHpRatio < 0.55) ? 76 : 16;
+        }
+        // Close-range brutal finishers (Terra / Fogo / Raio)
+        else if (tech.name === 'Punho Tectônico' || tech.name === 'Garras da Combustão' || tech.name === 'Punho do Trovão') {
+          tScore += enemyClose ? 80 : -26;
+        }
+        // Earth + Fire magma synergy (Erupção de Obsidiana <-> Erupção Infernal)
+        else if (tech.name === 'Erupção Infernal' || tech.name === 'Erupção de Obsidiana') {
+          const magmaSynergy =
+            (tech.name === 'Erupção Infernal' && this.nexusLastElement === 'earth') ||
+            (tech.name === 'Erupção de Obsidiana' && this.nexusLastElement === 'fire');
+          tScore += (enemyMid || enemyClose ? 66 : 22) + (magmaSynergy ? 26 : 0);
+        }
+        // Ranged pressure & true 3D summons (Serpente das Profundezas, Lança do Núcleo Solar, Canhão Abissal, Guilhotina Atmosférica)
+        else if (
+          tech.name === 'Serpente das Profundezas' ||
+          tech.name === 'Lança do Núcleo Solar' ||
+          tech.name === 'Canhão Abissal' ||
+          tech.name === 'Guilhotina Atmosférica'
+        ) {
+          tScore += enemyFar || enemyMid ? 68 : 20;
+        }
+        // Area control (Vórtice Esmagador, Floresta de Espinhos, Flor da Destruição)
+        else if (
+          tech.name === 'Vórtice Esmagador' ||
+          tech.name === 'Floresta de Espinhos' ||
+          tech.name === 'Flor da Destruição'
+        ) {
+          tScore += enemyMid || enemyClose ? 68 : 24;
         }
       }
 
@@ -1030,6 +1153,24 @@ export class FighterAI {
           this.vxComboQueue = matchingChain.steps.slice(1);
         }
       }
+    }
+
+    if (selectedTech && self.student.id === 'nexus') {
+      this.nexusLastTechName = selectedTech.name;
+      this.nexusLastElement =
+        selectedTech.name === 'Punho Tectônico' || selectedTech.name === 'Erupção de Obsidiana' || selectedTech.name === 'Fortaleza Continental'
+          ? 'earth'
+          : selectedTech.name === 'Lança do Núcleo Solar' || selectedTech.name === 'Erupção Infernal' || selectedTech.name === 'Garras da Combustão'
+            ? 'fire'
+            : selectedTech.name === 'Guilhotina Atmosférica' || selectedTech.name === 'Investida Supersônica' || selectedTech.name === 'Vórtice Esmagador'
+              ? 'air'
+              : selectedTech.name === 'Canhão Abissal' || selectedTech.name === 'Serpente das Profundezas' || selectedTech.name === 'Prisão Oceânica'
+                ? 'water'
+                : selectedTech.name === 'Punho do Trovão' || selectedTech.name === 'Lança Celestial' || selectedTech.name === 'Dragão Elétrico Primordial'
+                  ? 'lightning'
+                  : 'plant';
+      this.nexusRecentMoves.push(selectedTech.name);
+      if (this.nexusRecentMoves.length > 4) this.nexusRecentMoves.shift();
     }
 
     return {

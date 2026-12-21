@@ -49,6 +49,7 @@ import { MaikeViewerModal } from './components/MaikeViewerModal';
 import { ClarkViewerModal } from './components/ClarkViewerModal';
 import { PedroLViewerModal } from './components/PedroLViewerModal';
 import { RaijinDragonViewerModal } from './components/RaijinDragonViewerModal';
+import { NexusFusionCinematicModal } from './components/NexusFusionCinematicModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
 import { CharacterCreatorModal } from './components/CharacterCreatorModal';
 import { CUSTOM_HERO_ID } from './data/customCharacterSystem';
@@ -70,6 +71,7 @@ type ActiveModal =
   | 'morkai_viewer'
   | 'maike_viewer'
   | 'clark_viewer'
+  | 'nexus_fusion'
   | 'island_campus';
 
 export default function App() {
@@ -82,7 +84,7 @@ export default function App() {
   const [selectedArenaId, setSelectedArenaId] = useState<ArenaId>(initialSave.selectedArenaId);
   const [gameDay, setGameDay] = useState<number>(initialSave.gameDay || 1);
   const [storyProtagonistId, setStoryProtagonistId] = useState<string>(
-    initialSave.storyProtagonistId || 'pedro_azevedo',
+    initialSave.storyProtagonistId || 'vx',
   );
 
   // Default featured opener: Pedro Azevedo (Magnetismo) vs William Duarte (Manipulação de Sombras)
@@ -115,6 +117,7 @@ export default function App() {
   const [wishUnlockedMoves, setWishUnlockedMoves] = useState<string[]>([]);
   const activeStoryDuelRef = useRef<StoryDuelRequest | null>(null);
   const [lastStoryDuelResult, setLastStoryDuelResult] = useState<StoryDuelResult | null>(null);
+  const nexusFusionReturnRef = useRef<'test_mode' | 'island_campus'>('test_mode');
 
   // Horizontal simulator enforcement on portrait viewports (e.g. Android phones held vertically)
   const [isPortraitViewport, setIsPortraitViewport] = useState<boolean>(
@@ -1012,6 +1015,10 @@ export default function App() {
       {/* TEST MODE HUB (3D VIEWERS & 200 POWERS CATALOG) */}
       {activeModal === 'test_mode' && (
         <TestModeModal
+          onOpenNexusFusion={() => {
+            nexusFusionReturnRef.current = 'test_mode';
+            setActiveModal('nexus_fusion');
+          }}
           onOpenRaijinViewer={() => setActiveModal('raijin_viewer')}
           onOpenPedroLViewer={() => setActiveModal('pedro_l_viewer')}
           onOpenClarkViewer={() => setActiveModal('clark_viewer')}
@@ -1144,6 +1151,23 @@ export default function App() {
           onAdvanceGameDay={handleAdvanceGameDay}
           onStartCampusDuel={handleStartCampusDuel}
           onRewardPedro={handleRewardPedroFromCampus}
+          onOpenNexusFusionCinematic={() => {
+            nexusFusionReturnRef.current = 'island_campus';
+            setActiveModal('nexus_fusion');
+          }}
+        />
+      )}
+
+      {/* 45-SECOND SPECIAL 3D FUSION CINEMATIC — NASCIMENTO DE NEXUS */}
+      {activeModal === 'nexus_fusion' && (
+        <NexusFusionCinematicModal
+          open={true}
+          initialQuality={graphics.quality}
+          onClose={() => setActiveModal(nexusFusionReturnRef.current)}
+          onFightNexus={() => {
+            startDuel(activeStoryProtagonistId, 'nexus', null, 'dimensao_vazio');
+            setActiveModal(null);
+          }}
         />
       )}
 

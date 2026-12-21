@@ -34,6 +34,12 @@ import { animateMaikeRig, buildMaikeRig, MaikeDimensionalRig } from './maikeRig'
 import { animateClarkRig, buildClarkKennyRig, ClarkSpecialRig } from './clarkRig';
 import { animatePedroLSpecialRig, buildPedroLRig, PedroLSpecialRig } from './pedroLRig';
 import { animateVxRig, buildVxRig, VxSpecialRig } from './vxMesh';
+import { isPrimordialDemonId } from './primordialDemonsData';
+import {
+  animatePrimordialDemonRig,
+  buildPrimordialDemonRig,
+  PrimordialDemonRigHandle,
+} from './primordialDemonsRig';
 
 export type AnimClip =
   | 'idle'
@@ -103,6 +109,7 @@ export interface ArticulatedCharacterRig {
   clarkRig?: ClarkSpecialRig;
   pedroLRig?: PedroLSpecialRig;
   vxRig?: VxSpecialRig;
+  primordialRig?: PrimordialDemonRigHandle;
   bodyMaterials: THREE.MeshStandardMaterial[];
   basePelvisY: number;
   height: number;
@@ -716,6 +723,9 @@ export function buildArticulatedCharacter(
     }
     if (studentId === 'vx' || powerId === 'controle_quatro_elementos') {
       return buildVxRig(powerColorHex, contactShadowTex, skinId);
+    }
+    if (isPrimordialDemonId(studentId)) {
+      return buildPrimordialDemonRig(studentId, powerColorHex, contactShadowTex);
     }
   }
   const root = new THREE.Group();
@@ -1872,6 +1882,11 @@ export function animateCharacterRig(
   // VX: 1.92m Four Elements + 2 Cosmetic Skins + 6 Animated Expressions + Elemental Overlays
   if (rig.vxRig) {
     animateVxRig(rig.vxRig, undefined, clip, elapsed, dt);
+  }
+
+  // Os Seis Demônios Primordiais & Nexus: live anatomical & elemental rig animation
+  if (rig.primordialRig) {
+    animatePrimordialDemonRig(rig.primordialRig, clip, elapsed, dt);
   }
 
   if (rig.beastForms || rig.mahoragaRig) {

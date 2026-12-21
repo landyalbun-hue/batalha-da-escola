@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, BookOpen, Dumbbell, Flame, Magnet, Sparkles, Zap } from 'lucide-react';
 
 interface TestModeModalProps {
+  onOpenNexusFusion: () => void;
   onOpenRaijinViewer: () => void;
   onOpenPedroLViewer: () => void;
   onOpenClarkViewer: () => void;
@@ -12,6 +13,7 @@ interface TestModeModalProps {
 }
 
 export const TestModeModal: React.FC<TestModeModalProps> = ({
+  onOpenNexusFusion,
   onOpenRaijinViewer,
   onOpenPedroLViewer,
   onOpenClarkViewer,
@@ -44,6 +46,28 @@ export const TestModeModal: React.FC<TestModeModalProps> = ({
 
         {/* Dedicated 3D Lab & Encyclopedia Test Stations */}
         <div className="grid grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-5">
+          <button
+            onClick={onOpenNexusFusion}
+            className="flex flex-col items-start justify-between gap-3 border-2 border-amber-400/90 bg-gradient-to-r from-[#1a0a0d] via-[#1b1024] to-[#1a0f08] p-4 text-left transition-colors hover:border-amber-300 hover:from-[#260d12] hover:to-[#29170a] sm:col-span-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center border border-amber-300 bg-gradient-to-br from-red-600 to-amber-500 text-white">
+                <Flame className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-display text-sm font-extrabold text-amber-200">
+                  Nascimento de Nexus — Cinemática Especial de Fusão 3D (45s)
+                </div>
+                <div className="text-[11px] text-red-300">
+                  6 Demônios Primordiais · Arena Ritual · 6 Feixes · Esqueleto 4,20 m · Classe Absoluta · Qualidade Cinematográfica
+                </div>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-200">
+              Assista em tempo real à fusão de Gorath, Ignar, Zephyros, Thalass, Raikron e Sylvar no núcleo negro subterrâneo até o despertar completo de Nexus, o Demônio da Convergência.
+            </p>
+          </button>
+
           <button
             onClick={onOpenRaijinViewer}
             className="flex flex-col items-start justify-between gap-3 border border-sky-400/90 bg-[#08172b] p-4 text-left transition-colors hover:border-cyan-300 hover:bg-[#0d2240] sm:col-span-2"

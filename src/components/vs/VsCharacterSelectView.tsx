@@ -21,8 +21,8 @@ import { resolveVxSkin, VX_SKINS, VX_STUDENT_ID } from '../../engine/vxSystem';
 export interface VsCharacterSelectViewProps {
   teamAPageStudents: StudentRecord[];
   teamBPageStudents: StudentRecord[];
-  teamAPage: 0 | 1 | 2;
-  teamBPage: 0 | 1 | 2;
+  teamAPage: 0 | 1 | 2 | 3;
+  teamBPage: 0 | 1 | 2 | 3;
   activeTeam: 'A' | 'B';
   cursorTeam: 'A' | 'B';
   cursorIndex: number;
@@ -32,9 +32,10 @@ export interface VsCharacterSelectViewProps {
   fighterBConfirmed: boolean;
   recentPulseId: string | null;
   inspectedStudent: StudentRecord;
-  onChangeTeamAPage: (page: 0 | 1 | 2) => void;
-  onChangeTeamBPage: (page: 0 | 1 | 2) => void;
+  onChangeTeamAPage: (page: 0 | 1 | 2 | 3) => void;
+  onChangeTeamBPage: (page: 0 | 1 | 2 | 3) => void;
   onJumpToVx?: (team: 'A' | 'B') => void;
+  onJumpToDemons?: (team: 'A' | 'B') => void;
   customHeroName?: string | null;
   onJumpToCustomHero?: (team: 'A' | 'B') => void;
   onChangeStudentSkin?: (studentId: string, skinId: string) => void;
@@ -74,6 +75,7 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
   onChangeTeamAPage,
   onChangeTeamBPage,
   onJumpToVx,
+  onJumpToDemons,
   customHeroName,
   onJumpToCustomHero,
   onChangeStudentSkin,
@@ -218,6 +220,20 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
                 <span className="truncate">{customHeroName}</span>
               </button>
             )}
+            {onJumpToDemons && (
+              <button
+                type="button"
+                onClick={() => onJumpToDemons('A')}
+                title="Abrir categoria DEMÔNIOS PRIMORDIAIS na Equipe A"
+                className={`flex h-6 items-center rounded-xs border px-1.5 font-display text-[10px] font-black tracking-wider transition-colors whitespace-nowrap ${
+                  teamAPage === 3
+                    ? 'border-red-300 bg-gradient-to-r from-red-600 to-amber-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.65)]'
+                    : 'border-red-500/70 bg-red-600/20 text-red-200 hover:bg-red-500 hover:text-white'
+                }`}
+              >
+                DEMÔNIOS
+              </button>
+            )}
             {onJumpToVx && (
               <button
                 type="button"
@@ -246,18 +262,18 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
               <button
                 type="button"
                 aria-label="Página anterior Equipe A"
-                onClick={() => onChangeTeamAPage(((teamAPage + 2) % 3) as 0 | 1 | 2)}
+                onClick={() => onChangeTeamAPage(((teamAPage + 3) % 4) as 0 | 1 | 2 | 3)}
                 className="flex h-6 w-6 items-center justify-center text-sky-200 transition-colors hover:bg-sky-500/30 hover:text-white"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <span className="font-mono-num px-1 text-[10px] font-bold text-sky-200 whitespace-nowrap">
-                {teamAPage + 1}/3
+                {teamAPage + 1}/4
               </span>
               <button
                 type="button"
                 aria-label="Próxima página Equipe A"
-                onClick={() => onChangeTeamAPage(((teamAPage + 1) % 3) as 0 | 1 | 2)}
+                onClick={() => onChangeTeamAPage(((teamAPage + 1) % 4) as 0 | 1 | 2 | 3)}
                 className="flex h-6 w-6 items-center justify-center text-sky-200 transition-colors hover:bg-sky-500/30 hover:text-white"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -323,18 +339,18 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
               <button
                 type="button"
                 aria-label="Página anterior Equipe B"
-                onClick={() => onChangeTeamBPage(((teamBPage + 2) % 3) as 0 | 1 | 2)}
+                onClick={() => onChangeTeamBPage(((teamBPage + 3) % 4) as 0 | 1 | 2 | 3)}
                 className="flex h-6 w-6 items-center justify-center text-rose-200 transition-colors hover:bg-rose-500/30 hover:text-white"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <span className="font-mono-num px-1 text-[10px] font-bold text-rose-200 whitespace-nowrap">
-                {teamBPage + 1}/3
+                {teamBPage + 1}/4
               </span>
               <button
                 type="button"
                 aria-label="Próxima página Equipe B"
-                onClick={() => onChangeTeamBPage(((teamBPage + 1) % 3) as 0 | 1 | 2)}
+                onClick={() => onChangeTeamBPage(((teamBPage + 1) % 4) as 0 | 1 | 2 | 3)}
                 className="flex h-6 w-6 items-center justify-center text-rose-200 transition-colors hover:bg-rose-500/30 hover:text-white"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -363,6 +379,20 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
                 }`}
               >
                 VX
+              </button>
+            )}
+            {onJumpToDemons && (
+              <button
+                type="button"
+                onClick={() => onJumpToDemons('B')}
+                title="Abrir categoria DEMÔNIOS PRIMORDIAIS na Equipe B"
+                className={`flex h-6 items-center rounded-xs border px-1.5 font-display text-[10px] font-black tracking-wider transition-colors whitespace-nowrap ${
+                  teamBPage === 3
+                    ? 'border-red-300 bg-gradient-to-r from-red-600 to-amber-500 text-white shadow-[0_0_10px_rgba(239,68,68,0.65)]'
+                    : 'border-red-500/70 bg-red-600/20 text-red-200 hover:bg-red-500 hover:text-white'
+                }`}
+              >
+                DEMÔNIOS
               </button>
             )}
             {onJumpToCustomHero && customHeroName && (
@@ -412,6 +442,16 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
             activeTeam === 'A' ? 'border-[#00bfff]' : 'border-[#00bfff]/55'
           }`}
         >
+          {teamAPage === 3 && (
+            <div className="mb-1 flex items-center justify-between rounded-xs border border-red-500/60 bg-gradient-to-r from-red-950/90 via-amber-950/80 to-red-950/90 px-2 py-0.5">
+              <span className="font-display text-[10px] font-black tracking-[0.2em] text-amber-300 uppercase">
+                DEMÔNIOS PRIMORDIAIS
+              </span>
+              <span className="text-[9px] font-bold text-red-300 uppercase">
+                6 Primordiais + Nexus (Absoluto)
+              </span>
+            </div>
+          )}
           <div className="character-grid min-h-0 flex-1">
             {teamAPageStudents.map((student, idx) => {
               const power = getPowerById(student.powerId);
@@ -625,6 +665,16 @@ export const VsCharacterSelectView: React.FC<VsCharacterSelectViewProps> = ({
             activeTeam === 'B' ? 'border-[#ff244d]' : 'border-[#ff244d]/55'
           }`}
         >
+          {teamBPage === 3 && (
+            <div className="mb-1 flex items-center justify-between rounded-xs border border-red-500/60 bg-gradient-to-r from-red-950/90 via-amber-950/80 to-red-950/90 px-2 py-0.5">
+              <span className="font-display text-[10px] font-black tracking-[0.2em] text-amber-300 uppercase">
+                DEMÔNIOS PRIMORDIAIS
+              </span>
+              <span className="text-[9px] font-bold text-red-300 uppercase">
+                6 Primordiais + Nexus (Absoluto)
+              </span>
+            </div>
+          )}
           <div className="character-grid min-h-0 flex-1">
             {teamBPageStudents.map((student, idx) => {
               const power = getPowerById(student.powerId);

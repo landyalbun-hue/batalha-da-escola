@@ -9,6 +9,7 @@ import {
   preloadVsModeAssets,
   TEAM_A_INITIAL_IDS,
   TEAM_B_INITIAL_IDS,
+  TEAM_DEMONS_IDS,
   TEAM_EXTRA_IDS,
 } from './vs/vsData';
 import { isVxVsClarkMatch, VX_STUDENT_ID } from '../engine/vxSystem';
@@ -79,8 +80,14 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
     return mapped.length >= 20 ? mapped : students.slice(20, 40);
   }, [byId, students]);
 
+  const teamDemonsGroup = useMemo(() => {
+    return TEAM_DEMONS_IDS.map((id) => byId.get(id)).filter(
+      (s): s is StudentRecord => Boolean(s),
+    );
+  }, [byId]);
+
   const teamExtraGroup = useMemo(() => {
-    const known = new Set([...TEAM_A_INITIAL_IDS, ...TEAM_B_INITIAL_IDS]);
+    const known = new Set([...TEAM_A_INITIAL_IDS, ...TEAM_B_INITIAL_IDS, ...TEAM_DEMONS_IDS]);
     const explicit = TEAM_EXTRA_IDS.map((id) => byId.get(id)).filter(
       (s): s is StudentRecord => Boolean(s),
     );
@@ -98,15 +105,19 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
   // VS Mode State Machine
   const [screen, setScreen] = useState<VsScreenState>('character_select');
   const [activeTeam, setActiveTeam] = useState<'A' | 'B'>('A');
-  const [teamAPage, setTeamAPage] = useState<0 | 1 | 2>(() =>
-    p1Id === CUSTOM_HERO_ID || p1Id === VX_STUDENT_ID
+  const [teamAPage, setTeamAPage] = useState<0 | 1 | 2 | 3>(() =>
+    TEAM_DEMONS_IDS.includes(p1Id)
+      ? 3
+      : p1Id === CUSTOM_HERO_ID || p1Id === VX_STUDENT_ID
       ? 2
       : TEAM_B_INITIAL_IDS.includes(p1Id)
       ? 1
       : 0,
   );
-  const [teamBPage, setTeamBPage] = useState<0 | 1 | 2>(() =>
-    p2Id === CUSTOM_HERO_ID || p2Id === VX_STUDENT_ID
+  const [teamBPage, setTeamBPage] = useState<0 | 1 | 2 | 3>(() =>
+    TEAM_DEMONS_IDS.includes(p2Id)
+      ? 3
+      : p2Id === CUSTOM_HERO_ID || p2Id === VX_STUDENT_ID
       ? 2
       : TEAM_A_INITIAL_IDS.includes(p2Id)
       ? 1
@@ -134,9 +145,21 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
   const launchedRef = useRef<boolean>(false);
 
   const teamAPageStudents =
-    teamAPage === 0 ? teamAGroup : teamAPage === 1 ? teamBGroup : teamExtraGroup;
+    teamAPage === 0
+      ? teamAGroup
+      : teamAPage === 1
+      ? teamBGroup
+      : teamAPage === 2
+      ? teamExtraGroup
+      : teamDemonsGroup;
   const teamBPageStudents =
-    teamBPage === 0 ? teamBGroup : teamBPage === 1 ? teamAGroup : teamExtraGroup;
+    teamBPage === 0
+      ? teamBGroup
+      : teamBPage === 1
+      ? teamAGroup
+      : teamBPage === 2
+      ? teamExtraGroup
+      : teamDemonsGroup;
 
   const fighterA = byId.get(fighterAId) || teamAGroup[0] || students[0];
   const fighterB = byId.get(fighterBId) || teamBGroup[0] || students[1] || students[0];
@@ -271,25 +294,57 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
       const picked = pool[Math.floor(Math.random() * pool.length)] || students[0];
       if (!picked) return;
 
-      // Flip the side's page automatically if the random fighter is on Page 2 or Page 3 (VX)
+      // Flip the side's page automatically if the random fighter is on Page 2, 3 (VX) or 4 (Demônios)
       if (team === 'A') {
-        const pageA: 0 | 1 | 2 = teamAGroup.some((s) => s.id === picked.id)
+        const pageA: 0 | 1 | 2 | 3 = teamAGroup.some((s) => s.id === picked.id)
           ? 0
           : teamBGroup.some((s) => s.id === picked.id)
           ? 1
+          : teamDemonsGroup.some((s) => s.id === picked.id)
+          ? 3
           : 2;
         setTeamAPage(pageA);
       } else {
-        const pageB: 0 | 1 | 2 = teamBGroup.some((s) => s.id === picked.id)
+        const pageB: 0 | 1 | 2 | 3 = teamBGroup.some((s) => s.id === picked.id)
           ? 0
           : teamAGroup.some((s) => s.id === picked.id)
           ? 1
+          : teamDemonsGroup.some((s) => s.id === picked.id)
+          ? 3
           : 2;
         setTeamBPage(pageB);
       }
       confirmFighter(team, picked);
     },
-    [confirmFighter, fighterAId, fighterBId, students, teamAGroup, teamBGroup],
+    [confirmFighter, fighterAId, fighterBId, students, teamAGroup, teamBGroup, teamDemonsGroup],
+  );
+
+  const handleJumpToDemons = useCallback(
+    (team: 'A' | 'B') => {
+      const firstDemon = teamDemonsGroup[0];
+      if (!firstDemon) return;
+      soundSynth.playNav();
+      if (team === 'A') {
+        setTeamAPage(3);
+        setCursorTeam('A');
+        setCursorIndex(0);
+        setInspectedId(firstDemon.id);
+        if (!fighterAConfirmed) {
+          setFighterAId(firstDemon.id);
+          onSelectP1(firstDemon.id);
+        }
+      } else {
+        setTeamBPage(3);
+        setCursorTeam('B');
+        setCursorIndex(0);
+        setInspectedId(firstDemon.id);
+        if (!fighterBConfirmed) {
+          setFighterBId(firstDemon.id);
+          onSelectP2(firstDemon.id);
+        }
+      }
+    },
+    [fighterAConfirmed, fighterBConfirmed, onSelectP1, onSelectP2, teamDemonsGroup],
   );
 
   const handleJumpToVx = useCallback(
@@ -362,6 +417,8 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
         ? 0
         : teamBGroup.some((s) => s.id === pickA.id)
         ? 1
+        : teamDemonsGroup.some((s) => s.id === pickA.id)
+        ? 3
         : 2,
     );
     setTeamBPage(
@@ -369,6 +426,8 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
         ? 0
         : teamAGroup.some((s) => s.id === pickB.id)
         ? 1
+        : teamDemonsGroup.some((s) => s.id === pickB.id)
+        ? 3
         : 2,
     );
     setFighterAId(pickA.id);
@@ -381,7 +440,7 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
     triggerPulse(`B:${pickB.id}`);
     soundSynth.playConfirm();
     vibrateAndroid([12, 24, 14]);
-  }, [onSelectP1, onSelectP2, students, teamAGroup, teamBGroup, triggerPulse]);
+  }, [onSelectP1, onSelectP2, students, teamAGroup, teamBGroup, teamDemonsGroup, triggerPulse]);
 
   const handleProceedToArena = useCallback(() => {
     if (!fighterA || !fighterB || fighterA.id === fighterB.id) return;
@@ -618,9 +677,9 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
     if (screen !== 'character_select') return;
     soundSynth.playNav();
     if (cursorTeam === 'A') {
-      setTeamAPage((p) => ((p + 1) % 3) as 0 | 1 | 2);
+      setTeamAPage((p) => ((p + 1) % 4) as 0 | 1 | 2 | 3);
     } else {
-      setTeamBPage((p) => ((p + 1) % 3) as 0 | 1 | 2);
+      setTeamBPage((p) => ((p + 1) % 4) as 0 | 1 | 2 | 3);
     }
   }, [cursorTeam, screen]);
 
@@ -740,6 +799,7 @@ export const VsCharacterSelectModal: React.FC<VsCharacterSelectModalProps> = ({
         setTeamBPage(page);
       }}
       onJumpToVx={handleJumpToVx}
+      onJumpToDemons={handleJumpToDemons}
       customHeroName={customHero?.name || null}
       onJumpToCustomHero={customHero ? handleJumpToCustomHero : undefined}
       onChangeStudentSkin={onChangeStudentSkin}

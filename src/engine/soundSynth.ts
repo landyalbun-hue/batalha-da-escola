@@ -589,6 +589,187 @@ class RetroSoundSynth {
     gain.connect(ctx.destination);
     src.start();
   }
+
+  /**
+   * Dedicated acoustic signatures for the 6 Primordial Demons & Nexus:
+   * rock fractures, volcanic eruptions, wind slices, abyssal pressure waves,
+   * high-voltage plasma crackles, living root snaps, and 6-element resonance.
+   */
+  public playPrimordialElementSfx(
+    demonId: string,
+    kind: 'cast' | 'impact' | 'roar' | 'convergence' = 'cast',
+  ): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (kind === 'roar' || kind === 'convergence') {
+      this.playPrimordialRoar(demonId, kind === 'convergence' ? 1.35 : 1.0);
+      return;
+    }
+
+    const dur = kind === 'impact' ? 0.72 : 0.42;
+    const vol = kind === 'impact' ? 0.24 : 0.16;
+
+    if (demonId === 'gorath') {
+      // Tectonic sub-bass + rock shatter
+      this.playNoiseBurst(dur, vol, 520);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(kind === 'impact' ? 68 : 92, now);
+      osc.frequency.exponentialRampToValueAtTime(22, now + dur);
+      gain.gain.setValueAtTime(vol * 1.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } else if (demonId === 'ignar') {
+      // Volcanic eruption roar + crackle
+      this.playNoiseBurst(dur * 1.1, vol, 1280);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + dur);
+      gain.gain.setValueAtTime(vol * 0.72, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } else if (demonId === 'zephyros') {
+      // Supersonic razor wind sweep
+      this.playNoiseBurst(dur, vol * 0.9, 3400);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1250, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + dur * 0.85);
+      gain.gain.setValueAtTime(vol * 0.55, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } else if (demonId === 'thalass') {
+      // Deep abyssal pressure wave + rushing water
+      this.playNoiseBurst(dur * 1.15, vol * 0.95, 760);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + dur);
+      gain.gain.setValueAtTime(vol * 0.9, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } else if (demonId === 'raikron') {
+      // High-voltage plasma crack & thunder snap
+      this.playNoiseBurst(dur * 0.65, vol * 1.1, 4200);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(840, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + dur * 0.6);
+      gain.gain.setValueAtTime(vol * 0.6, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur * 0.7);
+    } else if (demonId === 'sylvar') {
+      // Organic wood tension snap + bioluminescent bloom chord
+      this.playNoiseBurst(dur * 0.7, vol * 0.85, 1100);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(64, now + dur);
+      gain.gain.setValueAtTime(vol * 0.82, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } else {
+      // Nexus — layered 6-element resonant harmonic & sub-impact
+      this.playNoiseBurst(dur * 1.2, vol * 1.05, 2200);
+      const freqs = [55, 110, 165, 330];
+      for (const f of freqs) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = f < 120 ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(f * 1.15, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.55, now + dur * 1.15);
+        gain.gain.setValueAtTime(vol * 0.34, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur * 1.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur * 1.25);
+      }
+    }
+  }
+
+  /**
+   * Monstrous synthesized voice roar / ominous resonance distinct per Primordial Demon.
+   */
+  public playPrimordialRoar(demonId: string, intensity = 1.0): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = Math.min(1.8, 0.95 * intensity);
+    const baseFreq =
+      demonId === 'nexus'
+        ? 44
+        : demonId === 'gorath'
+          ? 52
+          : demonId === 'ignar'
+            ? 68
+            : demonId === 'thalass'
+              ? 60
+              : demonId === 'sylvar'
+                ? 76
+                : demonId === 'raikron'
+                  ? 112
+                  : 132;
+
+    this.playNoiseBurst(dur, Math.min(0.24, 0.14 * intensity), demonId === 'zephyros' ? 2400 : 950);
+
+    const carrier = ctx.createOscillator();
+    const sub = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    carrier.type = 'sawtooth';
+    sub.type = 'triangle';
+    carrier.frequency.setValueAtTime(baseFreq * 1.32, now);
+    carrier.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + dur);
+    sub.frequency.setValueAtTime(baseFreq * 0.68, now);
+    sub.frequency.exponentialRampToValueAtTime(baseFreq * 0.42, now + dur);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(baseFreq * 4.5, now);
+    filter.Q.value = 2.4;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(Math.min(0.28, 0.2 * intensity), now + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    carrier.connect(filter);
+    sub.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    carrier.start(now);
+    sub.start(now);
+    carrier.stop(now + dur + 0.05);
+    sub.stop(now + dur + 0.05);
+  }
 }
 
 export const soundSynth = new RetroSoundSynth();

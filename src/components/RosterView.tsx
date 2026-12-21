@@ -22,6 +22,10 @@ import {
   POWER_ARCHETYPE_LABELS,
 } from '../utils/characterPortrait';
 import {
+  NEXUS_CONCEPT_FULLBODY_URL,
+  NEXUS_FIVE_PASSIVES,
+} from '../engine/primordialDemonsData';
+import {
   canKaijuMegaEvolve,
   getKaijuForm,
   KAIJU_FORMS,
@@ -44,7 +48,10 @@ import {
   getUltimateDefinition,
   getUltimateUnlockLevel,
 } from '../engine/ultimates/ultimateRegistry';
-import { getUltimate2Definition } from '../engine/ultimates/ultimate2Registry';
+import {
+  getUltimate2DamageRatio,
+  getUltimate2Definition,
+} from '../engine/ultimates/ultimate2Registry';
 import {
   resolveVxSkin,
   VX_PROGRESSION_MILESTONES,
@@ -360,6 +367,30 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   <Swords className="h-4 w-4" />
                   Enviar para Arena 3D
                 </button>
+
+                {selected.id === 'nexus' && (
+                  <div className="space-y-2 border border-purple-500/40 bg-[#120d1d] p-2.5">
+                    <div className="flex items-center justify-between text-[11px] font-bold tracking-wider text-purple-300 uppercase">
+                      <span>Forma Absoluta · 4,20 m · 850 kg</span>
+                      <span className="text-amber-300">6 Elementos</span>
+                    </div>
+                    <img
+                      src={NEXUS_CONCEPT_FULLBODY_URL}
+                      alt="Nexus, o Demônio da Convergência"
+                      className="w-full border border-purple-500/30 object-cover"
+                    />
+                    <div className="space-y-1 pt-1">
+                      <div className="text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+                        5 Habilidades Passivas
+                      </div>
+                      {NEXUS_FIVE_PASSIVES.map((p) => (
+                        <div key={p.name} className="border-l-2 pl-2 text-[11px] leading-snug text-slate-300" style={{ borderColor: p.colorHex }}>
+                          <span className="font-semibold text-white">{p.name}:</span> {p.summary}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Info & Progression */}
@@ -685,7 +716,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         <div className="border border-slate-800 bg-[#0a0f18] px-2.5 py-1.5 text-[11px]">
                           <div className="text-[10px] tracking-wider text-slate-400 uppercase">Dano Fixo</div>
                           <div className="mt-0.5 font-mono-num font-bold text-rose-300">
-                            35% da Vida Máxima
+                            {Math.round(getUltimate2DamageRatio(selected.id) * 100)}% da Vida Máxima
                           </div>
                         </div>
                         <div className="border border-slate-800 bg-[#0a0f18] px-2.5 py-1.5 text-[11px]">

@@ -116,6 +116,7 @@ const QUALITY_OPTIONS: { value: GraphicsQualityPreset; label: string }[] = [
   { value: 'medium', label: 'Médio' },
   { value: 'high', label: 'Alto' },
   { value: 'ultra', label: 'Ultra' },
+  { value: 'cinematic', label: 'Cinematográfica' },
 ];
 
 export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({

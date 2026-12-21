@@ -25,6 +25,7 @@ import {
   buildArticulatedCharacter,
 } from './characterMesh';
 import type { MistushiPactForm } from './mistushiRig';
+import { NEXUS_ELEMENT_PALETTE, type NexusElementKey } from './nexusReworkRig';
 import {
   absorbTarget,
   activateIntangibility,
@@ -100,6 +101,7 @@ import {
   Ultimate2FighterState,
   Ultimate2System,
 } from './ultimates/Ultimate2System';
+import { getUltimate2DamageRatio } from './ultimates/ultimate2Registry';
 
 const RESOLUTION_MAP: Record<ResolutionPreset, { w: number; h: number } | null> = {
   '320x180': { w: 320, h: 180 },
@@ -244,6 +246,12 @@ interface FighterActor {
   // Clark Kenny — Superforça & Independent 3D Sunglasses Physics
   clarkState: ClarkRuntimeState | null;
   clarkFloorRipsRemaining: number;
+
+  // Nexus (Rework) — 5 Primordial Passives runtime state
+  nexusLastElement: NexusElementKey;
+  nexusResonanceStacks: number;
+  nexusRegenUsed: number;
+  nexusStepDustTimer: number;
 
   // 40-character real-time 3D Superattack runtime state (resets every battle)
   ultimateUsedThisMatch: boolean;
@@ -2659,6 +2667,10 @@ export class CombatEngine {
           ? createClarkRuntimeState()
           : null,
       clarkFloorRipsRemaining: 3,
+      nexusLastElement: 'convergence',
+      nexusResonanceStacks: 0,
+      nexusRegenUsed: 0,
+      nexusStepDustTimer: 0,
       ultimateUsedThisMatch: false,
       ultimateCheckTimer: 0,
       ultimateRetryCooldown: 0,
@@ -3422,6 +3434,33 @@ export class CombatEngine {
         if (f.mahoragaAdaptCounter >= 1.0) {
           f.mahoragaAdaptCounter -= 1.0;
           this.advanceMahoragaAdaptation(f, enemy);
+        }
+      }
+    }
+
+    // Nexus Rework Passives: Regeneração Orgânica (capped balanced regen) + 850kg heavy step dust
+    if (f.student.id === 'nexus' && !f.isKO && !f.isSurrendered) {
+      const nx = f.rig.primordialRig?.nexusRework;
+      // Passive 3: Regeneração Orgânica (left arm roots slowly restore minor HP up to 12% maxHp cap)
+      const regenCap = f.maxHp * 0.12;
+      if (f.hp > 0 && f.hp < f.maxHp * 0.86 && f.stunTimer <= 0 && f.nexusRegenUsed < regenCap) {
+        const healStep = Math.min(f.maxHp * 0.011 * dt, regenCap - f.nexusRegenUsed);
+        f.hp = Math.min(f.maxHp, f.hp + healStep);
+        f.nexusRegenUsed += healStep;
+        if (nx) nx.plantExpand = Math.max(nx.plantExpand, 0.25);
+        if (Math.random() < 0.08) {
+          const lh = new THREE.Vector3();
+          f.rig.leftHand.getWorldPosition(lh);
+          this.vfx.spawnTrailParticle(lh, '#22c55e', 0.45);
+        }
+      }
+      // 850kg heavy authoritative steps kick up subtle dust/mineral impact
+      if ((f.clip === 'walk' || f.clip === 'run') && f.airHeight <= 0.08) {
+        f.nexusStepDustTimer -= dt;
+        if (f.nexusStepDustTimer <= 0) {
+          f.nexusStepDustTimer = f.clip === 'run' ? 0.26 : 0.48;
+          this.vfx.spawnImpactBurst(f.position.clone().setY(0.08), '#a855f7', false);
+          this.cameraShake = Math.max(this.cameraShake, f.clip === 'run' ? 0.06 : 0.03);
         }
       }
     }
@@ -4866,6 +4905,436 @@ export class CombatEngine {
       tech.kind === 'projectile' ? 'projectile' : tech.kind === 'area' ? 'area' : 'other',
       dist,
     );
+
+    // =========================================================================
+    // NEXUS REWORK — CONVERGÊNCIA DOS SEIS ELEMENTOS (18 GOLPES + 5 PASSIVAS)
+    // =========================================================================
+    if (f.student.id === 'nexus' && f.power.id === 'convergencia_primordial') {
+      const moveElementMap: Record<string, Exclude<NexusElementKey, 'convergence'>> = {
+        'Punho Tectônico': 'earth',
+        'Erupção de Obsidiana': 'earth',
+        'Fortaleza Continental': 'earth',
+        'Lança do Núcleo Solar': 'fire',
+        'Erupção Infernal': 'fire',
+        'Garras da Combustão': 'fire',
+        'Guilhotina Atmosférica': 'air',
+        'Investida Supersônica': 'air',
+        'Vórtice Esmagador': 'air',
+        'Canhão Abissal': 'water',
+        'Serpente das Profundezas': 'water',
+        'Prisão Oceânica': 'water',
+        'Punho do Trovão': 'lightning',
+        'Lança Celestial': 'lightning',
+        'Dragão Elétrico Primordial': 'lightning',
+        'Raízes da Ruína': 'plant',
+        'Floresta de Espinhos': 'plant',
+        'Flor da Destruição': 'plant',
+      };
+      const elem = moveElementMap[tech.name] || 'earth';
+      const pal = NEXUS_ELEMENT_PALETTE[elem];
+      const nx = f.rig.primordialRig?.nexusRework;
+
+      // Passive 1 (Convergência Elemental) & Passive 5 (Domínio da Natureza)
+      if (nx) {
+        nx.activeElement = elem;
+        if (elem === 'earth') nx.earthExpand = 1.0;
+        else if (elem === 'fire') nx.fireFlare = 1.0;
+        else if (elem === 'plant') nx.plantExpand = 1.0;
+        else if (elem === 'lightning') nx.lightningSurge = 1.0;
+        else if (elem === 'water') nx.waterSheen = 1.0;
+        else if (elem === 'air') nx.airFlow = 1.0;
+      }
+
+      // Passive 4 (Ressonância Elemental): chaining different elements builds resonance + energy + bonus dmg!
+      if (f.nexusLastElement !== 'convergence' && f.nexusLastElement !== elem) {
+        f.nexusResonanceStacks = Math.min(6, f.nexusResonanceStacks + 1);
+        f.energy = Math.min(f.maxEnergy, f.energy + 6);
+      } else {
+        f.nexusResonanceStacks = Math.max(1, f.nexusResonanceStacks);
+      }
+      f.nexusLastElement = elem;
+      const resonanceMult = 1 + f.nexusResonanceStacks * 0.03;
+      // Elemental synergy: Lightning deals +16% conductivity bonus vs slowed/trapped targets!
+      const conductivityMult = elem === 'lightning' && (enemy.slowDebuffTimer > 0 || enemy.stunTimer > 0) ? 1.16 : 1.0;
+      const nxDmg = powerDamage * resonanceMult * conductivityMult;
+
+      const rightHandPos = new THREE.Vector3();
+      const leftHandPos = new THREE.Vector3();
+      f.rig.rightHand.getWorldPosition(rightHandPos);
+      f.rig.leftHand.getWorldPosition(leftHandPos);
+      rightHandPos.y = Math.max(1.5, rightHandPos.y);
+      leftHandPos.y = Math.max(1.5, leftHandPos.y);
+
+      const targetCenter = new THREE.Vector3(
+        effectiveTargetPos.x,
+        effectiveTargetAirY + 1.25,
+        effectiveTargetPos.z,
+      );
+      const aimedRight = targetCenter.clone().sub(rightHandPos).normalize();
+      const aimedLeft = targetCenter.clone().sub(leftHandPos).normalize();
+
+      soundSynth.playPrimordialElementSfx(
+        elem === 'earth' ? 'gorath' : elem === 'fire' ? 'ignar' : elem === 'air' ? 'zephyros' : elem === 'water' ? 'thalass' : elem === 'lightning' ? 'raikron' : 'sylvar',
+        'cast',
+      );
+
+      switch (tech.name) {
+        // ---- TERRA (3) ----
+        case 'Punho Tectônico': {
+          f.clip = 'heavy';
+          f.actionLockTimer = 0.42;
+          f.velocity.copy(dir).multiplyScalar(9.5);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.07,
+            endTime: 0.36,
+            radius: 1.45,
+            damage: nxDmg,
+            knockback: 10.5,
+            limb: 'rightHand',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: pal.primary,
+          };
+          this.vfx.spawnImpactBurst(rightHandPos, '#f59e0b', true);
+          this.cameraShake = Math.max(this.cameraShake, 0.32);
+          return;
+        }
+        case 'Erupção de Obsidiana': {
+          f.clip = 'cast';
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 3.6,
+            damagePerTick: nxDmg * 0.42,
+            duration: 2.6,
+            colorHex: '#272024',
+            secondaryHex: '#ff5500',
+            effectTag: 'slow',
+          });
+          this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(0.4), '#f59e0b', '#1c1917', 1.45);
+          this.cameraShake = Math.max(this.cameraShake, 0.35);
+          return;
+        }
+        case 'Fortaleza Continental': {
+          f.clip = 'cast';
+          f.shieldTimer = Math.max(f.shieldTimer, 4.4);
+          f.armorBuffTimer = Math.max(f.armorBuffTimer, 5.5);
+          this.vfx.spawnExplosion(f.position.clone().setY(1.8), '#d97706', '#78350f', 1.3);
+          this.spawnFloatingText(f.position.clone().setY(3.8), 'FORTALEZA CONTINENTAL', '#fbbf24', true);
+          return;
+        }
+
+        // ---- FOGO (3) ----
+        case 'Lança do Núcleo Solar': {
+          f.clip = 'cast';
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: rightHandPos,
+            direction: aimedRight,
+            speed: 28,
+            radius: 0.72,
+            damage: nxDmg,
+            knockback: 8.2,
+            colorHex: '#ff4500',
+            secondaryHex: '#fef08a',
+            maxLife: 1.9,
+            shape: 'spear',
+            spearLength: 3.1,
+            effectTag: 'burn',
+          });
+          this.vfx.spawnImpactBurst(rightHandPos, '#ff6a00', true);
+          return;
+        }
+        case 'Erupção Infernal': {
+          f.clip = 'cast';
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 4.1,
+            damagePerTick: nxDmg * 0.46,
+            duration: 2.8,
+            colorHex: '#ff4500',
+            secondaryHex: '#fef08a',
+            effectTag: 'burn',
+          });
+          this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(0.8), '#ff4500', '#fef08a', 1.75);
+          this.cameraShake = Math.max(this.cameraShake, 0.38);
+          return;
+        }
+        case 'Garras da Combustão': {
+          f.clip = 'punch';
+          f.actionLockTimer = 0.36;
+          f.velocity.copy(dir).multiplyScalar(11.4);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.05,
+            endTime: 0.32,
+            radius: 1.38,
+            damage: nxDmg,
+            knockback: 7.5,
+            limb: 'rightHand',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: '#ff5500',
+          };
+          this.vfx.spawnImpactBurst(rightHandPos, '#fb923c', true);
+          return;
+        }
+
+        // ---- AR (3) ----
+        case 'Guilhotina Atmosférica': {
+          f.clip = 'cast';
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: rightHandPos,
+            direction: aimedRight,
+            speed: 31,
+            radius: 0.85,
+            damage: nxDmg,
+            knockback: 7.0,
+            colorHex: '#e0f2fe',
+            secondaryHex: '#38bdf8',
+            maxLife: 1.7,
+            shape: 'wind_blade',
+          });
+          return;
+        }
+        case 'Investida Supersônica': {
+          f.clip = 'run';
+          f.actionLockTimer = 0.34;
+          f.speedBuffTimer = Math.max(f.speedBuffTimer, 2.8);
+          f.velocity.copy(dir).multiplyScalar(22.0);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.04,
+            endTime: 0.33,
+            radius: 1.5,
+            damage: nxDmg,
+            knockback: 8.8,
+            limb: 'body',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: '#bae6fd',
+          };
+          this.vfx.spawnImpactBurst(f.position.clone().setY(1.6), '#7dd3fc', true);
+          return;
+        }
+        case 'Vórtice Esmagador': {
+          f.clip = 'cast';
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 3.9,
+            damagePerTick: nxDmg * 0.44,
+            duration: 2.7,
+            colorHex: '#bae6fd',
+            secondaryHex: '#38bdf8',
+            effectTag: 'gravity',
+          });
+          this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(1.2), '#e0f2fe', '#0284c7', 1.45);
+          return;
+        }
+
+        // ---- ÁGUA (3) ----
+        case 'Canhão Abissal': {
+          f.clip = 'cast';
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: rightHandPos,
+            direction: aimedRight,
+            speed: 27,
+            radius: 0.8,
+            damage: nxDmg,
+            knockback: 9.2,
+            colorHex: '#0284c7',
+            secondaryHex: '#7dd3fc',
+            maxLife: 1.9,
+            shape: 'spear',
+            spearLength: 3.4,
+            effectTag: 'slow',
+          });
+          return;
+        }
+        case 'Serpente das Profundezas': {
+          // TRUE 3D ABYSSAL SERPENT SUMMON (reptilian head, fangs, translucent scales & fins!)
+          f.clip = 'cast';
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: leftHandPos.clone().addScaledVector(dir, 1.4),
+            direction: aimedLeft,
+            speed: 19.5,
+            radius: 1.12,
+            damage: nxDmg,
+            knockback: 8.6,
+            colorHex: '#0284c7',
+            secondaryHex: '#38bdf8',
+            maxLife: 2.8,
+            isHoming: true,
+            shape: 'abyss_serpent',
+            effectTag: 'slow',
+          });
+          this.vfx.spawnImpactBurst(leftHandPos, '#38bdf8', true);
+          return;
+        }
+        case 'Prisão Oceânica': {
+          f.clip = 'cast';
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 3.4,
+            damagePerTick: nxDmg * 0.36,
+            duration: 3.0,
+            colorHex: '#0369a1',
+            secondaryHex: '#7dd3fc',
+            effectTag: 'freeze',
+          });
+          if (dist < 12.5) {
+            enemy.slowDebuffTimer = Math.max(enemy.slowDebuffTimer, 3.2);
+            enemy.stunTimer = Math.max(enemy.stunTimer, 0.75);
+          }
+          this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(1.2), '#38bdf8', '#0c4a6e', 1.35);
+          return;
+        }
+
+        // ---- RAIO (3) ----
+        case 'Punho do Trovão': {
+          f.clip = 'punch';
+          f.actionLockTimer = 0.36;
+          f.velocity.copy(dir).multiplyScalar(12.2);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.05,
+            endTime: 0.31,
+            radius: 1.42,
+            damage: nxDmg,
+            knockback: 8.2,
+            limb: 'leftHand',
+            techniqueName: tech.name,
+            isHeavy: true,
+            hasHit: false,
+            colorHex: '#c084fc',
+          };
+          this.vfx.spawnImpactBurst(leftHandPos, '#a855f7', true);
+          return;
+        }
+        case 'Lança Celestial': {
+          f.clip = 'cast';
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: leftHandPos,
+            direction: aimedLeft,
+            speed: 33,
+            radius: 0.74,
+            damage: nxDmg,
+            knockback: 8.5,
+            colorHex: '#a855f7',
+            secondaryHex: '#ffffff',
+            maxLife: 1.7,
+            shape: 'spear',
+            spearLength: 3.6,
+            effectTag: 'shock',
+          });
+          this.vfx.spawnImpactBurst(leftHandPos, '#e9d5ff', true);
+          return;
+        }
+        case 'Dragão Elétrico Primordial': {
+          // TRUE 3D ORIENTAL PLASMA DRAGON SUMMON (horned head, jaw, whiskers, 4 clawed legs, scales!)
+          f.clip = 'cast';
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            origin: leftHandPos.clone().addScaledVector(dir, 1.6),
+            direction: aimedLeft,
+            speed: 21.5,
+            radius: 1.24,
+            damage: nxDmg,
+            knockback: 10.2,
+            colorHex: '#a855f7',
+            secondaryHex: '#ffffff',
+            maxLife: 2.9,
+            isHoming: true,
+            shape: 'plasma_dragon',
+            effectTag: 'shock',
+          });
+          this.vfx.spawnExplosion(leftHandPos, '#a855f7', '#ffffff', 1.3);
+          this.cameraShake = Math.max(this.cameraShake, 0.32);
+          return;
+        }
+
+        // ---- PLANTA (3) ----
+        case 'Raízes da Ruína': {
+          f.clip = 'cast';
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 3.5,
+            damagePerTick: nxDmg * 0.36,
+            duration: 3.1,
+            colorHex: '#15803d',
+            secondaryHex: '#142614',
+            effectTag: 'slow',
+          });
+          if (dist < 13.0) {
+            enemy.slowDebuffTimer = Math.max(enemy.slowDebuffTimer, 3.0);
+            enemy.stunTimer = Math.max(enemy.stunTimer, 0.85);
+          }
+          this.vfx.spawnImpactBurst(effectiveTargetPos.clone().setY(0.35), '#22c55e', true);
+          return;
+        }
+        case 'Floresta de Espinhos': {
+          f.clip = 'cast';
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 4.3,
+            damagePerTick: nxDmg * 0.45,
+            duration: 2.9,
+            colorHex: '#166534',
+            secondaryHex: '#4ade80',
+            effectTag: 'slow',
+          });
+          this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(0.6), '#22c55e', '#142614', 1.55);
+          return;
+        }
+        case 'Flor da Destruição': {
+          f.clip = 'cast';
+          if (f.rig.primordialRig) {
+            f.rig.primordialRig.flowerOpenTarget = 1.0;
+          }
+          this.vfx.spawnAreaField({
+            ownerSide: f.side,
+            techniqueName: tech.name,
+            position: effectiveTargetPos.clone(),
+            radius: 4.4,
+            damagePerTick: nxDmg * 0.48,
+            duration: 2.8,
+            colorHex: '#dc2626',
+            secondaryHex: '#4ade80',
+            effectTag: 'burn',
+          });
+          this.vfx.spawnExplosion(effectiveTargetPos.clone().setY(1.1), '#ef4444', '#22c55e', 1.8);
+          this.cameraShake = Math.max(this.cameraShake, 0.36);
+          return;
+        }
+        default:
+          break;
+      }
+    }
 
     // =========================================================================
     // VX (JONATHAN) — CONTROLE DOS QUATRO ELEMENTOS (12 ATAQUES DISTINTOS)
@@ -8081,7 +8550,7 @@ export class CombatEngine {
       {
         tier: 2,
         overrideDef: u2Def,
-        fixedDamageRatio: ULTIMATE_2_RULES.damageRatio,
+        fixedDamageRatio: getUltimate2DamageRatio(attacker.student.id),
       },
     );
 
@@ -8908,6 +9377,17 @@ export class CombatEngine {
       if (defenderMahoAdapt > 0) {
         const mahoMit = [1.0, 0.78, 0.58, 0.4, 0.24][Math.min(4, defenderMahoAdapt)];
         dmg *= mahoMit;
+      }
+
+      // Nexus Passive 2 (Armadura Primordial): bone-obsidian plates reduce damage & flash fracture sparks
+      if (defender.student.id === 'nexus') {
+        dmg *= 0.86;
+        if (defender.rig.primordialRig?.nexusRework) {
+          defender.rig.primordialRig.nexusRework.armorCrackFlash = 1.0;
+        }
+        if (isHeavy) {
+          this.vfx.spawnImpactBurst(impactPos, '#c084fc', false);
+        }
       }
     }
 

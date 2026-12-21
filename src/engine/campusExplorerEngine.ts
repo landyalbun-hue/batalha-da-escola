@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { StudentRecord } from '../types/game';
-import { getPowerById } from '../data/powersCatalog';
 import { DayPeriod, formatClock, getDayPeriod } from '../data/campusSchedule';
 import {
   CampusGraphicsPreset,
@@ -12,11 +11,6 @@ import {
   WeatherCondition,
   getNexusZone,
 } from '../data/nexusWorldCatalog';
-import {
-  animateCharacterRig,
-  ArticulatedCharacterRig,
-  buildArticulatedCharacter,
-} from './characterMesh';
 import { buildIslandOverviewScene } from './campusSceneBuilder';
 import {
   BuiltCampusZone,
@@ -25,8 +19,14 @@ import {
 } from './campus/campusTexturesAndProps';
 import { buildNexusZone } from './campus/zonesIndex';
 import { CampusAmbientAudio } from './campus/campusAmbientAudio';
+import {
+  ChibiActor,
+  ChibiDirection8,
+  resolveChibiDirection8,
+} from './campus/chibiSpriteSystem';
 
 export type CampusViewMode = 'island_map' | 'explore';
+export type MaxFpsOption = 30 | 60;
 
 export interface ProjectedIslandPin {
   zoneId: NexusZoneId;
@@ -82,41 +82,85 @@ export interface CampusFrameSnapshot {
   nearest: NearbyInteraction | null;
 }
 
+export interface SavedExplorationSnapshot {
+  zoneId: NexusZoneId;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+}
+
 interface ActiveNpcActor {
   student: StudentRecord;
   activity: string;
   behavior: ExpandedStudentPlacement['behavior'];
-  rig: ArticulatedCharacterRig;
+  chibi: ChibiActor;
   position: THREE.Vector3;
   basePosition: THREE.Vector3;
   yaw: number;
+  dir8: ChibiDirection8;
   isSeated: boolean;
   wanderSeed: number;
   waypointIdx: number;
 }
 
-// Reusable math objects (zero per-frame allocations)
+interface DustPuff {
+  mesh: THREE.Mesh;
+  life: number;
+  maxLife: number;
+  vx: number;
+  vy: number;
+  vz: number;
+}
+
+// Fixed Yu-Gi-Oh! GX Tag Force isometric camera constants (45° azimuth, 40° elevation)
+const ISO_AZIMUTH = Math.PI * 0.25;
+const ISO_PITCH = (40 * Math.PI) / 180;
+const ISO_DIST = 48;
+const ISO_OFFSET_X = Math.cos(ISO_PITCH) * Math.sin(ISO_AZIMUTH) * ISO_DIST;
+const ISO_OFFSET_Y = Math.sin(ISO_PITCH) * ISO_DIST;
+const ISO_OFFSET_Z = Math.cos(ISO_PITCH) * Math.cos(ISO_AZIMUTH) * ISO_DIST;
+
+// Isometric screen-space basis vectors on the XZ ground plane
+// Camera sits at (+X, +Y, +Z) looking toward (-X, -Y, -Z):
+// Screen Right = (+cos 45, 0, -sin 45)
+// Screen Up (forward into screen) = (-sin 45, 0, -cos 45)
+const ISO_RIGHT_X = Math.cos(ISO_AZIMUTH);
+const ISO_RIGHT_Z = -Math.sin(ISO_AZIMUTH);
+const ISO_FWD_X = -Math.sin(ISO_AZIMUTH);
+const ISO_FWD_Z = -Math.cos(ISO_AZIMUTH);
+
+// Reusable math objects (zero per-frame GC pressure)
 const _v1 = new THREE.Vector3();
-const _v2 = new THREE.Vector3();
 const _proj = new THREE.Vector3();
 const _camTarget = new THREE.Vector3();
 const _camGoal = new THREE.Vector3();
 const _rainDummy = new THREE.Object3D();
+const _tempBox = new THREE.Box3();
+const _tempSize = new THREE.Vector3();
 
-function createContactShadowTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
-  const ctx = c.getContext('2d')!;
-  const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  grad.addColorStop(0, 'rgba(0,0,0,0.56)');
-  grad.addColorStop(0.65, 'rgba(0,0,0,0.22)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+function getDefaultOrthoHalfHeight(zoneId: NexusZoneId): number {
+  switch (zoneId) {
+    case 'dormitorio_alfa':
+    case 'dormitorio_omega':
+    case 'enfermaria':
+    case 'diretoria':
+    case 'laboratorio_poderes':
+    case 'subsolo_secreto':
+      return 6.2;
+    case 'biblioteca':
+    case 'refeitorio':
+    case 'academia_musculacao':
+    case 'edificio_academico':
+      return 7.6;
+    case 'floresta_treinamento':
+    case 'cidade_nexus':
+    case 'coliseu_nexus':
+    case 'complexo_esportivo':
+      return 9.6;
+    default:
+      return 8.4;
+  }
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -137,17 +181,20 @@ export class CampusExplorerEngine {
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
-  private camera: THREE.PerspectiveCamera;
+  private isoCamera: THREE.OrthographicCamera;
+  private overviewCamera: THREE.PerspectiveCamera;
   private sunLight: THREE.DirectionalLight;
   private hemiLight: THREE.HemisphereLight;
+  private playerLantern: THREE.PointLight;
   private envRenderTarget: THREE.WebGLRenderTarget;
-  private contactShadowTex: THREE.CanvasTexture;
   private ambientAudio = new CampusAmbientAudio();
 
   private isSoftwareGl: boolean;
   private frameId = 0;
   private disposed = false;
   private lastNow = 0;
+  private lastRenderNow = 0;
+  private maxFps: MaxFpsOption = 60;
   private elapsed = 0;
   private uiEmitAcc = 0;
 
@@ -163,17 +210,22 @@ export class CampusExplorerEngine {
     dispose: () => void;
   } | null = null;
 
-  // Playable 3rd-person protagonist
-  private pedroStudent: StudentRecord;
-  private pedroRig: ArticulatedCharacterRig | null = null;
-  private pedroPos = new THREE.Vector3();
-  private pedroVelY = 0;
-  private pedroGrounded = true;
-  private pedroYaw = Math.PI;
-  private pedroMoveSpeed = 0;
-  private pedroClip: 'idle' | 'walk' | 'run' | 'punch' | 'jump' = 'idle';
-  private pedroClipTime = 0;
+  // Playable 2.5D chibi protagonist
+  private protagonistStudent: StudentRecord;
+  private playerChibi: ChibiActor | null = null;
+  private playerPos = new THREE.Vector3();
+  private playerVelY = 0;
+  private playerGrounded = true;
+  private playerYaw = Math.PI;
+  private playerDir8: ChibiDirection8 = 'S';
+  private playerMoveSpeed = 0;
+  private isRunningInput = false;
   private interactAnimTimer = 0;
+
+  // Footstep dust puffs (lightweight pool)
+  private dustPool: DustPuff[] = [];
+  private dustGeo: THREE.CircleGeometry;
+  private dustMat: THREE.MeshBasicMaterial;
 
   // NPCs in active zone
   private npcs: ActiveNpcActor[] = [];
@@ -190,21 +242,20 @@ export class CampusExplorerEngine {
   // Camera & Input State
   private keys: Record<string, boolean> = {};
   private touchMove = { x: 0, z: 0, sprint: false };
-  private cameraYaw = 0;
-  private cameraPitch = 0.4;
-  private cameraDistance = 6.8;
+  private orthoHalfHeight = 8.4;
+  private smoothedCamFocus = new THREE.Vector3();
+  private camInitialized = false;
   private islandYaw = 0.36;
   private islandFocusPos = new THREE.Vector3(0, 2.5, 0.5);
   private dragging = false;
-  private pointerDownX = 0;
-  private pointerDownY = 0;
   private pointerDragDist = 0;
   private lastPointerX = 0;
   private lastPointerY = 0;
   private dialogueFreeze = false;
   private isLandscapeForced = false;
-  private raycaster = new THREE.Raycaster();
-  private ndcPointer = new THREE.Vector2();
+
+  // Pending restore position when returning from 3D combat
+  private pendingRestorePos: SavedExplorationSnapshot | null = null;
 
   // Time-of-day & schedule state
   private totalMinutes = 8 * 60 + 15;
@@ -226,13 +277,13 @@ export class CampusExplorerEngine {
 
   constructor(
     container: HTMLElement,
-    pedroStudent: StudentRecord,
+    protagonistStudent: StudentRecord,
     onSnapshot: (snap: CampusFrameSnapshot) => void,
     onTriggerInteract: () => void,
     onTapIslandZone?: (zoneId: NexusZoneId) => void,
   ) {
     this.container = container;
-    this.pedroStudent = pedroStudent;
+    this.protagonistStudent = protagonistStudent;
     this.onSnapshot = onSnapshot;
     this.onTriggerInteract = onTriggerInteract;
     this.onTapIslandZone = onTapIslandZone;
@@ -243,6 +294,7 @@ export class CampusExplorerEngine {
 
     const w = Math.max(container.clientWidth, 320);
     const h = Math.max(container.clientHeight, 240);
+    const aspect = w / h;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
@@ -250,31 +302,45 @@ export class CampusExplorerEngine {
     });
     this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#78c0f0');
-    this.scene.fog = new THREE.Fog('#93c5fd', 55, 240);
+    this.scene.fog = new THREE.Fog('#93c5fd', 60, 230);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRenderTarget.texture;
     pmrem.dispose();
 
-    this.camera = new THREE.PerspectiveCamera(54, w / h, 0.25, 280);
-    this.camera.position.set(0, 6, 12);
+    // Orthographic 2.5D Isometric Camera (Tag Force PSP style!)
+    this.isoCamera = new THREE.OrthographicCamera(
+      -this.orthoHalfHeight * aspect,
+      this.orthoHalfHeight * aspect,
+      this.orthoHalfHeight,
+      -this.orthoHalfHeight,
+      -80,
+      260,
+    );
+    this.isoCamera.position.set(ISO_OFFSET_X, ISO_OFFSET_Y, ISO_OFFSET_Z);
+    this.isoCamera.lookAt(0, 0, 0);
 
-    this.hemiLight = new THREE.HemisphereLight('#d8f0ff', '#5c7a56', 0.95);
+    // Perspective camera used only for the optional 3D aerial island overview
+    this.overviewCamera = new THREE.PerspectiveCamera(44, aspect, 0.5, 280);
+    this.overviewCamera.position.set(0, 23.5, 34);
+
+    // Crisp stylized anime-campus hemisphere + sun lights
+    this.hemiLight = new THREE.HemisphereLight('#e0f4ff', '#6b8563', 1.05);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight('#fff6e0', 1.65);
-    this.sunLight.position.set(28, 42, 24);
+    this.sunLight = new THREE.DirectionalLight('#fff8e6', 1.72);
+    this.sunLight.position.set(28, 44, 22);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 140;
-    const d = 44;
+    const d = 42;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -282,15 +348,27 @@ export class CampusExplorerEngine {
     this.sunLight.shadow.bias = -0.0008;
     this.scene.add(this.sunLight);
 
-    this.contactShadowTex = createContactShadowTexture();
+    // Subtle visibility glow around player during night forest / secret basement
+    this.playerLantern = new THREE.PointLight('#ffe8b8', 0, 18, 1.5);
+    this.scene.add(this.playerLantern);
 
-    // Weather Rain InstancedMesh (lightweight, single draw call!)
-    const rainCount = 320;
+    // Lightweight running dust puffs
+    this.dustGeo = new THREE.CircleGeometry(0.22, 8);
+    this.dustGeo.rotateX(-Math.PI / 2);
+    this.dustMat = new THREE.MeshBasicMaterial({
+      color: '#f1f5f9',
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+    });
+
+    // Weather Rain InstancedMesh (single draw call!)
+    const rainCount = 280;
     const rainGeo = new THREE.BoxGeometry(0.035, 0.95, 0.035);
     const rainMat = new THREE.MeshBasicMaterial({
       color: '#cbd5e1',
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.52,
       depthWrite: false,
     });
     this.rainMesh = new THREE.InstancedMesh(rainGeo, rainMat, rainCount);
@@ -298,9 +376,9 @@ export class CampusExplorerEngine {
     this.rainMesh.frustumCulled = false;
     for (let i = 0; i < rainCount; i++) {
       this.rainSeeds.push({
-        x: ((i * 37) % 44) - 22,
+        x: ((i * 37) % 40) - 20,
         y: (i * 19) % 24,
-        z: ((i * 53) % 44) - 22,
+        z: ((i * 53) % 40) - 20,
         sp: 22 + (i % 6) * 3.5,
       });
     }
@@ -329,8 +407,6 @@ export class CampusExplorerEngine {
     dom.style.touchAction = 'none';
     this.boundPointerDown = (e) => {
       this.dragging = true;
-      this.pointerDownX = e.clientX;
-      this.pointerDownY = e.clientY;
       this.pointerDragDist = 0;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
@@ -343,13 +419,10 @@ export class CampusExplorerEngine {
       this.lastPointerY = e.clientY;
       this.pointerDragDist += Math.hypot(rawDx, rawDy);
       const dx = this.isLandscapeForced ? rawDy : rawDx;
-      const dy = this.isLandscapeForced ? -rawDx : rawDy;
 
+      // In isometric 2.5D mode, camera angle stays FIXED (Tag Force style!) — only allow overview orbit
       if (this.viewMode === 'island_map') {
         this.islandYaw -= dx * 0.0055;
-      } else if (!this.dialogueFreeze) {
-        this.cameraYaw -= dx * 0.0055;
-        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch + dy * 0.0042, 0.14, 1.08);
       }
     };
     this.boundPointerUp = (e) => {
@@ -361,7 +434,7 @@ export class CampusExplorerEngine {
     };
     this.boundWheel = (e) => {
       if (this.viewMode !== 'explore') return;
-      this.adjustCameraDistance(e.deltaY > 0 ? 0.7 : -0.7);
+      this.adjustCameraDistance(e.deltaY > 0 ? 0.65 : -0.65);
     };
     this.boundResize = () => this.resize();
 
@@ -373,11 +446,27 @@ export class CampusExplorerEngine {
     window.addEventListener('pointerup', this.boundPointerUp);
     dom.addEventListener('wheel', this.boundWheel, { passive: true });
 
-    // Start in Pátio Central 3D
+    // Start in Pátio Central 2.5D Isometric Exploration
     this.loadSceneForState('explore', 'patio_central');
 
     this.lastNow = performance.now();
+    this.lastRenderNow = this.lastNow;
     this.loop(this.lastNow);
+  }
+
+  private getActiveCamera(): THREE.Camera {
+    return this.viewMode === 'island_map' ? this.overviewCamera : this.isoCamera;
+  }
+
+  private updateIsoProjection(): void {
+    const w = Math.max(this.container.clientWidth, 320);
+    const h = Math.max(this.container.clientHeight, 240);
+    const aspect = w / h;
+    this.isoCamera.left = -this.orthoHalfHeight * aspect;
+    this.isoCamera.right = this.orthoHalfHeight * aspect;
+    this.isoCamera.top = this.orthoHalfHeight;
+    this.isoCamera.bottom = -this.orthoHalfHeight;
+    this.isoCamera.updateProjectionMatrix();
   }
 
   public setLandscapeForced(forced: boolean): void {
@@ -399,20 +488,62 @@ export class CampusExplorerEngine {
     this.touchMove.sprint = sprint;
   }
 
+  public setMaxFps(fps: MaxFpsOption): void {
+    this.maxFps = fps;
+  }
+
+  public getExplorationSnapshot(): SavedExplorationSnapshot {
+    return {
+      zoneId: this.activeZoneId,
+      x: this.playerPos.x,
+      y: this.playerPos.y,
+      z: this.playerPos.z,
+      yaw: this.playerYaw,
+    };
+  }
+
+  public queueRestorePosition(snap: SavedExplorationSnapshot | null): void {
+    this.pendingRestorePos = snap;
+    if (snap && this.viewMode === 'explore' && this.activeZoneId === snap.zoneId && this.builtZone) {
+      this.applyRestorePosition(snap);
+      this.pendingRestorePos = null;
+    }
+  }
+
+  private applyRestorePosition(snap: SavedExplorationSnapshot): void {
+    if (!this.builtZone) return;
+    const x = THREE.MathUtils.clamp(snap.x, this.builtZone.bounds.minX, this.builtZone.bounds.maxX);
+    const z = THREE.MathUtils.clamp(snap.z, this.builtZone.bounds.minZ, this.builtZone.bounds.maxZ);
+    const y = this.builtZone.getFloorHeightAt(x, z, snap.y);
+    this.playerPos.set(x, y, z);
+    this.playerYaw = snap.yaw;
+    this.playerDir8 = resolveChibiDirection8(
+      Math.sin(snap.yaw),
+      Math.cos(snap.yaw),
+      ISO_RIGHT_X,
+      ISO_RIGHT_Z,
+      ISO_FWD_X,
+      ISO_FWD_Z,
+      'S',
+    );
+    this.camInitialized = false;
+  }
+
   public triggerJump(): void {
     if (this.viewMode !== 'explore' || this.dialogueFreeze) return;
-    if (this.pedroGrounded) {
-      this.pedroVelY = 7.4;
-      this.pedroGrounded = false;
+    if (this.playerGrounded) {
+      this.playerVelY = 6.8;
+      this.playerGrounded = false;
     }
   }
 
   public triggerInteractAnimation(): void {
-    this.interactAnimTimer = 0.45;
+    this.interactAnimTimer = 0.35;
   }
 
   public adjustCameraDistance(delta: number): void {
-    this.cameraDistance = THREE.MathUtils.clamp(this.cameraDistance + delta, 3.8, 12.5);
+    this.orthoHalfHeight = THREE.MathUtils.clamp(this.orthoHalfHeight + delta, 4.8, 13.5);
+    this.updateIsoProjection();
   }
 
   public setWeather(weather: WeatherCondition): void {
@@ -446,14 +577,14 @@ export class CampusExplorerEngine {
       this.sunLight.shadow.map.dispose();
       this.sunLight.shadow.map = null;
     }
-    this.camera.far = cfg.viewDistance + 60;
-    this.camera.updateProjectionMatrix();
+    this.overviewCamera.far = cfg.viewDistance + 60;
+    this.overviewCamera.updateProjectionMatrix();
     this.applyLightingForTime();
   }
 
   public setProtagonist(student: StudentRecord): void {
-    if (this.pedroStudent.id === student.id && this.pedroStudent.name === student.name) return;
-    this.pedroStudent = student;
+    if (this.protagonistStudent.id === student.id && this.protagonistStudent.name === student.name) return;
+    this.protagonistStudent = student;
     if (this.viewMode === 'explore') {
       this.spawnProtagonist();
     }
@@ -503,12 +634,22 @@ export class CampusExplorerEngine {
     if (this.disposed) return;
     const w = Math.max(this.container.clientWidth, 320);
     const h = Math.max(this.container.clientHeight, 240);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.overviewCamera.aspect = w / h;
+    this.overviewCamera.updateProjectionMatrix();
+    this.updateIsoProjection();
     this.renderer.setSize(w, h);
   }
 
+  private clearDust(): void {
+    for (const puff of this.dustPool) {
+      this.scene.remove(puff.mesh);
+      (puff.mesh.material as THREE.Material).dispose();
+    }
+    this.dustPool = [];
+  }
+
   private clearActiveWorld(): void {
+    this.clearDust();
     if (this.builtZone) {
       this.scene.remove(this.builtZone.group);
       this.builtZone.dispose();
@@ -519,15 +660,69 @@ export class CampusExplorerEngine {
       this.islandOverviewGroup.dispose();
       this.islandOverviewGroup = null;
     }
-    if (this.pedroRig) {
-      this.scene.remove(this.pedroRig.root);
-      this.pedroRig = null;
+    if (this.playerChibi) {
+      this.scene.remove(this.playerChibi.root);
+      this.playerChibi.dispose();
+      this.playerChibi = null;
     }
     for (const npc of this.npcs) {
-      this.scene.remove(npc.rig.root);
+      this.scene.remove(npc.chibi.root);
+      npc.chibi.dispose();
     }
     this.npcs = [];
     this.activeNpcRosterKey = '';
+  }
+
+  /**
+   * Automatic Yu-Gi-Oh! GX Tag Force indoor isometric cutaway:
+   * Since the isometric camera looks from (+X, +Y, +Z) toward (-X, -Y, -Z),
+   * ceilings and front-facing (+Z and +X) perimeter walls are automatically hidden
+   * so interior rooms become crisp, unobstructed 2.5D dioramas while keeping back walls,
+   * chalkboards, posters, shelves, and windows 100% visible!
+   */
+  private applyIndoorIsometricCutaway(zone: BuiltCampusZone, isIndoor: boolean): void {
+    if (!isIndoor) return;
+    zone.group.updateMatrixWorld(true);
+    const b = zone.bounds;
+
+    zone.group.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      if (obj.userData?.keepVisibleInIso) return;
+      _tempBox.setFromObject(obj);
+      if (_tempBox.isEmpty()) return;
+      _tempBox.getSize(_tempSize);
+
+      // 1. Hide ceiling slabs (wide thin horizontal planes well above character heads)
+      const isCeiling =
+        _tempBox.min.y >= 3.4 &&
+        _tempSize.y <= 1.6 &&
+        (_tempSize.x >= 5.5 || _tempSize.z >= 5.5);
+      if (isCeiling) {
+        obj.visible = false;
+        return;
+      }
+
+      // 2. Hide South (+Z) perimeter wall blocking camera sightline
+      const isSouthWall =
+        _tempBox.min.z >= b.maxZ - 1.2 &&
+        _tempSize.y >= 2.2 &&
+        _tempSize.z <= 2.4 &&
+        _tempSize.x >= 4.0;
+      if (isSouthWall) {
+        obj.visible = false;
+        return;
+      }
+
+      // 3. Hide East (+X) perimeter wall blocking camera sightline
+      const isEastWall =
+        _tempBox.min.x >= b.maxX - 1.2 &&
+        _tempSize.y >= 2.2 &&
+        _tempSize.x <= 2.4 &&
+        _tempSize.z >= 4.0;
+      if (isEastWall) {
+        obj.visible = false;
+      }
+    });
   }
 
   private loadSceneForState(mode: CampusViewMode, zoneId: NexusZoneId): void {
@@ -546,27 +741,32 @@ export class CampusExplorerEngine {
         dispose: ov.dispose,
       };
       this.scene.add(ov.group);
-      this.camera.fov = 44;
-      this.camera.updateProjectionMatrix();
       this.ambientAudio.startOrUpdate('campus_breeze', this.weather);
     } else {
       const built = buildNexusZone(zoneId);
       this.builtZone = built;
+      const zoneMeta = getNexusZone(zoneId);
+      this.applyIndoorIsometricCutaway(built, zoneMeta.isIndoor);
       this.scene.add(built.group);
-      this.camera.fov = 54;
-      this.camera.updateProjectionMatrix();
 
-      this.pedroPos.copy(built.spawnPos);
-      this.pedroVelY = 0;
-      this.pedroGrounded = true;
-      this.pedroYaw = built.spawnYaw;
-      this.cameraYaw = built.spawnYaw + Math.PI;
-      this.cameraPitch = 0.36;
+      this.orthoHalfHeight = getDefaultOrthoHalfHeight(zoneId);
+      this.updateIsoProjection();
+
+      this.playerPos.copy(built.spawnPos);
+      this.playerVelY = 0;
+      this.playerGrounded = true;
+      this.playerYaw = built.spawnYaw;
+      this.playerDir8 = 'S';
+      this.camInitialized = false;
+
+      if (this.pendingRestorePos && this.pendingRestorePos.zoneId === zoneId) {
+        this.applyRestorePosition(this.pendingRestorePos);
+        this.pendingRestorePos = null;
+      }
 
       this.spawnProtagonist();
       this.syncNpcsInZone(true);
 
-      const zoneMeta = getNexusZone(zoneId);
       this.ambientAudio.startOrUpdate(zoneMeta.ambientTrack, this.weather);
 
       if (built.chalkboardCanvas) {
@@ -581,43 +781,21 @@ export class CampusExplorerEngine {
     }
 
     this.applyLightingForTime();
+    this.updateCamera(1);
     this.emitSnapshot();
   }
 
-  private createContactShadow(): THREE.Mesh {
-    const disc = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.15, 1.15),
-      new THREE.MeshBasicMaterial({
-        map: this.contactShadowTex,
-        transparent: true,
-        depthWrite: false,
-        opacity: 0.72,
-      }),
-    );
-    disc.rotation.x = -Math.PI * 0.5;
-    disc.position.y = 0.03;
-    return disc;
-  }
-
   private spawnProtagonist(): void {
-    if (this.pedroRig) {
-      this.scene.remove(this.pedroRig.root);
-      this.pedroRig = null;
+    if (this.playerChibi) {
+      this.scene.remove(this.playerChibi.root);
+      this.playerChibi.dispose();
+      this.playerChibi = null;
     }
-    const power = getPowerById(this.pedroStudent.powerId);
-    const rig = buildArticulatedCharacter(
-      this.pedroStudent.visual,
-      power.colorHex,
-      this.contactShadowTex,
-      this.pedroStudent.id,
-      this.pedroStudent.powerId,
-      this.pedroStudent.skinId,
-    );
-    rig.root.scale.setScalar(1.0);
-    rig.root.position.copy(this.pedroPos);
-    rig.root.rotation.y = this.pedroYaw;
-    this.scene.add(rig.root);
-    this.pedroRig = rig;
+    const actor = new ChibiActor(this.protagonistStudent, true);
+    actor.root.position.copy(this.playerPos);
+    actor.faceIsometricCamera(this.isoCamera);
+    this.scene.add(actor.root);
+    this.playerChibi = actor;
   }
 
   private syncNpcsInZone(force: boolean): void {
@@ -625,7 +803,7 @@ export class CampusExplorerEngine {
 
     const maxAllowed = GRAPHICS_PRESET_CONFIG[this.graphicsPreset].maxNpcs;
     const here = this.latestPlacements
-      .filter((p) => p.zoneId === this.activeZoneId && p.student.id !== this.pedroStudent.id)
+      .filter((p) => p.zoneId === this.activeZoneId && p.student.id !== this.protagonistStudent.id)
       .slice(0, maxAllowed);
 
     const rosterKey = here.map((p) => `${p.student.id}:${p.isSeated ? 1 : 0}:${p.behavior}`).join('|');
@@ -639,7 +817,8 @@ export class CampusExplorerEngine {
     this.activeNpcRosterKey = rosterKey;
 
     for (const npc of this.npcs) {
-      this.scene.remove(npc.rig.root);
+      this.scene.remove(npc.chibi.root);
+      npc.chibi.dispose();
     }
     this.npcs = [];
 
@@ -649,16 +828,7 @@ export class CampusExplorerEngine {
 
     for (let i = 0; i < here.length; i++) {
       const p = here[i];
-      const power = getPowerById(p.student.powerId);
-      const rig = buildArticulatedCharacter(
-        p.student.visual,
-        power.colorHex,
-        this.contactShadowTex,
-        p.student.id,
-        p.student.powerId,
-        p.student.skinId,
-      );
-      rig.root.scale.setScalar(0.98);
+      const chibi = new ChibiActor(p.student, false);
 
       let pos: THREE.Vector3;
       let yaw = 0;
@@ -666,7 +836,7 @@ export class CampusExplorerEngine {
 
       if (p.isSeated && seatCursor < zone.seatSpots.length) {
         const s = zone.seatSpots[seatCursor++];
-        pos = new THREE.Vector3(s.x, s.y - 0.32, s.z);
+        pos = new THREE.Vector3(s.x, s.y, s.z);
         yaw = s.yaw;
         seated = true;
       } else if (standCursor < zone.standingSpots.length) {
@@ -675,26 +845,37 @@ export class CampusExplorerEngine {
         yaw = st.yaw;
       } else {
         const a = (i / Math.max(1, here.length)) * Math.PI * 2;
-        const rx = Math.min(10, (zone.bounds.maxX - zone.bounds.minX) * 0.22);
-        const rz = Math.min(10, (zone.bounds.maxZ - zone.bounds.minZ) * 0.22);
+        const rx = Math.min(9, (zone.bounds.maxX - zone.bounds.minX) * 0.22);
+        const rz = Math.min(9, (zone.bounds.maxZ - zone.bounds.minZ) * 0.22);
         const cx = (zone.bounds.minX + zone.bounds.maxX) * 0.5;
         const cz = (zone.bounds.minZ + zone.bounds.maxZ) * 0.5;
-        pos = new THREE.Vector3(cx + Math.cos(a) * rx, 0, cz + Math.sin(a) * rz);
+        const gy = zone.getFloorHeightAt(cx + Math.cos(a) * rx, cz + Math.sin(a) * rz, 0);
+        pos = new THREE.Vector3(cx + Math.cos(a) * rx, gy, cz + Math.sin(a) * rz);
         yaw = -a;
       }
 
-      rig.root.position.copy(pos);
-      rig.root.rotation.y = yaw;
-      this.scene.add(rig.root);
+      const dir8 = resolveChibiDirection8(
+        Math.sin(yaw),
+        Math.cos(yaw),
+        ISO_RIGHT_X,
+        ISO_RIGHT_Z,
+        ISO_FWD_X,
+        ISO_FWD_Z,
+        'S',
+      );
+      chibi.root.position.copy(pos);
+      chibi.faceIsometricCamera(this.isoCamera);
+      this.scene.add(chibi.root);
 
       this.npcs.push({
         student: p.student,
         activity: p.activity,
         behavior: p.behavior,
-        rig,
+        chibi,
         position: pos.clone(),
         basePosition: pos.clone(),
         yaw,
+        dir8,
         isSeated: seated,
         wanderSeed: i * 1.9 + 0.7,
         waypointIdx: i % Math.max(1, zone.patrolWaypoints?.length || 1),
@@ -706,93 +887,106 @@ export class CampusExplorerEngine {
     const period: DayPeriod = getDayPeriod(this.totalMinutes);
     const zoneMeta = getNexusZone(this.activeZoneId);
     const isIndoor = this.viewMode === 'explore' && zoneMeta.isIndoor;
+    const isForest = this.viewMode === 'explore' && this.activeZoneId === 'floresta_treinamento';
     const presetCfg = GRAPHICS_PRESET_CONFIG[this.graphicsPreset];
 
-    let skyHex = '#7cc2f2';
-    let fogHex = '#9fd3f7';
-    let sunHex = '#fff5df';
-    let sunInt = 1.65;
-    let hemiSky = '#daf0ff';
-    let hemiGnd = '#5d7a55';
-    let hemiInt = 0.95;
+    let skyHex = '#7cc6f7';
+    let fogHex = '#a6d8fa';
+    let sunHex = '#fff6e0';
+    let sunInt = 1.72;
+    let hemiSky = '#e2f4ff';
+    let hemiGnd = '#67845e';
+    let hemiInt = 1.04;
     let lampInt = 0.0;
-    let winEmissive = 0.24;
+    let winEmissive = 0.28;
+    let lanternInt = 0.0;
 
     if (period === 'manha') {
-      skyHex = '#f5a87a';
-      fogHex = '#f7be95';
-      sunHex = '#ffd09c';
-      sunInt = 1.35;
-      hemiSky = '#ffe0bf';
-      hemiGnd = '#5b5263';
-      hemiInt = 0.85;
+      skyHex = '#f7b284';
+      fogHex = '#f8c6a0';
+      sunHex = '#ffd6a6';
+      sunInt = 1.48;
+      hemiSky = '#ffe6cc';
+      hemiGnd = '#635c6b';
+      hemiInt = 0.94;
       lampInt = 0.45;
       winEmissive = 0.38;
     } else if (period === 'entardecer') {
-      skyHex = '#df7b54';
-      fogHex = '#e6946b';
-      sunHex = '#ffaa63';
-      sunInt = 1.45;
-      hemiSky = '#ffba84';
-      hemiGnd = '#4a3d52';
-      hemiInt = 0.85;
-      lampInt = 1.05;
-      winEmissive = 0.58;
+      skyHex = '#e3835a';
+      fogHex = '#ea9b73';
+      sunHex = '#ffb26b';
+      sunInt = 1.52;
+      hemiSky = '#ffc28f';
+      hemiGnd = '#54455c';
+      hemiInt = 0.9;
+      lampInt = 1.1;
+      winEmissive = 0.62;
     } else if (period === 'noite') {
-      skyHex = '#0a1228';
-      fogHex = '#101a38';
-      sunHex = '#8fb4ff';
-      sunInt = 0.65;
-      hemiSky = '#243a68';
-      hemiGnd = '#111827';
-      hemiInt = 0.55;
-      lampInt = 1.65;
+      skyHex = isForest ? '#060c18' : '#0c1630';
+      fogHex = isForest ? '#081020' : '#122042';
+      sunHex = '#96b9ff';
+      sunInt = isForest ? 0.36 : 0.72;
+      hemiSky = isForest ? '#162848' : '#2b4478';
+      hemiGnd = '#0f172a';
+      hemiInt = isForest ? 0.36 : 0.62;
+      lampInt = 1.75;
       winEmissive = 0.95;
+      lanternInt = isForest ? 2.1 : 0.65;
     }
 
-    // Weather atmospheric modulation (outdoors & island map)
-    let fogNear = Math.min(48, presetCfg.viewDistance * 0.26);
+    let fogNear = Math.min(54, presetCfg.viewDistance * 0.28);
     let fogFar = presetCfg.viewDistance;
+
+    if (isForest && period === 'noite') {
+      fogNear = 18;
+      fogFar = 58;
+    }
 
     if (!isIndoor) {
       if (this.weather === 'nublado') {
-        skyHex = period === 'noite' ? '#0b1324' : '#7b8fa6';
-        fogHex = period === 'noite' ? '#131d33' : '#94a3b8';
-        sunInt *= 0.68;
+        skyHex = period === 'noite' ? '#0b1324' : '#8598ad';
+        fogHex = period === 'noite' ? '#131d33' : '#9eb0c4';
+        sunInt *= 0.72;
       } else if (this.weather === 'chuva') {
-        skyHex = period === 'noite' ? '#080e1c' : '#556982';
-        fogHex = period === 'noite' ? '#0e172a' : '#64748b';
-        sunInt *= 0.52;
-        lampInt = Math.max(lampInt, 0.95);
+        skyHex = period === 'noite' ? '#080e1c' : '#5f738c';
+        fogHex = period === 'noite' ? '#0e172a' : '#70859e';
+        sunInt *= 0.56;
+        lampInt = Math.max(lampInt, 0.98);
         fogNear = 24;
         fogFar = Math.min(fogFar, 130);
       } else if (this.weather === 'tempestade') {
         skyHex = '#151f33';
         fogHex = '#1e293b';
-        sunInt *= 0.36;
+        sunInt *= 0.4;
         lampInt = Math.max(lampInt, 1.45);
         fogNear = 18;
         fogFar = Math.min(fogFar, 105);
       } else if (this.weather === 'neblina') {
         skyHex = period === 'noite' ? '#182236' : '#cbd5e1';
         fogHex = period === 'noite' ? '#1e293b' : '#cbd5e1';
-        sunInt *= 0.62;
-        fogNear = 12;
-        fogFar = Math.min(fogFar, 72);
+        sunInt *= 0.64;
+        fogNear = 14;
+        fogFar = Math.min(fogFar, 78);
       }
     }
 
-    // Special dark/underground indoor atmosphere
     if (this.viewMode === 'explore' && this.activeZoneId === 'subsolo_secreto') {
       skyHex = '#070a12';
       fogHex = '#0a101a';
-      sunInt = 0.35;
-      hemiInt = 0.42;
-      fogNear = 10;
-      fogFar = 46;
+      sunInt = 0.48;
+      hemiInt = 0.58;
+      lanternInt = 1.9;
+      fogNear = 16;
+      fogFar = 64;
     } else if (isIndoor) {
-      hemiInt = Math.max(hemiInt, 0.92);
-      lampInt = Math.max(lampInt, 0.92);
+      // Tag Force bright interior clarity with cozy dark backdrop around cutaway room
+      skyHex = '#0f172a';
+      fogHex = '#0f172a';
+      fogNear = 85;
+      fogFar = 190;
+      sunInt = Math.max(sunInt, 1.35);
+      hemiInt = Math.max(hemiInt, 1.08);
+      lampInt = Math.max(lampInt, 1.0);
     }
 
     this.scene.background = new THREE.Color(skyHex);
@@ -802,6 +996,7 @@ export class CampusExplorerEngine {
     this.hemiLight.color.set(hemiSky);
     this.hemiLight.groundColor.set(hemiGnd);
     this.hemiLight.intensity = hemiInt;
+    this.playerLantern.intensity = lanternInt;
 
     const lights = this.builtZone?.lampLights || this.islandOverviewGroup?.lampLights || [];
     for (const l of lights) l.intensity = lampInt;
@@ -810,7 +1005,6 @@ export class CampusExplorerEngine {
     const wins = this.builtZone?.windowGlowMats || this.islandOverviewGroup?.windowGlowMats || [];
     for (const w of wins) w.emissiveIntensity = winEmissive;
 
-    // Show rain streaks only outdoors during rain/storm
     const showRain = !isIndoor && (this.weather === 'chuva' || this.weather === 'tempestade');
     this.rainMesh.visible = showRain;
   }
@@ -819,14 +1013,10 @@ export class CampusExplorerEngine {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const nx = (clientX - rect.left) / Math.max(rect.width, 1);
     const ny = (clientY - rect.top) / Math.max(rect.height, 1);
-    this.ndcPointer.set(nx * 2 - 1, -(ny * 2 - 1));
-    this.raycaster.setFromCamera(this.ndcPointer, this.camera);
-
-    // Find closest projected NexusZone pin on the aerial island overview
     let bestZone: NexusZoneId | null = null;
     let bestDist = 0.085;
     for (const z of NEXUS_ZONES) {
-      _proj.set(z.islandAnchor[0], z.islandAnchor[1], z.islandAnchor[2]).project(this.camera);
+      _proj.set(z.islandAnchor[0], z.islandAnchor[1], z.islandAnchor[2]).project(this.overviewCamera);
       if (_proj.z > 1) continue;
       const sx = (_proj.x + 1) * 0.5;
       const sy = (1 - _proj.y) * 0.5;
@@ -841,7 +1031,7 @@ export class CampusExplorerEngine {
     }
   }
 
-  private collidesAt(x: number, y: number, z: number): boolean {
+  private collidesAt(x: number, y: number, z: number, ignoreNpcs = false): boolean {
     if (!this.builtZone) return false;
     const pad = 0.42;
     for (const c of this.builtZone.colliders) {
@@ -851,11 +1041,56 @@ export class CampusExplorerEngine {
         return true;
       }
     }
+    if (!ignoreNpcs) {
+      for (const npc of this.npcs) {
+        if (Math.abs(npc.position.y - y) > 1.4) continue;
+        const dx = x - npc.position.x;
+        const dz = z - npc.position.z;
+        if (dx * dx + dz * dz < 0.62 * 0.62) {
+          return true;
+        }
+      }
+    }
     return false;
   }
 
+  private spawnDustPuff(x: number, y: number, z: number): void {
+    if (this.dustPool.length > 14) return;
+    const mesh = new THREE.Mesh(this.dustGeo, this.dustMat.clone());
+    mesh.position.set(x + (Math.random() - 0.5) * 0.25, y + 0.05, z + (Math.random() - 0.5) * 0.25);
+    mesh.renderOrder = 1;
+    this.scene.add(mesh);
+    this.dustPool.push({
+      mesh,
+      life: 0,
+      maxLife: 0.34,
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: 0.45 + Math.random() * 0.25,
+      vz: (Math.random() - 0.5) * 0.6,
+    });
+  }
+
+  private updateDust(dt: number): void {
+    for (let i = this.dustPool.length - 1; i >= 0; i--) {
+      const p = this.dustPool[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.scene.remove(p.mesh);
+        (p.mesh.material as THREE.Material).dispose();
+        this.dustPool.splice(i, 1);
+        continue;
+      }
+      const t = p.life / p.maxLife;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.mesh.scale.setScalar(1 + t * 1.4);
+      (p.mesh.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - t);
+    }
+  }
+
   private updatePlayer(dt: number): void {
-    if (!this.builtZone || !this.pedroRig) return;
+    if (!this.builtZone || !this.playerChibi) return;
 
     if (this.interactAnimTimer > 0) {
       this.interactAnimTimer = Math.max(0, this.interactAnimTimer - dt);
@@ -877,81 +1112,84 @@ export class CampusExplorerEngine {
       sprint = false;
     }
 
+    this.isRunningInput = sprint;
     const mag = Math.hypot(ix, iz);
+
     if (mag > 0.08) {
       const nx = ix / Math.max(1, mag);
       const nz = iz / Math.max(1, mag);
 
-      // Camera-relative world movement vector
-      const sinY = Math.sin(this.cameraYaw);
-      const cosY = Math.cos(this.cameraYaw);
-      const worldX = nx * cosY + nz * sinY;
-      const worldZ = -nx * sinY + nz * cosY;
+      // Fixed isometric camera-aligned 8-direction world movement!
+      // ix > 0 -> screen Right; iz < 0 -> screen Up (forward into screen)
+      const worldX = nx * ISO_RIGHT_X + -nz * ISO_FWD_X;
+      const worldZ = nx * ISO_RIGHT_Z + -nz * ISO_FWD_Z;
 
-      const targetSpeed = sprint ? 10.2 : mag > 0.72 ? 6.6 : 4.0;
-      this.pedroMoveSpeed = THREE.MathUtils.lerp(this.pedroMoveSpeed, targetSpeed, Math.min(1, dt * 11));
+      const targetSpeed = sprint ? 8.8 : 4.6;
+      this.playerMoveSpeed = THREE.MathUtils.lerp(this.playerMoveSpeed, targetSpeed, Math.min(1, dt * 14));
 
       const nextX = THREE.MathUtils.clamp(
-        this.pedroPos.x + worldX * this.pedroMoveSpeed * dt,
+        this.playerPos.x + worldX * this.playerMoveSpeed * dt,
         this.builtZone.bounds.minX,
         this.builtZone.bounds.maxX,
       );
       const nextZ = THREE.MathUtils.clamp(
-        this.pedroPos.z + worldZ * this.pedroMoveSpeed * dt,
+        this.playerPos.z + worldZ * this.playerMoveSpeed * dt,
         this.builtZone.bounds.minZ,
         this.builtZone.bounds.maxZ,
       );
 
-      // Axis-separated sliding collision so the player glides smoothly past walls/furniture!
-      if (!this.collidesAt(nextX, this.pedroPos.y, this.pedroPos.z)) {
-        this.pedroPos.x = nextX;
+      // Axis-separated sliding collision against props, walls, and NPCs
+      if (!this.collidesAt(nextX, this.playerPos.y, this.playerPos.z)) {
+        this.playerPos.x = nextX;
       }
-      if (!this.collidesAt(this.pedroPos.x, this.pedroPos.y, nextZ)) {
-        this.pedroPos.z = nextZ;
+      if (!this.collidesAt(this.playerPos.x, this.playerPos.y, nextZ)) {
+        this.playerPos.z = nextZ;
       }
 
-      const targetYaw = Math.atan2(worldX, worldZ);
-      let diff = targetYaw - this.pedroYaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.pedroYaw += diff * Math.min(1, dt * 12);
+      this.playerYaw = Math.atan2(worldX, worldZ);
+      this.playerDir8 = resolveChibiDirection8(
+        worldX,
+        worldZ,
+        ISO_RIGHT_X,
+        ISO_RIGHT_Z,
+        ISO_FWD_X,
+        ISO_FWD_Z,
+        this.playerDir8,
+      );
     } else {
-      this.pedroMoveSpeed = THREE.MathUtils.lerp(this.pedroMoveSpeed, 0, Math.min(1, dt * 14));
+      // Crisp stop — zero ground skating!
+      this.playerMoveSpeed = THREE.MathUtils.lerp(this.playerMoveSpeed, 0, Math.min(1, dt * 22));
+      if (this.playerMoveSpeed < 0.12) this.playerMoveSpeed = 0;
     }
 
-    // Floor height & vertical jump / stair climbing physics
-    const groundY = this.builtZone.getFloorHeightAt(this.pedroPos.x, this.pedroPos.z, this.pedroPos.y);
-    if (!this.pedroGrounded) {
-      this.pedroVelY -= 20.5 * dt;
-      this.pedroPos.y += this.pedroVelY * dt;
-      if (this.pedroPos.y <= groundY) {
-        this.pedroPos.y = groundY;
-        this.pedroVelY = 0;
-        this.pedroGrounded = true;
+    // Floor height, stairs, bridges & optional jump
+    const groundY = this.builtZone.getFloorHeightAt(this.playerPos.x, this.playerPos.z, this.playerPos.y);
+    if (!this.playerGrounded) {
+      this.playerVelY -= 20.5 * dt;
+      this.playerPos.y += this.playerVelY * dt;
+      if (this.playerPos.y <= groundY) {
+        this.playerPos.y = groundY;
+        this.playerVelY = 0;
+        this.playerGrounded = true;
       }
     } else {
-      // Smooth stair climb/descend interpolation
-      this.pedroPos.y = THREE.MathUtils.lerp(this.pedroPos.y, groundY, Math.min(1, dt * 16));
+      this.playerPos.y = THREE.MathUtils.lerp(this.playerPos.y, groundY, Math.min(1, dt * 18));
     }
 
-    this.pedroRig.root.position.copy(this.pedroPos);
-    this.pedroRig.root.rotation.y = this.pedroYaw;
+    this.playerChibi.root.position.copy(this.playerPos);
+    this.playerLantern.position.set(this.playerPos.x, this.playerPos.y + 2.1, this.playerPos.z);
 
-    // Select animation clip
-    const airHeight = Math.max(0, this.pedroPos.y - groundY);
-    if (this.interactAnimTimer > 0) {
-      this.pedroClip = 'punch';
-    } else if (!this.pedroGrounded && airHeight > 0.15) {
-      this.pedroClip = 'jump';
-    } else if (this.pedroMoveSpeed > 5.8) {
-      this.pedroClip = 'run';
-    } else if (this.pedroMoveSpeed > 0.35) {
-      this.pedroClip = 'walk';
-    } else {
-      this.pedroClip = 'idle';
+    const { emitDust } = this.playerChibi.update(
+      dt,
+      this.playerMoveSpeed,
+      this.isRunningInput,
+      false,
+      this.playerDir8,
+      this.isoCamera,
+    );
+    if (emitDust && this.playerGrounded) {
+      this.spawnDustPuff(this.playerPos.x, this.playerPos.y, this.playerPos.z);
     }
-    this.pedroClipTime += dt * (this.pedroClip === 'run' ? 1.35 : 1.0);
-    animateCharacterRig(this.pedroRig, this.pedroClip, this.pedroClipTime, this.elapsed, dt, airHeight, 0, 0, 1);
   }
 
   private updateNpcs(dt: number): void {
@@ -960,67 +1198,68 @@ export class CampusExplorerEngine {
 
     for (const npc of this.npcs) {
       if (npc.isSeated) {
-        npc.rig.root.position.copy(npc.position);
-        npc.rig.root.rotation.y = npc.yaw;
-        animateCharacterRig(npc.rig, 'idle', this.elapsed + npc.wanderSeed, this.elapsed, dt, 0, 0, 0, 1);
+        npc.chibi.root.position.copy(npc.position);
+        npc.chibi.update(dt, 0, false, true, npc.dir8, this.isoCamera);
         continue;
       }
 
-      // Autonomous jogging/strolling along zone patrol waypoints with simple player avoidance!
+      let movedSpeed = 0;
+      let running = false;
+
       if ((npc.behavior === 'jog' || npc.behavior === 'stroll') && waypoints.length >= 2) {
         const target = waypoints[npc.waypointIdx % waypoints.length];
         _v1.subVectors(target, npc.position);
         _v1.y = 0;
         const dist = _v1.length();
-        const distPlayer = npc.position.distanceTo(this.pedroPos);
+        const distPlayer = npc.position.distanceTo(this.playerPos);
 
         if (dist < 1.6) {
           npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
-        } else if (distPlayer > 1.75) {
-          const spd = npc.behavior === 'jog' ? 4.4 : 1.85;
+        } else if (distPlayer > 1.85) {
+          const spd = npc.behavior === 'jog' ? 4.2 : 1.75;
           _v1.normalize();
           const nx = npc.position.x + _v1.x * spd * dt;
           const nz = npc.position.z + _v1.z * spd * dt;
-          if (!this.collidesAt(nx, npc.position.y, nz)) {
+          if (!this.collidesAt(nx, npc.position.y, nz, true)) {
             npc.position.x = nx;
             npc.position.z = nz;
             npc.position.y = this.builtZone.getFloorHeightAt(nx, nz, npc.position.y);
+            movedSpeed = spd;
+            running = npc.behavior === 'jog';
+            npc.yaw = Math.atan2(_v1.x, _v1.z);
+            npc.dir8 = resolveChibiDirection8(
+              _v1.x,
+              _v1.z,
+              ISO_RIGHT_X,
+              ISO_RIGHT_Z,
+              ISO_FWD_X,
+              ISO_FWD_Z,
+              npc.dir8,
+            );
           } else {
             npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
           }
-          npc.yaw = Math.atan2(_v1.x, _v1.z);
-          npc.rig.root.position.copy(npc.position);
-          npc.rig.root.rotation.y = npc.yaw;
-          animateCharacterRig(
-            npc.rig,
-            npc.behavior === 'jog' ? 'run' : 'walk',
-            this.elapsed * (npc.behavior === 'jog' ? 1.25 : 0.9) + npc.wanderSeed,
-            this.elapsed,
-            dt,
-            0,
-            0,
-            0,
-            1,
+        }
+      } else {
+        // Turn gently toward player when player stands close by
+        const distPlayer = npc.position.distanceTo(this.playerPos);
+        if (distPlayer < 4.0) {
+          const dx = this.playerPos.x - npc.position.x;
+          const dz = this.playerPos.z - npc.position.z;
+          npc.dir8 = resolveChibiDirection8(
+            dx,
+            dz,
+            ISO_RIGHT_X,
+            ISO_RIGHT_Z,
+            ISO_FWD_X,
+            ISO_FWD_Z,
+            npc.dir8,
           );
-          continue;
         }
       }
 
-      // Training / Sparring / Idle expressive loop
-      npc.rig.root.position.copy(npc.position);
-      npc.rig.root.rotation.y = npc.yaw + Math.sin(this.elapsed * 0.45 + npc.wanderSeed) * 0.16;
-      const clip = npc.behavior === 'train' || npc.behavior === 'spar' ? 'punch' : 'idle';
-      animateCharacterRig(
-        npc.rig,
-        clip,
-        this.elapsed * (clip === 'punch' ? 0.72 : 1.0) + npc.wanderSeed,
-        this.elapsed,
-        dt,
-        0,
-        0,
-        0,
-        1,
-      );
+      npc.chibi.root.position.copy(npc.position);
+      npc.chibi.update(dt, movedSpeed, running, false, npc.dir8, this.isoCamera);
     }
   }
 
@@ -1030,34 +1269,50 @@ export class CampusExplorerEngine {
       const camX = this.islandFocusPos.x + Math.sin(this.islandYaw) * r;
       const camZ = this.islandFocusPos.z + Math.cos(this.islandYaw) * r;
       _camGoal.set(camX, 23.5, camZ);
-      this.camera.position.lerp(_camGoal, Math.min(1, dt * 6));
-      this.camera.lookAt(this.islandFocusPos);
+      this.overviewCamera.position.lerp(_camGoal, Math.min(1, dt * 6));
+      this.overviewCamera.lookAt(this.islandFocusPos);
       return;
     }
 
-    _camTarget.set(this.pedroPos.x, this.pedroPos.y + 1.55, this.pedroPos.z);
-    const dist = this.cameraDistance;
-    const hDist = Math.cos(this.cameraPitch) * dist;
-    const vDist = Math.sin(this.cameraPitch) * dist + 0.55;
+    // Desired focus on player torso height, gently clamped to zone bounds for cozy Tag Force framing
+    let fx = this.playerPos.x;
+    const fy = this.playerPos.y + 0.9;
+    let fz = this.playerPos.z;
 
-    _camGoal.set(
-      _camTarget.x + Math.sin(this.cameraYaw) * hDist,
-      _camTarget.y + vDist,
-      _camTarget.z + Math.cos(this.cameraYaw) * hDist,
-    );
-
-    // Prevent camera from clipping through indoor walls & ceilings
-    if (this.builtZone?.cameraClamp) {
-      const cl = this.builtZone.cameraClamp;
-      _camGoal.x = THREE.MathUtils.clamp(_camGoal.x, cl.minX, cl.maxX);
-      _camGoal.z = THREE.MathUtils.clamp(_camGoal.z, cl.minZ, cl.maxZ);
-      _camGoal.y = THREE.MathUtils.clamp(_camGoal.y, cl.minY, cl.maxY);
-    } else {
-      _camGoal.y = Math.max(0.9, _camGoal.y);
+    if (this.builtZone) {
+      const b = this.builtZone.bounds;
+      const spanX = b.maxX - b.minX;
+      const spanZ = b.maxZ - b.minZ;
+      if (spanX > 14) {
+        const marginX = Math.min(4.5, spanX * 0.16);
+        fx = THREE.MathUtils.clamp(fx, b.minX + marginX, b.maxX - marginX);
+      } else {
+        fx = (b.minX + b.maxX) * 0.5 + (fx - (b.minX + b.maxX) * 0.5) * 0.55;
+      }
+      if (spanZ > 14) {
+        const marginZ = Math.min(4.5, spanZ * 0.16);
+        fz = THREE.MathUtils.clamp(fz, b.minZ + marginZ, b.maxZ - marginZ);
+      } else {
+        fz = (b.minZ + b.maxZ) * 0.5 + (fz - (b.minZ + b.maxZ) * 0.5) * 0.55;
+      }
     }
 
-    this.camera.position.lerp(_camGoal, Math.min(1, dt * 11));
-    this.camera.lookAt(_camTarget);
+    if (!this.camInitialized) {
+      this.smoothedCamFocus.set(fx, fy, fz);
+      this.camInitialized = true;
+    } else {
+      this.smoothedCamFocus.x = THREE.MathUtils.damp(this.smoothedCamFocus.x, fx, 8.5, dt);
+      this.smoothedCamFocus.y = THREE.MathUtils.damp(this.smoothedCamFocus.y, fy, 8.5, dt);
+      this.smoothedCamFocus.z = THREE.MathUtils.damp(this.smoothedCamFocus.z, fz, 8.5, dt);
+    }
+
+    _camTarget.copy(this.smoothedCamFocus);
+    this.isoCamera.position.set(
+      _camTarget.x + ISO_OFFSET_X,
+      _camTarget.y + ISO_OFFSET_Y,
+      _camTarget.z + ISO_OFFSET_Z,
+    );
+    this.isoCamera.lookAt(_camTarget);
   }
 
   private updateWeatherParticles(dt: number): void {
@@ -1076,9 +1331,9 @@ export class CampusExplorerEngine {
     const factor = GRAPHICS_PRESET_CONFIG[this.graphicsPreset].particleFactor;
     const activeCount = Math.min(this.rainSeeds.length, Math.max(60, Math.floor(this.rainSeeds.length * factor)));
     this.rainMesh.count = activeCount;
-    const cx = this.viewMode === 'explore' ? this.pedroPos.x : 0;
-    const cy = this.viewMode === 'explore' ? this.pedroPos.y : 2;
-    const cz = this.viewMode === 'explore' ? this.pedroPos.z : 0;
+    const cx = this.viewMode === 'explore' ? this.playerPos.x : 0;
+    const cy = this.viewMode === 'explore' ? this.playerPos.y : 2;
+    const cz = this.viewMode === 'explore' ? this.playerPos.z : 0;
     const tilt = this.weather === 'tempestade' ? 0.24 : 0.08;
 
     for (let i = 0; i < activeCount; i++) {
@@ -1099,10 +1354,11 @@ export class CampusExplorerEngine {
     const minimapBlips: MinimapBlip[] = [];
     let nearest: NearbyInteraction | null = null;
     let nearestDist = Infinity;
+    const activeCam = this.getActiveCamera();
 
     if (this.viewMode === 'island_map') {
       for (const z of NEXUS_ZONES) {
-        _proj.set(z.islandAnchor[0], z.islandAnchor[1] + 1.1, z.islandAnchor[2]).project(this.camera);
+        _proj.set(z.islandAnchor[0], z.islandAnchor[1] + 1.1, z.islandAnchor[2]).project(activeCam);
         const visible = _proj.z >= -1 && _proj.z <= 1;
         islandPins.push({
           zoneId: z.id,
@@ -1112,7 +1368,6 @@ export class CampusExplorerEngine {
         });
       }
     } else if (this.builtZone) {
-      // NPCs -> nearest check + screen tags + minimap blips
       for (const npc of this.npcs) {
         minimapBlips.push({
           id: npc.student.id,
@@ -1122,7 +1377,7 @@ export class CampusExplorerEngine {
           kind: 'npc',
           accentHex: '#38bdf8',
         });
-        const dist = npc.position.distanceTo(this.pedroPos);
+        const dist = npc.position.distanceTo(this.playerPos);
         if (dist < 3.4 && dist < nearestDist) {
           nearestDist = dist;
           nearest = {
@@ -1133,9 +1388,9 @@ export class CampusExplorerEngine {
             studentId: npc.student.id,
           };
         }
-        if (dist < 22) {
-          _proj.set(npc.position.x, npc.position.y + 2.25, npc.position.z).project(this.camera);
-          if (_proj.z >= -1 && _proj.z <= 1) {
+        if (dist < 24) {
+          _proj.set(npc.position.x, npc.position.y + 2.15, npc.position.z).project(activeCam);
+          if (_proj.z >= -1 && _proj.z <= 1 && _proj.x >= -1.05 && _proj.x <= 1.05 && _proj.y >= -1.05 && _proj.y <= 1.05) {
             entityTags.push({
               id: npc.student.id,
               label: npc.student.name,
@@ -1150,7 +1405,6 @@ export class CampusExplorerEngine {
         }
       }
 
-      // Hotspots -> nearest check + screen tags + minimap blips
       for (const hs of this.builtZone.hotspots) {
         minimapBlips.push({
           id: hs.id,
@@ -1161,7 +1415,7 @@ export class CampusExplorerEngine {
           accentHex: hs.accentHex || '#f59e0b',
           targetZoneId: hs.targetZoneId,
         });
-        const dist = hs.position.distanceTo(this.pedroPos);
+        const dist = hs.position.distanceTo(this.playerPos);
         if (dist <= hs.radius && dist < nearestDist) {
           nearestDist = dist;
           nearest = {
@@ -1174,8 +1428,8 @@ export class CampusExplorerEngine {
           };
         }
         if (dist < 28) {
-          _proj.set(hs.position.x, hs.position.y + 2.35, hs.position.z).project(this.camera);
-          if (_proj.z >= -1 && _proj.z <= 1) {
+          _proj.set(hs.position.x, hs.position.y + 2.25, hs.position.z).project(activeCam);
+          if (_proj.z >= -1 && _proj.z <= 1 && _proj.x >= -1.05 && _proj.x <= 1.05 && _proj.y >= -1.05 && _proj.y <= 1.05) {
             entityTags.push({
               id: hs.id,
               label: hs.label,
@@ -1200,17 +1454,17 @@ export class CampusExplorerEngine {
 
     const floorLabel =
       this.viewMode === 'explore' && this.builtZone?.getFloorLabelAt
-        ? this.builtZone.getFloorLabelAt(this.pedroPos.x, this.pedroPos.y, this.pedroPos.z)
+        ? this.builtZone.getFloorLabelAt(this.playerPos.x, this.playerPos.y, this.playerPos.z)
         : getNexusZone(this.activeZoneId).shortName;
 
     this.onSnapshot({
       viewMode: this.viewMode,
       zoneId: this.activeZoneId,
       floorLabel,
-      playerX: this.pedroPos.x,
-      playerY: this.pedroPos.y,
-      playerZ: this.pedroPos.z,
-      playerYaw: this.pedroYaw,
+      playerX: this.playerPos.x,
+      playerY: this.playerPos.y,
+      playerZ: this.playerPos.z,
+      playerYaw: this.playerYaw,
       bounds: this.builtZone?.bounds || { minX: -40, maxX: 40, minZ: -40, maxZ: 40 },
       islandPins,
       entityTags,
@@ -1221,7 +1475,14 @@ export class CampusExplorerEngine {
 
   private loop = (now: number): void => {
     if (this.disposed) return;
-    this.frameId = requestAnimationFrame(this.loop);
+
+    // Respect selectable 30/60 FPS cap on Android
+    const minFrameMs = this.maxFps === 30 ? 31 : 0;
+    if (minFrameMs > 0 && now - this.lastRenderNow < minFrameMs) {
+      this.frameId = requestAnimationFrame(this.loop);
+      return;
+    }
+    this.lastRenderNow = now;
 
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastNow) / 1000));
     this.lastNow = now;
@@ -1230,12 +1491,13 @@ export class CampusExplorerEngine {
     if (this.viewMode === 'explore') {
       this.updatePlayer(dt);
       this.updateNpcs(dt);
+      this.updateDust(dt);
       const presetCfg = GRAPHICS_PRESET_CONFIG[this.graphicsPreset];
       this.builtZone?.updateDynamic?.(
         this.elapsed,
         dt,
         getDayPeriod(this.totalMinutes),
-        this.pedroPos,
+        this.playerPos,
         presetCfg.particleFactor,
         presetCfg.forestSectorRadius,
       );
@@ -1243,12 +1505,20 @@ export class CampusExplorerEngine {
 
     this.updateWeatherParticles(dt);
     this.updateCamera(dt);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.getActiveCamera());
 
     this.uiEmitAcc += dt;
     if (this.uiEmitAcc >= 0.08) {
       this.uiEmitAcc = 0;
       this.emitSnapshot();
+    }
+
+    if (this.isSoftwareGl) {
+      setTimeout(() => {
+        if (!this.disposed) this.frameId = requestAnimationFrame(this.loop);
+      }, 16);
+    } else {
+      this.frameId = requestAnimationFrame(this.loop);
     }
   };
 
@@ -1265,9 +1535,10 @@ export class CampusExplorerEngine {
 
     this.clearActiveWorld();
     this.ambientAudio.dispose();
+    this.dustGeo.dispose();
+    this.dustMat.dispose();
     this.rainMesh.geometry.dispose();
     (this.rainMesh.material as THREE.Material).dispose();
-    this.contactShadowTex.dispose();
     this.envRenderTarget.dispose();
     this.renderer.dispose();
   }

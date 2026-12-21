@@ -65,6 +65,13 @@ const FOLDER_BY_ID: Record<string, string> = {
   maike: 'maike',
   vx: 'vx',
   custom_hero: 'custom_hero',
+  gorath: 'gorath',
+  ignar: 'ignar',
+  zephyros: 'zephyros',
+  thalass: 'thalass',
+  raikron: 'raikron',
+  sylvar: 'sylvar',
+  nexus: 'nexus',
 };
 
 const BESPOKE_META: Record<string, Omit<StudentMetaProfile, 'studentId' | 'folderName' | 'romanceEligible'>> = {

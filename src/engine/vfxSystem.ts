@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import {
+  buildNexusAbyssSerpent3D,
+  buildNexusPrimordialPlasmaDragon3D,
+} from './nexusReworkRig';
+import {
   animateKaijuRig,
   buildKaijuRig,
   KAIJU_FORMS,
@@ -261,7 +265,7 @@ export class VFXSystem {
     maxLife: number;
     isHoming?: boolean;
     effectTag?: ActiveProjectile['effectTag'];
-    shape?: 'orb' | 'spear' | 'shard';
+    shape?: 'orb' | 'spear' | 'shard' | 'abyss_serpent' | 'plasma_dragon' | 'wind_blade';
     spearLength?: number;
   }): ActiveProjectile {
     const group = new THREE.Group();
@@ -326,6 +330,30 @@ export class VFXSystem {
         }),
       );
       group.add(metalShard, magAura);
+    } else if (params.shape === 'abyss_serpent') {
+      const serpent = buildNexusAbyssSerpent3D(Math.max(0.85, params.radius * 1.35));
+      group.add(serpent);
+    } else if (params.shape === 'plasma_dragon') {
+      const dragon = buildNexusPrimordialPlasmaDragon3D(Math.max(0.95, params.radius * 1.45));
+      group.add(dragon);
+    } else if (params.shape === 'wind_blade') {
+      const bladeMat = new THREE.MeshBasicMaterial({
+        color: params.colorHex,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+      });
+      const crescent = new THREE.Mesh(
+        new THREE.TorusGeometry(params.radius * 2.2, params.radius * 0.24, 5, 16, Math.PI * 0.85),
+        bladeMat,
+      );
+      crescent.rotation.set(Math.PI / 2, 0, -Math.PI * 0.42);
+      const edge = new THREE.Mesh(
+        new THREE.TorusGeometry(params.radius * 2.35, params.radius * 0.1, 4, 16, Math.PI * 0.78),
+        new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 }),
+      );
+      edge.rotation.set(Math.PI / 2, 0, -Math.PI * 0.39);
+      group.add(crescent, edge);
     } else {
       const core = new THREE.Mesh(
         this.sharedUnitIcoGeo,

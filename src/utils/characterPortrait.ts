@@ -1,5 +1,7 @@
 import { PowerArchetype, PowerDefinition, StudentRecord } from '../types/game';
 import vxOfficialPortraitUrl from '../assets/images/vx_official_portrait_1797476793198.jpg';
+import { isPrimordialDemonId } from '../engine/primordialDemonsData';
+import { getPrimordialDemonPortraitDataUrl } from './primordialPortraits';
 
 export const POWER_ARCHETYPE_LABELS: Record<PowerArchetype, string> = {
   melee_enhance: 'Combate Físico',
@@ -61,6 +63,13 @@ export const OFFICIAL_CHARACTER_PORTRAITS: Record<string, string> = {
   mistushi: '/assets/ui/portraits/39_Mistushi_1afed112.png',
   maike: '/assets/ui/portraits/40_Maike_8033ff82.png',
   vx: vxOfficialPortraitUrl,
+  gorath: '/assets/aistudio/file_00000000cdd0820eaca5a49733ddeb62_9eabd754.png',
+  ignar: '/assets/aistudio/file_000000004f0c820e8cb0ec1ba3e9811f_020f5cbb.png',
+  zephyros: '/assets/aistudio/file_00000000d06c820eae0c046f43718c52_d93be121.png',
+  thalass: '/assets/aistudio/file_000000007090820eb65711b871939117_890b6dbd.png',
+  raikron: '/assets/aistudio/file_00000000f200820eb5e6e0125372173b_3a9d3e0a.png',
+  sylvar: '/assets/aistudio/file_00000000dedc820ea1c826375e9b4d68_66423eba.png',
+  nexus: '/assets/aistudio/file_0000000073bc820e99b502c2cd089f9c_4d78d387.png',
 };
 
 const portraitCache = new Map<string, string>();
@@ -83,6 +92,10 @@ function shadeHex(hex: string, factor: number): string {
 export function getCharacterPortraitDataUrl(student: StudentRecord, power: PowerDefinition): string {
   const official = OFFICIAL_CHARACTER_PORTRAITS[student.id];
   if (official) return official;
+  if (isPrimordialDemonId(student.id)) {
+    const demonPortrait = getPrimordialDemonPortraitDataUrl(student.id, 'neutro');
+    if (demonPortrait) return demonPortrait;
+  }
 
   const v = student.visual;
   const key = [

@@ -1,4 +1,5 @@
 import {
+  getUltimate2DamageRatio,
   getUltimate2Definition,
   getUltimate2Duration,
   ULTIMATE_2_DAMAGE_RATIO,
@@ -61,7 +62,7 @@ export class Ultimate2System {
       ultimate2Unlocked: false,
       ultimate2Used: false,
       ultimate2Active: false,
-      ultimate2Damage: ULTIMATE_2_RULES.damageRatio,
+      ultimate2Damage: getUltimate2DamageRatio(studentId),
       ultimate2Duration: getUltimate2Duration(studentId),
       ultimate2UsesPerBattle: ULTIMATE_2_RULES.usesPerBattle,
       hasLostFirstBar: false,
@@ -74,7 +75,7 @@ export class Ultimate2System {
     state.ultimate2Unlocked = false;
     state.ultimate2Used = false;
     state.ultimate2Active = false;
-    state.ultimate2Damage = ULTIMATE_2_RULES.damageRatio;
+    state.ultimate2Damage = getUltimate2DamageRatio(studentId);
     state.ultimate2Duration = getUltimate2Duration(studentId);
     state.ultimate2UsesPerBattle = ULTIMATE_2_RULES.usesPerBattle;
     state.hasLostFirstBar = false;
@@ -202,9 +203,10 @@ export class Ultimate2System {
    * Exact fixed Ultimate 2 damage = 35% of opponent's Max HP.
    * Zero multipliers (level, strength, defense, rarity, crit, evolution).
    */
-  public static computeFixedDamage(defenderMaxHp: number): number {
+  public static computeFixedDamage(defenderMaxHp: number, studentId?: string): number {
     if (defenderMaxHp <= 0) return 0;
-    return defenderMaxHp * ULTIMATE_2_RULES.damageRatio;
+    const ratio = studentId ? getUltimate2DamageRatio(studentId) : ULTIMATE_2_RULES.damageRatio;
+    return defenderMaxHp * ratio;
   }
 
   public static getDefinition(studentId: string): UltimateDefinition {

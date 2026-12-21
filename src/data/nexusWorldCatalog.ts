@@ -160,7 +160,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '100m × 48m',
     description:
       'Entrada monumental com portões duplos dourados, brasão da Academia Nexus, guaritas, jardins floridos, fontes simétricas e iluminação arquitetônica noturna.',
-    previewImage: '/assets/aistudio/1797602153680_b06fd52d.jpg',
+    previewImage: '/assets/aistudio/file_0000000051c0820e865374e7f4103b5d_d3af538d.png',
     accentHex: '#f59e0b',
     mapX: 50,
     mapY: 74,
@@ -182,7 +182,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '120m × 120m',
     description:
       'Praça monumental de 120 × 120m com grande fonte circular central, cerejeiras, esculturas, caminhos de pedra e acesso direto aos principais edifícios.',
-    previewImage: '/assets/aistudio/1797602155286_354da8bf.jpg',
+    previewImage: '/assets/aistudio/file_000000005064820eba1441654aa83194_ca6b0b05.png',
     accentHex: '#fbbf24',
     mapX: 50,
     mapY: 54,
@@ -214,7 +214,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '3 Andares · 6 Salas',
     description:
       'Prédio acadêmico completo com recepção, corredor de armários, 6 salas de aula equipadas com quadros digitais, laboratórios educacionais e escada para o terraço.',
-    previewImage: '/assets/aistudio/1797602157240_9333f5e3.jpg',
+    previewImage: '/assets/aistudio/file_000000007c9c820ea2c116ccfeef9660_840e1a33.png',
     accentHex: '#38bdf8',
     mapX: 50,
     mapY: 36,
@@ -236,7 +236,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '3 Andares · Ala Leste',
     description:
       'Residência estudantil de 3 andares com sala coletiva (TV, sofás e jogos) e quartos temáticos completos, incluindo Pedro L (magnetismo) e Clark Kenny (troféus e óculos).',
-    previewImage: '/assets/aistudio/1797602162355_bb52a905.jpg',
+    previewImage: '/assets/aistudio/file_000000006494820eaecbe1d2a2fc3f45_60b9426b.png',
     accentHex: '#60a5fa',
     mapX: 25,
     mapY: 50,
@@ -258,7 +258,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '3 Andares · Ala Oeste',
     description:
       'Segundo edifício residencial com área de convivência noturna, quarto sombrio de William Duarte e alojamento reforçado de Morkai adaptado para seu Kaiju.',
-    previewImage: '/assets/aistudio/1797602162355_bb52a905.jpg',
+    previewImage: '/assets/aistudio/file_00000000666c820e9acf7cca92f382f2_39a838ea.png',
     accentHex: '#a855f7',
     mapX: 74,
     mapY: 42,
@@ -280,7 +280,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '44m × 34m',
     description:
       'Salão amplo com janelas panorâmicas, balcões de refeições interativas, cozinha visível e mesas onde os alunos se agrupam por afinidade e rivalidade.',
-    previewImage: '/assets/aistudio/1797602164467_bca675fd.jpg',
+    previewImage: '/assets/aistudio/file_0000000039e8820e8c01c1b4d09db844_28c6bec6.png',
     accentHex: '#fb923c',
     mapX: 35,
     mapY: 61,
@@ -302,7 +302,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '3 Níveis · Monumental',
     description:
       'Biblioteca catedral de 3 níveis com escadarias, mesas iluminadas, 7 coleções interativas sobre despertos e uma Seção Restrita desbloqueável na campanha.',
-    previewImage: '/assets/aistudio/1797602169670_3f01a701.jpg',
+    previewImage: '/assets/aistudio/file_00000000d1f8820e82674ce99e6feefe_aff70f98.png',
     accentHex: '#2dd4bf',
     mapX: 33,
     mapY: 36,
@@ -324,7 +324,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '9 Setores · 68m × 68m',
     description:
       'Complexo futurista dividido em 9 setores (superforça, elemental, mental, velocidade, defesa, invocações, precisão, simulação e capacidade destrutiva).',
-    previewImage: '/assets/aistudio/1797602171623_cfbab68c.jpg',
+    previewImage: '/assets/aistudio/file_00000000f1b8820e9e6903614663c2c7_7dacd949.png',
     accentHex: '#06b6d4',
     mapX: 70,
     mapY: 56,
@@ -346,7 +346,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '36m × 28m',
     description:
       'Centro esportivo iluminado com supino, barras, halteres, esteiras, bicicletas e sacos de boxe interativos integrados aos atributos reais do personagem.',
-    previewImage: '/assets/aistudio/1797602174124_31463a39.jpg',
+    previewImage: '/assets/aistudio/file_000000002ec8820e949125e86f009bcf_6fbb5446.png',
     accentHex: '#f97316',
     mapX: 80,
     mapY: 64,
@@ -456,7 +456,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '44m × 36m',
     description:
       'Laboratório futurista com câmaras cilíndricas de contenção energética, computadores científicos, observatório e alas desbloqueáveis de evolução de poderes.',
-    previewImage: '/assets/aistudio/1797602184047_34cc550d.jpg',
+    previewImage: '/assets/aistudio/file_00000000b90c820e9c480e7b7f5f9a6b_cab15e4a.png',
     accentHex: '#818cf8',
     mapX: 25,
     mapY: 28,
@@ -544,7 +544,7 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
     dimensionsLabel: '600m × 600m · 4 Setores',
     description:
       'Região selvagem carregada por setores com trilhas, rios, cachoeiras, pontes, ruínas antigas, acampamento, cavernas e perigo progressivo conforme se afasta da academia.',
-    previewImage: '/assets/aistudio/1797602192776_433523e7.jpg',
+    previewImage: '/assets/aistudio/file_0000000008dc820e87b807b98f7ece97_0f078ab8.png',
     accentHex: '#10b981',
     mapX: 84,
     mapY: 20,
@@ -764,6 +764,41 @@ export const NEXUS_LIBRARY_BOOKS: LibraryBookEntry[] = [
       'Os registros selados revelam que a ilha foi construída sobre uma falha dimensional adormecida. Estudantes de ressonância rara — incluindo Pedro L, Maike e VX — são capazes de interagir diretamente com o núcleo subterrâneo.',
     xpBonus: 85,
     knowledgeCategory: 'cientifico',
+    focusStat: 'dominioPoder',
+  },
+  {
+    id: 'book_demonios_primordiais_origem',
+    category: 'Seção Restrita',
+    title: '[CONFIDENCIAL] Os Seis Demônios Primordiais',
+    restricted: true,
+    summary: 'Relatório secreto da Academia Nexus sobre os seis núcleos elementais artificiais criados por Malakor.',
+    excerpt:
+      'Investigações de campo confirmaram que Malakor sintetizou seis núcleos elementais artificiais: Gorath (Terra · 3,20 m), Ignar (Fogo · 2,80 m), Zephyros (Ar · 2,65 m), Thalass (Água · 2,95 m), Raikron (Raio · 2,75 m) e Sylvar (Planta · 2,90 m). Embora criados por Malakor, todos possuem autonomia própria, superataques ativos no Nível 1 e ameaçam diretamente a Ilha Nexus.',
+    xpBonus: 95,
+    knowledgeCategory: 'outrosPoderes',
+    focusStat: 'inteligencia',
+  },
+  {
+    id: 'book_demonios_elementos_taticas',
+    category: 'Criaturas Sobrenaturais',
+    title: 'Anatomia & Combate dos Seis Elementos Primordiais',
+    summary: 'Perfil técnico de atributos, comportamento tático e contramedidas para Gorath, Ignar, Zephyros, Thalass, Raikron e Sylvar.',
+    excerpt:
+      'Gorath domina resistência tectônica (Colapso Continental 40% / Punho do Núcleo Terrestre 50%); Ignar funde obsidiana e magma solar (40% / 50%); Zephyros dita velocidade hipersônica (35% / 45%); Thalass calcula pressão abissal (40% / 50%); Raikron conduz plasma em alta voltagem (45% / 55%); Sylvar controla a flora ancestral (40% / 50%).',
+    xpBonus: 90,
+    knowledgeCategory: 'combate',
+    focusStat: 'inteligenciaCombate',
+  },
+  {
+    id: 'book_ascensao_de_nexus',
+    category: 'Seção Restrita',
+    title: '[PROTOCOLO ÔMEGA] A Ascensão de Nexus — Classe Absoluta',
+    restricted: true,
+    summary: 'Registro máximo da fusão permanente dos Seis Demônios Primordiais em Nexus (4,20 m · 850 kg).',
+    excerpt:
+      'Quando os seis núcleos entram em ressonância na câmara subterrânea, os seis demônios dissolvem-se em energia pura e originam NEXUS, o Demônio da Convergência: 4,20 m, 850 kg, placas ósseas angulares, seis chifres de obsidiana, núcleo hexagonal, seis manifestações elementais e 18 golpes elementais. Nexus não obedece a Malakor — seus superataques Cataclismo dos Seis Elementos (75%) e Gênese da Extinção (90%) são a maior ameaça já registrada.',
+    xpBonus: 120,
+    knowledgeCategory: 'estrategico',
     focusStat: 'dominioPoder',
   },
 ];

@@ -70,6 +70,19 @@ export const TEAM_B_INITIAL_IDS: readonly string[] = [
 export const TEAM_EXTRA_IDS: readonly string[] = ['vx'] as const;
 
 /**
+ * Dedicated Category — DEMÔNIOS PRIMORDIAIS (Page 4 on both Equipe A and Equipe B).
+ */
+export const TEAM_DEMONS_IDS: readonly string[] = [
+  'gorath',
+  'ignar',
+  'zephyros',
+  'thalass',
+  'raikron',
+  'sylvar',
+  'nexus',
+] as const;
+
+/**
  * Exact 14-arena sequence for the 7x2 Arena Selection grid, mapped to original game IDs.
  */
 export const VS_ARENA_ORDER: readonly ArenaId[] = [

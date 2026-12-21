@@ -14,6 +14,153 @@ function shortName(name: string): string {
   return name.trim().split(/\s+/)[0] || name;
 }
 
+/**
+ * Canonical VX & Clark Kenny Pátio Central conversation demonstrating
+ * real-time per-line expression switching across all 6 core VX portraits
+ * (Neutro -> Confiante -> Feliz -> Surpreso -> Entediado -> Irritado).
+ */
+export function buildVxClarkPatioScene(
+  spotId: IslandSpotId,
+  day: number,
+  minuteOfDay: number,
+): VnScene {
+  return {
+    id: `vx_clark_patio_${day}_${minuteOfDay}`,
+    title: 'Conversa no Pátio Central · VX & Clark Kenny',
+    spotId,
+    primaryCharacterId: 'arthur_montenegro',
+    lines: [
+      {
+        speakerId: 'vx',
+        expression: 'neutro',
+        secondarySpeakerId: 'arthur_montenegro',
+        secondaryExpression: 'neutro',
+        text: 'A Academia Nexus está mais movimentada hoje.',
+      },
+      {
+        speakerId: 'arthur_montenegro',
+        expression: 'confiante',
+        secondarySpeakerId: 'vx',
+        secondaryExpression: 'neutro',
+        text: 'É porque muita gente acha que já está pronta para o próximo torneio.',
+      },
+      {
+        speakerId: 'vx',
+        expression: 'confiante',
+        secondarySpeakerId: 'arthur_montenegro',
+        secondaryExpression: 'confiante',
+        text: 'Se continuarem subestimando os outros, vão cair na primeira rodada.',
+      },
+      {
+        speakerId: 'arthur_montenegro',
+        expression: 'feliz',
+        secondarySpeakerId: 'vx',
+        secondaryExpression: 'confiante',
+        text: 'Você sempre fala isso com a maior calma do mundo.',
+      },
+      {
+        speakerId: 'vx',
+        expression: 'feliz',
+        secondarySpeakerId: 'arthur_montenegro',
+        secondaryExpression: 'feliz',
+        text: 'É só uma questão de observar direito.',
+      },
+      {
+        speakerId: 'arthur_montenegro',
+        expression: 'confiante',
+        secondarySpeakerId: 'vx',
+        secondaryExpression: 'feliz',
+        text: 'Aliás, ouvi dizer que o professor quer testar você contra dois veteranos hoje.',
+      },
+      {
+        speakerId: 'vx',
+        expression: 'surpreso',
+        secondarySpeakerId: 'arthur_montenegro',
+        secondaryExpression: 'confiante',
+        text: 'Dois veteranos ao mesmo tempo? Ninguém me avisou sobre isso.',
+      },
+      {
+        speakerId: 'arthur_montenegro',
+        expression: 'feliz',
+        secondarySpeakerId: 'vx',
+        secondaryExpression: 'surpreso',
+        text: 'Surpresa. E parece que você vai precisar preencher três relatórios antes do treino.',
+      },
+      {
+        speakerId: 'vx',
+        expression: 'entediado',
+        secondarySpeakerId: 'arthur_montenegro',
+        secondaryExpression: 'feliz',
+        text: 'Relatórios... Isso é sério? Achei que fosse uma academia de combate, não um escritório.',
+      },
+      {
+        speakerId: 'arthur_montenegro',
+        expression: 'confiante',
+        secondarySpeakerId: 'vx',
+        secondaryExpression: 'entediado',
+        text: 'Relaxa, só estou brincando sobre os relatórios. Mas a parte dos veteranos é verdade.',
+      },
+      {
+        speakerId: 'vx',
+        expression: 'irritado',
+        secondarySpeakerId: 'arthur_montenegro',
+        secondaryExpression: 'feliz',
+        text: 'Clark, um dia eu ainda vou testar meu próximo golpe em você.',
+        choices: [
+          {
+            id: 'vx_clark_spar_now',
+            label: 'Testar esse golpe agora mesmo (Duelo 3D contra Clark)',
+            hint: '+Amizade · +Rivalidade · Combate 3D',
+            effect: {
+              friendshipDelta: 8,
+              rivalryDelta: 9,
+              trustDelta: 5,
+              energyDelta: -12,
+              minutesAdvance: 35,
+              startDuel: {
+                opponentId: 'arthur_montenegro',
+                arenaId: 'patio_escola',
+                context: 'spar',
+                label: 'Sparring no Pátio: VX vs Clark Kenny',
+              },
+              logOutcome: 'VX aceitou aquecer com Clark Kenny antes do teste dos veteranos!',
+            },
+            responseLines: [
+              {
+                speakerId: 'arthur_montenegro',
+                expression: 'feliz',
+                secondarySpeakerId: 'vx',
+                secondaryExpression: 'determinado',
+                text: 'Haha, é assim que eu gosto! Mostra o que você preparou, VX!',
+              },
+            ],
+          },
+          {
+            id: 'vx_clark_keep_exploring',
+            label: 'Rir da brincadeira e continuar explorando a Academia',
+            hint: '+Amizade · +Afinidade · +15 min',
+            effect: {
+              friendshipDelta: 7,
+              affinityDelta: 5,
+              minutesAdvance: 15,
+              logOutcome: 'VX conversou com Clark Kenny no Pátio Central sobre o torneio e os veteranos.',
+            },
+            responseLines: [
+              {
+                speakerId: 'vx',
+                expression: 'confiante',
+                secondarySpeakerId: 'arthur_montenegro',
+                secondaryExpression: 'feliz',
+                text: 'Deixa os veteranos virem. Vou dar uma volta pelo campus para me preparar antes.',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export function buildDailyConversationScene(
   protagonist: StudentRecord,
   target: StudentRecord,
@@ -30,6 +177,11 @@ export function buildDailyConversationScene(
   const diminished = rel.interactionsToday >= 3;
   const mult = diminished ? 0.35 : rel.interactionsToday === 2 ? 0.65 : 1;
   const scale = (n: number) => Math.max(1, Math.round(n * mult));
+
+  // Canonical VX & Clark Kenny conversation with live per-line expression switching!
+  if (protagonist.id === 'vx' && target.id === 'arthur_montenegro' && (spotId === 'patio' || rel.interactionsToday === 0)) {
+    return buildVxClarkPatioScene(spotId, day, minuteOfDay);
+  }
 
   // Signature Clark Kenny 4-option Training Invite scene (directly implementing spec Section 3/4 example!)
   if (target.id === 'arthur_montenegro') {

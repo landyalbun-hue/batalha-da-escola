@@ -112,7 +112,19 @@ export const ULTIMATE_AI_RULES = {
  * - All other 39 characters: Level 5
  */
 export function getUltimateUnlockLevel(studentId: string): number {
-  return studentId === 'pedro_azevedo' ? 70 : 5;
+  if (studentId === 'pedro_azevedo') return 70;
+  if (
+    studentId === 'gorath' ||
+    studentId === 'ignar' ||
+    studentId === 'zephyros' ||
+    studentId === 'thalass' ||
+    studentId === 'raikron' ||
+    studentId === 'sylvar' ||
+    studentId === 'nexus'
+  ) {
+    return 1;
+  }
+  return 5;
 }
 
 export function canUnlockUltimate(studentId: string, level: number): boolean {
@@ -126,13 +138,20 @@ export function canUnlockUltimate(studentId: string, level: number): boolean {
  * - Malakor: 60%
  * - Prof. Jack: 50%
  * - Luke: 30% (Lv.5-29), 50% (Lv.30-49), 70% (Lv.50-100)
- * - All other 35 characters: exactly 25%
+ * - Primordial Demons (Lv.1): Gorath 40%, Ignar 40%, Zephyros 35%, Thalass 40%, Raikron 45%, Sylvar 40%, Nexus 75%
+ * - All other characters: exactly 25%
  */
 export function getUltimateDamageRatio(studentId: string, attackerLevel: number): number {
   if (studentId === 'pedro_azevedo') return 0.8;
   if (studentId === 'morkai') return 0.27;
   if (studentId === 'vilao_mahoraga') return 0.6;
   if (studentId === 'prof_jack') return 0.5;
+  if (studentId === 'gorath' || studentId === 'ignar' || studentId === 'thalass' || studentId === 'sylvar') {
+    return 0.4;
+  }
+  if (studentId === 'zephyros') return 0.35;
+  if (studentId === 'raikron') return 0.45;
+  if (studentId === 'nexus') return 0.75;
   if (studentId === 'luke') {
     if (attackerLevel >= 50) return 0.7;
     if (attackerLevel >= 30) return 0.5;
@@ -1290,6 +1309,195 @@ export const ULTIMATE_CATALOG: Record<string, UltimateDefinition> = {
       { start: 8.5, end: 12.2, camera: 'rush_action', attackerPose: 'rush_combo', defenderPose: 'barrage_hit', fov: 58, shake: 0.55, fxStage: 2, sfx: 'rush' },
       { start: 12.2, end: 16.0, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 66, slowMo: 0.65, shake: 0.95, fxStage: 3, triggerImpact: true, sfx: 'impact' },
       { start: 16.0, end: 18.0, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 43 — GORATH (U1 · Colapso Continental · 32s · 40% fixo da vida máxima · Lv.1)
+  gorath: {
+    studentId: 'gorath',
+    characterName: 'Gorath',
+    title: 'Colapso Continental',
+    description:
+      'Gorath pisa no solo e parte o continente em fendas de magma, ergue duas montanhas de granito de 50 metros para esmagar o alvo e desaba uma placa tectônica colossal causando exatamente 40% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#a16207',
+    secondaryColor: '#ea580c',
+    accentColor: '#fde047',
+    skyHex: '#1c1009',
+    dialogue: 'A terra não esquece... ela esmaga!',
+    dialogueStart: 13.5,
+    dialogueEnd: 17.5,
+    impactTime: 22.8,
+    visualKey: 'gorath_colapso_continental',
+    phases: [
+      { start: 0, end: 6, camera: 'low_hero', attackerPose: 'ground_slam', defenderPose: 'alert', fov: 46, shake: 0.45, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 13, camera: 'orbit_attacker', attackerPose: 'shout_charge', defenderPose: 'trapped_ground', fov: 56, shake: 0.65, fxStage: 1, sfx: 'roar' },
+      { start: 13, end: 21, camera: 'sky_eclipse', attackerPose: 'levitate_dominion', defenderPose: 'lifted_air', fov: 62, shake: 0.75, fxStage: 2, showDialogue: true, sfx: 'charge' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 68, slowMo: 0.55, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 44 — IGNAR (U1 · Dragão do Inferno Primordial · 32s · 40% fixo da vida máxima · Lv.1)
+  ignar: {
+    studentId: 'ignar',
+    characterName: 'Ignar',
+    title: 'Dragão do Inferno Primordial',
+    description:
+      'Ignar converte o campo em uma caldeira vulcânica, invoca um dragão de fogo vivo de 70 metros que envolve o adversário e descarrega uma tempestade de plasma incandescente causando exatamente 40% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#ea580c',
+    secondaryColor: '#dc2626',
+    accentColor: '#fef08a',
+    skyHex: '#1f0805',
+    dialogue: 'Queime até que restem apenas cinzas primordiais!',
+    dialogueStart: 13.0,
+    dialogueEnd: 17.5,
+    impactTime: 22.2,
+    visualKey: 'ignar_dragao_inferno',
+    phases: [
+      { start: 0, end: 6, camera: 'face_closeup', attackerPose: 'shout_charge', defenderPose: 'alert', fov: 42, shake: 0.4, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 13, camera: 'sky_eclipse', attackerPose: 'levitate_dominion', defenderPose: 'trapped_ground', fov: 60, shake: 0.6, fxStage: 1, sfx: 'roar' },
+      { start: 13, end: 21, camera: 'orbit_defender', attackerPose: 'hand_extend', defenderPose: 'barrage_hit', fov: 62, shake: 0.75, fxStage: 2, showDialogue: true, sfx: 'charge' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 70, slowMo: 0.55, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'smirk', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 45 — ZEPHYROS (U1 · Prisão dos Mil Tornados · 32s · 35% fixo da vida máxima · Lv.1)
+  zephyros: {
+    studentId: 'zephyros',
+    characterName: 'Zephyros',
+    title: 'Prisão dos Mil Tornados',
+    description:
+      'Zephyros encerra o adversário dentro de um vórtice de tornados múltiplos, corta o ar em velocidade hipersônica com suas lâminas de vento e dispara uma implosão barométrica causando exatamente 35% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#38bdf8',
+    secondaryColor: '#e0f2fe',
+    accentColor: '#ffffff',
+    skyHex: '#0b1929',
+    dialogue: 'Nem o ar que você respira lhe pertence!',
+    dialogueStart: 13.5,
+    dialogueEnd: 17.8,
+    impactTime: 22.8,
+    visualKey: 'zephyros_prisao_tornados',
+    phases: [
+      { start: 0, end: 6, camera: 'orbit_attacker', attackerPose: 'spin_dance', defenderPose: 'alert', fov: 50, shake: 0.35, fxStage: 0, sfx: 'whoosh' },
+      { start: 6, end: 13, camera: 'orbit_defender', attackerPose: 'rush_combo', defenderPose: 'lifted_air', fov: 60, shake: 0.55, fxStage: 1, sfx: 'rush' },
+      { start: 13, end: 21, camera: 'rush_action', attackerPose: 'rush_combo', defenderPose: 'barrage_hit', fov: 64, shake: 0.7, fxStage: 2, showDialogue: true, sfx: 'whoosh' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'sky_dive', defenderPose: 'blasted_impact', fov: 68, slowMo: 0.55, shake: 0.95, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 46 — THALASS (U1 · Leviatã Abissal · 32s · 40% fixo da vida máxima · Lv.1)
+  thalass: {
+    studentId: 'thalass',
+    characterName: 'Thalass',
+    title: 'Leviatã Abissal',
+    description:
+      'Thalass inunda a arena com um oceano negro tempestuoso e desperta um Leviatã Abissal de 120 metros que emerge das profundezas para engolir e esmagar o oponente causando exatamente 40% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#0284c7',
+    secondaryColor: '#0e7490',
+    accentColor: '#67e8f9',
+    skyHex: '#04121f',
+    dialogue: 'O abismo reclama tudo o que respira.',
+    dialogueStart: 13.5,
+    dialogueEnd: 17.8,
+    impactTime: 22.6,
+    visualKey: 'thalass_leviata_abissal',
+    phases: [
+      { start: 0, end: 6, camera: 'low_hero', attackerPose: 'hand_extend', defenderPose: 'alert', fov: 46, shake: 0.35, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 13, camera: 'orbit_defender', attackerPose: 'levitate_dominion', defenderPose: 'trapped_ground', fov: 58, shake: 0.6, fxStage: 1, sfx: 'roar' },
+      { start: 13, end: 21, camera: 'sky_eclipse', attackerPose: 'hand_extend', defenderPose: 'lifted_air', fov: 64, shake: 0.75, fxStage: 2, showDialogue: true, sfx: 'charge' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 68, slowMo: 0.55, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 47 — RAIKRON (U1 · Deus da Tempestade · 32s · 45% fixo da vida máxima · Lv.1)
+  raikron: {
+    studentId: 'raikron',
+    characterName: 'Raikron',
+    title: 'Deus da Tempestade',
+    description:
+      'Raikron ascende às nuvens negras de supercélula, dispara dezenas de relâmpagos orbitais simultâneos sobre o alvo e desaba como um meteoro de plasma puro causando exatamente 45% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#7c3aed',
+    secondaryColor: '#38bdf8',
+    accentColor: '#f5f3ff',
+    skyHex: '#0a071a',
+    dialogue: 'Contemple o trovão que partiu os céus antigos!',
+    dialogueStart: 13.5,
+    dialogueEnd: 17.8,
+    impactTime: 22.8,
+    visualKey: 'raikron_deus_tempestade',
+    phases: [
+      { start: 0, end: 6, camera: 'aerial_rise', attackerPose: 'levitate_dominion', defenderPose: 'alert', fov: 48, shake: 0.4, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 13, camera: 'sky_eclipse', attackerPose: 'shout_charge', defenderPose: 'barrage_hit', fov: 60, shake: 0.65, fxStage: 1, sfx: 'charge' },
+      { start: 13, end: 21, camera: 'rush_action', attackerPose: 'sky_dive', defenderPose: 'trapped_ground', fov: 64, shake: 0.8, fxStage: 2, showDialogue: true, sfx: 'rush' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 70, slowMo: 0.5, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 48 — SYLVAR (U1 · Floresta da Condenação · 32s · 40% fixo da vida máxima · Lv.1)
+  sylvar: {
+    studentId: 'sylvar',
+    characterName: 'Sylvar',
+    title: 'Floresta da Condenação',
+    description:
+      'Sylvar faz brotar uma floresta ancestral colossal de raízes negras e troncos espinhosos que aprisionam o oponente, drenam sua vitalidade e explodem em esporos carmesins causando exatamente 40% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#15803d',
+    secondaryColor: '#991b1b',
+    accentColor: '#86efac',
+    skyHex: '#07140b',
+    dialogue: 'Suas raízes agora pertencem à floresta eterna.',
+    dialogueStart: 13.5,
+    dialogueEnd: 17.8,
+    impactTime: 22.4,
+    visualKey: 'sylvar_floresta_condenacao',
+    phases: [
+      { start: 0, end: 6, camera: 'low_hero', attackerPose: 'hand_extend', defenderPose: 'alert', fov: 44, shake: 0.35, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 13, camera: 'orbit_defender', attackerPose: 'calm_focus', defenderPose: 'trapped_ground', fov: 56, shake: 0.55, fxStage: 1, sfx: 'charge' },
+      { start: 13, end: 21, camera: 'orbit_attacker', attackerPose: 'levitate_dominion', defenderPose: 'lifted_air', fov: 60, shake: 0.7, fxStage: 2, showDialogue: true, sfx: 'roar' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 68, slowMo: 0.55, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 49 — NEXUS (U1 · Cataclismo dos Seis Elementos · 32s · 75% fixo da vida máxima · Lv.1)
+  nexus: {
+    studentId: 'nexus',
+    characterName: 'Nexus',
+    title: 'Cataclismo dos Seis Elementos',
+    description:
+      'Nexus estilhaça a arena transportando o duelo ao Planeta Primordial, aprisiona o rival entre seis montanhas cristalinas, raízes negras, tsunami abissal, tornado, seis relâmpagos violetas e magma em fusão — detonando todos os seis elementos em cataclismo absoluto (75% da vida máxima).',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#a855f7',
+    secondaryColor: '#f59e0b',
+    accentColor: '#ffffff',
+    skyHex: '#070512',
+    dialogue: 'Contemple o verdadeiro poder da natureza.',
+    dialogueStart: 0.6,
+    dialogueEnd: 3.1,
+    impactTime: 27.8,
+    visualKey: 'nexus_convergencia_elementos',
+    phases: [
+      { start: 0, end: 6, camera: 'face_closeup', attackerPose: 'levitate_dominion', defenderPose: 'alert', fov: 44, shake: 0.35, fxStage: 0, showDialogue: true, sfx: 'start' },
+      { start: 6, end: 14, camera: 'orbit_attacker', attackerPose: 'hand_extend', defenderPose: 'trapped_ground', fov: 56, shake: 0.65, fxStage: 1, sfx: 'charge' },
+      { start: 14, end: 24, camera: 'sky_eclipse', attackerPose: 'shout_charge', defenderPose: 'barrage_hit', fov: 64, shake: 0.85, fxStage: 2, sfx: 'roar' },
+      { start: 24, end: 30, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 72, slowMo: 0.42, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 30, end: 32, camera: 'face_closeup', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 42, fxStage: 4 },
     ],
   },
 };

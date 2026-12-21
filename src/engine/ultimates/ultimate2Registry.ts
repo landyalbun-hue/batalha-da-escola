@@ -9,17 +9,48 @@ import type {
 export const ULTIMATE_2_DAMAGE_RATIO = 0.35;
 export const ULTIMATE_2_DEFAULT_DURATION = 22;
 export const ULTIMATE_2_SPECIAL_DURATION = 30;
+export const ULTIMATE_2_PRIMORDIAL_DURATION = 32;
 export const ULTIMATE_2_USES_PER_BATTLE = 1;
 
 /**
- * Luke (#31) and Malakor (#35, main villain) have special 30-second Ultimate 2 cinematics.
- * All other characters have exact 22-second Ultimate 2 cinematics.
+ * - All 7 Primordial Demons (Gorath, Ignar, Zephyros, Thalass, Raikron, Sylvar, Nexus): 32s Ultimate 2.
+ * - Luke (#31) and Malakor (#35, main villain): 30s Ultimate 2.
+ * - All other characters: exact 22-second Ultimate 2 cinematics.
  */
 export function getUltimate2Duration(studentId: string): number {
+  if (
+    studentId === 'gorath' ||
+    studentId === 'ignar' ||
+    studentId === 'zephyros' ||
+    studentId === 'thalass' ||
+    studentId === 'raikron' ||
+    studentId === 'sylvar' ||
+    studentId === 'nexus'
+  ) {
+    return ULTIMATE_2_PRIMORDIAL_DURATION;
+  }
   if (studentId === 'luke' || studentId === 'vilao_mahoraga') {
     return ULTIMATE_2_SPECIAL_DURATION;
   }
   return ULTIMATE_2_DEFAULT_DURATION;
+}
+
+/**
+ * Exact fixed Ultimate 2 Max-HP damage ratio per character (zero level scaling):
+ * - Gorath / Ignar / Thalass / Sylvar: 50%
+ * - Zephyros: 45%
+ * - Raikron: 55%
+ * - Nexus: 90%
+ * - All other characters: 35%
+ */
+export function getUltimate2DamageRatio(studentId: string): number {
+  if (studentId === 'gorath' || studentId === 'ignar' || studentId === 'thalass' || studentId === 'sylvar') {
+    return 0.5;
+  }
+  if (studentId === 'zephyros') return 0.45;
+  if (studentId === 'raikron') return 0.55;
+  if (studentId === 'nexus') return 0.9;
+  return ULTIMATE_2_DAMAGE_RATIO;
 }
 
 /**
@@ -1705,6 +1736,200 @@ export const ULTIMATE_2_CATALOG: Record<string, UltimateDefinition> = {
       p4Atk: 'levitate_dominion',
       p5Atk: 'ground_slam',
     }),
+  },
+
+  // 43 — GORATH U2 (32s · 50% fixo da vida máxima · Lv.1)
+  gorath: {
+    studentId: 'gorath',
+    characterName: 'Gorath',
+    title: 'Punho do Núcleo Terrestre',
+    description:
+      'Gorath rasga a crosta até o manto planetário, reveste seu punho titânico de rocha fundida e magma solar, e desfere um golpe sísmico capaz de rachar continentes causando exatamente 50% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#ea580c',
+    secondaryColor: '#92400e',
+    accentColor: '#fef08a',
+    skyHex: '#190b05',
+    dialogue: 'Conheça o verdadeiro peso da terra.',
+    dialogueStart: 15.5,
+    dialogueEnd: 19.2,
+    impactTime: 22.4,
+    visualKey: 'u2_gorath_punho_nucleo',
+    phases: [
+      { start: 0, end: 6, camera: 'low_hero', attackerPose: 'shout_charge', defenderPose: 'alert', fov: 46, shake: 0.45, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 14, camera: 'orbit_attacker', attackerPose: 'ground_slam', defenderPose: 'trapped_ground', fov: 56, shake: 0.7, fxStage: 1, sfx: 'roar' },
+      { start: 14, end: 21, camera: 'face_closeup', attackerPose: 'shout_charge', defenderPose: 'lifted_air', fov: 50, shake: 0.8, fxStage: 2, showDialogue: true, sfx: 'charge' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 72, slowMo: 0.45, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 44 — IGNAR U2 (32s · 50% fixo da vida máxima · Lv.1)
+  ignar: {
+    studentId: 'ignar',
+    characterName: 'Ignar',
+    title: 'Sol da Extinção',
+    description:
+      'Ignar condensa toda a fúria vulcânica da atmosfera em uma estrela artificial incandescente nos céus e a arremessa sobre o adversário em uma supernova terrestre causando exatamente 50% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#f97316',
+    secondaryColor: '#b91c1c',
+    accentColor: '#fffbeb',
+    skyHex: '#210703',
+    dialogue: 'Até o sol pode ser uma arma.',
+    dialogueStart: 15.5,
+    dialogueEnd: 19.2,
+    impactTime: 22.8,
+    visualKey: 'u2_ignar_sol_extincao',
+    phases: [
+      { start: 0, end: 6, camera: 'aerial_rise', attackerPose: 'levitate_dominion', defenderPose: 'alert', fov: 48, shake: 0.45, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 14, camera: 'sky_eclipse', attackerPose: 'shout_charge', defenderPose: 'trapped_ground', fov: 62, shake: 0.7, fxStage: 1, sfx: 'charge' },
+      { start: 14, end: 21, camera: 'face_closeup', attackerPose: 'hand_extend', defenderPose: 'frozen_still', fov: 50, shake: 0.8, fxStage: 2, showDialogue: true, sfx: 'roar' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 74, slowMo: 0.45, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'smirk', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 45 — ZEPHYROS U2 (32s · 45% fixo da vida máxima · Lv.1)
+  zephyros: {
+    studentId: 'zephyros',
+    characterName: 'Zephyros',
+    title: 'Julgamento Atmosférico',
+    description:
+      'Zephyros eleva o adversário até a estratosfera, comprime uma coluna atmosférica gigantesca acima dele e o esmaga de volta ao solo em queda supersônica causando exatamente 45% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#0ea5e9',
+    secondaryColor: '#e0f2fe',
+    accentColor: '#ffffff',
+    skyHex: '#061524',
+    dialogue: 'O próprio céu irá esmagá-lo.',
+    dialogueStart: 15.5,
+    dialogueEnd: 19.2,
+    impactTime: 22.8,
+    visualKey: 'u2_zephyros_julgamento_atmosferico',
+    phases: [
+      { start: 0, end: 6, camera: 'aerial_rise', attackerPose: 'levitate_dominion', defenderPose: 'lifted_air', fov: 52, shake: 0.4, fxStage: 0, sfx: 'whoosh' },
+      { start: 6, end: 14, camera: 'planet_space', attackerPose: 'hand_extend', defenderPose: 'lifted_air', fov: 62, shake: 0.65, fxStage: 1, sfx: 'charge' },
+      { start: 14, end: 21, camera: 'face_closeup', attackerPose: 'sky_dive', defenderPose: 'barrage_hit', fov: 52, shake: 0.8, fxStage: 2, showDialogue: true, sfx: 'rush' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 72, slowMo: 0.45, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 46 — THALASS U2 (32s · 50% fixo da vida máxima · Lv.1)
+  thalass: {
+    studentId: 'thalass',
+    characterName: 'Thalass',
+    title: 'Pressão das Profundezas',
+    description:
+      'Thalass arrasta o inimigo para uma fossa abissal esmagadora a quilômetros de profundidade, submetendo-o a uma implosão hidrostática absoluta causando exatamente 50% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#0369a1',
+    secondaryColor: '#082f49',
+    accentColor: '#38bdf8',
+    skyHex: '#020b14',
+    dialogue: 'Nas profundezas onde a luz morre, nada sobrevive à pressão.',
+    dialogueStart: 15.0,
+    dialogueEnd: 19.2,
+    impactTime: 22.8,
+    visualKey: 'u2_thalass_pressao_profundezas',
+    phases: [
+      { start: 0, end: 6, camera: 'low_hero', attackerPose: 'hand_extend', defenderPose: 'trapped_ground', fov: 46, shake: 0.4, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 14, camera: 'orbit_defender', attackerPose: 'levitate_dominion', defenderPose: 'frozen_still', fov: 56, shake: 0.65, fxStage: 1, sfx: 'charge' },
+      { start: 14, end: 21, camera: 'defender_pov', attackerPose: 'hand_extend', defenderPose: 'barrage_hit', fov: 62, shake: 0.8, fxStage: 2, showDialogue: true, sfx: 'roar' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 70, slowMo: 0.45, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 47 — RAIKRON U2 (32s · 55% fixo da vida máxima · Lv.1)
+  raikron: {
+    studentId: 'raikron',
+    characterName: 'Raikron',
+    title: 'Dragão Celestial de Plasma',
+    description:
+      'Raikron rasga a ionosfera e manifesta um dragão celestial de plasma violeta de 90 metros que serpenteia pelos céus e dispara um feixe termonuclear elétrico causando exatamente 55% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#8b5cf6',
+    secondaryColor: '#06b6d4',
+    accentColor: '#ffffff',
+    skyHex: '#090517',
+    dialogue: 'Ergam-se os céus de plasma — aniquilação instantânea!',
+    dialogueStart: 15.0,
+    dialogueEnd: 19.2,
+    impactTime: 22.8,
+    visualKey: 'u2_raikron_dragao_plasma',
+    phases: [
+      { start: 0, end: 6, camera: 'sky_eclipse', attackerPose: 'levitate_dominion', defenderPose: 'alert', fov: 50, shake: 0.45, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 14, camera: 'orbit_attacker', attackerPose: 'shout_charge', defenderPose: 'trapped_ground', fov: 62, shake: 0.7, fxStage: 1, sfx: 'roar' },
+      { start: 14, end: 21, camera: 'sky_eclipse', attackerPose: 'hand_extend', defenderPose: 'barrage_hit', fov: 66, shake: 0.85, fxStage: 2, showDialogue: true, sfx: 'charge' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 74, slowMo: 0.45, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 48 — SYLVAR U2 (32s · 50% fixo da vida máxima · Lv.1)
+  sylvar: {
+    studentId: 'sylvar',
+    characterName: 'Sylvar',
+    title: 'Flor do Apocalipse',
+    description:
+      'A flor carmesim no ombro de Sylvar desabrocha em escala titânica, ergue uma flor ancestral colossal sobre o campo e libera uma onda solar de energia natural pura causando exatamente 50% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#dc2626',
+    secondaryColor: '#16a34a',
+    accentColor: '#fef08a',
+    skyHex: '#0e0a0b',
+    dialogue: 'A natureza sempre recupera aquilo que lhe pertence.',
+    dialogueStart: 15.0,
+    dialogueEnd: 19.2,
+    impactTime: 22.4,
+    visualKey: 'u2_sylvar_flor_apocalipse',
+    phases: [
+      { start: 0, end: 6, camera: 'face_closeup', attackerPose: 'calm_focus', defenderPose: 'alert', fov: 42, shake: 0.35, fxStage: 0, sfx: 'start' },
+      { start: 6, end: 14, camera: 'low_hero', attackerPose: 'levitate_dominion', defenderPose: 'trapped_ground', fov: 58, shake: 0.65, fxStage: 1, sfx: 'charge' },
+      { start: 14, end: 21, camera: 'sky_eclipse', attackerPose: 'hand_extend', defenderPose: 'lifted_air', fov: 64, shake: 0.8, fxStage: 2, showDialogue: true, sfx: 'roar' },
+      { start: 21, end: 27, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 72, slowMo: 0.45, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 27, end: 32, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 44, fxStage: 4 },
+    ],
+  },
+
+  // 49 — NEXUS U2 (Gênese da Extinção · 32s · 90% fixo da vida máxima · Lv.1)
+  nexus: {
+    studentId: 'nexus',
+    characterName: 'Nexus',
+    title: 'Gênese da Extinção',
+    description:
+      'Na Dimensão do Fim da Criação, Nexus invoca os Seis Demônios Primordiais em escala colossal de 40 metros, absorve suas essências no núcleo hexagonal, forja uma Lança Elemental de 80 metros e a arremessa atravessando continentes flutuantes — aniquilando exatamente 90% da vida máxima.',
+    unlockLevel: 1,
+    durationSec: 32,
+    primaryColor: '#c084fc',
+    secondaryColor: '#f59e0b',
+    accentColor: '#ffffff',
+    skyHex: '#04020a',
+    dialogue: 'Eu sou o fim de todas as coisas.',
+    dialogueStart: 20.4,
+    dialogueEnd: 23.1,
+    dialogues: [
+      { start: 0.4, end: 2.9, speaker: 'Nexus', text: 'Seis existências. Uma vontade.' },
+      { start: 20.4, end: 23.1, speaker: 'Nexus', text: 'Eu sou o fim de todas as coisas.' },
+      { start: 30.2, end: 31.9, speaker: 'Nexus', text: 'Insignificante.' },
+    ],
+    impactTime: 27.5,
+    visualKey: 'u2_nexus_genese_apocalipse',
+    phases: [
+      { start: 0, end: 6, camera: 'face_closeup', attackerPose: 'levitate_dominion', defenderPose: 'alert', fov: 46, shake: 0.4, fxStage: 0, showDialogue: true, sfx: 'start' },
+      { start: 6, end: 15, camera: 'planet_space', attackerPose: 'hand_extend', defenderPose: 'frozen_still', fov: 64, shake: 0.72, fxStage: 1, sfx: 'roar' },
+      { start: 15, end: 23, camera: 'sky_eclipse', attackerPose: 'shout_charge', defenderPose: 'lifted_air', fov: 56, shake: 0.88, fxStage: 2, showDialogue: true, sfx: 'charge' },
+      { start: 23, end: 30, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 74, slowMo: 0.4, shake: 1.0, fxStage: 3, triggerImpact: true, sfx: 'impact' },
+      { start: 30, end: 32, camera: 'face_closeup', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 42, fxStage: 4, showDialogue: true },
+    ],
   },
 };
 

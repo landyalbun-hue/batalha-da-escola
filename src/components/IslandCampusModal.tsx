@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowUp,
   BatteryCharging,
   BookOpen,
   ChevronDown,
@@ -46,6 +45,7 @@ import {
   CampusExplorerEngine,
   CampusFrameSnapshot,
   CampusViewMode,
+  MaxFpsOption,
   NearbyInteraction,
 } from '../engine/campusExplorerEngine';
 import { soundSynth } from '../engine/soundSynth';
@@ -80,7 +80,9 @@ import {
   buildDailyConversationScene,
   buildGiftReactionScene,
   buildPostDuelReactionScene,
+  buildVxClarkPatioScene,
 } from '../story/dialogueGenerator';
+import { resolveVnPortrait } from '../story/portraitManager';
 import {
   buildRomanceChapterScene,
   buildRomanticDateScene,
@@ -97,6 +99,7 @@ import {
   FullCampusMapModal,
   LibraryBooksModal,
 } from './story/CampusMapAndHud';
+import type { PrimordialStoryEvent } from '../engine/primordialDemonsData';
 
 interface IslandCampusModalProps {
   students: StudentRecord[];
@@ -110,6 +113,7 @@ interface IslandCampusModalProps {
   onAdvanceGameDay: () => void;
   onStartCampusDuel: (opponentId: string, arenaId: ArenaId, request?: StoryDuelRequest) => void;
   onRewardPedro: (xp: number, powerXp: number, focusStat: keyof StudentAttributes) => void;
+  onOpenNexusFusionCinematic?: () => void;
 }
 
 interface FloatingStickVisual {
@@ -132,6 +136,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   onAdvanceGameDay,
   onStartCampusDuel,
   onRewardPedro,
+  onOpenNexusFusionCinematic,
 }) => {
   const customHero = useMemo(
     () => students.find((s) => s.id === CUSTOM_HERO_ID || s.isCustom) || null,
@@ -158,11 +163,11 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     loadStoryRpgState(students, activeProtagonist.id, gameDay),
   );
 
-  // Active UI surface: 'hub' (Black & Gold RPG Menu) vs '3d' (Live 3D Island & Campus Explorer)
-  const [surfaceMode, setSurfaceMode] = useState<'hub' | '3d'>('hub');
+  // Active UI surface: defaults directly to '3d' (Tag Force 2.5D Isometric Exploration) with 1-tap Menu -> 'hub'
+  const [surfaceMode, setSurfaceMode] = useState<'hub' | '3d'>('3d');
   const [activeHubTab, setActiveHubTab] = useState<StoryHubTab>('mapa');
 
-  // 3D Campus Explorer state (All 20 Explorable Nexus Zones!)
+  // 2.5D Isometric Campus Explorer state (All 20 Explorable Nexus Zones!)
   const [viewMode, setViewMode] = useState<CampusViewMode>('explore');
   const [activeZoneId, setActiveZoneId] = useState<NexusZoneId>(
     () => (rpgState.currentNexusZoneId as NexusZoneId) || 'patio_central',
@@ -174,6 +179,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const [graphicsPreset, setGraphicsPreset] = useState<CampusGraphicsPreset>(
     () => rpgState.graphicsPreset || 'alto',
   );
+  const [maxFps, setMaxFps] = useState<MaxFpsOption>(() => rpgState.maxFps || 60);
+  const [sprintLocked, setSprintLocked] = useState<boolean>(false);
   const [ambientEnabled, setAmbientEnabled] = useState<boolean>(true);
   const [guidedZoneId, setGuidedZoneId] = useState<NexusZoneId | null>(null);
   const [fullMapOpen, setFullMapOpen] = useState<boolean>(false);
@@ -181,7 +188,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const [libraryModalCategory, setLibraryModalCategory] = useState<string | null>(null);
   const [clockRunning, setClockRunning] = useState<boolean>(false);
   const [mapDrawerOpen, setMapDrawerOpen] = useState<boolean>(false);
-  const [exploreBarCollapsed, setExploreBarCollapsed] = useState<boolean>(false);
+  const [exploreBarCollapsed, setExploreBarCollapsed] = useState<boolean>(true);
   const [controlMode, setControlMode] = useState<'drag' | 'dpad'>('drag');
   const [stickVisual, setStickVisual] = useState<FloatingStickVisual | null>(null);
 
@@ -534,14 +541,34 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     [activeProtagonist.id, onAdvanceGameDay, onRewardPedro, students],
   );
 
+  // Save exact 2.5D exploration coordinates before transitioning to 3D Combat so return restores exact spot!
+  const launchCombatPreservingExploration = useCallback(
+    (opponentId: string, arenaId: ArenaId, request?: StoryDuelRequest) => {
+      const snap = engineRef.current?.getExplorationSnapshot();
+      if (snap) {
+        setRpgState((prev) => {
+          const updated: StoryRpgSaveState = {
+            ...prev,
+            currentNexusZoneId: snap.zoneId,
+            savedExplorationPos: snap,
+          };
+          saveStoryRpgState(updated);
+          return updated;
+        });
+      }
+      onStartCampusDuel(opponentId, arenaId, request);
+    },
+    [onStartCampusDuel],
+  );
+
   const handleFinishVnScene = useCallback(() => {
     setActiveVnScene(null);
     if (pendingDuelAfterVn) {
       const duel = pendingDuelAfterVn;
       setPendingDuelAfterVn(null);
-      onStartCampusDuel(duel.opponentId, duel.arenaId, duel);
+      launchCombatPreservingExploration(duel.opponentId, duel.arenaId, duel);
     }
-  }, [onStartCampusDuel, pendingDuelAfterVn]);
+  }, [launchCombatPreservingExploration, pendingDuelAfterVn]);
 
   const startConversationWithNpc = useCallback(
     (targetId: string) => {
@@ -796,7 +823,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       }
       if (m.requiresDuelOpponentId) {
         const spot = getIslandSpot(m.spotId);
-        onStartCampusDuel(m.requiresDuelOpponentId, spot.duelArenaId, {
+        launchCombatPreservingExploration(m.requiresDuelOpponentId, spot.duelArenaId, {
           opponentId: m.requiresDuelOpponentId,
           arenaId: spot.duelArenaId,
           context: 'mission',
@@ -857,7 +884,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       showToast(`Missão "${m.title}" concluída! (+${m.rewardCredits} Cr · +${m.rewardXp} XP)`);
       soundSynth.playClick();
     },
-    [activeProtagonist.id, onAdvanceGameDay, onRewardPedro, onStartCampusDuel, rpgState.energy, showToast, students],
+    [activeProtagonist.id, launchCombatPreservingExploration, onAdvanceGameDay, onRewardPedro, rpgState.energy, showToast, students],
   );
 
   const handleStartRomanceChapter = useCallback(
@@ -1051,7 +1078,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     (match: StoryTournamentMatch) => {
       if (!match.p1Id || !match.p2Id || !rpgState.activeTournament) return;
       const opponentId = match.p1Id === activeProtagonist.id ? match.p2Id : match.p1Id;
-      onStartCampusDuel(opponentId, 'grand_tournament', {
+      launchCombatPreservingExploration(opponentId, 'grand_tournament', {
         opponentId,
         arenaId: 'grand_tournament',
         context: 'tournament',
@@ -1059,7 +1086,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         tournamentMatchId: match.id,
       });
     },
-    [activeProtagonist.id, onStartCampusDuel, rpgState.activeTournament],
+    [activeProtagonist.id, launchCombatPreservingExploration, rpgState.activeTournament],
   );
 
   const handleResetStorySave = useCallback(() => {
@@ -1212,7 +1239,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           (placementsByZone[activeZoneId] || [])[0]?.student ||
           students.find((s) => s.id !== activeProtagonist.id) ||
           students[1];
-        onStartCampusDuel(opp.id, activeMeta.duelArenaId, {
+        launchCombatPreservingExploration(opp.id, activeMeta.duelArenaId, {
           opponentId: opp.id,
           arenaId: activeMeta.duelArenaId,
           context: 'spar',
@@ -1225,8 +1252,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       activeZoneId,
       enterExploreZone,
       handleSleepNextDay,
+      launchCombatPreservingExploration,
       onRewardPedro,
-      onStartCampusDuel,
       placementsByZone,
       protagonistPower.name,
       protagonistShortName,
@@ -1254,7 +1281,17 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     engine.setLandscapeForced(isLandscapeForced);
     engine.setWeather(weather);
     engine.setGraphicsPreset(graphicsPreset);
+    engine.setMaxFps(maxFps);
     engine.setAmbientAudioEnabled(ambientEnabled);
+    if (rpgState.savedExplorationPos) {
+      engine.queueRestorePosition({
+        zoneId: rpgState.savedExplorationPos.zoneId as NexusZoneId,
+        x: rpgState.savedExplorationPos.x,
+        y: rpgState.savedExplorationPos.y,
+        z: rpgState.savedExplorationPos.z,
+        yaw: rpgState.savedExplorationPos.yaw,
+      });
+    }
     engine.setViewAndZone(viewMode, activeZoneId);
     engineRef.current = engine;
     return () => {
@@ -1281,6 +1318,11 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     engineRef.current?.setGraphicsPreset(graphicsPreset);
     setRpgState((prev) => (prev.graphicsPreset === graphicsPreset ? prev : { ...prev, graphicsPreset }));
   }, [graphicsPreset]);
+
+  useEffect(() => {
+    engineRef.current?.setMaxFps(maxFps);
+    setRpgState((prev) => (prev.maxFps === maxFps ? prev : { ...prev, maxFps }));
+  }, [maxFps]);
 
   useEffect(() => {
     engineRef.current?.setAmbientAudioEnabled(ambientEnabled);
@@ -1339,7 +1381,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     const clampedDist = Math.min(maxR, dist);
     const normX = dist > 2 ? (rawDx / dist) * (clampedDist / maxR) : 0;
     const normY = dist > 2 ? (rawDy / dist) * (clampedDist / maxR) : 0;
-    const sprinting = clampedDist / maxR > 0.76;
+    const sprinting = sprintLocked || clampedDist / maxR > 0.78;
     engineRef.current?.setTouchMoveVector(normX, normY, sprinting);
     setStickVisual({ originX: st.originX, originY: st.originY, dx: normX * maxR, dy: normY * maxR, sprinting });
   };
@@ -1357,7 +1399,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     dayPeriod === 'manha' ? Sunrise : dayPeriod === 'tarde' ? Sun : dayPeriod === 'entardecer' ? Sunset : Moon;
 
   const setTouchDir = (dx: number, dz: number) => {
-    engineRef.current?.setTouchMoveVector(dx, dz, false);
+    engineRef.current?.setTouchMoveVector(dx, dz, sprintLocked && (dx !== 0 || dz !== 0));
   };
 
   const selectedZoneMeta = useMemo(() => getNexusZone(selectedZoneId), [selectedZoneId]);
@@ -1429,22 +1471,37 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             </button>
           </div>
 
-          {customHero && (
-            <div className="flex items-center border border-amber-500/35 bg-[#101118]">
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeStoryProtagonist('pedro_azevedo');
-                  showToast('Protagonista: Pedro L');
-                }}
-                className={`px-2 py-1 text-[10px] font-bold whitespace-nowrap ${
-                  activeProtagonist.id === 'pedro_azevedo'
-                    ? 'bg-amber-400 text-black'
-                    : 'text-slate-300'
-                }`}
-              >
-                Pedro L
-              </button>
+          {/* Quick Protagonist Selector: VX (Official Chibi 2.5D), Pedro L, and Custom Hero */}
+          <div className="flex items-center border border-amber-500/35 bg-[#101422]">
+            <button
+              type="button"
+              onClick={() => {
+                onChangeStoryProtagonist('vx');
+                showToast('Protagonista 2.5D: VX (Jonathan)');
+              }}
+              className={`px-2 py-1 text-[10px] font-extrabold whitespace-nowrap ${
+                activeProtagonist.id === 'vx'
+                  ? 'bg-rose-500 text-white'
+                  : 'text-rose-200 hover:text-white'
+              }`}
+            >
+              VX
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onChangeStoryProtagonist('pedro_azevedo');
+                showToast('Protagonista: Pedro L');
+              }}
+              className={`px-2 py-1 text-[10px] font-bold whitespace-nowrap ${
+                activeProtagonist.id === 'pedro_azevedo'
+                  ? 'bg-amber-400 text-black'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Pedro L
+            </button>
+            {customHero && (
               <button
                 type="button"
                 onClick={() => {
@@ -1454,13 +1511,13 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 className={`max-w-[90px] truncate px-2 py-1 text-[10px] font-bold whitespace-nowrap ${
                   activeProtagonist.id === customHero.id
                     ? 'bg-emerald-400 text-black'
-                    : 'text-emerald-200'
+                    : 'text-emerald-200 hover:text-white'
                 }`}
               >
                 {customHero.name}
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Center: Live RPG Summary (Day, Clock, Rank, Level, Energy, Credits, Tournament) */}
@@ -1600,7 +1657,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 onConsumeItem={handleConsumeItem}
                 onAcceptMission={handleAcceptMission}
                 onExecuteMission={handleExecuteMission}
-                onStartStoryDuel={(req) => onStartCampusDuel(req.opponentId, req.arenaId, req)}
+                onStartStoryDuel={(req) => launchCombatPreservingExploration(req.opponentId, req.arenaId, req)}
                 onUnlockTechnique={handleUnlockTechnique}
                 onRegisterTournament={handleRegisterTournament}
                 onLaunchTournamentNow={handleLaunchTournamentNow}
@@ -1608,6 +1665,53 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 onFightTournamentMatch3D={handleFightStoryTournamentMatch3D}
                 onSleepNextDay={handleSleepNextDay}
                 onResetStorySave={handleResetStorySave}
+                onOpenNexusFusionCinematic={onOpenNexusFusionCinematic}
+                onPlayPrimordialEvent={(ev: PrimordialStoryEvent) => {
+                  const vnLines = ev.lines.map((line, idx) => ({
+                    speakerId: line.speakerId,
+                    speakerName: line.speakerName,
+                    expression: line.expression,
+                    text: line.text,
+                    choices:
+                      idx === ev.lines.length - 1
+                        ? [
+                            {
+                              id: 'fight_boss',
+                              label: `Enfrentar ${ev.demonId === 'nexus' ? 'Nexus (Chefe Absoluto)' : ev.lines[ev.lines.length - 1].speakerName} em 3D`,
+                              hint: `Arena: ${ev.locationLabel}`,
+                              effect: {
+                                startDuel: {
+                                  opponentId: ev.demonId,
+                                  arenaId: ev.arenaId,
+                                  context: 'mission' as const,
+                                  label: ev.title,
+                                },
+                                logOutcome: `Confronto iniciado contra ${ev.title}.`,
+                              },
+                            },
+                            {
+                              id: 'retreat_study',
+                              label: 'Recuar e registrar dados na Biblioteca',
+                              hint: '+45 XP tático',
+                              effect: {
+                                xpGain: 45,
+                                knowledgeCategory: 'outrosPoderes' as const,
+                                knowledgeGain: 4,
+                                logOutcome: `Dados registrados sobre ${ev.title}.`,
+                              },
+                            },
+                          ]
+                        : undefined,
+                  }));
+                  const scene: VnScene = {
+                    id: `vn_${ev.id}_${Date.now()}`,
+                    title: ev.title,
+                    spotId: rpgState.currentSpotId,
+                    primaryCharacterId: ev.demonId,
+                    lines: vnLines,
+                  };
+                  setActiveVnScene(scene);
+                }}
               />
             </div>
           </main>
@@ -1617,20 +1721,26 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       {/* 3D CAMPUS EXPLORATION & AERIAL ISLAND MODE */}
       {surfaceMode === '3d' && !activeVnScene && (
         <>
-          {/* FLOATING TOUCH-DRAG ANALOG JOYSTICK ZONE */}
+          {/* FLOATING TOUCH-DRAG ANALOG JOYSTICK ZONE (Left Half — Tag Force Mobile Control) */}
           {viewMode === 'explore' && controlMode === 'drag' && (
             <div
               onPointerDown={handleDragPadDown}
               onPointerMove={handleDragPadMove}
               onPointerUp={handleDragPadUp}
               onPointerCancel={handleDragPadUp}
-              className="absolute top-11 bottom-10 left-0 z-10 w-[52%] touch-none"
-              aria-label="Área de arrastar para mover protagonista"
+              className="absolute top-11 bottom-10 left-0 z-10 w-[50%] touch-none"
+              aria-label="Analógico virtual 8 direções"
             >
               {!stickVisual && (
-                <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1 border border-amber-500/40 bg-[#090a10]/80 px-2 py-1 text-[10px] text-amber-100">
-                  <Hand className="h-3 w-3 text-amber-300" />
-                  <span>Arraste aqui para andar</span>
+                <div className="pointer-events-none absolute bottom-6 left-4 flex flex-col items-center gap-1">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-amber-400/50 bg-[#08101c]/55 shadow-lg">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full border border-amber-300/80 bg-amber-500/40">
+                      <Hand className="h-4 w-4 text-amber-100" />
+                    </div>
+                  </div>
+                  <span className="border border-amber-500/40 bg-[#080d18]/85 px-1.5 py-0.5 text-[9px] font-bold text-amber-100">
+                    Mover (8 Dir.)
+                  </span>
                 </div>
               )}
             </div>
@@ -1643,39 +1753,87 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 top: `${stickVisual.originY}px`,
                 transform: 'translate(-50%, -50%)',
               }}
-              className="pointer-events-none absolute z-20 flex h-24 w-24 items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#0a0b12]/50"
+              className="pointer-events-none absolute z-20 flex h-24 w-24 items-center justify-center rounded-full border-2 border-amber-400/85 bg-[#08101c]/55"
             >
               <div
                 style={{ transform: `translate(${stickVisual.dx}px, ${stickVisual.dy}px)` }}
                 className={`h-10 w-10 rounded-full border-2 shadow-lg ${
                   stickVisual.sprinting
-                    ? 'border-amber-100 bg-amber-400/95'
-                    : 'border-amber-200 bg-amber-500/80'
+                    ? 'border-amber-100 bg-rose-500/95'
+                    : 'border-amber-200 bg-amber-400/90'
                 }`}
               />
             </div>
           )}
 
-          {/* TOP-LEFT ANDROID GRAPHICS, WEATHER, AUDIO & CAMERA CONTROLS */}
+          {/* TOP-LEFT TAG FORCE LOCATION PLATE, PROTAGONIST PORTRAIT CARD & ANDROID SETTINGS */}
           {viewMode === 'explore' && (
-            <div className="pointer-events-none absolute top-13 left-2.5 z-30 flex items-center gap-1.5">
-              <CampusSettingsPopover
-                open={settingsOpen}
-                weather={weather}
-                graphicsPreset={graphicsPreset}
-                ambientEnabled={ambientEnabled}
-                onToggleOpen={() => setSettingsOpen((v) => !v)}
-                onChangeWeather={(w) => {
-                  setWeather(w);
-                  showToast(`Clima alterado: ${w.toUpperCase()}`);
-                }}
-                onChangeGraphics={(p) => {
-                  setGraphicsPreset(p);
-                  showToast(`Gráficos Android: ${p.toUpperCase()}`);
-                }}
-                onToggleAmbient={() => setAmbientEnabled((v) => !v)}
-                onZoomCamera={(delta) => engineRef.current?.adjustCameraDistance(delta)}
-              />
+            <div className="pointer-events-none absolute top-13 left-2.5 z-30 flex flex-col items-start gap-1.5">
+              {/* Tag Force Location & Protagonist Status Card */}
+              <div className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400/75 bg-[#08101c]/92 pr-2.5 shadow-xl">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden border-r border-amber-500/45 bg-[#101a2e]">
+                  <img
+                    src={resolveVnPortrait(activeProtagonist, 'confiante').imageUrl}
+                    alt={activeProtagonist.name}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div className="py-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-display text-xs font-extrabold text-amber-200">
+                      {activeZoneMeta.shortName}
+                    </span>
+                    <span className="font-mono-num text-[9px] font-bold text-emerald-300">
+                      Nv.{activeProtagonist.level}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-slate-300">
+                    <span className="font-semibold text-white">{protagonistShortName}</span>
+                    <span className="text-slate-500">·</span>
+                    <span className="font-mono-num text-emerald-300">EN {rpgState.energy}%</span>
+                    <span className="text-slate-500">·</span>
+                    <span className="font-mono-num text-amber-300">Rank {rpgState.academicRank}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <CampusSettingsPopover
+                  open={settingsOpen}
+                  weather={weather}
+                  graphicsPreset={graphicsPreset}
+                  maxFps={maxFps}
+                  ambientEnabled={ambientEnabled}
+                  onToggleOpen={() => setSettingsOpen((v) => !v)}
+                  onChangeWeather={(w) => {
+                    setWeather(w);
+                    showToast(`Clima alterado: ${w.toUpperCase()}`);
+                  }}
+                  onChangeGraphics={(p) => {
+                    setGraphicsPreset(p);
+                    showToast(`Gráficos Android: ${p.toUpperCase()}`);
+                  }}
+                  onChangeMaxFps={(fps) => {
+                    setMaxFps(fps);
+                    showToast(`Limite de FPS: ${fps} FPS`);
+                  }}
+                  onToggleAmbient={() => setAmbientEnabled((v) => !v)}
+                  onZoomCamera={(delta) => engineRef.current?.adjustCameraDistance(delta)}
+                />
+                {activeZoneId === 'patio_central' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeProtagonist.id !== 'vx') onChangeStoryProtagonist('vx');
+                      setActiveVnScene(buildVxClarkPatioScene('patio', rpgState.day, rpgState.minuteOfDay));
+                      soundSynth.playClick();
+                    }}
+                    className="pointer-events-auto border border-rose-400/70 bg-[#1a0d16]/94 px-2 py-1 text-[10px] font-extrabold text-rose-200 hover:bg-rose-500 hover:text-white whitespace-nowrap"
+                  >
+                    Cena: VX & Clark
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -1845,7 +2003,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                         type="button"
                         onClick={() => {
                           const opp = selectedZoneStudents[0]?.student || students[1];
-                          onStartCampusDuel(opp.id, selectedZoneMeta.duelArenaId, {
+                          launchCombatPreservingExploration(opp.id, selectedZoneMeta.duelArenaId, {
                             opponentId: opp.id,
                             arenaId: selectedZoneMeta.duelArenaId,
                             context: 'spar',
@@ -1864,15 +2022,15 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             </div>
           )}
 
-          {/* EXPLORE MODE PROXIMITY PROMPT, TOUCH JUMP BUTTON, OPTIONAL D-PAD & BOTTOM BAR */}
+          {/* RIGHT-SIDE TAG FORCE MOBILE ACTION CLUSTER (Interagir, Correr, Mapa, Menu) */}
           {viewMode === 'explore' && (
             <>
-              <div className="pointer-events-none absolute right-3 bottom-14 z-20 flex flex-col items-end gap-2">
+              <div className="pointer-events-none absolute right-3 bottom-12 z-20 flex flex-col items-end gap-2">
                 {snapshot.nearest && (
                   <button
                     type="button"
                     onClick={() => executeInteraction(snapshot.nearest)}
-                    className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400 bg-[#090a10]/95 px-3 py-1.5 text-left shadow-2xl hover:bg-[#1a1509]"
+                    className="pointer-events-auto flex items-center gap-2 border-2 border-amber-300 bg-[#08101c]/96 px-3 py-1.5 text-left shadow-2xl hover:bg-[#19160a]"
                   >
                     <span className="bg-amber-400 px-1.5 py-0.5 font-mono-num text-[11px] font-extrabold text-black">
                       E
@@ -1881,26 +2039,79 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                       <div className="font-display text-xs font-bold text-amber-200 whitespace-nowrap">
                         {snapshot.nearest.label}
                       </div>
-                      <div className="max-w-[200px] truncate text-[10px] text-slate-300">
+                      <div className="max-w-[190px] truncate text-[10px] text-slate-300">
                         {snapshot.nearest.sublabel}
                       </div>
                     </div>
                   </button>
                 )}
 
-                {/* Touch Jump Button (Space on Keyboard) */}
-                <button
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    engineRef.current?.triggerJump();
-                  }}
-                  className="pointer-events-auto flex h-11 w-11 flex-col items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#090a10]/90 text-amber-200 shadow-xl active:scale-95 active:bg-amber-500 active:text-black"
-                  title="Pular (Barra de Espaço)"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                  <span className="text-[8px] font-extrabold uppercase">Pular</span>
-                </button>
+                <div className="pointer-events-auto grid grid-cols-2 gap-2">
+                  {/* INTERAGIR (Primary Mobile Action Button) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (snapshot.nearest) {
+                        executeInteraction(snapshot.nearest);
+                      } else {
+                        showToast('Aproxime-se de um aluno ou portal para interagir.');
+                      }
+                    }}
+                    className={`flex h-12 min-w-[78px] flex-col items-center justify-center border-2 px-2 shadow-xl active:scale-95 ${
+                      snapshot.nearest
+                        ? 'border-amber-200 bg-amber-400 text-black'
+                        : 'border-amber-500/50 bg-[#08101c]/92 text-amber-100'
+                    }`}
+                  >
+                    <Hand className="h-4 w-4" />
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider">Interagir</span>
+                  </button>
+
+                  {/* CORRER (Toggle/Hold Sprint Button) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSprintLocked((v) => !v);
+                      soundSynth.playClick();
+                    }}
+                    className={`flex h-12 min-w-[78px] flex-col items-center justify-center border-2 px-2 shadow-xl active:scale-95 ${
+                      sprintLocked
+                        ? 'border-rose-300 bg-rose-500 text-white'
+                        : 'border-sky-400/55 bg-[#08101c]/92 text-sky-100'
+                    }`}
+                  >
+                    <FastForward className="h-4 w-4" />
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider">
+                      {sprintLocked ? 'Correndo' : 'Correr'}
+                    </span>
+                  </button>
+
+                  {/* MAPA (Illustrated Isometric General Academy Map) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFullMapOpen(true);
+                      soundSynth.playClick();
+                    }}
+                    className="flex h-11 min-w-[78px] flex-col items-center justify-center border border-amber-400/60 bg-[#08101c]/92 px-2 text-amber-200 shadow-lg active:scale-95"
+                  >
+                    <Compass className="h-3.5 w-3.5" />
+                    <span className="text-[9px] font-bold uppercase tracking-wider">Mapa</span>
+                  </button>
+
+                  {/* MENU (Opens Full Hub RPG Systems) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSurfaceMode('hub');
+                      soundSynth.playClick();
+                    }}
+                    className="flex h-11 min-w-[78px] flex-col items-center justify-center border border-amber-400/60 bg-[#08101c]/92 px-2 text-amber-200 shadow-lg active:scale-95"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span className="text-[9px] font-bold uppercase tracking-wider">Menu</span>
+                  </button>
+                </div>
               </div>
 
               {controlMode === 'dpad' && (
@@ -2038,7 +2249,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         </>
       )}
 
-      {/* FULL 20-LOCATION GENERAL MAP MODAL (FAST TRAVEL + WAYPOINT GUIDE + ARTWORK PREVIEWS) */}
+      {/* ILLUSTRATED ISOMETRIC GENERAL MAP MODAL (ALL 20 NEXUS LOCATIONS!) */}
       {fullMapOpen && (
         <FullCampusMapModal
           currentZoneId={activeZoneId}
@@ -2046,6 +2257,13 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           guidedZoneId={guidedZoneId}
           placements={placements}
           undergroundUnlocked={undergroundUnlocked}
+          activeMissionZones={rpgState.activeMissions
+            .filter((m) => m.status === 'ativa')
+            .map((m) => {
+              const def = STORY_MISSIONS.find((sm) => sm.id === m.missionId);
+              return def ? storySpotToNexusZone(def.spotId) : null;
+            })
+            .filter((z): z is NexusZoneId => Boolean(z))}
           onFastTravel={(zId) => enterExploreZone(zId)}
           onSetGuide={(zId) => {
             setGuidedZoneId(zId);

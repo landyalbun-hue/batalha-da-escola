@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Compass,
   Crown,
+  Flame,
   Gift,
   Heart,
   MapPin,
@@ -64,11 +65,17 @@ import {
   getRomanceRoute,
 } from '../../story/romanceRoutes';
 import { getStudentMeta, ROMANCE_ELIGIBLE_IDS } from '../../story/studentPersonalities';
+import {
+  PRIMORDIAL_DEMONS_META,
+  PRIMORDIAL_STORY_EVENTS,
+  type PrimordialStoryEvent,
+} from '../../engine/primordialDemonsData';
 
 export type StoryHubTab =
   | 'mapa'
   | 'aulas'
   | 'missoes'
+  | 'primordiais'
   | 'relacionamentos'
   | 'calendario'
   | 'perfil'
@@ -101,6 +108,8 @@ interface StoryModePanelsProps {
   onFightTournamentMatch3D: (match: StoryTournamentMatch) => void;
   onSleepNextDay: () => void;
   onResetStorySave: () => void;
+  onPlayPrimordialEvent?: (ev: PrimordialStoryEvent) => void;
+  onOpenNexusFusionCinematic?: () => void;
 }
 
 export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
@@ -128,6 +137,8 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
   onFightTournamentMatch3D,
   onSleepNextDay,
   onResetStorySave,
+  onPlayPrimordialEvent,
+  onOpenNexusFusionCinematic,
 }) => {
   const [spotFilter, setSpotFilter] = useState<'todos' | 'academia' | 'combate' | 'natureza' | 'cidade'>('todos');
   const [relFilter, setRelFilter] = useState<'todos' | 'romance' | 'amigos' | 'rivais'>('todos');
@@ -1241,6 +1252,137 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
     );
   }
 
+  // 8B. ARCO ESPECIAL — OS SEIS DEMÔNIOS PRIMORDIAIS & A ASCENSÃO DE NEXUS
+  if (activeTab === 'primordiais') {
+    return (
+      <div className="space-y-4">
+        <div className="border-2 border-amber-500/70 bg-gradient-to-r from-[#1a090d] via-[#170b21] to-[#1a0e06] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[0.25em] text-red-400 uppercase">
+                <Flame className="h-3.5 w-3.5 text-amber-400" />
+                Arco Especial do Modo História · Protocolo Ômega
+              </div>
+              <h2 className="mt-1 font-display text-base font-black text-amber-200 sm:text-lg">
+                Os Seis Demônios Primordiais &amp; A Ascensão de Nexus
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-300">
+                Os seis núcleos elementais artificiais forjados por Malakor despertaram pela Ilha Nexus — mas nenhuma dessas criaturas se submete ao criador. Investigue os eventos, dialogue em Visual Novel e enfrente os seis chefes antes da Convergência Absoluta.
+              </p>
+            </div>
+            {onOpenNexusFusionCinematic && (
+              <button
+                type="button"
+                onClick={onOpenNexusFusionCinematic}
+                className="flex items-center gap-2 border border-amber-300 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 px-3.5 py-2 font-display text-xs font-black text-black shadow-lg hover:brightness-110"
+              >
+                <Sparkles className="h-4 w-4" />
+                Cinemática 45s: Nascimento de Nexus
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {PRIMORDIAL_STORY_EVENTS.map((ev) => {
+            const meta = PRIMORDIAL_DEMONS_META[ev.demonId];
+            const demonStudent = students.find((s) => s.id === ev.demonId);
+            const isNexus = ev.demonId === 'nexus';
+            return (
+              <div
+                key={ev.id}
+                className={`flex flex-col justify-between gap-3 border p-3.5 ${
+                  isNexus
+                    ? 'border-amber-400/90 bg-gradient-to-br from-[#1f0b13] via-[#170c26] to-[#1a1106] md:col-span-2'
+                    : 'border-red-500/35 bg-[#0d0c14]'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {demonStudent && (
+                    <img
+                      src={getStudentPortraitUrl(demonStudent)}
+                      alt={meta.name}
+                      className="h-16 w-16 shrink-0 rounded border object-cover"
+                      style={{ borderColor: meta.primaryHex }}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="px-1.5 py-0.5 text-[9px] font-black uppercase text-black"
+                        style={{ backgroundColor: meta.primaryHex }}
+                      >
+                        {meta.elementLabel}
+                      </span>
+                      <span className="border border-red-400/50 bg-red-950/60 px-1.5 py-0.5 text-[9px] font-bold text-red-200 uppercase">
+                        {ev.threatBadge}
+                      </span>
+                      <span className="font-mono-num text-[10px] text-slate-400">
+                        Nv. Rec. {ev.recommendedLevel}+
+                      </span>
+                    </div>
+                    <h3 className="mt-1 font-display text-sm font-black text-amber-100">
+                      {ev.title}
+                    </h3>
+                    <p className="mt-0.5 text-[11px] text-slate-300">{ev.subtitle}</p>
+                    <div className="mt-1.5 text-[10px] text-slate-400">
+                      <span className="text-amber-300 font-semibold">Local:</span> {ev.locationLabel} ·{' '}
+                      <span className="text-rose-300 font-semibold">U1:</span> {meta.u1Title} ({Math.round(meta.u1DamageRatio * 100)}%) ·{' '}
+                      <span className="text-purple-300 font-semibold">U2:</span> {meta.u2Title} ({Math.round(meta.u2DamageRatio * 100)}%)
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                  <span className="text-[10px] font-semibold text-emerald-300">
+                    {ev.rewardSummary}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {onPlayPrimordialEvent && (
+                      <button
+                        type="button"
+                        onClick={() => onPlayPrimordialEvent(ev)}
+                        className="flex items-center gap-1 border border-sky-400/60 bg-sky-500/15 px-2.5 py-1 text-[11px] font-bold text-sky-200 hover:bg-sky-500 hover:text-black"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        Cena VN
+                      </button>
+                    )}
+                    {ev.triggersFusionCinematic && onOpenNexusFusionCinematic && (
+                      <button
+                        type="button"
+                        onClick={onOpenNexusFusionCinematic}
+                        className="flex items-center gap-1 border border-amber-400/80 bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400 hover:text-black"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        Fusão 45s
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onStartStoryDuel({
+                          opponentId: ev.demonId,
+                          arenaId: ev.arenaId,
+                          context: 'mission',
+                          label: `Chefe Primordial: ${meta.name}`,
+                        })
+                      }
+                      className="flex items-center gap-1 bg-gradient-to-r from-red-600 to-amber-500 px-3 py-1 text-[11px] font-black text-black hover:brightness-110"
+                    >
+                      <Swords className="h-3 w-3" />
+                      Enfrentar Chefe 3D
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   // 9. INVENTÁRIO, LOJA, HISTÓRICO DE EVENTOS & CONFIGURAÇÕES
   return (
     <div className="space-y-4">
@@ -1349,10 +1491,10 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
           <div className="border border-amber-500/25 bg-[#0d0e14] p-3 text-[11px] text-slate-300">
             <div className="mb-1 flex items-center gap-1.5 font-display text-xs font-bold text-amber-300">
               <Shield className="h-3.5 w-3.5" />
-              Manifesto de Retratos Visual Novel (42 Personagens)
+              Manifesto de Retratos Visual Novel (49 Personagens · Incl. 7 Demônios Primordiais)
             </div>
             <p>
-              Todos os 42 personagens utilizam seus retratos oficiais de anime com 8 expressões padrão e 6 expressões românticas para as 13 personagens elegíveis. Para usar artes dedicadas adicionais, coloque os PNGs em{' '}
+              Todos os 49 personagens (incluindo os 6 Demônios Primordiais e Nexus) utilizam retratos oficiais com 8 expressões padrão e 6 expressões românticas para as 13 personagens elegíveis. Para usar artes dedicadas adicionais, coloque os PNGs em{' '}
               <code className="text-amber-200">public/assets/visual_novel/personagens/&lt;personagem&gt;/</code> seguindo{' '}
               <code className="text-amber-200">manifest.json</code>.
             </p>
@@ -1367,6 +1509,7 @@ export const STORY_HUB_TABS: { id: StoryHubTab; label: string; icon: React.Compo
   { id: 'mapa', label: 'Mapa (20)', icon: MapPin },
   { id: 'aulas', label: 'Aulas (12)', icon: BookOpen },
   { id: 'missoes', label: 'Missões', icon: ScrollText },
+  { id: 'primordiais', label: 'Demônios Primordiais', icon: Flame },
   { id: 'relacionamentos', label: 'Social & Romance', icon: Heart },
   { id: 'calendario', label: 'Calendário', icon: Calendar },
   { id: 'perfil', label: 'Perfil & Técnicas', icon: User },

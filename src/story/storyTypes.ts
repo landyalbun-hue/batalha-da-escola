@@ -9,7 +9,11 @@ export type StandardExpression =
   | 'surpreso'
   | 'assustado'
   | 'confiante'
-  | 'determinado';
+  | 'determinado'
+  | 'entediado'
+  | 'ameacador'
+  | 'furioso'
+  | 'ferido';
 
 export type RomanceExpression =
   | 'apaixonada'
@@ -30,6 +34,10 @@ export const STANDARD_EXPRESSIONS: StandardExpression[] = [
   'assustado',
   'confiante',
   'determinado',
+  'entediado',
+  'ameacador',
+  'furioso',
+  'ferido',
 ];
 
 export const ROMANCE_EXPRESSIONS: RomanceExpression[] = [
@@ -476,4 +484,13 @@ export interface StoryRpgSaveState {
   discoveredZones?: string[];
   weather?: 'limpo' | 'nublado' | 'chuva' | 'tempestade' | 'neblina';
   graphicsPreset?: 'baixo' | 'medio' | 'alto' | 'ultra';
+  maxFps?: 30 | 60;
+  protagonistId?: string;
+  savedExplorationPos?: {
+    zoneId: string;
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+  };
 }

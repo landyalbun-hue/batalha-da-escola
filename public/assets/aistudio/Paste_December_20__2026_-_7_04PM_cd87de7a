@@ -1,0 +1,1912 @@
+ACADEMIA NEXUS: ASCENSÃO DOS DESPERTOS
+
+GRANDE ATUALIZAÇÃO — OS SEIS DEMÔNIOS PRIMORDIAIS E A ASCENSÃO DE NEXUS
+
+1. INSTRUÇÕES OBRIGATÓRIAS
+
+Atualize diretamente o projeto existente de Academia Nexus: Ascensão dos Despertos.
+
+NÃO recrie o jogo do zero.
+
+Preserve todos os personagens, modelos 3D, poderes, técnicas, arenas, skins, menus, animações, superataques, sistemas de combate, modo história, Visual Novel, relacionamentos, progressão e demais funcionalidades existentes.
+
+Adicione sete novos personagens:
+
+- Gorath — Demônio da Terra.
+- Ignar — Demônio do Fogo.
+- Zephyros — Demônio do Ar.
+- Thalass — Demônio da Água.
+- Raikron — Demônio do Raio.
+- Sylvar — Demônio da Planta.
+- Nexus — Demônio da Convergência.
+
+Os seis primeiros são criaturas artificiais criadas por Malakor. Nexus é a fusão completa dos seis demônios.
+
+Não transformar essas criaturas em humanos comuns utilizando fantasias ou armaduras. Seus corpos devem ser genuinamente monstruosos, humanoides, musculosos e biologicamente relacionados aos respectivos elementos.
+
+Utilizar as imagens de referência fornecidas como base estética para a anatomia, musculatura, aparência monstruosa, estruturas orgânicas e expressões ameaçadoras.
+
+Cada criatura deverá possuir identidade visual completamente distinta.
+
+2. QUALIDADE GRÁFICA E CINEMATOGRÁFICA
+
+Dar atenção máxima à qualidade dos novos personagens e seus superataques.
+
+Não estabelecer um limite artístico fixo de polígonos ou triângulos para os modelos cinematográficos.
+
+Utilizar, quando suportado pelo motor gráfico:
+
+- Modelos 3D de alta densidade geométrica.
+- Escultura digital detalhada.
+- Texturas PBR de 2K, 4K e até 8K nos modelos cinematográficos, conforme capacidade do dispositivo.
+- Normal maps.
+- Roughness maps.
+- Metallic maps.
+- Emissive maps.
+- Ambient occlusion.
+- Displacement maps.
+- Subsurface scattering para materiais orgânicos.
+- Reflexos dinâmicos.
+- Sombras suaves de alta qualidade.
+- Iluminação volumétrica.
+- Névoa volumétrica.
+- Simulação de fluidos.
+- Partículas tridimensionais.
+- Destruição ambiental.
+- Simulação de tecidos.
+- Distorção térmica.
+- Motion blur cinematográfico.
+- Profundidade de campo.
+- Bloom controlado.
+- Color grading individual.
+- Animações faciais.
+- Movimentação de mandíbula, dedos, músculos e estruturas orgânicas.
+
+Não utilizar esferas simples, cubos, cilindros ou partículas genéricas como substitutos de criaturas, dragões, montanhas, árvores ou estruturas complexas.
+
+Todos os elementos importantes devem possuir modelos e materiais próprios.
+
+Criar versões cinematográficas dos personagens, permitindo maior detalhamento durante os superataques.
+
+Implementar carregamento antecipado, gerenciamento de memória, LOD e níveis de qualidade gráfica para preservar a compatibilidade com Android.
+
+A qualidade máxima não deverá ser reduzida artificialmente, mas dispositivos menos potentes poderão utilizar versões otimizadas.
+
+3. SISTEMA DOS SUPERATAQUES
+
+Cada um dos sete personagens possuirá dois superataques cinematográficos.
+
+Total: 14 superataques inéditos.
+
+Regras:
+
+- Ambos desbloqueados desde o nível 1.
+- Duração exata de 32 segundos cada.
+- Primeiro superataque ativado mediante energia necessária.
+- Segundo superataque disponibilizado após perder uma barra completa de vida.
+- Dano percentual fixo.
+- Não aumentar o dano percentual conforme o nível.
+- Interromper temporariamente o combate normal durante a cinemática.
+- Alterar completamente o cenário durante cada superataque.
+- Transportar visualmente o atacante e o adversário para uma arena cinematográfica exclusiva.
+- Preservar o modelo, rosto, aparência e skin do adversário.
+- Não substituir o adversário por um personagem genérico.
+- Utilizar movimentos de câmera diferentes em cada ataque.
+- Sincronizar impactos, efeitos, iluminação, animações e áudio.
+- Aplicar o dano apenas uma vez por execução.
+- Retornar corretamente à arena original ao finalizar os 32 segundos.
+- Impedir movimentação involuntária durante a cinemática.
+- Não permitir que o adversário interrompa a sequência após a confirmação do ataque.
+
+Os 14 superataques devem possuir fundos exclusivos, não sendo permitido reutilizar simplesmente a arena normal com uma mudança de cor.
+
+4. ORIGEM DOS DEMÔNIOS PRIMORDIAIS
+
+Malakor desenvolveu seis criaturas utilizando núcleos elementais artificiais.
+
+Cada núcleo contém uma manifestação concentrada de um elemento da natureza.
+
+As criaturas foram desenvolvidas para combater despertos extremamente poderosos.
+
+Elas possuem consciência própria, inteligência, personalidade, capacidade de aprendizado e evolução.
+
+Embora reconheçam Malakor como criador, cada uma apresenta comportamento independente.
+
+Os seis núcleos também possuem uma propriedade secreta: podem se fundir e originar uma entidade superior chamada Nexus.
+
+5. GORATH — DEMÔNIO DA TERRA
+
+Altura: 3,20 metros.
+
+Peso: 580 kg.
+
+Raridade: Lendário.
+
+Personalidade: silencioso, disciplinado, resistente e brutal.
+
+Aparência
+
+Criatura humanoide extremamente musculosa, com estrutura corporal pesada.
+
+Seu corpo é constituído por placas de rochas vulcânicas, granito, obsidiana e minerais.
+
+Criar:
+
+- Ombros largos com formações minerais.
+- Chifres de cristal escuro.
+- Mandíbula de pedra articulada.
+- Dedos grossos com garras minerais.
+- Fissuras douradas entre as placas corporais.
+- Olhos âmbar luminosos.
+- Núcleo mineral localizado no peito.
+- Pequenas pedras orbitando os antebraços.
+
+As placas devem apresentar irregularidades, erosão, rachaduras e diferentes camadas minerais.
+
+Cada passo deve transmitir peso.
+
+Golpes normais
+
+1. Punho de granito.
+2. Espinhos subterrâneos.
+3. Projéteis de obsidiana.
+4. Armadura mineral.
+5. Terremoto localizado.
+6. Prisão rochosa.
+
+SUPERATAQUE 1 — COLAPSO CONTINENTAL
+
+Dano: 40%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Cordilheira do Fim.
+
+Criar uma região montanhosa gigantesca, com vales profundos, penhascos, nuvens baixas, rochas sedimentares e montanhas distantes.
+
+A iluminação deve ser dourada e acinzentada, com poeira atmosférica e sensação de escala monumental.
+
+0–3 segundos
+
+Close nos pés de Gorath.
+
+Ele finca os pés no solo.
+
+Pequenas pedras começam a vibrar.
+
+A câmera sobe lentamente, mostrando as placas minerais de seu corpo.
+
+As fissuras douradas começam a emitir luz.
+
+3–6 segundos
+
+Gorath fecha os punhos e golpeia o chão com ambos os braços.
+
+No instante do impacto, utilizar uma onda de choque circular, fragmentos minerais e tremor de câmera.
+
+A arena original se desfaz em partículas de poeira.
+
+Revelar a cordilheira cinematográfica.
+
+6–10 segundos
+
+Utilizar câmera aérea mostrando o adversário isolado no centro de um enorme vale.
+
+Rachaduras percorrem quilômetros de terreno.
+
+As camadas geológicas começam a se separar.
+
+Grandes blocos rochosos emergem lentamente.
+
+10–14 segundos
+
+Gorath abre os braços.
+
+Duas montanhas gigantescas começam a se levantar nas laterais do adversário.
+
+Mostrar pedras menores despencando, nuvens de poeira e deslizamentos.
+
+A câmera deve alternar entre o rosto de Gorath e a escala das montanhas.
+
+14–19 segundos
+
+As montanhas continuam subindo até bloquear parcialmente a luz solar.
+
+O adversário olha para os dois lados.
+
+O chão abaixo dele se fragmenta, impedindo sua fuga durante a sequência.
+
+Gorath aproxima lentamente as mãos.
+
+19–24 segundos
+
+As montanhas avançam uma contra a outra.
+
+Mostrar o adversário no centro, enquanto as paredes rochosas se aproximam.
+
+Utilizar câmera lateral e perspectiva ampla.
+
+O áudio deve apresentar estrondos graves e pedras se quebrando.
+
+24–28 segundos
+
+As montanhas colidem.
+
+Criar uma explosão monumental de fragmentos, poeira e ondas de choque.
+
+A câmera acompanha a expansão da destruição.
+
+Aplicar o dano no impacto principal.
+
+28–32 segundos
+
+A poeira começa a baixar.
+
+Gorath permanece imóvel diante da paisagem destruída.
+
+Close em seus olhos e mandíbula.
+
+Ele fecha o punho lentamente.
+
+O cenário cinematográfico se dissolve e retorna à arena original.
+
+SUPERATAQUE 2 — PUNHO DO NÚCLEO TERRESTRE
+
+Dano: 50%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Cratera do Núcleo Primordial.
+
+Criar uma região subterrânea gigantesca com cristais minerais, cavernas profundas, colunas naturais e rios de magma distantes.
+
+0–4 segundos
+
+Gorath observa o adversário.
+
+Close em sua mão direita.
+
+As fissuras minerais começam a pulsar.
+
+Ele pronuncia com voz grave:
+
+"Conheça o verdadeiro peso da terra."
+
+4–8 segundos
+
+Gorath estende o braço.
+
+Pedras e cristais são arrancados das paredes da caverna.
+
+Os fragmentos começam a orbitar seu corpo.
+
+A câmera realiza uma rotação de 180 graus.
+
+8–13 segundos
+
+Os minerais se encaixam progressivamente no braço direito.
+
+Mostrar cada camada sendo formada.
+
+Criar um punho gigantesco, com aproximadamente oito metros de comprimento, constituído por múltiplas placas minerais.
+
+As fissuras brilham intensamente.
+
+13–17 segundos
+
+Gorath flexiona as pernas.
+
+O chão afunda devido ao peso.
+
+Ele salta, deixando uma cratera no ponto de partida.
+
+A câmera acompanha sua subida.
+
+17–21 segundos
+
+Gorath permanece momentaneamente no ar.
+
+O adversário é mostrado abaixo.
+
+Utilizar uma câmera posicionada atrás do punho gigantesco.
+
+Cristais e fragmentos continuam sendo atraídos durante a queda.
+
+21–26 segundos
+
+Gorath desce violentamente.
+
+O punho atinge o adversário e o solo.
+
+Utilizar câmera lenta no instante inicial do impacto.
+
+A superfície se deforma e uma cratera colossal é formada.
+
+Ondas de choque atravessam a caverna.
+
+Aplicar o dano.
+
+26–29 segundos
+
+O punho mineral se fragmenta.
+
+As pedras despencam enquanto Gorath se levanta.
+
+A iluminação das fissuras começa a diminuir.
+
+29–32 segundos
+
+Close em seu rosto.
+
+Ele retira o braço dos destroços.
+
+Retornar à arena original.
+
+6. IGNAR — DEMÔNIO DO FOGO
+
+Altura: 2,80 metros.
+
+Peso: 210 kg.
+
+Raridade: Lendário.
+
+Personalidade: arrogante, agressivo e destrutivo.
+
+Aparência
+
+Corpo humanoide formado por material orgânico carbonizado, semelhante a obsidiana.
+
+Possui musculatura definida, chifres incandescentes, mandíbula monstruosa e veias de magma.
+
+Criar placas negras com bordas avermelhadas, fumaça saindo dos ombros e um núcleo flamejante no peito.
+
+O fogo deverá reagir aos movimentos do corpo.
+
+Golpes normais
+
+1. Punho incandescente.
+2. Rajada de chamas.
+3. Explosão vulcânica.
+4. Lâminas flamejantes.
+5. Investida de magma.
+6. Muralha infernal.
+
+SUPERATAQUE 1 — DRAGÃO DO INFERNO PRIMORDIAL
+
+Dano: 40%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Reino dos Vulcões.
+
+Criar uma paisagem vulcânica com rios de lava, montanhas em erupção, cinzas, rochas incandescentes e céu vermelho.
+
+Design obrigatório do dragão
+
+Criar um dragão tridimensional de aproximadamente 70 metros de comprimento.
+
+Não utilizar uma simples serpente de partículas.
+
+O dragão deverá possuir:
+
+- Cabeça reptiliana detalhada.
+- Mandíbula articulada.
+- Dentes incandescentes.
+- Dois grandes chifres.
+- Quatro patas com garras.
+- Duas asas gigantescas.
+- Escamas de obsidiana.
+- Fissuras preenchidas por magma.
+- Olhos semelhantes a metal derretido.
+- Cauda longa e articulada.
+- Chamas saindo das articulações.
+
+A anatomia deve transmitir peso, força e agressividade.
+
+0–4 segundos
+
+Close no rosto de Ignar.
+
+Ele abre lentamente a mandíbula.
+
+Uma luz intensa aparece dentro de sua garganta.
+
+O ar ao redor sofre distorção térmica.
+
+4–8 segundos
+
+Ignar libera uma coluna de fogo em direção ao céu.
+
+A arena original desaparece entre as chamas.
+
+Revelar o reino vulcânico.
+
+A coluna de fogo começa a girar.
+
+8–13 segundos
+
+Mostrar a formação progressiva do dragão.
+
+Primeiro a cabeça, depois o pescoço, o tórax, as patas, as asas e a cauda.
+
+As escamas se solidificam sobre o magma.
+
+13–17 segundos
+
+O dragão abre as asas e ruge.
+
+Utilizar câmera próxima à cabeça, destacando dentes, olhos e textura das escamas.
+
+Ignar permanece abaixo, controlando a criatura com o braço estendido.
+
+17–21 segundos
+
+O dragão voa sobre o adversário.
+
+Suas asas provocam ondas de calor.
+
+A câmera acompanha o voo entre montanhas vulcânicas.
+
+21–26 segundos
+
+Ignar aponta para o inimigo.
+
+O dragão recolhe parcialmente as asas e mergulha.
+
+Durante a aproximação, libera uma rajada concentrada de fogo.
+
+Em seguida, colide com o solo na posição do adversário.
+
+26–29 segundos
+
+Criar uma explosão de magma, fogo, fumaça e fragmentos incandescentes.
+
+Aplicar o dano principal.
+
+O dragão se desfaz em chamas.
+
+29–32 segundos
+
+Ignar caminha entre o fogo.
+
+Close em seu sorriso ameaçador.
+
+A arena original retorna através de uma transição de cinzas.
+
+SUPERATAQUE 2 — SOL DA EXTINÇÃO
+
+Dano: 50%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Deserto do Sol Negro.
+
+Criar um deserto de areia escura, montanhas carbonizadas e um céu dominado por um eclipse.
+
+0–4 segundos
+
+Ignar ergue lentamente uma mão.
+
+O cenário escurece.
+
+Pequenas partículas incandescentes são atraídas para sua palma.
+
+4–8 segundos
+
+A arena muda para o deserto.
+
+A areia começa a derreter e se transformar em vidro.
+
+A câmera aproxima-se da esfera em formação.
+
+8–13 segundos
+
+A esfera cresce progressivamente.
+
+Criar uma superfície semelhante à de uma estrela, com plasma, erupções solares e correntes de fogo.
+
+Não utilizar uma esfera lisa com textura estática.
+
+13–18 segundos
+
+Ignar ergue o pequeno sol acima da cabeça.
+
+A esfera atinge aproximadamente 25 metros de diâmetro.
+
+A iluminação de todo o cenário muda conforme a intensidade do plasma.
+
+18–22 segundos
+
+Mostrar o adversário observando a esfera.
+
+O chão começa a se fragmentar.
+
+Ignar sorri e pronuncia:
+
+"Até o sol pode ser uma arma."
+
+22–26 segundos
+
+Ele lança a esfera.
+
+Utilizar câmera acompanhando o projétil, com distorção térmica e rastros de plasma.
+
+A esfera atinge o adversário.
+
+26–29 segundos
+
+Criar uma explosão esférica gigantesca.
+
+A onda de calor transforma parte do terreno em vidro incandescente.
+
+Aplicar o dano.
+
+29–32 segundos
+
+Ignar aparece de costas para a explosão.
+
+A câmera contorna seu corpo até mostrar seu rosto.
+
+Retornar à arena original.
+
+7. ZEPHYROS — DEMÔNIO DO AR
+
+Altura: 2,65 metros.
+
+Peso: 95 kg.
+
+Raridade: Lendário.
+
+Personalidade: provocador, calculista e imprevisível.
+
+Aparência
+
+Corpo humanoide branco e cinza, musculatura alongada e placas orgânicas aerodinâmicas.
+
+Possui chifres curvados para trás, dedos afiados, olhos azul-claros e estruturas semelhantes a lâminas nos antebraços.
+
+Correntes de vento circulam permanentemente ao redor do corpo.
+
+Golpes normais
+
+1. Lâmina de vento.
+2. Investida supersônica.
+3. Rajada de pressão.
+4. Tornado localizado.
+5. Barreira atmosférica.
+6. Corte de vácuo.
+
+SUPERATAQUE 1 — PRISÃO DOS MIL TORNADOS
+
+Dano: 35%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Planície das Tempestades Eternas.
+
+Criar uma planície gigantesca com montanhas distantes, nuvens volumétricas, vegetação sendo arrastada e tempestades atmosféricas.
+
+0–4 segundos
+
+Zephyros inclina a cabeça.
+
+O vento começa a circular seus pés.
+
+Ele desaparece em uma rajada supersônica.
+
+A câmera acompanha seu deslocamento.
+
+4–8 segundos
+
+O cenário muda para a planície.
+
+O adversário permanece no centro.
+
+Diversas correntes de ar começam a convergir.
+
+8–12 segundos
+
+Formar seis tornados gigantescos ao redor do inimigo.
+
+Cada tornado deverá possuir movimento volumétrico, poeira, folhas e fragmentos do terreno.
+
+12–17 segundos
+
+Os tornados avançam e começam a se fundir.
+
+Criar uma tempestade central com aproximadamente 200 metros de altura.
+
+O adversário é levantado pela corrente de ar.
+
+17–21 segundos
+
+A câmera entra no interior do tornado.
+
+Zephyros surge em diferentes posições, deslocando-se em velocidade extrema.
+
+Ele realiza sucessivos cortes de vento.
+
+21–26 segundos
+
+Zephyros atravessa o centro da tempestade.
+
+Concentra uma rajada de pressão nos braços e dispara contra o adversário.
+
+A corrente de ar se expande violentamente.
+
+Aplicar o dano.
+
+26–29 segundos
+
+O tornado começa a desaparecer.
+
+Fragmentos do cenário caem lentamente.
+
+O adversário é lançado em direção ao chão.
+
+29–32 segundos
+
+Zephyros pousa suavemente.
+
+A câmera aproxima-se de seu rosto enquanto ele sorri.
+
+Retornar à arena original.
+
+SUPERATAQUE 2 — JULGAMENTO ATMOSFÉRICO
+
+Dano: 45%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Santuário Acima das Nuvens.
+
+Criar plataformas rochosas flutuantes, montanhas abaixo das nuvens e uma atmosfera de grande altitude.
+
+0–4 segundos
+
+Zephyros abre os braços.
+
+Uma coluna de vento o ergue.
+
+A câmera sobe junto ao personagem.
+
+4–8 segundos
+
+A arena se transforma em um cenário acima das nuvens.
+
+Zephyros permanece suspenso.
+
+O adversário está sobre uma plataforma rochosa.
+
+8–13 segundos
+
+As nuvens começam a girar em direção às mãos do demônio.
+
+Criar correntes atmosféricas visíveis pela condensação da umidade.
+
+13–18 segundos
+
+Zephyros aproxima as mãos.
+
+O ar é comprimido em uma esfera transparente.
+
+Mostrar refração da luz, distorção óptica e pequenas ondas de pressão.
+
+18–22 segundos
+
+A câmera circula a esfera.
+
+As plataformas próximas começam a rachar devido à pressão.
+
+Zephyros pronuncia:
+
+"O próprio céu irá esmagá-lo."
+
+22–27 segundos
+
+Ele dispara uma coluna concentrada de pressão atmosférica.
+
+A câmera acompanha o ataque atravessando as nuvens.
+
+A plataforma do adversário se fragmenta.
+
+Aplicar o dano no impacto.
+
+27–30 segundos
+
+As nuvens são abertas pela onda de choque, revelando a paisagem abaixo.
+
+Zephyros desce lentamente.
+
+30–32 segundos
+
+Close em seus olhos.
+
+Retornar à arena original.
+
+8. THALASS — DEMÔNIO DA ÁGUA
+
+Altura: 2,95 metros.
+
+Peso: 280 kg.
+
+Raridade: Lendário.
+
+Personalidade: paciente, frio e estrategista.
+
+Aparência
+
+Criatura humanoide aquática, com placas orgânicas azul-escuras, escamas detalhadas, barbatanas, garras e olhos luminosos.
+
+Possui estruturas semelhantes a brânquias no pescoço e nas costelas.
+
+Seu corpo deve apresentar materiais úmidos e reflexivos.
+
+Partes do corpo podem se transformar em água durante as animações.
+
+Golpes normais
+
+1. Chicote aquático.
+2. Lâmina de água pressurizada.
+3. Prisão líquida.
+4. Onda esmagadora.
+5. Corpo fluido.
+6. Canhão abissal.
+
+SUPERATAQUE 1 — LEVIATÃ ABISSAL
+
+Dano: 40%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Oceano das Profundezas.
+
+Criar um oceano gigantesco com ondas realistas, tempestade, espuma, reflexos, nuvens e iluminação azul-escura.
+
+Design obrigatório do Leviatã
+
+Criar uma criatura marinha de aproximadamente 120 metros de comprimento.
+
+Características:
+
+- Corpo alongado e musculoso.
+- Anatomia inspirada em grandes répteis marinhos.
+- Cabeça larga e ameaçadora.
+- Mandíbula articulada.
+- Dentes cônicos.
+- Quatro grandes nadadeiras.
+- Cauda longa com barbatana vertical.
+- Escamas azul-escuras.
+- Placas ósseas nas costas.
+- Olhos bioluminescentes.
+- Brânquias animadas.
+- Cicatrizes naturais.
+- Textura úmida e detalhada.
+
+O Leviatã deve parecer um animal colossal real, e não um dragão terrestre colocado dentro da água.
+
+0–4 segundos
+
+Thalass estende uma mão.
+
+A água começa a surgir sob seus pés.
+
+A câmera aproxima-se de seus olhos.
+
+4–8 segundos
+
+Uma onda cobre a tela.
+
+Revelar o cenário oceânico.
+
+O adversário permanece sobre uma plataforma rochosa cercada por água.
+
+8–12 segundos
+
+Utilizar câmera subaquática.
+
+Mostrar uma silhueta gigantesca atravessando as profundezas.
+
+Os olhos do Leviatã se iluminam.
+
+Bolhas e correntes marinhas acompanham seu movimento.
+
+12–17 segundos
+
+O Leviatã emerge atrás de Thalass.
+
+Mostrar a água escorrendo pelas escamas, mandíbula e placas ósseas.
+
+A criatura ruge.
+
+17–21 segundos
+
+O Leviatã mergulha e começa a circular a plataforma do inimigo.
+
+Sua movimentação produz um enorme redemoinho.
+
+Utilizar câmera aérea.
+
+21–26 segundos
+
+Thalass aponta para o adversário.
+
+O Leviatã emerge novamente e avança.
+
+A criatura colide com a plataforma, acompanhada por uma onda colossal.
+
+Aplicar o dano.
+
+26–29 segundos
+
+A câmera acompanha a onda destruindo a plataforma.
+
+O Leviatã retorna às profundezas.
+
+29–32 segundos
+
+Thalass permanece em pé sobre a superfície do oceano.
+
+Close em seu rosto.
+
+A água cobre a câmera e retorna à arena original.
+
+SUPERATAQUE 2 — PRESSÃO DAS PROFUNDEZAS
+
+Dano: 50%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Abismo Oceânico.
+
+Criar uma região subaquática profunda, com cavernas, partículas suspensas, criaturas bioluminescentes distantes e iluminação reduzida.
+
+0–4 segundos
+
+Thalass aproxima as mãos.
+
+A água começa a circular o adversário.
+
+4–8 segundos
+
+O cenário é transportado para as profundezas.
+
+Uma esfera líquida envolve o inimigo.
+
+Mostrar refração e movimentação interna da água.
+
+8–13 segundos
+
+A esfera cresce.
+
+Correntes aquáticas convergem de todas as direções.
+
+Thalass controla a estrutura com movimentos precisos dos dedos.
+
+13–18 segundos
+
+A câmera circula a esfera.
+
+O fluxo de água acelera.
+
+O adversário é arrastado pela corrente interna.
+
+18–22 segundos
+
+Thalass fecha lentamente as mãos.
+
+A esfera começa a diminuir de tamanho.
+
+Criar efeitos de pressão, bolhas e deformações na superfície líquida.
+
+22–27 segundos
+
+Thalass concentra toda a energia em um único ponto e libera a pressão acumulada.
+
+Uma explosão aquática atravessa o cenário.
+
+As formações rochosas próximas se fragmentam.
+
+Aplicar o dano.
+
+27–30 segundos
+
+A água retorna progressivamente ao corpo de Thalass.
+
+Ele permanece imóvel.
+
+30–32 segundos
+
+Close em seus olhos luminosos.
+
+Retornar à arena original.
+
+9. RAIKRON — DEMÔNIO DO RAIO
+
+Altura: 2,75 metros.
+
+Peso: 180 kg.
+
+Raridade: Lendário.
+
+Personalidade: competitivo, impaciente e extremamente veloz.
+
+Aparência
+
+Corpo humanoide branco com placas negras e marcas violetas.
+
+Possui chifres condutores, garras metálicas orgânicas e olhos eletrificados.
+
+Descargas elétricas percorrem a musculatura.
+
+As marcas do corpo devem aumentar de intensidade durante ataques.
+
+Golpes normais
+
+1. Punho elétrico.
+2. Investida relâmpago.
+3. Lança de eletricidade.
+4. Descarga em cadeia.
+5. Campo eletrostático.
+6. Explosão de plasma.
+
+SUPERATAQUE 1 — DEUS DA TEMPESTADE
+
+Dano: 45%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Cidade da Tempestade Eterna.
+
+Criar uma cidade abandonada durante uma tempestade noturna, com prédios altos, ruas molhadas, postes, reflexos e relâmpagos.
+
+0–4 segundos
+
+Raikron fecha os punhos.
+
+A eletricidade percorre seu corpo.
+
+Close nos olhos enquanto as pupilas se tornam luminosas.
+
+4–8 segundos
+
+O céu escurece.
+
+Um relâmpago atinge Raikron.
+
+A arena muda para a cidade abandonada.
+
+8–12 segundos
+
+Diversos raios atingem o demônio.
+
+Sua armadura orgânica começa a brilhar.
+
+Criar ramificações elétricas detalhadas e iluminação intermitente.
+
+12–17 segundos
+
+Raikron desaparece.
+
+Ele surge ao lado do inimigo e desfere uma sequência de golpes em velocidade extrema.
+
+Utilizar câmera lenta em impactos selecionados.
+
+Não utilizar apenas teleportes sem animação.
+
+17–22 segundos
+
+Raikron arremessa o adversário para o alto.
+
+Ele corre verticalmente pela fachada de um edifício.
+
+A câmera acompanha seu movimento.
+
+22–27 segundos
+
+Raikron salta e concentra eletricidade no punho.
+
+Desfere um golpe descendente sincronizado com um relâmpago gigantesco.
+
+O adversário é lançado contra a rua.
+
+Aplicar o dano.
+
+27–30 segundos
+
+Criar uma onda elétrica percorrendo a cidade.
+
+Vidros vibram e postes liberam faíscas.
+
+30–32 segundos
+
+Raikron permanece cercado por eletricidade.
+
+Close em seu rosto.
+
+Retornar à arena original.
+
+SUPERATAQUE 2 — DRAGÃO CELESTIAL DE PLASMA
+
+Dano: 55%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Montanhas do Trovão Celestial.
+
+Criar montanhas elevadas, nuvens de tempestade, relâmpagos e precipícios.
+
+Design obrigatório do dragão
+
+Criar um dragão oriental de aproximadamente 90 metros de comprimento.
+
+O dragão deverá possuir:
+
+- Corpo serpentino tridimensional.
+- Anatomia muscular.
+- Cabeça reptiliana detalhada.
+- Mandíbula articulada.
+- Dentes definidos.
+- Dois chifres ramificados.
+- Quatro patas com garras.
+- Bigodes longos.
+- Escamas individuais.
+- Crista dorsal.
+- Cauda articulada.
+- Núcleo de plasma azul e violeta.
+- Arcos elétricos percorrendo as escamas.
+
+Não criar uma serpente lisa, uma fita luminosa ou uma linha de eletricidade com cabeça.
+
+O dragão precisa possuir volume, anatomia e presença física.
+
+0–4 segundos
+
+Raikron ergue uma mão.
+
+Pequenas descargas se concentram entre os dedos.
+
+4–8 segundos
+
+O cenário muda para as montanhas.
+
+Relâmpagos convergem para o céu acima do personagem.
+
+8–13 segundos
+
+Formar progressivamente o esqueleto energético do dragão.
+
+Em seguida, criar musculatura de plasma, escamas, cabeça, patas e cauda.
+
+Mostrar detalhes da formação em close.
+
+13–17 segundos
+
+O dragão abre a mandíbula e ruge.
+
+Sua iluminação clareia as montanhas.
+
+A câmera acompanha seu corpo serpentino atravessando as nuvens.
+
+17–21 segundos
+
+O dragão circula o adversário pelo céu.
+
+Raikron controla sua movimentação com o braço estendido.
+
+21–26 segundos
+
+Raikron fecha o punho.
+
+O dragão muda de direção e mergulha.
+
+Durante a aproximação, abre a mandíbula e concentra plasma.
+
+Colide com o adversário, liberando uma descarga colossal.
+
+26–29 segundos
+
+Criar uma explosão elétrica com ramificações percorrendo o terreno.
+
+Aplicar o dano.
+
+O dragão se desfaz progressivamente em relâmpagos.
+
+29–32 segundos
+
+Close em Raikron.
+
+Pequenos arcos elétricos atravessam seu rosto.
+
+Retornar à arena original.
+
+10. SYLVAR — DEMÔNIO DA PLANTA
+
+Altura: 2,90 metros.
+
+Peso: 240 kg.
+
+Raridade: Lendário.
+
+Personalidade: inteligente, tranquilo e indiferente.
+
+Aparência
+
+Este personagem deverá seguir mais diretamente a estética das imagens fornecidas.
+
+Criar um humanoide monstruoso com:
+
+- Corpo branco semelhante a madeira e osso orgânico.
+- Musculatura extremamente definida.
+- Marcas negras atravessando o peito e abdômen.
+- Estruturas semelhantes a galhos saindo da região dos olhos.
+- Mandíbula monstruosa com dentes visíveis.
+- Braço esquerdo negro com textura de raízes.
+- Grande flor vermelha fechada sobre o ombro esquerdo.
+- Folhas escuras na base da flor.
+- Estruturas vegetais sob a pele.
+- Garras orgânicas.
+
+A flor deve possuir pétalas modeladas individualmente, com animações de abertura, fechamento e pulsação.
+
+Golpes normais
+
+1. Chicote de raízes.
+2. Espinhos subterrâneos.
+3. Punho de madeira.
+4. Regeneração vegetal.
+5. Sementes explosivas.
+6. Prisão de cipós.
+
+SUPERATAQUE 1 — FLORESTA DA CONDENAÇÃO
+
+Dano: 40%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Floresta Primordial Proibida.
+
+Criar uma floresta antiga com árvores gigantescas, raízes expostas, vegetação densa, fungos luminosos, névoa e iluminação filtrada pelas copas.
+
+0–4 segundos
+
+Sylvar observa o adversário.
+
+Ele se ajoelha e encosta a mão no chão.
+
+Close nos dedos penetrando levemente a superfície.
+
+Pequenas raízes começam a surgir.
+
+4–8 segundos
+
+A vegetação cresce rapidamente.
+
+O cenário original é coberto por plantas.
+
+Revelar a floresta primordial.
+
+8–12 segundos
+
+Árvores gigantescas crescem ao redor do adversário.
+
+Mostrar troncos se expandindo, cascas se formando e galhos se estendendo.
+
+Utilizar animação progressiva de crescimento.
+
+12–17 segundos
+
+Raízes emergem do solo e envolvem as pernas e braços do adversário.
+
+A câmera acompanha os cipós serpenteando pelo cenário.
+
+Sylvar se levanta lentamente.
+
+17–21 segundos
+
+Sylvar abre a mão.
+
+Diversos troncos gigantescos começam a se curvar em direção ao inimigo.
+
+Criar rachaduras naturais nas cascas e movimentação das folhas.
+
+21–26 segundos
+
+As árvores convergem violentamente.
+
+Raízes gigantescas golpeiam o solo e o adversário.
+
+Criar uma explosão de madeira, folhas, terra e fragmentos vegetais.
+
+Aplicar o dano.
+
+26–29 segundos
+
+As raízes retornam ao chão.
+
+Pequenas flores começam a crescer entre os destroços.
+
+29–32 segundos
+
+Sylvar permanece imóvel.
+
+Uma flor desabrocha em sua mão.
+
+Close no rosto monstruoso.
+
+Retornar à arena original.
+
+SUPERATAQUE 2 — FLOR DO APOCALIPSE
+
+Dano: 50%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Jardim da Extinção.
+
+Criar um jardim gigantesco com flores vermelhas, árvores negras, raízes colossais e um céu alaranjado.
+
+0–4 segundos
+
+Close extremo na flor fechada sobre o ombro de Sylvar.
+
+As pétalas começam a pulsar.
+
+Veias vegetais se iluminam ao redor do braço negro.
+
+4–8 segundos
+
+A arena se transforma no jardim.
+
+Todas as flores e plantas começam a liberar partículas luminosas.
+
+A câmera mostra essas partículas sendo absorvidas pelo corpo de Sylvar.
+
+8–12 segundos
+
+A energia percorre o braço negro até alcançar a flor.
+
+Mostrar o fluxo sob a superfície orgânica.
+
+A musculatura do braço se contrai.
+
+12–17 segundos
+
+A flor começa a abrir lentamente.
+
+Cada pétala deve possuir animação independente.
+
+Revelar um núcleo bioluminescente no centro.
+
+A iluminação do jardim muda para vermelho e dourado.
+
+17–21 segundos
+
+Sylvar inclina o ombro em direção ao adversário.
+
+Raízes gigantescas se fixam no solo para estabilizar seu corpo.
+
+O núcleo começa a concentrar energia.
+
+21–26 segundos
+
+A flor dispara uma rajada gigantesca de energia natural.
+
+Criar um feixe com múltiplas camadas de luz, partículas vegetais, pétalas e ondas de choque.
+
+A câmera acompanha a rajada até atingir o adversário.
+
+Aplicar o dano.
+
+26–29 segundos
+
+O feixe se dissipa.
+
+Pétalas vermelhas flutuam pelo cenário.
+
+A flor começa a se fechar.
+
+29–32 segundos
+
+Close em Sylvar.
+
+Ele pronuncia calmamente:
+
+"A natureza sempre recupera aquilo que lhe pertence."
+
+Retornar à arena original.
+
+11. NEXUS — DEMÔNIO DA CONVERGÊNCIA
+
+Altura: 4,20 metros.
+
+Peso: 850 kg.
+
+Raridade: Absoluto.
+
+Origem: fusão dos seis Demônios Primordiais.
+
+Personalidade: extremamente inteligente, dominante, calculista e independente.
+
+Nexus deverá possuir consciência própria.
+
+Ele não será apenas uma transformação temporária de outro personagem, mas uma entidade independente e selecionável.
+
+Aparência
+
+Criar um humanoide colossal, musculoso, com armadura orgânica branca, placas negras e estruturas elementais integradas ao corpo.
+
+O modelo deve possuir:
+
+- Seis chifres distintos.
+- Mandíbula monstruosa.
+- Olhos dourados e violetas.
+- Núcleo energético central no peito.
+- Braço direito com placas minerais e fissuras de magma.
+- Braço esquerdo com estruturas vegetais e descargas elétricas.
+- Placas aquáticas nas pernas.
+- Estruturas aerodinâmicas nas costas.
+- Seis esferas elementais flutuando atrás do corpo.
+
+Cada esfera deverá possuir aparência própria:
+
+Terra: fragmentos minerais orbitando um núcleo dourado.
+
+Fogo: esfera de plasma com erupções flamejantes.
+
+Ar: correntes atmosféricas e distorção óptica.
+
+Água: esfera líquida com ondas internas.
+
+Raio: núcleo elétrico violeta com arcos ramificados.
+
+Planta: sementes, raízes, folhas e energia verde.
+
+As esferas devem reagir individualmente aos ataques utilizados.
+
+Golpes normais
+
+1. Punho continental.
+2. Lança de magma.
+3. Tornado supersônico.
+4. Canhão aquático.
+5. Investida relâmpago.
+6. Espinhos primordiais.
+7. Armadura mineral.
+8. Regeneração vegetal.
+9. Dragão de plasma.
+10. Tempestade de fogo.
+11. Chuva eletrificada.
+12. Lâminas de gelo.
+13. Floresta mineral.
+14. Explosão vulcânica.
+15. Barreira dos seis elementos.
+16. Rajada de pressão.
+17. Prisão elemental.
+18. Convergência de energia.
+
+SUPERATAQUE 1 — CONVERGÊNCIA DOS SEIS ELEMENTOS
+
+Dano: 75%.
+
+Duração: 32 segundos.
+
+Cenário exclusivo: Mundo Primordial Fragmentado.
+
+Criar um cenário dividido em seis regiões elementais interligadas.
+
+Uma região vulcânica, uma floresta gigantesca, um oceano suspenso, montanhas minerais, tempestades elétricas e correntes atmosféricas.
+
+As regiões deverão coexistir de maneira visualmente harmoniosa, sem parecer seis imagens simplesmente coladas.
+
+0–3 segundos
+
+Close no rosto de Nexus.
+
+Ele abre lentamente os olhos.
+
+As seis esferas começam a girar atrás de seu corpo.
+
+A câmera recua para revelar sua altura.
+
+3–6 segundos
+
+Nexus abre os braços.
+
+Uma onda de energia atravessa a arena.
+
+O cenário original se fragmenta e revela o mundo primordial.
+
+6–10 segundos — Terra
+
+A esfera da terra se ilumina.
+
+Seis pilares minerais emergem ao redor do adversário.
+
+Os pilares apresentam camadas geológicas e cristais detalhados.
+
+A câmera realiza uma rotação ao redor da prisão.
+
+10–14 segundos — Planta
+
+A esfera vegetal se ilumina.
+
+Raízes gigantescas crescem entre os pilares e envolvem o adversário.
+
+Flores e espinhos surgem progressivamente.
+
+14–18 segundos — Água
+
+A esfera aquática se expande.
+
+Uma enorme quantidade de água é atraída para a prisão mineral.
+
+Criar correntes, espuma, ondas e reflexos.
+
+18–21 segundos — Ar
+
+A esfera atmosférica começa a girar.
+
+Um tornado envolve toda a estrutura.
+
+A água passa a circular em velocidade extrema.
+
+21–24 segundos — Raio
+
+A esfera elétrica libera descargas violetas.
+
+Os raios atravessam a tempestade aquática.
+
+A iluminação muda rapidamente conforme as descargas.
+
+24–27 segundos — Fogo
+
+Nexus ergue a mão.
+
+A esfera flamejante se transforma em plasma concentrado.
+
+Ele combina fogo e eletricidade, criando uma estrutura energética gigantesca.
+
+27–30 segundos — Convergência
+
+Nexus fecha os punhos.
+
+Todos os seis elementos convergem simultaneamente sobre o adversário.
+
+Criar uma explosão com múltiplas camadas elementais, ondas de choque e destruição ambiental.
+
+Aplicar o dano de 75%.
+
+30–32 segundos
+
+A câmera aproxima-se do rosto de Nexus.
+
+As seis esferas retornam às posições originais.
+
+Ele permanece imóvel enquanto o cenário se dissolve.
+
+Retornar à arena normal.
+
+SUPERATAQUE 2 — GÊNESE DO APOCALIPSE
+
+Dano: 90%.
+
+Duração: 32 segundos.
+
+Este deverá ser um dos superataques visualmente mais impressionantes de todo o jogo.
+
+Cenário exclusivo: Dimensão da Criação Primordial.
+
+Criar uma dimensão gigantesca com fragmentos de continentes flutuando, oceanos suspensos, montanhas invertidas, tempestades cósmicas, florestas flutuantes e um horizonte de energia multicolorida.
+
+Não utilizar um fundo espacial estático.
+
+Todos os elementos do cenário devem apresentar movimento tridimensional.
+
+0–3 segundos
+
+Close extremo no núcleo do peito de Nexus.
+
+As seis energias começam a circular dentro do núcleo.
+
+A câmera sobe lentamente até o rosto.
+
+Nexus pronuncia:
+
+"Seis existências. Uma vontade."
+
+3–6 segundos
+
+Nexus abre os braços.
+
+A arena original se desfaz em fragmentos suspensos.
+
+Revelar a dimensão primordial.
+
+O adversário permanece sobre uma plataforma flutuante.
+
+6–10 segundos
+
+Atrás de Nexus surgem seis manifestações gigantescas dos demônios originais.
+
+Gorath emerge de uma montanha flutuante.
+
+Ignar surge de uma coluna de fogo.
+
+Zephyros se forma dentro de um tornado.
+
+Thalass emerge de um oceano suspenso.
+
+Raikron surge entre relâmpagos.
+
+Sylvar cresce a partir de raízes gigantescas.
+
+Cada manifestação deverá utilizar o modelo original do respectivo demônio, ampliado para aproximadamente 40 metros.
+
+10–14 segundos
+
+Os seis gigantes começam a se desfazer em seus respectivos elementos.
+
+Mostrar cada transformação individualmente.
+
+Gorath se transforma em minerais.
+
+Ignar em plasma.
+
+Zephyros em correntes atmosféricas.
+
+Thalass em água.
+
+Raikron em eletricidade.
+
+Sylvar em raízes, folhas e partículas vegetais.
+
+As energias convergem para Nexus.
+
+14–18 segundos
+
+Nexus absorve as seis manifestações.
+
+Seu núcleo se torna extremamente luminoso.
+
+As placas corporais se abrem parcialmente, revelando energia interna.
+
+Ele começa a levitar.
+
+A câmera realiza uma rotação completa ao redor do personagem.
+
+18–22 segundos
+
+Nexus aproxima as mãos.
+
+Uma esfera elemental começa a se formar.
+
+Primeiro surge um núcleo mineral.
+
+Depois camadas de magma, água, raízes, correntes de vento e eletricidade envolvem a estrutura.
+
+A esfera deve possuir múltiplas camadas tridimensionais animadas.
+
+22–25 segundos
+
+A esfera cresce até atingir aproximadamente 60 metros de diâmetro.
+
+A iluminação de toda a dimensão reage à sua presença.
+
+Fragmentos de continentes começam a ser atraídos.
+
+O adversário observa a estrutura gigantesca.
+
+Nexus pronuncia:
+
+"Eu sou Nexus."
+
+25–28 segundos
+
+Nexus lança a esfera com uma das mãos.
+
+A câmera acompanha o projétil pelo cenário.
+
+Mostrar cada elemento interagindo durante o deslocamento.
+
+A esfera atinge a plataforma do adversário.
+
+28–30 segundos
+
+Criar a maior explosão elemental desta atualização.
+
+A explosão deverá apresentar:
+
+- Fragmentação mineral.
+- Erupções de plasma.
+- Ondas aquáticas.
+- Tornados expansivos.
+- Ramificações elétricas.
+- Raízes e partículas vegetais.
+- Distorção atmosférica.
+- Ondas de choque tridimensionais.
+- Iluminação volumétrica.
+- Destruição das plataformas próximas.
+
+Aplicar o dano de 90% uma única vez.
+
+30–32 segundos
+
+Close cinematográfico no rosto de Nexus.
+
+Ele observa a destruição sem demonstrar emoção.
+
+As seis esferas voltam a flutuar atrás de seu corpo.
+
+O cenário desaparece.
+
+Retornar à arena original.
+
+12. CINEMÁTICA ESPECIAL DE FUSÃO
+
+Nome: Nascimento de Nexus.
+
+Duração: 45 segundos.
+
+Esta cinemática não é um superataque. É um evento especial do modo história.
+
+Criar uma arena ritualística subterrânea com seis plataformas elementais.
+
+0–5 segundos
+
+Mostrar os seis demônios chegando às respectivas plataformas.
+
+A câmera apresenta cada personagem individualmente.
+
+5–10 segundos
+
+Os núcleos elementais começam a emitir energia.
+
+Um núcleo negro surge no centro da arena.
+
+10–15 segundos
+
+Os seis demônios levantam os braços.
+
+Feixes elementais conectam seus corpos ao núcleo central.
+
+15–20 segundos
+
+Os corpos começam a se desfazer progressivamente.
+
+Cada demônio se transforma em seu respectivo elemento.
+
+20–25 segundos
+
+As seis energias giram ao redor do núcleo.
+
+Formar o esqueleto gigantesco de Nexus.
+
+25–30 segundos
+
+Criar progressivamente a musculatura, os órgãos energéticos e as estruturas orgânicas.
+
+30–35 segundos
+
+A armadura corporal começa a se solidificar.
+
+Os seis chifres surgem.
+
+As mãos e a mandíbula completam sua formação.
+
+35–40 segundos
+
+As seis esferas elementais aparecem atrás do corpo.
+
+Nexus abre lentamente os olhos.
+
+Uma onda de energia atravessa a arena.
+
+40–45 segundos
+
+Nexus permanece de pé.
+
+A câmera começa nos pés e sobe até o rosto.
+
+Exibir o título:
+
+NEXUS
+
+O DEMÔNIO DA CONVERGÊNCIA
+
+AMEAÇA DE CLASSE ABSOLUTA
+
+Nexus pronuncia:
+
+"A natureza não possui misericórdia."
+
+13. ATRIBUTOS INICIAIS
+
+Utilizar escala inicial de 0 a 100.
+
+Personagem| Força| Resistência| Velocidade| Inteligência| Poder
+Gorath| 95| 100| 30| 65| 75
+Ignar| 85| 75| 80| 70| 100
+Zephyros| 55| 50| 100| 90| 85
+Thalass| 75| 85| 75| 95| 85
+Raikron| 80| 65| 100| 80| 95
+Sylvar| 85| 90| 55| 100| 90
+Nexus| 100| 100| 100| 100| 100
+
+Permitir evolução normal dos atributos e técnicas conforme o sistema existente.
+
+Não alterar os danos percentuais dos superataques durante a progressão.
+
+14. TABELA DEFINITIVA DOS SUPERATAQUES
+
+Personagem| Superataque 1| Superataque 2| Duração individual
+Gorath| 40%| 50%| 32s
+Ignar| 40%| 50%| 32s
+Zephyros| 35%| 45%| 32s
+Thalass| 40%| 50%| 32s
+Raikron| 45%| 55%| 32s
+Sylvar| 40%| 50%| 32s
+Nexus| 75%| 90%| 32s
+
+Todos desbloqueados no nível 1.
+
+15. INTELIGÊNCIA ARTIFICIAL INDIVIDUAL
+
+Gorath deverá priorizar resistência, ataques pesados, defesa e controle territorial.
+
+Ignar deverá utilizar ataques agressivos, explosões e pressão constante.
+
+Zephyros deverá manter movimentação elevada, esquivas e ataques à distância.
+
+Thalass deverá analisar o adversário, controlar distância e utilizar contra-ataques.
+
+Raikron deverá utilizar velocidade, combos e investidas rápidas.
+
+Sylvar deverá controlar o cenário, utilizar armadilhas, regeneração e imobilizações.
+
+Nexus deverá alternar entre os seis elementos conforme a situação.
+
+Sua inteligência artificial deverá analisar:
+
+- Distância do adversário.
+- Vida restante.
+- Energia disponível.
+- Resistências elementais.
+- Técnicas utilizadas pelo inimigo.
+- Oportunidades de contra-ataque.
+- Disponibilidade dos superataques.
+- Possibilidade de combinar elementos.
+
+16. SISTEMA DE ÁUDIO
+
+Criar efeitos sonoros exclusivos para cada criatura.
+
+Gorath: pedras, terremotos e impactos graves.
+
+Ignar: combustão, magma e explosões.
+
+Zephyros: vento, pressão e deslocamento supersônico.
+
+Thalass: ondas, correntes aquáticas e sons abissais.
+
+Raikron: trovões, eletricidade e plasma.
+
+Sylvar: crescimento vegetal, madeira e raízes.
+
+Nexus: combinação dos seis elementos com frequências graves e efeitos de energia.
+
+Criar vozes monstruosas distintas, com processamento individual.
+
+Cada superataque deverá possuir trilha cinematográfica original ou devidamente licenciada, sincronizada com seus momentos principais.
+
+17. INTEGRAÇÃO AO MODO VS
+
+Adicionar os sete personagens à seleção existente.
+
+Criar uma categoria chamada:
+
+DEMÔNIOS PRIMORDIAIS
+
+Cada personagem deverá possuir:
+
+- Retrato de seleção exclusivo.
+- Modelo 3D visualizável.
+- Nome.
+- Raridade.
+- Elemento.
+- Descrição.
+- Atributos.
+- Lista de técnicas.
+- Animação de entrada.
+- Animação de vitória.
+- Animação de derrota.
+- Dois superataques disponíveis desde o nível 1.
+
+Nexus deverá ser selecionável individualmente.
+
+Permitir combates entre demônios, alunos, professores e demais personagens existentes.
+
+Não remover personagens anteriores.
+
+18. INTEGRAÇÃO AO MODO HISTÓRIA
+
+Adicionar os demônios como chefes especiais.
+
+Criar eventos relacionados ao surgimento das criaturas.
+
+Permitir confrontos individuais e em grupo.
+
+Criar registros sobre os demônios na biblioteca da Academia Nexus.
+
+Adicionar informações sobre suas origens, elementos, técnicas e comportamento.
+
+Criar retratos individuais para os diálogos no sistema Visual Novel.
+
+Expressões:
+
+- Neutro.
+- Irritado.
+- Ameaçador.
+- Confiante.
+- Furioso.
+- Surpreso.
+- Ferido.
+- Determinado.
+
+Criar um evento especial de fusão dos seis demônios, culminando no surgimento de Nexus.
+
+Preservar integralmente o sistema de progressão e os demais acontecimentos do modo história.
+
+19. CONFIGURAÇÕES GRÁFICAS
+
+Adicionar configurações:
+
+- Baixa.
+- Média.
+- Alta.
+- Ultra.
+- Cinematográfica.
+
+O modo Cinematográfica deverá utilizar os modelos e materiais de maior qualidade disponíveis.
+
+Não limitar arbitrariamente a quantidade de polígonos e triângulos durante a criação dos modelos principais.
+
+Entretanto, implementar versões otimizadas para dispositivos com menor capacidade.
+
+Durante as cinemáticas, suspender sistemas de combate e objetos desnecessários da arena original para liberar recursos.
+
+Carregar os cenários cinematográficos antecipadamente.
+
+Utilizar gerenciamento de memória e descarregamento de recursos após cada superataque.
+
+Não permitir que a mudança de cenário provoque fechamento inesperado do aplicativo.
+
+20. VALIDAÇÃO OBRIGATÓRIA
+
+Antes de concluir a atualização, testar:
+
+- Os sete novos personagens.
+- Os 54 golpes normais adicionados.
+- Os 14 superataques.
+- A duração exata de 32 segundos de cada superataque.
+- Os 14 cenários cinematográficos exclusivos.
+- A cinemática de fusão de 45 segundos.
+- Os danos percentuais.
+- O desbloqueio no nível 1.
+- A ativação do segundo superataque.
+- O retorno à arena original.
+- A preservação da aparência do adversário.
+- As animações faciais.
+- As texturas.
+- Os efeitos sonoros.
+- A inteligência artificial.
+- A seleção de personagens.
+- A integração com o modo história.
+- O funcionamento em dispositivos Android.
+- A preservação de todos os sistemas anteriores.
+
+Não considerar a atualização concluída caso algum superataque esteja representado apenas por partículas genéricas, animações provisórias ou modelos simplificados.
+
+Não utilizar placeholders como resultado definitivo.
+
+Entregar o projeto existente completamente atualizado, com os novos personagens implementados e uma versão APK Android funcional, assinada e compatível com o sistema de instalação utilizado anteriormente.

@@ -86,6 +86,36 @@ export function getUltimateConfig(characterId: string, level: number): UltimateC
       damagePercent = level >= 50 ? 70 : level >= 30 ? 50 : 30;
       break;
 
+    // Os Seis Demônios Primordiais e Nexus — todos desbloqueados no Nível 1 com dano fixo
+    case 'gorath':
+      unlockLevel = 1;
+      damagePercent = 40;
+      break;
+    case 'ignar':
+      unlockLevel = 1;
+      damagePercent = 40;
+      break;
+    case 'zephyros':
+      unlockLevel = 1;
+      damagePercent = 35;
+      break;
+    case 'thalass':
+      unlockLevel = 1;
+      damagePercent = 40;
+      break;
+    case 'raikron':
+      unlockLevel = 1;
+      damagePercent = 45;
+      break;
+    case 'sylvar':
+      unlockLevel = 1;
+      damagePercent = 40;
+      break;
+    case 'nexus':
+      unlockLevel = 1;
+      damagePercent = 75;
+      break;
+
     default:
       unlockLevel = 5;
       damagePercent = 25;

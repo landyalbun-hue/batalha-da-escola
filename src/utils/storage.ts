@@ -63,6 +63,13 @@ export function loadGameState(): SavePayload {
         def.id === 'mistushi' ||
         def.id === 'maike' ||
         def.id === 'vx' ||
+        def.id === 'gorath' ||
+        def.id === 'ignar' ||
+        def.id === 'zephyros' ||
+        def.id === 'thalass' ||
+        def.id === 'raikron' ||
+        def.id === 'sylvar' ||
+        def.id === 'nexus' ||
         isClarkMigration ||
         isPedroLMigration;
       const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;

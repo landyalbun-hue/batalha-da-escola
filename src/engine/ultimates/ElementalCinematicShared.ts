@@ -71,6 +71,19 @@ export function getElementalQualityBudget(quality: GraphicsQualityPreset): Eleme
         debrisCount: 580,
         bladeCount: 200,
       };
+    case 'cinematic':
+      return {
+        texMain: 2048,
+        texSub: 1024,
+        subdivScale: 1.45,
+        particleScale: 1.35,
+        mirrorCount: 220,
+        lightningBranches: 68,
+        tornadoShells: 6,
+        rainCount: 1800,
+        debrisCount: 1200,
+        bladeCount: 380,
+      };
     case 'ultra':
     default:
       return {

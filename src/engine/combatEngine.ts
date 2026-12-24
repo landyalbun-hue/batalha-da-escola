@@ -8560,13 +8560,7 @@ export class CombatEngine {
         '#ffffff',
         2.1,
       );
-      this.emergencyAwakeningBanner = {
-        side: f.side,
-        fighterName: f.student.name,
-        title: u2Def.title,
-        colorHex: f.power.colorHex,
-        timer: 2.9,
-      };
+      this.emergencyAwakeningBanner = null;
       this.pushLog(
         f.student.name,
         `DESPERTAR DE EMERGÊNCIA! ${u2Def.title} pronto!`,

@@ -871,6 +871,12 @@ export class UltimateCinematicController {
       dt,
     );
 
+    if(def.visualKey==='u2_malakor_extinction' && this.elapsed<9){
+      const target=this.attacker.rig.root.position.clone().add(new THREE.Vector3(0,this.elapsed<5?0.9:1.9,0));
+      this.camera.position.copy(target).addScaledVector(this.forwardDir,2.4).addScaledVector(this.rightDir,0.55);
+      this.camera.position.y+=0.35;this.camera.lookAt(target);
+    }
+
     // Update 3D VFX set pieces
     this.vfxController.update(
       this.elapsed,
@@ -1214,6 +1220,41 @@ export class UltimateCinematicController {
     if (!this.attacker || !this.defender) return;
     const aRig = this.attacker.rig;
     const dRig = this.defender.rig;
+
+    if (def.visualKey === 'u2_malakor_extinction') {
+      const s = this.elapsed;
+      const a = aRig.root, d = dRig.root;
+      const yaw = Math.atan2(this.forwardDir.x,this.forwardDir.z);
+      a.rotation.set(0,yaw,0); d.rotation.set(0,yaw+Math.PI,0);
+      a.position.copy(this.attackerOrigin); d.position.copy(this.defenderOrigin);
+      const visual = FighterVisualAdapter.instances.get(a);
+      if(s<9){
+        visual?.cinematic(s<5?'Knockdown':'GetUp',dt);
+      } else if(s<13){
+        a.position.lerp(this.defenderOrigin.clone().addScaledVector(this.forwardDir,-1.1),THREE.MathUtils.smoothstep(s,9,13));
+        visual?.cinematic('Run',dt);
+      } else {
+        a.position.copy(this.defenderOrigin).addScaledVector(this.forwardDir,-1.1);
+        if(s<23){
+          const swing=(s-13)*Math.PI*1.1;
+          d.position.copy(a.position).addScaledVector(this.rightDir,Math.sin(swing)*1.65).addScaledVector(this.forwardDir,0.65);
+          d.position.y=0.15+Math.abs(Math.cos(swing))*1.65;
+          d.rotation.set(Math.PI*0.8, yaw+Math.PI, Math.sin(swing)*1.1);
+          visual?.cinematic('Grab',dt);
+        } else if(s<25){
+          d.position.copy(a.position).addScaledVector(this.forwardDir,0.85);d.position.y=0.8+(s-23)*0.35;
+          visual?.cinematic('Grab',dt);
+        } else {
+          const q=Math.min(1,(s-25)/3);
+          d.position.copy(a.position).addScaledVector(this.forwardDir,0.85+q*12);
+          d.position.y=Math.sin(q*Math.PI)*3;
+          d.rotation.set(q*Math.PI*0.5,yaw+Math.PI,0);
+          visual?.cinematic(s<26?'Punch':'Victory',dt);
+        }
+      }
+      FighterVisualAdapter.instances.get(d)?.cinematic(s<13?'Idle':s<28?'HitReaction':'Knockdown',dt);
+      return;
+    }
 
     // 1. World positioning along cinematic stage — strictly grounded (y = 0) unless levitation/dive is part of the move!
     const aPos = _vTmp1.copy(this.attackerOrigin);

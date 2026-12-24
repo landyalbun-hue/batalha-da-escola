@@ -369,11 +369,10 @@ export function instantiateMalakorHumanGlb(gltf: GLTF): MalakorHumanGlbInstance 
   cloned.updateMatrixWorld(true);
   const bones = captureRestBones(cloned);
 
-  // +10% Head proportion strictly on Head bone (Neck untouched!)
+  // Preserve exact original GLB Head scale (1, 1, 1) — zero artificial stretching or facial distortion
   const headInfo = bones.get('Head');
   if (headInfo) {
-    headInfo.restScale.set(1.1, 1.1, 1.1);
-    headInfo.bone.scale.set(1.1, 1.1, 1.1);
+    headInfo.bone.scale.copy(headInfo.restScale);
   }
 
   // Grip & Mouth anchors bound directly to real bones
@@ -395,9 +394,21 @@ export function instantiateMalakorHumanGlb(gltf: GLTF): MalakorHumanGlbInstance 
   const mixer = new THREE.AnimationMixer(cloned);
   const clips = new Map<string, THREE.AnimationClip>();
   const actions = new Map<string, THREE.AnimationAction>();
-  for (const clip of gltf.animations) {
-    clips.set(clip.name, clip);
-    actions.set(clip.name, mixer.clipAction(clip));
+  for (const rawClip of gltf.animations) {
+    // CRITICAL ANTI-DEFORMATION SANITIZER:
+    // Native human.glb clips embed raw `Human_Body.weights` (1.0 Screaming/Pain -> -6.2cm jaw drop!).
+    // Strip ALL `.morphTargetInfluences` / `.weights` tracks, `.scale` tracks, and non-Hips `.position` tracks
+    // so our calibrated facial controller has sole, safe authority over expressions and bone proportions.
+    const safeTracks = rawClip.tracks.filter((tr) => {
+      const n = tr.name;
+      if (n.endsWith('.morphTargetInfluences') || n.endsWith('.weights')) return false;
+      if (n.endsWith('.scale')) return false;
+      if (n.endsWith('.position') && !n.startsWith('Hips.') && !n.startsWith('Root.')) return false;
+      return true;
+    });
+    const cleanClip = new THREE.AnimationClip(rawClip.name, rawClip.duration, safeTracks);
+    clips.set(cleanClip.name, cleanClip);
+    actions.set(cleanClip.name, mixer.clipAction(cleanClip));
   }
 
   const retargetedActions = new Map<string, THREE.AnimationAction>();

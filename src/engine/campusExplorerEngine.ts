@@ -10,7 +10,6 @@ import {
   NexusZoneId,
   WeatherCondition,
   getNexusZone,
-  getZoneBackdropPngPath,
   isExcludedFromSchoolCampus,
 } from '../data/nexusWorldCatalog';
 import { buildIslandOverviewScene } from './campusSceneBuilder';
@@ -52,9 +51,17 @@ import {
   WorldCameraMode,
   WorldCameraSystem,
 } from './world/worldCameraSystem';
+import {
+  NexusWorldPhysics,
+  PhysicsCapsule,
+} from './world/nexusWorldPhysics';
+import { NexusSeatRegistry } from './world/nexusSeatSystem';
+import { NexusDistantHorizon3D } from './world/nexusDistantHorizon3D';
+import { NexusWildlifeSystem } from './world/nexusWildlifeSystem';
+import type { KaijuInteractionAction } from './world/nexusKaijuCompanion';
 
 export type CampusViewMode = 'island_map' | 'explore';
-export type { MaxFpsOption, NexusGraphicsSettings, WorldCameraMode, WorldInteractableObject, RuntimePreviewSpawn };
+export type { MaxFpsOption, NexusGraphicsSettings, WorldCameraMode, WorldInteractableObject, RuntimePreviewSpawn, KaijuInteractionAction };
 
 export interface ProjectedIslandPin {
   zoneId: NexusZoneId;
@@ -107,6 +114,8 @@ export interface CampusFrameSnapshot {
   playerYaw: number;
   playerAnimState: ExplorationAnimState;
   isPlayerInteracting: boolean;
+  isCarryingKaiju: boolean;
+  kaijuStateLabel?: string;
   currentFps: number;
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   islandPins: ProjectedIslandPin[];
@@ -132,6 +141,7 @@ interface ActiveNpcActor {
   basePosition: THREE.Vector3;
   yaw: number;
   isSeated: boolean;
+  seatHeight?: number;
   wanderSeed: number;
   waypointIdx: number;
   clipTime: number;
@@ -185,24 +195,6 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createBackdropAlphaMap(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 16;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, '#000000');
-  grad.addColorStop(0.16, '#ffffff');
-  grad.addColorStop(0.92, '#ffffff');
-  grad.addColorStop(1.0, '#cccccc');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 16, 256);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.NoColorSpace;
-  tex.needsUpdate = true;
   return tex;
 }
 
@@ -282,22 +274,20 @@ export class CampusExplorerEngine {
   private assetLibrary: WorldAssetLibrary;
   private cameraSystem = new WorldCameraSystem();
   private interactionController = new WorldInteractionController();
+  private worldPhysics = new NexusWorldPhysics();
+  private seatRegistry = new NexusSeatRegistry();
   private zoneInteractables: WorldInteractableObject[] = [];
   private previewSpawns: RuntimePreviewSpawn[] = [];
   private onObjectConsequence?: (obj: WorldInteractableObject) => void;
   private onAutoGraphicsPreset?: (next: NexusGraphicsSettings) => void;
 
-  // Procedural atmospheric sky dome & 360° PNG scenario horizon backdrop
+  // Procedural atmospheric sky dome, real 3D LOD distant horizon & living wildlife (ZERO static 2D PNG walls!)
   private skyCanvas: HTMLCanvasElement;
   private skyTexture: THREE.CanvasTexture;
   private skyDome: THREE.Mesh;
   private lastSkyKey = '';
-  private textureLoader = new THREE.TextureLoader();
-  private backdropTexCache = new Map<string, THREE.Texture>();
-  private panoramicBackdrop: THREE.Mesh;
-  private panoramicBackdropMat: THREE.MeshBasicMaterial;
-  private backdropAlphaTex: THREE.CanvasTexture;
-  private activeBackdropPath = '';
+  private distantHorizon3D: NexusDistantHorizon3D;
+  private wildlifeSystem = new NexusWildlifeSystem();
 
   private isSoftwareGl: boolean;
   private frameId = 0;
@@ -472,21 +462,10 @@ export class CampusExplorerEngine {
     this.skyDome.renderOrder = -10;
     this.scene.add(this.skyDome);
 
-    // Seamless 360° Panoramic PNG Scenario Backdrop (tracks camera horizon)
-    this.backdropAlphaTex = createBackdropAlphaMap();
-    const backdropGeo = new THREE.CylinderGeometry(205, 205, 136, 48, 1, true);
-    this.panoramicBackdropMat = new THREE.MeshBasicMaterial({
-      color: '#dce5f0',
-      alphaMap: this.backdropAlphaTex,
-      side: THREE.BackSide,
-      transparent: true,
-      opacity: 0.96,
-      depthWrite: false,
-      fog: false,
-    });
-    this.panoramicBackdrop = new THREE.Mesh(backdropGeo, this.panoramicBackdropMat);
-    this.panoramicBackdrop.renderOrder = -9;
-    this.scene.add(this.panoramicBackdrop);
+    // Genuine 3D LOD Distant Horizon (ocean, 3D mountain range, hills, distant city skyline, forest, 3D clouds)
+    this.distantHorizon3D = new NexusDistantHorizon3D();
+    this.scene.add(this.distantHorizon3D.group);
+    this.scene.add(this.wildlifeSystem.group);
 
     // Calibrated Natural Anime Lighting Rig (Ambient 0.35, Hemisphere 0.45, Directional 1.0)
     this.ambientLight = new THREE.AmbientLight('#ffffff', 0.35);
@@ -922,6 +901,18 @@ export class CampusExplorerEngine {
     return this.assetLibrary.getCacheStats();
   }
 
+  public interactWithKaiju(action: KaijuInteractionAction): string | null {
+    const kaiju = this.builtZone?.kaijuCompanion;
+    if (!kaiju) return null;
+    const msg = kaiju.performInteraction(action, this.playerPos, this.playerYaw);
+    this.emitSnapshot();
+    return msg;
+  }
+
+  public isCarryingKaiju(): boolean {
+    return Boolean(this.builtZone?.kaijuCompanion?.isBeingCarried());
+  }
+
   public setProtagonist(student: StudentRecord): void {
     if (
       this.protagonistStudent.id === student.id &&
@@ -1028,6 +1019,10 @@ export class CampusExplorerEngine {
     }
     this.npcs = [];
     this.activeNpcRosterKey = '';
+    this.worldPhysics.bindZone(null);
+    this.seatRegistry.clear();
+    this.interactionController.bindSeatRegistry(null);
+    this.wildlifeSystem.clear();
   }
 
   private loadSceneForState(mode: CampusViewMode, zoneId: NexusZoneId): void {
@@ -1054,7 +1049,7 @@ export class CampusExplorerEngine {
       };
       this.scene.add(ov.group);
       this.skyDome.visible = true;
-      this.panoramicBackdrop.visible = true;
+      this.distantHorizon3D.group.visible = true;
       this.moteMesh.visible = false;
       this.cameraSystem.setMode('vista_aerea', this.playerYaw);
       this.cameraSystem.snapToImmediate();
@@ -1066,15 +1061,33 @@ export class CampusExplorerEngine {
       const zoneMeta = getNexusZone(zoneId);
       this.scene.add(built.group);
 
+      // Bind Nexus World Physics 3.0 & Universal Seat Registry (zero floating on seats/stairs!)
+      this.worldPhysics.bindZone(built);
+      this.seatRegistry.buildFromZone(built);
+      this.interactionController.bindSeatRegistry(this.seatRegistry);
+
       // Build aligned interactive objects (chairs, beds, desks, computers, benches, fridges, doors, stairs, sports, vending)
-      this.zoneInteractables = buildZoneInteractables(zoneId, built);
+      this.zoneInteractables = buildZoneInteractables(zoneId, built, this.seatRegistry);
+
+      // Bind Living Wildlife System (birds, butterflies, dragonflies, fireflies, falling leaves, pond fish, urban pets)
+      const presetCfg = GRAPHICS_PRESET_CONFIG[this.graphicsPreset];
+      this.wildlifeSystem.bindZone(
+        zoneId,
+        built,
+        presetCfg.particleFactor * this.graphicsSettings.vegetationDensity,
+      );
 
       const showHorizon = zoneId !== 'subsolo_secreto';
       this.skyDome.visible = showHorizon;
-      this.panoramicBackdrop.visible = showHorizon;
+      this.distantHorizon3D.group.visible = showHorizon;
       this.moteMesh.visible = !zoneMeta.isIndoor || zoneId === 'subsolo_secreto';
 
       this.playerPos.copy(built.spawnPos);
+      this.playerPos.y = this.worldPhysics.sampleGround(
+        built.spawnPos.x,
+        built.spawnPos.z,
+        built.spawnPos.y,
+      ).groundY;
       this.playerVelY = 0;
       this.playerGrounded = true;
       this.playerYaw = built.spawnYaw;
@@ -1189,13 +1202,13 @@ export class CampusExplorerEngine {
     this.activeNpcRosterKey = rosterKey;
 
     for (const npc of this.npcs) {
+      this.seatRegistry.releaseOccupant(npc.student.id);
       this.scene.remove(npc.rig.root);
       npc.rig.dispose();
     }
     this.npcs = [];
 
     const zone = this.builtZone;
-    let seatCursor = 0;
     let standCursor = 0;
 
     for (let i = 0; i < here.length; i++) {
@@ -1205,15 +1218,19 @@ export class CampusExplorerEngine {
       let pos: THREE.Vector3;
       let yaw = 0;
       let seated = false;
+      let seatHeight: number | undefined;
 
-      if (p.isSeated && seatCursor < zone.seatSpots.length) {
-        const s = zone.seatSpots[seatCursor++];
-        pos = new THREE.Vector3(s.x, s.y, s.z);
-        yaw = s.yaw;
+      const claimedSeat = p.isSeated ? this.seatRegistry.claimFreeSeat(p.student.id) : null;
+      if (claimedSeat) {
+        // Anchor NPC root directly on `floorY` (NEVER cushion Y!) so thighs sit flush on chair and feet on floor
+        pos = claimedSeat.seatRootPosition.clone();
+        yaw = claimedSeat.orientation;
         seated = true;
+        seatHeight = claimedSeat.seatHeight;
       } else if (standCursor < zone.standingSpots.length) {
         const st = zone.standingSpots[standCursor++];
-        pos = new THREE.Vector3(st.x, st.y, st.z);
+        const groundY = this.worldPhysics.sampleGround(st.x, st.z, st.y).groundY;
+        pos = new THREE.Vector3(st.x, groundY, st.z);
         yaw = st.yaw;
       } else {
         const a = (i / Math.max(1, here.length)) * Math.PI * 2;
@@ -1221,8 +1238,10 @@ export class CampusExplorerEngine {
         const rz = Math.min(9, (zone.bounds.maxZ - zone.bounds.minZ) * 0.22);
         const cx = (zone.bounds.minX + zone.bounds.maxX) * 0.5;
         const cz = (zone.bounds.minZ + zone.bounds.maxZ) * 0.5;
-        const gy = zone.getFloorHeightAt(cx + Math.cos(a) * rx, cz + Math.sin(a) * rz, 0);
-        pos = new THREE.Vector3(cx + Math.cos(a) * rx, gy, cz + Math.sin(a) * rz);
+        const gx = cx + Math.cos(a) * rx;
+        const gz = cz + Math.sin(a) * rz;
+        const gy = this.worldPhysics.sampleGround(gx, gz, 0).groundY;
+        pos = new THREE.Vector3(gx, gy, gz);
         yaw = -a;
       }
 
@@ -1241,6 +1260,7 @@ export class CampusExplorerEngine {
         basePosition: pos.clone(),
         yaw,
         isSeated: seated,
+        seatHeight,
         wanderSeed: i * 1.9 + 0.7,
         waypointIdx: i % Math.max(1, zone.patrolWaypoints?.length || 1),
         clipTime: i * 0.65,
@@ -1471,62 +1491,15 @@ export class CampusExplorerEngine {
     const showRain = !isIndoor && (this.weather === 'chuva' || this.weather === 'tempestade');
     this.rainMesh.visible = showRain;
 
-    this.updatePanoramicBackdrop(period, isIndoor);
-  }
-
-  private updatePanoramicBackdrop(period: DayPeriod, isIndoor: boolean): void {
-    const showHorizon = this.viewMode === 'island_map' || this.activeZoneId !== 'subsolo_secreto';
-    this.panoramicBackdrop.visible = showHorizon;
-    if (!showHorizon) return;
-
-    const pngPath =
-      this.viewMode === 'island_map'
-        ? period === 'noite'
-          ? '/assets/story-bg/night_skyline.png'
-          : '/assets/story-bg/rooftop_horizon.png'
-        : getZoneBackdropPngPath(this.activeZoneId, period);
-
-    if (pngPath !== this.activeBackdropPath) {
-      this.activeBackdropPath = pngPath;
-      const cached = this.backdropTexCache.get(pngPath);
-      if (cached) {
-        this.panoramicBackdropMat.map = cached;
-        this.panoramicBackdropMat.needsUpdate = true;
-      } else {
-        const tex = this.textureLoader.load(pngPath, () => {
-          if (this.disposed) return;
-          this.panoramicBackdropMat.needsUpdate = true;
-        });
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.ClampToEdgeWrapping;
-        tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-        tex.needsUpdate = true;
-        this.backdropTexCache.set(pngPath, tex);
-        this.panoramicBackdropMat.map = tex;
-        this.panoramicBackdropMat.needsUpdate = true;
-      }
-    }
-
-    // Subdued balanced backdrop tints so horizons look rich and never trigger bloom or wash out sky
-    const tint = new THREE.Color('#dce5f0');
-    if (period === 'manha') {
-      tint.set('#e8ceb2');
-    } else if (period === 'entardecer') {
-      tint.set('#d99b75');
-    } else if (period === 'noite') {
-      tint.set('#8aa4cc');
-    }
-
-    if (!isIndoor) {
-      if (this.weather === 'nublado') tint.lerp(new THREE.Color('#8da0b5'), 0.34);
-      else if (this.weather === 'chuva') tint.lerp(new THREE.Color('#60748c'), 0.5);
-      else if (this.weather === 'tempestade') tint.lerp(new THREE.Color('#27354d'), 0.72);
-      else if (this.weather === 'neblina') tint.lerp(new THREE.Color('#aebcc9'), 0.45);
-    }
-
-    this.panoramicBackdropMat.color.copy(tint);
-    this.panoramicBackdropMat.opacity = period === 'noite' ? 0.94 : 0.96;
+    this.distantHorizon3D.update(
+      this.elapsed,
+      period,
+      this.weather,
+      this.viewMode === 'island_map' ? 'island_map' : this.activeZoneId,
+      this.camera.position.x,
+      this.viewMode === 'island_map' ? 0 : this.playerPos.y,
+      this.camera.position.z,
+    );
   }
 
   private handleIslandTap(clientX: number, clientY: number): void {
@@ -1552,30 +1525,7 @@ export class CampusExplorerEngine {
   }
 
   private collidesAt(x: number, y: number, z: number, ignoreNpcs = false): boolean {
-    if (!this.builtZone) return false;
-    const pad = 0.42;
-    const b = this.builtZone.bounds;
-    if (x < b.minX + pad || x > b.maxX - pad || z < b.minZ + pad || z > b.maxZ - pad) {
-      return true;
-    }
-    for (const c of this.builtZone.colliders) {
-      if (c.minY !== undefined && y < c.minY) continue;
-      if (c.maxY !== undefined && y > c.maxY) continue;
-      if (x + pad > c.minX && x - pad < c.maxX && z + pad > c.minZ && z - pad < c.maxZ) {
-        return true;
-      }
-    }
-    if (!ignoreNpcs) {
-      for (const npc of this.npcs) {
-        if (Math.abs(npc.position.y - y) > 1.4) continue;
-        const dx = x - npc.position.x;
-        const dz = z - npc.position.z;
-        if (dx * dx + dz * dz < 0.65 * 0.65) {
-          return true;
-        }
-      }
-    }
-    return false;
+    return this.worldPhysics.collidesAt(x, y, z, 0.42, ignoreNpcs);
   }
 
   private spawnDustPuff(x: number, y: number, z: number): void {
@@ -1645,9 +1595,28 @@ export class CampusExplorerEngine {
     const hasMoveInput = mag > 0.14;
     const prevY = this.playerPos.y;
 
+    // Feed current NPC capsules into NexusWorldPhysics for smooth anti-clipping collision
+    const npcCapsules: PhysicsCapsule[] = [];
+    for (let i = 0; i < this.npcs.length; i++) {
+      const n = this.npcs[i];
+      npcCapsules.push({
+        id: n.student.id,
+        x: n.position.x,
+        y: n.position.y,
+        z: n.position.z,
+        radius: 0.34,
+        height: n.rig.height,
+      });
+    }
+    this.worldPhysics.setDynamicCapsules(npcCapsules);
+
     // 1) Interactive Object Alignment & Animation Sequence (Chairs, Beds, Desks, Computers, Benches, Fridges, Doors, Stairs, Sports, Vending)
     let overrideAnim: ExplorationAnimState | null = null;
     let overrideTime = 0;
+    let overrideSeatHeight: number | undefined;
+    let airHeight = 0;
+    let stairDir: 'up' | 'down' | 'none' = 'none';
+
     if (this.interactionController.active) {
       const yawRef = { value: this.playerYaw };
       const res = this.interactionController.update(
@@ -1662,77 +1631,71 @@ export class CampusExplorerEngine {
       this.playerYaw = yawRef.value;
       overrideAnim = res.animState;
       overrideTime = res.animTime;
+      overrideSeatHeight = res.seatHeight;
       this.playerMoveSpeed = 0;
       this.isRunningInput = false;
-    } else if (mag > 0.08) {
-      this.isRunningInput = sprint;
-      const nx = ix / Math.max(1, mag);
-      const nz = iz / Math.max(1, mag);
+      this.playerGrounded = true;
+      this.playerVelY = 0;
+    } else {
+      let desiredDeltaX = 0;
+      let desiredDeltaZ = 0;
+      if (mag > 0.08) {
+        this.isRunningInput = sprint;
+        const nx = ix / Math.max(1, mag);
+        const nz = iz / Math.max(1, mag);
 
-      const basisYaw = this.cameraSystem.getMovementBasisYaw();
-      const fwdX = -Math.sin(basisYaw);
-      const fwdZ = -Math.cos(basisYaw);
-      const rightX = Math.cos(basisYaw);
-      const rightZ = -Math.sin(basisYaw);
+        const basisYaw = this.cameraSystem.getMovementBasisYaw();
+        const fwdX = -Math.sin(basisYaw);
+        const fwdZ = -Math.cos(basisYaw);
+        const rightX = Math.cos(basisYaw);
+        const rightZ = -Math.sin(basisYaw);
 
-      const worldX = nx * rightX + -nz * fwdX;
-      const worldZ = nx * rightZ + -nz * fwdZ;
+        const worldX = nx * rightX + -nz * fwdX;
+        const worldZ = nx * rightZ + -nz * fwdZ;
 
-      const targetSpeed = sprint ? 8.8 : 4.6;
-      this.playerMoveSpeed = THREE.MathUtils.damp(this.playerMoveSpeed, targetSpeed, 12, dt);
+        const targetSpeed = sprint ? 8.8 : 4.6;
+        this.playerMoveSpeed = THREE.MathUtils.damp(this.playerMoveSpeed, targetSpeed, 12, dt);
 
-      const nextX = THREE.MathUtils.clamp(
-        this.playerPos.x + worldX * this.playerMoveSpeed * dt,
-        this.builtZone.bounds.minX + 0.44,
-        this.builtZone.bounds.maxX - 0.44,
-      );
-      const nextZ = THREE.MathUtils.clamp(
-        this.playerPos.z + worldZ * this.playerMoveSpeed * dt,
-        this.builtZone.bounds.minZ + 0.44,
-        this.builtZone.bounds.maxZ - 0.44,
-      );
+        desiredDeltaX = worldX * this.playerMoveSpeed * dt;
+        desiredDeltaZ = worldZ * this.playerMoveSpeed * dt;
 
-      if (!this.collidesAt(nextX, this.playerPos.y, this.playerPos.z)) {
-        this.playerPos.x = nextX;
-      }
-      if (!this.collidesAt(this.playerPos.x, this.playerPos.y, nextZ)) {
-        this.playerPos.z = nextZ;
-      }
+        const desiredYaw = Math.atan2(worldX, worldZ);
+        const deltaYaw = normalizeAngleDelta(desiredYaw - this.playerYaw);
+        this.lastTurnRate = deltaYaw;
+        this.playerYaw += deltaYaw * Math.min(1, dt * 13);
 
-      const desiredYaw = Math.atan2(worldX, worldZ);
-      const deltaYaw = normalizeAngleDelta(desiredYaw - this.playerYaw);
-      this.lastTurnRate = deltaYaw;
-      this.playerYaw += deltaYaw * Math.min(1, dt * 13);
-
-      if (sprint && this.playerGrounded) {
-        this.dustCooldown += dt;
-        if (this.dustCooldown > 0.16) {
-          this.dustCooldown = 0;
-          this.spawnDustPuff(this.playerPos.x, this.playerPos.y, this.playerPos.z);
+        if (sprint && this.playerGrounded) {
+          this.dustCooldown += dt;
+          if (this.dustCooldown > 0.16) {
+            this.dustCooldown = 0;
+            this.spawnDustPuff(this.playerPos.x, this.playerPos.y, this.playerPos.z);
+          }
         }
+      } else {
+        this.isRunningInput = false;
+        this.lastTurnRate = 0;
+        this.playerMoveSpeed = THREE.MathUtils.damp(this.playerMoveSpeed, 0, 18, dt);
+        if (this.playerMoveSpeed < 0.08) this.playerMoveSpeed = 0;
       }
-    } else {
-      this.isRunningInput = false;
-      this.lastTurnRate = 0;
-      this.playerMoveSpeed = THREE.MathUtils.damp(this.playerMoveSpeed, 0, 18, dt);
-      if (this.playerMoveSpeed < 0.08) this.playerMoveSpeed = 0;
+
+      // Resolve movement, wall sliding, capsule depenetration, gravity, and smooth stair climbing
+      const phys = this.worldPhysics.stepCharacter({
+        currentPos: this.playerPos,
+        desiredDeltaX,
+        desiredDeltaZ,
+        velY: this.playerVelY,
+        grounded: this.playerGrounded,
+        dt,
+        radius: 0.42,
+        selfId: 'player',
+      });
+      this.playerPos.copy(phys.position);
+      this.playerVelY = phys.velY;
+      this.playerGrounded = phys.grounded;
+      airHeight = phys.airHeight;
+      stairDir = phys.stairDirection;
     }
 
-    // Floor height & jump physics
-    const groundY = this.builtZone.getFloorHeightAt(this.playerPos.x, this.playerPos.z, this.playerPos.y);
-    if (!this.playerGrounded) {
-      this.playerVelY -= 21.5 * dt;
-      this.playerPos.y += this.playerVelY * dt;
-      if (this.playerPos.y <= groundY) {
-        this.playerPos.y = groundY;
-        this.playerVelY = 0;
-        this.playerGrounded = true;
-      }
-    } else {
-      this.playerPos.y = THREE.MathUtils.damp(this.playerPos.y, groundY, 18, dt);
-    }
-
-    const airHeight = Math.max(0, this.playerPos.y - groundY);
     const dyRate = (this.playerPos.y - prevY) / Math.max(0.001, dt);
     this.playerRig.root.position.copy(this.playerPos);
     this.playerRig.root.rotation.y = this.playerYaw;
@@ -1768,8 +1731,12 @@ export class CampusExplorerEngine {
     } else if (this.manualEmoteState && this.manualEmoteTimer > 0) {
       nextState = this.manualEmoteState;
       this.playerClipTime += dt;
-    } else if (this.playerMoveSpeed > 0.35 && Math.abs(dyRate) > 0.55 && this.playerGrounded) {
-      nextState = dyRate > 0 ? 'ClimbStairs' : 'DescendStairs';
+    } else if (
+      this.playerMoveSpeed > 0.3 &&
+      this.playerGrounded &&
+      (stairDir !== 'none' || Math.abs(dyRate) > 0.45)
+    ) {
+      nextState = (stairDir === 'up' || dyRate > 0) ? 'ClimbStairs' : 'DescendStairs';
       this.playerClipTime += dt;
     } else if (this.playerMoveSpeed > 7.4) {
       nextState = 'Sprint';
@@ -1796,6 +1763,8 @@ export class CampusExplorerEngine {
       headLookYaw,
       moveSpeedRatio: Math.min(1, this.playerMoveSpeed / 4.6),
       verticalOffset: airHeight > 0.02 ? Math.min(0.25, airHeight * 0.12) : 0,
+      seatHeight: overrideSeatHeight,
+      carryingPet: Boolean(this.builtZone?.kaijuCompanion?.isBeingCarried()),
       dt,
     });
   }
@@ -1835,6 +1804,7 @@ export class CampusExplorerEngine {
         applyExplorationPose(npc.rig, {
           state: seatedAnim,
           stateTime: npc.clipTime + npc.wanderSeed,
+          seatHeight: npc.seatHeight,
           dt: stepDt,
         });
         continue;
@@ -1888,11 +1858,18 @@ export class CampusExplorerEngine {
             const dz = _v1.x * sinA + _v1.z * cosA;
             const nx = npc.position.x + dx * spd * stepDt;
             const nz = npc.position.z + dz * spd * stepDt;
-            if (!this.collidesAt(nx, npc.position.y, nz, true)) {
+            if (!this.worldPhysics.collidesAt(nx, npc.position.y, nz, 0.36, true, npc.student.id)) {
+              const prevNpcY = npc.position.y;
+              const sampled = this.worldPhysics.sampleGround(nx, nz, npc.position.y);
               npc.position.x = nx;
               npc.position.z = nz;
-              npc.position.y = this.builtZone.getFloorHeightAt(nx, nz, npc.position.y);
-              currentAnim = npc.behavior === 'jog' ? 'Run' : 'Walk';
+              npc.position.y = THREE.MathUtils.damp(npc.position.y, sampled.groundY, 18, stepDt);
+              const npcDy = (npc.position.y - prevNpcY) / Math.max(0.001, stepDt);
+              if (sampled.onStairs && Math.abs(npcDy) > 0.25) {
+                currentAnim = npcDy > 0 ? 'ClimbStairs' : 'DescendStairs';
+              } else {
+                currentAnim = npc.behavior === 'jog' ? 'Run' : 'Walk';
+              }
               const desiredYaw = Math.atan2(dx, dz);
               npc.yaw += normalizeAngleDelta(desiredYaw - npc.yaw) * Math.min(1, stepDt * 8);
               npc.stuckTimer = 0;
@@ -1978,9 +1955,13 @@ export class CampusExplorerEngine {
     this.cameraSystem.update(this.camera, dt, this.playerPos, spec);
 
     this.skyDome.position.copy(this.camera.position);
-    this.panoramicBackdrop.position.set(
+    this.distantHorizon3D.update(
+      this.elapsed,
+      getDayPeriod(this.totalMinutes),
+      this.weather,
+      this.viewMode === 'island_map' ? 'island_map' : this.activeZoneId,
       this.camera.position.x,
-      this.viewMode === 'island_map' ? this.camera.position.y + 12 : this.playerPos.y + 24,
+      this.viewMode === 'island_map' ? 0 : this.playerPos.y,
       this.camera.position.z,
     );
 
@@ -2151,6 +2132,11 @@ export class CampusExplorerEngine {
       for (const obj of this.zoneInteractables) {
         // Avoid duplicating portals/hotspots that already sit at the exact same spot
         if (obj.kind === 'door') continue;
+        // Skip seats currently occupied by another NPC (never sit on top of another student!)
+        if (obj.seatId) {
+          const seat = this.seatRegistry.getSeatById(obj.seatId);
+          if (seat && seat.occupied && seat.occupantId !== 'player') continue;
+        }
         const dist = obj.position.distanceTo(this.playerPos);
         if (dist <= obj.interactDistance && dist < nearestDist) {
           nearestDist = dist;
@@ -2206,6 +2192,8 @@ export class CampusExplorerEngine {
       playerYaw: this.playerYaw,
       playerAnimState: this.playerAnimState,
       isPlayerInteracting: this.interactionController.active !== null,
+      isCarryingKaiju: Boolean(this.builtZone?.kaijuCompanion?.isBeingCarried()),
+      kaijuStateLabel: this.builtZone?.kaijuCompanion?.getStateLabelPt(),
       currentFps: this.fpsMonitor.currentFps,
       bounds: this.builtZone?.bounds || { minX: -40, maxX: 40, minZ: -40, maxZ: 40 },
       islandPins,
@@ -2283,6 +2271,18 @@ export class CampusExplorerEngine {
       this.updatePlayer(dt);
       this.updateNpcs(dt);
       this.updateDust(dt);
+      this.wildlifeSystem.update(this.elapsed, dt, period, this.weather, this.playerPos);
+      if (this.builtZone?.kaijuCompanion) {
+        const kaiju = this.builtZone.kaijuCompanion;
+        kaiju.update(this.elapsed, dt, this.playerPos, this.playerYaw);
+        const kHs = this.builtZone.hotspots.find((h) => h.action === 'kaiju_interact');
+        if (kHs) {
+          kHs.position.set(kaiju.position.x, kaiju.position.y, kaiju.position.z);
+          kHs.sublabel = kaiju.isBeingCarried()
+            ? 'No seu colo · Interagir ou colocar no chão'
+            : kaiju.getStateLabelPt();
+        }
+      }
       const presetCfg = GRAPHICS_PRESET_CONFIG[this.graphicsPreset];
       this.builtZone?.updateDynamic?.(
         this.elapsed,
@@ -2350,13 +2350,8 @@ export class CampusExplorerEngine {
     this.skyDome.geometry.dispose();
     (this.skyDome.material as THREE.Material).dispose();
     this.skyTexture.dispose();
-    this.panoramicBackdrop.geometry.dispose();
-    this.panoramicBackdropMat.dispose();
-    this.backdropAlphaTex.dispose();
-    for (const tex of this.backdropTexCache.values()) {
-      tex.dispose();
-    }
-    this.backdropTexCache.clear();
+    this.distantHorizon3D.dispose();
+    this.wildlifeSystem.dispose();
     this.contactShadowTex.dispose();
     this.renderer.dispose();
   }

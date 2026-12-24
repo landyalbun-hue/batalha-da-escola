@@ -31,6 +31,8 @@ import {
   makeWoodFloorTex,
   placeAnimeTreeWithCollider,
 } from './campusTexturesAndProps';
+import { NexusCityTraffic } from '../world/nexusCityTraffic';
+import { NexusCityCivilians } from '../world/nexusCityCivilians';
 
 function addBannerSign(
   ctx: ZoneBuilderCtx,
@@ -858,229 +860,610 @@ export function buildSubsoloSecretoZone(): BuiltCampusZone {
 }
 
 // ============================================================================
-// 20. CIDADE NEXUS (Distrito Urbano · Lojas · Cafeteria · Cinema · Monotrilho)
+// 20. CIDADE NEXUS 2.0 (5 Distritos · Trânsito Vivo · Civis · Orla Costeira)
 // ============================================================================
 export function buildCidadeNexusZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_cidade_nexus');
-  const roadTex = makeAsphaltRoadTex(ctx, 8, 12);
+  const roadTex = makeAsphaltRoadTex(ctx, 16, 16);
   const plazaTex = makeStonePlazaTex(ctx, 14, 14, '#dcd5c7', '#a69e8e');
   const plazaBump = makeStoneBumpTex(ctx, 14, 14);
-  const grassTex = makeGrassTex(ctx, 10, 10, '#4d9148');
+  const grassTex = makeGrassTex(ctx, 16, 16, '#4d9148');
   const cityWallTex = makeWallPlasterTex(ctx, 4, 3, '#f3efe6', '#d6cec0');
+  const woodTex = makeWoodFloorTex(ctx, 14, 4, '#9a683a');
+  const waterTex = makeWaterCausticsTex(ctx, 16, 6, '#0284c7');
   const barkTex = makeBarkTex(ctx, 2, 3);
   const rockTex = makeRockMountainTex(ctx, 2, 2);
 
-  // Expansive City Ground (textured urban asphalt!)
+  // Base Urban Ground (250m x 240m covering all 5 interconnected districts)
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 130),
-    new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.76 }),
+    new THREE.PlaneGeometry(250, 240),
+    new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.78 }),
   );
   ground.rotation.x = -Math.PI * 0.5;
+  ground.position.set(0, 0, 10);
   ground.receiveShadow = true;
   ctx.group.add(ground);
 
-  // Central Public Fountain Plaza & Urban Park
+  // Dedicated Asphalt Avenue Roadways aligned exactly with NexusCityTraffic lanes!
+  const asphaltMat = new THREE.MeshStandardMaterial({ color: '#2b323d', roughness: 0.85 });
+  const laneMarkMat = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+  const yellowDashMat = new THREE.MeshBasicMaterial({ color: '#facc15' });
+  const addRoad = (x: number, z: number, w: number, d: number, isEW: boolean) => {
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), asphaltMat);
+    r.rotation.x = -Math.PI * 0.5;
+    r.position.set(x, 0.025, z);
+    r.receiveShadow = true;
+    ctx.group.add(r);
+    const centerLine = new THREE.Mesh(
+      new THREE.PlaneGeometry(isEW ? w - 6 : 0.2, isEW ? 0.2 : d - 6),
+      yellowDashMat,
+    );
+    centerLine.rotation.x = -Math.PI * 0.5;
+    centerLine.position.set(x, 0.032, z);
+    ctx.group.add(centerLine);
+  };
+  addRoad(0, -24, 224, 9.6, true); // East-West Commercial Avenue
+  addRoad(0, 52, 224, 9.6, true);  // East-West Coastal/Leisure Boulevard
+  addRoad(-23, -10, 9.2, 170, false); // West North-South Boulevard
+  addRoad(23, -10, 9.2, 170, false);  // East North-South Boulevard
+
+  // Zebra Crosswalks at key intersections & pedestrian routes
+  const addCrosswalk = (cx: number, cz: number, horizontal: boolean) => {
+    for (let i = -3; i <= 3; i++) {
+      const stripe = new THREE.Mesh(
+        new THREE.PlaneGeometry(horizontal ? 0.55 : 2.8, horizontal ? 2.8 : 0.55),
+        laneMarkMat,
+      );
+      stripe.rotation.x = -Math.PI * 0.5;
+      stripe.position.set(horizontal ? cx + i * 1.15 : cx, 0.038, horizontal ? cz : cz + i * 1.15);
+      ctx.group.add(stripe);
+    }
+  };
+  addCrosswalk(0, -24, true);
+  addCrosswalk(0, 52, true);
+  addCrosswalk(-23, 0, false);
+  addCrosswalk(23, 0, false);
+  addCrosswalk(-23, 38, false);
+  addCrosswalk(23, 38, false);
+
+  // Android LOD Sector Groups (toggled cleanly by distance to playerPos!)
+  const sectorComercial = new THREE.Group();
+  const sectorResidencial = new THREE.Group();
+  const sectorLazer = new THREE.Group();
+  const sectorCosteiro = new THREE.Group();
+  const sectorEsportivo = new THREE.Group();
+  ctx.group.add(sectorComercial, sectorResidencial, sectorLazer, sectorCosteiro, sectorEsportivo);
+
+  const sectorCenters = [
+    { group: sectorComercial, center: new THREE.Vector3(0, 0, 8), radius: 115 },
+    { group: sectorResidencial, center: new THREE.Vector3(-82, 0, -4), radius: 98 },
+    { group: sectorLazer, center: new THREE.Vector3(72, 0, 22), radius: 98 },
+    { group: sectorCosteiro, center: new THREE.Vector3(0, 0, 92), radius: 112 },
+    { group: sectorEsportivo, center: new THREE.Vector3(76, 0, -56), radius: 98 },
+  ];
+
+  const winGlow = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.36 });
+  ctx.windowGlowMats.push(winGlow);
+  const metalMat = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.6, roughness: 0.38 });
+
+  // Helper to place rich urban buildings with solid colliders & storefront signs
+  const addCityBuilding = (
+    parent: THREE.Group,
+    x: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: string,
+    title?: string,
+    sub?: string,
+    accent = '#38bdf8',
+    signYaw = 0,
+    signSide: 'n' | 's' | 'e' | 'w' = 's',
+  ) => {
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ map: cityWallTex, color, roughness: 0.62 }),
+    );
+    body.position.set(x, h * 0.5, z);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    parent.add(body);
+
+    const roof = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.4, 0.45, d + 0.4),
+      new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.7 }),
+    );
+    roof.position.set(x, h + 0.22, z);
+    parent.add(roof);
+
+    const win = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, Math.min(2.8, h * 0.32), d * 0.74), winGlow);
+    win.position.set(x, Math.min(2.4, h * 0.35), z);
+    parent.add(win);
+
+    ctx.colliders.push({
+      minX: x - w * 0.5 - 0.45,
+      maxX: x + w * 0.5 + 0.45,
+      minZ: z - d * 0.5 - 0.45,
+      maxZ: z + d * 0.5 + 0.45,
+    });
+
+    if (title && sub) {
+      let sx = x;
+      let sz = z;
+      if (signSide === 'e') sx = x + w * 0.5 + 0.25;
+      else if (signSide === 'w') sx = x - w * 0.5 - 0.25;
+      else if (signSide === 'n') sz = z - d * 0.5 - 0.25;
+      else sz = z + d * 0.5 + 0.25;
+      const tex = makeSignTex(ctx, title, sub, '#0b1020', accent, '#fef3c7');
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.min(5.2, Math.max(3.6, w * 0.55)), 1.05),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }),
+      );
+      m.position.set(sx, Math.min(5.2, h - 1.2), sz);
+      m.rotation.y = signYaw;
+      parent.add(m);
+    }
+  };
+
+  // Helper to place urban street props (bus stops, trash bins, bike racks, vending machines)
+  const addBusStop = (parent: THREE.Group, x: number, z: number, yaw: number) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = yaw;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 1.5), metalMat);
+    roof.position.y = 2.45;
+    const back = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, 2.2, 0.12),
+      new THREE.MeshStandardMaterial({ color: '#bae6fd', transparent: true, opacity: 0.48 }),
+    );
+    back.position.set(0, 1.2, -0.62);
+    const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.45, 6), metalMat);
+    pL.position.set(-1.75, 1.22, -0.62);
+    const pR = pL.clone();
+    pR.position.x = 1.75;
+    g.add(roof, back, pL, pR);
+    parent.add(g);
+    addBoxCollider(ctx, x, z, 1.9, 0.8);
+  };
+
+  const addUrbanBinAndPlanter = (parent: THREE.Group, x: number, z: number) => {
+    const bin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.2, 0.72, 8),
+      new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.65 }),
+    );
+    bin.position.set(x, 0.36, z);
+    parent.add(bin);
+    addBoxCollider(ctx, x, z, 0.32, 0.32);
+  };
+
+  // ==========================================================================
+  // 1) SETOR CENTRAL & CENTRO COMERCIAL (Praça, Lojas, Cafeteria, Shopping, Farmácia, Mercado)
+  // ==========================================================================
   const plaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(44, 44),
-    new THREE.MeshStandardMaterial({ map: plazaTex, bumpMap: plazaBump, bumpScale: 0.07, roughness: 0.56 }),
+    new THREE.PlaneGeometry(34, 62),
+    new THREE.MeshStandardMaterial({ map: plazaTex, bumpMap: plazaBump, bumpScale: 0.06, roughness: 0.56 }),
   );
   plaza.rotation.x = -Math.PI * 0.5;
-  plaza.position.y = 0.03;
+  plaza.position.set(0, 0.035, 14);
   plaza.receiveShadow = true;
-  ctx.group.add(plaza);
-  const fountain = buildMonumentalFountain(ctx, 0, 0, 4.6);
+  sectorComercial.add(plaza);
+  const fountain = buildMonumentalFountain(ctx, 0, 12, 4.4);
 
-  // South-West Urban Cherry Park (ALL trees & decorative boulders have solid colliders!)
-  const park = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 28),
-    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 }),
-  );
-  park.rotation.x = -Math.PI * 0.5;
-  park.position.set(-42, 0.04, 34);
-  ctx.group.add(park);
-  for (const [px, pz] of [[-50, 26], [-34, 28], [-44, 42], [-28, 40]]) {
-    placeAnimeTreeWithCollider(ctx, px, 0, pz, true, 1.28, barkTex);
-  }
-  buildBoulderRock(ctx, -38, 0, 36, 1.5, 0.78, rockTex);
-  buildBoulderRock(ctx, -50, 0, 38, 1.35, 0.72, rockTex);
-
-  // Animated Elevated Monorail Beam & Sliding Futuristic Train across North City (piers have solid colliders!)
+  // Elevated Monorail Beam & Gliding Futuristic Train across North Commercial Edge
   const railMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.45, metalness: 0.5 });
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(132, 0.9, 2.2), railMat);
-  beam.position.set(0, 8.6, -34);
-  ctx.group.add(beam);
-  for (let x = -52; x <= 52; x += 26) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8.6, 1.4), railMat);
-    pier.position.set(x, 4.3, -34);
-    ctx.group.add(pier);
-    addBoxCollider(ctx, x, -34, 0.82, 0.82);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(220, 0.9, 2.2), railMat);
+  beam.position.set(0, 8.8, -36);
+  sectorComercial.add(beam);
+  for (let x = -96; x <= 96; x += 32) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.4, 8.8, 1.4), railMat);
+    pier.position.set(x, 4.4, -36);
+    sectorComercial.add(pier);
+    addBoxCollider(ctx, x, -36, 0.82, 0.82);
   }
   const trainGroup = new THREE.Group();
   const trainBody = new THREE.Mesh(
-    new THREE.BoxGeometry(18, 2.4, 2.6),
+    new THREE.BoxGeometry(20, 2.4, 2.6),
     new THREE.MeshStandardMaterial({ color: '#f8fafc', metalness: 0.45, roughness: 0.25 }),
   );
   const trainStripe = new THREE.Mesh(
-    new THREE.BoxGeometry(18.1, 0.45, 2.68),
-    new THREE.MeshStandardMaterial({ color: '#f43f5e', emissive: '#e11d48', emissiveIntensity: 0.65 }),
+    new THREE.BoxGeometry(20.1, 0.45, 2.68),
+    new THREE.MeshStandardMaterial({ color: '#f43f5e', emissive: '#e11d48', emissiveIntensity: 0.6 }),
   );
   trainGroup.add(trainBody, trainStripe);
-  trainGroup.position.set(0, 10.2, -34);
-  ctx.group.add(trainGroup);
+  trainGroup.position.set(0, 10.4, -36);
+  sectorComercial.add(trainGroup);
 
-  // Vibrant Anime Commercial Buildings & Storefronts (Cafeteria, Shops, Cinema, Supermarket, Residences)
-  const winGlow = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#f59e0b', emissiveIntensity: 0.4 });
-  ctx.windowGlowMats.push(winGlow);
+  // Commercial Buildings flanking the Central Plaza (West & East sides cleanly outside traffic lanes!)
+  addCityBuilding(sectorComercial, -42, -10, 18, 13, 14, '#f5e6d3', 'CAFETERIA AURORA & RAMEN', 'Restaurantes & Bebidas', '#fb923c', Math.PI * 0.5, 'e');
+  addCityBuilding(sectorComercial, -42, 10, 18, 16, 16, '#dbeafe', 'SHOPPING & LOJA DE ROUPAS', 'Uniformes, Presentes & Moda', '#38bdf8', Math.PI * 0.5, 'e');
+  addCityBuilding(sectorComercial, -42, 30, 18, 12, 14, '#ecfeff', 'FARMÁCIA VITALIS & EQUIP.', 'Itens de Recuperação & Suporte', '#06b6d4', Math.PI * 0.5, 'e');
 
-  const buildings: {
-    x: number;
-    z: number;
-    w: number;
-    h: number;
-    d: number;
-    color: string;
-    title: string;
-    sub: string;
-    accent: string;
-    yaw: number;
-    hotspot?: { action: 'eat_meal' | 'city_shop' | 'start_arena_duel'; label: string; hx: number; hz: number };
-  }[] = [
-    {
-      x: -44, z: -12, w: 18, h: 12, d: 14, color: '#f5e6d3',
-      title: 'CAFETERIA AURORA & RAMEN', sub: 'Restaurantes & Bebidas', accent: '#fb923c', yaw: Math.PI * 0.5,
-      hotspot: { action: 'eat_meal', label: 'Refeição na Cafeteria Aurora (+50 Energia)', hx: -33, hz: -12 },
-    },
-    {
-      x: -44, z: 8, w: 18, h: 14, d: 14, color: '#dbeafe',
-      title: 'LOJA DE ROUPAS & EQUIPAMENTOS', sub: 'Presentes, Itens & Uniformes', accent: '#38bdf8', yaw: Math.PI * 0.5,
-      hotspot: { action: 'city_shop', label: 'Entrar nas Lojas de Cidade Nexus', hx: -33, hz: 8 },
-    },
-    {
-      x: 44, z: -12, w: 18, h: 15, d: 16, color: '#1e1b4b',
-      title: 'CINEMA ESTRELA NEXUS', sub: 'Sessões & Encontros', accent: '#f43f5e', yaw: -Math.PI * 0.5,
-      hotspot: { action: 'city_shop', label: 'Bilheteria & Lojas do Shopping', hx: 33, hz: -12 },
-    },
-    {
-      x: 44, z: 12, w: 18, h: 12, d: 14, color: '#dcfce7',
-      title: 'SUPERMERCADO NEXUS', sub: 'Suprimentos & Energéticos', accent: '#22c55e', yaw: -Math.PI * 0.5,
-      hotspot: { action: 'city_shop', label: 'Comprar Suprimentos no Supermercado', hx: 33, hz: 12 },
-    },
-    {
-      x: 44, z: 36, w: 18, h: 18, d: 16, color: '#475569',
-      title: 'BECO SOMBRIO · DISTRITO SUL', sub: 'Missões Secundárias & Rivais', accent: '#a855f7', yaw: -Math.PI * 0.5,
-      hotspot: { action: 'start_arena_duel', label: 'Investigar Beco (Combate Secundário)', hx: 33, hz: 36 },
-    },
-  ];
+  addCityBuilding(sectorComercial, 42, -10, 18, 14, 14, '#dcfce7', 'PADARIA & SUPERMERCADO NEXUS', 'Lanches, Pães & Energéticos', '#22c55e', -Math.PI * 0.5, 'w');
+  addCityBuilding(sectorComercial, 42, 10, 18, 15, 16, '#ede9fe', 'NEXUS TECH & ELETRÔNICOS', 'Gadgets, Celulares & Acessórios', '#8b5cf6', -Math.PI * 0.5, 'w');
 
-  for (const b of buildings) {
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(b.w, b.h, b.d),
-      new THREE.MeshStandardMaterial({ map: cityWallTex, color: b.color, roughness: 0.6 }),
+  // Commercial Hotspots
+  ctx.hotspots.push(
+    {
+      id: 'city_cafe_aurora',
+      label: 'Refeição na Cafeteria Aurora (+50 Energia)',
+      sublabel: 'Restaurantes & Bebidas',
+      position: new THREE.Vector3(-31, 0, -10),
+      radius: 3.4,
+      action: 'eat_meal',
+      energyDelta: 50,
+      accentHex: '#fb923c',
+    },
+    {
+      id: 'city_shopping_nexus',
+      label: 'Entrar no Shopping & Lojas Nexus',
+      sublabel: 'Roupas, Presentes & Equipamentos',
+      position: new THREE.Vector3(-31, 0, 10),
+      radius: 3.6,
+      action: 'city_shop',
+      accentHex: '#38bdf8',
+    },
+    {
+      id: 'city_supermarket',
+      label: 'Comprar Suprimentos na Padaria & Mercado',
+      sublabel: 'Suprimentos & Energéticos',
+      position: new THREE.Vector3(31, 0, -10),
+      radius: 3.6,
+      action: 'city_shop',
+      accentHex: '#22c55e',
+    },
+  );
+
+  // Outdoor Café Aurora tables & chairs (solid colliders + floor-anchored seats!)
+  const cafeWood = new THREE.MeshStandardMaterial({ color: '#9a5b32', roughness: 0.62 });
+  for (const cz of [-14.5, -5.5]) {
+    const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14), cafeWood);
+    tTop.position.set(-29.5, 0.78, cz);
+    const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.76, 8), railMat);
+    tLeg.position.set(-29.5, 0.38, cz);
+    sectorComercial.add(tTop, tLeg);
+    addBoxCollider(ctx, -29.5, cz, 0.74, 0.74);
+    buildChairWithCollider(ctx, -28.3, 0, cz, -Math.PI * 0.5, '#b45309', '#1e293b');
+    ctx.seatSpots.push({ x: -28.3, y: 0.45, z: cz, yaw: -Math.PI * 0.5 });
+  }
+
+  // Bus stops, benches, bins & lamps around Central Plaza
+  addBusStop(sectorComercial, -14, -17.5, 0);
+  addBusStop(sectorComercial, 14, 45.5, Math.PI);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const lx = Math.cos(a) * 14.5;
+    const lz = 12 + Math.sin(a) * 14.5;
+    buildCampusLamp(ctx, lx, lz, 0, i % 2 === 0);
+    addBoxCollider(ctx, lx, lz, 0.38, 0.38);
+    const bx = Math.cos(a) * 9.5;
+    const bz = 12 + Math.sin(a) * 9.5;
+    sectorComercial.add(buildBench(bx, bz, -a - Math.PI * 0.5, 0, ctx));
+    ctx.seatSpots.push({ x: bx, y: 0.45, z: bz, yaw: -a - Math.PI * 0.5 });
+  }
+  addUrbanBinAndPlanter(sectorComercial, -13, 4);
+  addUrbanBinAndPlanter(sectorComercial, 13, 20);
+
+  // ==========================================================================
+  // 2) BAIRRO RESIDENCIAL (Oeste: Casas, Prédios Residenciais, Praça & Parque)
+  // ==========================================================================
+  const resPark = new THREE.Mesh(
+    new THREE.PlaneGeometry(48, 52),
+    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 }),
+  );
+  resPark.rotation.x = -Math.PI * 0.5;
+  resPark.position.set(-84, 0.04, 16);
+  sectorResidencial.add(resPark);
+
+  addCityBuilding(sectorResidencial, -74, -52, 16, 18, 14, '#e2e8f0', 'RESIDENCIAL SOL NASCENTE', 'Apartamentos · Bairro Oeste', '#60a5fa', 0, 's');
+  addCityBuilding(sectorResidencial, -98, -52, 16, 22, 14, '#fef3c7', 'TORRE MIRANTE RESIDENCIAL', 'Moradia Urbana', '#f59e0b', 0, 's');
+  addCityBuilding(sectorResidencial, -104, -10, 12, 7.5, 11, '#fed7aa');
+  addCityBuilding(sectorResidencial, -104, 8, 12, 7.5, 11, '#fde68a');
+  addCityBuilding(sectorResidencial, -104, 26, 12, 8.0, 11, '#d9f99d');
+
+  for (const [tx, tz] of [[-70, 4], [-86, 6], [-74, 28], [-90, 30], [-66, 36]]) {
+    placeAnimeTreeWithCollider(ctx, tx, 0, tz, true, 1.32, barkTex, sectorResidencial);
+  }
+  buildBoulderRock(ctx, -82, 0, 18, 1.6, 0.8, rockTex, sectorResidencial);
+  sectorResidencial.add(buildBench(-76, 16, 0, 0, ctx), buildBench(-88, 16, Math.PI, 0, ctx));
+  ctx.seatSpots.push({ x: -76, y: 0.45, z: 16, yaw: 0 }, { x: -88, y: 0.45, z: 16, yaw: Math.PI });
+
+  // ==========================================================================
+  // 3) DISTRITO DE LAZER (Sudeste: Cinema, Arcade, Karaokê, Praça de Festivais, Beco)
+  // ==========================================================================
+  const festivalPlaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(46, 36),
+    new THREE.MeshStandardMaterial({ map: plazaTex, color: '#e9d5ff', roughness: 0.58 }),
+  );
+  festivalPlaza.rotation.x = -Math.PI * 0.5;
+  festivalPlaza.position.set(78, 0.04, 22);
+  sectorLazer.add(festivalPlaza);
+
+  addCityBuilding(sectorLazer, 42, 32, 18, 16, 16, '#1e1b4b', 'CINEMA ESTRELA NEXUS', 'Sessões & Encontros', '#f43f5e', -Math.PI * 0.5, 'w');
+  addCityBuilding(sectorLazer, 78, -6, 22, 13, 14, '#312e81', 'ARCADE FLIPERAMA & KARAOKÊ', 'Jogos, Música & Diversão', '#22d3ee', 0, 's');
+  addCityBuilding(sectorLazer, 104, 22, 16, 17, 16, '#475569', 'BECO SOMBRIO · DISTRITO SUL', 'Missões Secundárias & Rivais', '#a855f7', -Math.PI * 0.5, 'w');
+
+  // Festival Community Stage & Glowing Lantern Arch
+  const stage = new THREE.Mesh(
+    new THREE.BoxGeometry(12, 0.9, 6),
+    new THREE.MeshStandardMaterial({ color: '#7c2d12', roughness: 0.65 }),
+  );
+  stage.position.set(78, 0.45, 36);
+  sectorLazer.add(stage);
+  addBoxCollider(ctx, 78, 36, 6.2, 3.2);
+  for (let i = 0; i < 6; i++) {
+    const lantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 8, 8),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#fb7185' : '#facc15' }),
     );
-    body.position.set(b.x, b.h * 0.5, b.z);
-    body.castShadow = true;
-    ctx.group.add(body);
-    // Warm shopfront window glow
-    const win = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.16, 2.8, b.d * 0.72), winGlow);
-    win.position.set(b.x, 2.2, b.z);
-    ctx.group.add(win);
-    ctx.colliders.push({
-      minX: b.x - b.w * 0.5 - 0.5,
-      maxX: b.x + b.w * 0.5 + 0.5,
-      minZ: b.z - b.d * 0.5 - 0.5,
-      maxZ: b.z + b.d * 0.5 + 0.5,
-    });
+    lantern.position.set(66 + i * 4.8, 4.4, 22);
+    sectorLazer.add(lantern);
+  }
+  sectorLazer.add(buildBench(70, 26, 0, 0, ctx), buildBench(86, 26, 0, 0, ctx));
+  ctx.seatSpots.push({ x: 70, y: 0.45, z: 26, yaw: 0 }, { x: 86, y: 0.45, z: 26, yaw: 0 });
 
-    const signX = b.x + (b.x < 0 ? b.w * 0.5 + 0.25 : -b.w * 0.5 - 0.25);
-    addBannerSign(ctx, signX, 5.2, b.z, b.yaw, b.title, b.sub, b.accent);
+  ctx.hotspots.push(
+    {
+      id: 'city_cinema_arcade',
+      label: 'Bilheteria do Cinema & Fliperama Arcade',
+      sublabel: 'Distrito de Lazer · Encontros & Diversão',
+      position: new THREE.Vector3(31, 0, 32),
+      radius: 3.6,
+      action: 'city_shop',
+      accentHex: '#f43f5e',
+    },
+    {
+      id: 'city_dark_alley',
+      label: 'Investigar Beco Sombrio (Combate Secundário)',
+      sublabel: 'Missões Secundárias & Rivais',
+      position: new THREE.Vector3(93, 0, 22),
+      radius: 3.8,
+      action: 'start_arena_duel',
+      accentHex: '#a855f7',
+    },
+  );
 
-    if (b.hotspot) {
-      ctx.hotspots.push({
-        id: `city_${b.title.slice(0, 10)}`,
-        label: b.hotspot.label,
-        sublabel: b.sub,
-        position: new THREE.Vector3(b.hotspot.hx, 0, b.hotspot.hz),
-        radius: 3.6,
-        action: b.hotspot.action,
-        energyDelta: b.hotspot.action === 'eat_meal' ? 50 : undefined,
-        accentHex: b.accent,
-      });
+  // ==========================================================================
+  // 4) DISTRITO COSTEIRO (Sul: Calçadão, Praia, Quiosques, Píer de Pesca, Ondas, Mirante)
+  // ==========================================================================
+  // Wooden Coastal Boardwalk (z = 60..72)
+  const boardwalk = new THREE.Mesh(
+    new THREE.PlaneGeometry(224, 12),
+    new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.74 }),
+  );
+  boardwalk.rotation.x = -Math.PI * 0.5;
+  boardwalk.position.set(0, 0.05, 66);
+  boardwalk.receiveShadow = true;
+  sectorCosteiro.add(boardwalk);
+
+  // Golden Sandy Beach (z = 72..98)
+  const beachSand = new THREE.Mesh(
+    new THREE.PlaneGeometry(230, 28),
+    new THREE.MeshStandardMaterial({ color: '#e6cfa3', roughness: 0.94 }),
+  );
+  beachSand.rotation.x = -Math.PI * 0.5;
+  beachSand.position.set(0, 0.03, 86);
+  beachSand.receiveShadow = true;
+  sectorCosteiro.add(beachSand);
+
+  // Animated Coastal Ocean Waves & Shoreline Foam (z = 96..136)
+  const coastalWaterMat = new THREE.MeshStandardMaterial({
+    map: waterTex,
+    color: '#0ea5e9',
+    roughness: 0.16,
+    metalness: 0.22,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const coastalOcean = new THREE.Mesh(new THREE.PlaneGeometry(246, 44), coastalWaterMat);
+  coastalOcean.rotation.x = -Math.PI * 0.5;
+  coastalOcean.position.set(0, 0.06, 116);
+  sectorCosteiro.add(coastalOcean);
+  ctx.waterMeshes.push(coastalOcean);
+
+  const waveFoam = new THREE.Mesh(
+    new THREE.PlaneGeometry(230, 2.6),
+    new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.65 }),
+  );
+  waveFoam.rotation.x = -Math.PI * 0.5;
+  waveFoam.position.set(0, 0.09, 96.5);
+  sectorCosteiro.add(waveFoam);
+
+  // Keep player out of deep ocean except on the walkable wooden fishing pier (x = -4..8)!
+  ctx.colliders.push(
+    { minX: -120, maxX: -4.2, minZ: 96.5, maxZ: 128 },
+    { minX: 8.2, maxX: 120, minZ: 96.5, maxZ: 128 },
+  );
+
+  // Walkable Wooden Fishing Pier extending into the bay (x = 2, z = 92..116)
+  const pierDeck = new THREE.Mesh(
+    new THREE.BoxGeometry(11.6, 0.42, 26),
+    new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 }),
+  );
+  pierDeck.position.set(2, 0.35, 104);
+  pierDeck.receiveShadow = true;
+  sectorCosteiro.add(pierDeck);
+  for (const px of [-3.4, 7.4]) {
+    for (let pz = 94; pz <= 114; pz += 5) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.5, 6), cafeWood);
+      post.position.set(px, 0.75, pz);
+      sectorCosteiro.add(post);
     }
   }
 
-  // Outdoor Café Aurora tables & chairs with solid colliders
-  const cafeWood = new THREE.MeshStandardMaterial({ color: '#9a5b32', roughness: 0.62 });
-  for (const cz of [-16.5, -7.5]) {
-    const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14), cafeWood);
-    tTop.position.set(-28.5, 0.78, cz);
-    const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.76, 8), railMat);
-    tLeg.position.set(-28.5, 0.38, cz);
-    ctx.group.add(tTop, tLeg);
-    addBoxCollider(ctx, -28.5, cz, 0.76, 0.76);
-    buildChairWithCollider(ctx, -27.2, 0, cz, -Math.PI * 0.5, '#b45309', '#1e293b');
-    buildChairWithCollider(ctx, -29.8, 0, cz, Math.PI * 0.5, '#b45309', '#1e293b');
+  // Beach Kiosks, Colorful Umbrellas & Coastal Lookout Deck (Mirante)
+  const kioskColors = ['#0284c7', '#f97316', '#10b981'];
+  for (let i = 0; i < 3; i++) {
+    const kx = -52 + i * 52;
+    const kiosk = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 3.2, 4.6),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.6 }),
+    );
+    kiosk.position.set(kx, 1.6, 65);
+    const awning = new THREE.Mesh(
+      new THREE.ConeGeometry(5.2, 1.6, 4),
+      new THREE.MeshStandardMaterial({ color: kioskColors[i], roughness: 0.7 }),
+    );
+    awning.rotation.y = Math.PI * 0.25;
+    awning.position.set(kx, 3.9, 65);
+    sectorCosteiro.add(kiosk, awning);
+    addBoxCollider(ctx, kx, 65, 3.8, 2.5);
+  }
+  for (const [ux, uz, col] of [[-40, 82, '#ef4444'], [-24, 84, '#f59e0b'], [30, 82, '#06b6d4'], [48, 84, '#ec4899']] as const) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), railMat);
+    pole.position.set(ux, 1.2, uz);
+    const top = new THREE.Mesh(
+      new THREE.ConeGeometry(1.7, 0.65, 8),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.65 }),
+    );
+    top.position.set(ux, 2.35, uz);
+    sectorCosteiro.add(pole, top);
+    addBoxCollider(ctx, ux, uz, 0.4, 0.4);
+  }
+  sectorCosteiro.add(buildBench(-16, 67.5, 0, 0, ctx), buildBench(20, 67.5, 0, 0, ctx));
+  ctx.seatSpots.push({ x: -16, y: 0.45, z: 67.5, yaw: 0 }, { x: 20, y: 0.45, z: 67.5, yaw: 0 });
+  addBannerSign(ctx, 2, 3.8, 92, Math.PI, 'DISTRITO COSTEIRO · PÍER & PRAIA', 'Orla, Quiosques, Pesca & Mirante', '#0ea5e9');
+
+  ctx.hotspots.push({
+    id: 'city_coastal_pier',
+    label: 'Relaxar & Pescar no Píer Costeiro (+30 Energia)',
+    sublabel: 'Distrito Costeiro · Vista da Baía Nexus',
+    position: new THREE.Vector3(2, 0.56, 111),
+    radius: 3.6,
+    action: 'meditate_garden',
+    energyDelta: 30,
+    accentHex: '#0ea5e9',
+  });
+
+  // ==========================================================================
+  // 5) DISTRITO ESPORTIVO URBANO (Nordeste: Academia, Quadras, Campo, Pista, Piscina)
+  // ==========================================================================
+  const sportGrass = new THREE.Mesh(
+    new THREE.PlaneGeometry(72, 54),
+    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.88 }),
+  );
+  sportGrass.rotation.x = -Math.PI * 0.5;
+  sportGrass.position.set(78, 0.04, -62);
+  sectorEsportivo.add(sportGrass);
+
+  addCityBuilding(sectorEsportivo, 52, -74, 16, 10, 14, '#fef2f2', 'ACADEMIA URBANA NEXUS', 'Musculação & Condicionamento', '#ef4444', 0, 's');
+
+  // Outdoor Basketball / Multi-Sport Court
+  const court = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 15),
+    new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.65 }),
+  );
+  court.rotation.x = -Math.PI * 0.5;
+  court.position.set(82, 0.06, -54);
+  sectorEsportivo.add(court);
+  for (const hx of [70.5, 93.5]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.6, 6), metalMat);
+    post.position.set(hx, 1.8, -54);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.2, 1.9), new THREE.MeshStandardMaterial({ color: '#f8fafc' }));
+    board.position.set(hx, 3.4, -54);
+    sectorEsportivo.add(post, board);
+    addBoxCollider(ctx, hx, -54, 0.4, 0.4);
   }
 
-  // Street lamps & plaza benches (ALL with solid colliders!)
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const lx = Math.cos(a) * 18;
-    const lz = Math.sin(a) * 18;
-    buildCampusLamp(ctx, lx, lz, 0, i % 2 === 0);
-    addBoxCollider(ctx, lx, lz, 0.4, 0.4);
-    const bx = Math.cos(a) * 12;
-    const bz = Math.sin(a) * 12;
-    ctx.group.add(buildBench(bx, bz, -a - Math.PI * 0.5, 0, ctx));
-    ctx.seatSpots.push({ x: bx, y: 0.45, z: bz, yaw: -a - Math.PI * 0.5 });
-  }
+  // Public Outdoor Swimming Pool (North-East Sports Complex)
+  const urbanPool = new THREE.Mesh(
+    new THREE.PlaneGeometry(20, 11),
+    coastalWaterMat,
+  );
+  urbanPool.rotation.x = -Math.PI * 0.5;
+  urbanPool.position.set(84, 0.08, -76);
+  sectorEsportivo.add(urbanPool);
+  ctx.waterMeshes.push(urbanPool);
+  addBoxCollider(ctx, 84, -76, 10.2, 5.7);
 
-  // Portals back to Academy
-  addPortalArch(ctx, 0, 0, -52, 0, 'Entrada Principal', 'Voltar à Academia Nexus', 'entrada_principal', '#f59e0b');
-  addPortalArch(ctx, 18, 0, -52, 0, 'Estação Monotrilho · Pátio', 'Viagem Direta ao Pátio Central', 'patio_central', '#fbbf24');
+  ctx.hotspots.push({
+    id: 'city_urban_sport_train',
+    label: 'Treinar no Distrito Esportivo Urbano',
+    sublabel: 'Quadras, Pista & Academia da Cidade (+55 XP)',
+    position: new THREE.Vector3(64, 0, -54),
+    radius: 3.8,
+    action: 'train_stat',
+    focusStat: 'velocidade',
+    accentHex: '#ef4444',
+  });
 
-  const cityBounds = { minX: -62, maxX: 62, minZ: -56, maxZ: 56 };
-  buildInvisibleMapBoundaryWalls(ctx, cityBounds, 24);
+  // Live Urban Traffic (Cars, Buses, Cyclists, Working Traffic Signals) & Civilian Residents!
+  const cityTraffic = new NexusCityTraffic();
+  const cityCivilians = new NexusCityCivilians();
+  ctx.group.add(cityTraffic.group, cityCivilians.group);
+
+  // Portals back to Academy Nexus
+  addPortalArch(ctx, 0, 0, -56, 0, 'Entrada Principal', 'Voltar à Academia Nexus', 'entrada_principal', '#f59e0b');
+  addPortalArch(ctx, 16, 0, -56, 0, 'Estação Monotrilho · Pátio', 'Viagem Direta ao Pátio Central', 'patio_central', '#fbbf24');
+
+  const cityBounds = { minX: -116, maxX: 116, minZ: -92, maxZ: 117 };
+  buildInvisibleMapBoundaryWalls(ctx, cityBounds, 28);
+
+  const getFloorHeightAt = (x: number, z: number): number => {
+    // Walkable Wooden Fishing Pier elevation
+    if (x >= -3.8 && x <= 7.8 && z >= 91 && z <= 117) return 0.56;
+    return 0;
+  };
 
   return {
     zoneId: 'cidade_nexus',
     group: ctx.group,
-    spawnPos: new THREE.Vector3(0, 0, -42),
-    spawnYaw: 0,
+    spawnPos: new THREE.Vector3(14, 0, -17),
+    spawnYaw: -0.55,
     bounds: cityBounds,
     colliders: ctx.colliders,
-    getFloorHeightAt: () => 0,
-    getFloorLabelAt: (x, _y, z) =>
-      z < -26
-        ? 'Estação do Monotrilho · Cidade Nexus'
-        : x < -25 && z > 18
-        ? 'Parque Urbano das Cerejeiras'
-        : 'Praça Central & Avenida Comercial · Cidade Nexus',
+    getFloorHeightAt,
+    getFloorLabelAt: (x, _y, z) => {
+      if (z > 56) return 'Distrito Costeiro · Praia, Calçadão & Píer';
+      if (x < -52) return 'Bairro Residencial · Parque & Moradias';
+      if (x > 36 && z < -28) return 'Distrito Esportivo Urbano · Quadras & Piscina';
+      if (x > 34 && z > 2) return 'Distrito de Lazer · Cinema, Arcade & Festivais';
+      if (z < -28) return 'Estação do Monotrilho · Cidade Nexus';
+      return 'Centro Comercial & Praça Central · Cidade Nexus';
+    },
     hotspots: ctx.hotspots,
     seatSpots: ctx.seatSpots,
     standingSpots: [
-      { x: -16, y: 0, z: -8, yaw: 0.6 },
-      { x: 16, y: 0, z: -8, yaw: -0.6 },
-      { x: -16, y: 0, z: 12, yaw: 1.0 },
-      { x: 16, y: 0, z: 12, yaw: -1.0 },
+      { x: -12, y: 0, z: -2, yaw: 0.6 },
+      { x: 12, y: 0, z: -2, yaw: -0.6 },
+      { x: -12, y: 0, z: 22, yaw: 1.0 },
+      { x: 12, y: 0, z: 22, yaw: -1.0 },
+      { x: -74, y: 0, z: 12, yaw: 0.4 },
+      { x: 64, y: 0, z: 22, yaw: -0.8 },
     ],
     patrolWaypoints: [
-      new THREE.Vector3(-24, 0, -18),
-      new THREE.Vector3(24, 0, -18),
-      new THREE.Vector3(24, 0, 22),
-      new THREE.Vector3(-24, 0, 22),
+      new THREE.Vector3(-15, 0, -14),
+      new THREE.Vector3(15, 0, -14),
+      new THREE.Vector3(15, 0, 38),
+      new THREE.Vector3(-15, 0, 38),
     ],
     windowGlowMats: ctx.windowGlowMats,
     lampLights: ctx.lampLights,
     lampBulbMats: ctx.lampBulbMats,
     waterMeshes: ctx.waterMeshes,
-    updateDynamic: (t) => {
+    updateDynamic: (t, dt, period, playerPos) => {
+      // Android sector-based visibility culling across Cidade Nexus 2.0's 5 districts!
+      for (const s of sectorCenters) {
+        s.group.visible = playerPos.distanceTo(s.center) < s.radius + 55;
+      }
       if (fountain.waterMat.map) {
         fountain.waterMat.map.offset.x = t * 0.04;
       }
       fountain.sprayMesh.scale.y = 0.88 + Math.sin(t * 4) * 0.14;
-      // Smooth looping futuristic monorail glide across the skyline!
-      trainGroup.position.x = ((t * 14 + 65) % 130) - 65;
+      if (coastalWaterMat.map) {
+        coastalWaterMat.map.offset.x = t * 0.03;
+        coastalWaterMat.map.offset.y = Math.sin(t * 0.85) * 0.05;
+      }
+      waveFoam.position.z = 96.5 + Math.sin(t * 1.45) * 0.75;
+      trainGroup.position.x = ((t * 16 + 108) % 216) - 108;
+
+      cityTraffic.update(dt, period, playerPos);
+      cityCivilians.update(dt, period, playerPos, 78);
     },
-    dispose: () => disposeGroupHierarchy(ctx.group, ctx.textures),
+    dispose: () => {
+      cityTraffic.dispose();
+      cityCivilians.dispose();
+      disposeGroupHierarchy(ctx.group, ctx.textures);
+    },
   };
 }

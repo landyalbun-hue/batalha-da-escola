@@ -150,6 +150,10 @@ export class MalakorTransformationStage {
   private readonly underLight: THREE.PointLight;
   private readonly rimLight: THREE.DirectionalLight;
   private readonly moonGroup = new THREE.Group();
+  private readonly energyBurstCore: THREE.Mesh;
+  private readonly energyBurstCoreMat: THREE.MeshBasicMaterial;
+  private readonly energyBurstShell: THREE.Mesh;
+  private readonly energyBurstShellMat: THREE.MeshBasicMaterial;
   private readonly disposableGeos: THREE.BufferGeometry[] = [];
   private readonly disposableMats: THREE.Material[] = [];
 
@@ -350,6 +354,36 @@ export class MalakorTransformationStage {
     this.disposableGeos.push(fissGeo, waveGeo);
     this.disposableMats.push(this.groundFissureMat, this.shockwaveMat);
 
+    // 7b. Energy Burst Core & Vortex Shell (partially conceals the exact human->monster model swap!)
+    const burstCoreGeo = new THREE.IcosahedronGeometry(1.15, 2);
+    this.energyBurstCoreMat = new THREE.MeshBasicMaterial({
+      color: '#ff1f44',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.energyBurstCore = new THREE.Mesh(burstCoreGeo, this.energyBurstCoreMat);
+    this.energyBurstCore.position.y = 1.45;
+    this.energyBurstCore.visible = false;
+    this.group.add(this.energyBurstCore);
+
+    const burstShellGeo = new THREE.IcosahedronGeometry(1.65, 1);
+    this.energyBurstShellMat = new THREE.MeshBasicMaterial({
+      color: '#a855f7',
+      transparent: true,
+      opacity: 0,
+      wireframe: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.energyBurstShell = new THREE.Mesh(burstShellGeo, this.energyBurstShellMat);
+    this.energyBurstShell.position.y = 1.55;
+    this.energyBurstShell.visible = false;
+    this.group.add(this.energyBurstShell);
+    this.disposableGeos.push(burstCoreGeo, burstShellGeo);
+    this.disposableMats.push(this.energyBurstCoreMat, this.energyBurstShellMat);
+
     // 8. Dramatic Supernatural Blood-Moon Lighting
     this.redLight = new THREE.PointLight('#ef4444', 18, 24, 1.25);
     this.redLight.position.set(forwardDir.x * 2.4, 2.2, forwardDir.z * 2.4);
@@ -478,10 +512,15 @@ export class MalakorTransformationStage {
     let triggerRoarSfx = false;
     let triggerRuptureSfx = false;
 
-    if (t < 3.0) {
-      // ETAPA 1 (0–3s) — INSTABILIDADE: stops fighting, scars blaze intensely, looks at trembling hands
+    // Default energy burst hidden unless inside Stage 3 swap peak
+    this.energyBurstCore.visible = false;
+    this.energyBurstShell.visible = false;
+
+    if (t < 2.8) {
+      // ETAPA 1 (0.0–2.8s) — IMPACTO & QUEDA EM UM JOELHO:
+      // Loses balance -> drops cleanly to one knee -> braces one hand on obsidian ground -> deep rhythmic breathing
       stage = 1;
-      const p1 = t / 3.0;
+      const p1 = t / 2.8;
       malakorRig?.setCinematicMode({
         mode: 'transform_instability',
         phaseTime: t,
@@ -489,56 +528,81 @@ export class MalakorTransformationStage {
         coatDissolve: 0,
         bodyDissolve: 0,
         monsterDissolve: 1,
-        eyeBoost: p1 * 0.7,
-        breathIntensity: 0.6,
+        eyeBoost: p1 * 0.65,
+        breathIntensity: 0.85,
       });
-      cameraOffsetForward = THREE.MathUtils.lerp(3.4, 2.25, p1);
-      cameraOffsetRight = THREE.MathUtils.lerp(0.95, 0.3, p1);
-      cameraY = THREE.MathUtils.lerp(1.65, 1.48, p1);
-      lookY = 1.52;
+      // Camera sweeps smoothly from front-right into a dramatic lateral approach toward his kneeling face!
+      cameraOffsetForward = THREE.MathUtils.lerp(3.2, 1.65, p1);
+      cameraOffsetRight = THREE.MathUtils.lerp(0.65, 1.55, p1);
+      cameraY = THREE.MathUtils.lerp(1.55, 1.08, p1);
+      lookY = THREE.MathUtils.lerp(1.42, 0.98, p1);
+      cameraShake = p1 < 0.25 ? (1 - p1 / 0.25) * 0.22 : 0.03;
       this.redLight.intensity = 14 + p1 * 14;
       this.purpleLight.intensity = 12 + p1 * 10;
-      this.underLight.intensity = 8 + p1 * 10;
+      this.underLight.intensity = 8 + p1 * 12;
       this.rimLight.intensity = 2.4 + p1 * 0.9;
-    } else if (t < 6.5) {
-      // ETAPA 2 (3–6.5s) — DOR E EVOLUÇÃO: hunches, drops to knees (Fixing_Kneeling_Base + agony upper body), dramatic facial close-up
+    } else if (t < 6.4) {
+      // ETAPA 2 (2.8–6.4s) — OLHAR LETAL & ENERGIA CIRCULANDO:
+      // Lateral facial close-up -> scars ignite red -> slowly raises head & locks eyes DIRECTLY onto opponent ->
+      // clenches fists -> pushes up into coiled stance as supernatural fissures & crimson energy swirl around him!
       stage = 2;
-      const p2 = (t - 3.0) / 3.5;
+      const p2 = (t - 2.8) / 3.6;
+      const riseT = THREE.MathUtils.clamp((p2 - 0.62) / 0.38, 0, 1);
       malakorRig?.setCinematicMode({
         mode: 'transform_kneel_pain',
-        phaseTime: t - 3.0,
+        phaseTime: t - 2.8,
         phaseProgress: p2,
-        coatDissolve: p2 > 0.75 ? (p2 - 0.75) * 0.6 : 0,
+        coatDissolve: p2 > 0.82 ? (p2 - 0.82) * 0.9 : 0,
         bodyDissolve: 0,
         monsterDissolve: 1,
-        eyeBoost: 0.8 + p2 * 0.5,
-        breathIntensity: 0.9,
+        eyeBoost: 0.75 + p2 * 0.75,
+        breathIntensity: 1.0,
       });
-      cameraOffsetForward = THREE.MathUtils.lerp(2.4, 1.45, p2);
-      cameraOffsetRight = THREE.MathUtils.lerp(0.35, -0.25, p2);
-      cameraY = THREE.MathUtils.lerp(1.42, 1.18, p2);
-      lookY = THREE.MathUtils.lerp(1.45, 1.15, p2);
-      cameraShake = 0.08 + p2 * 0.14;
-      this.redLight.intensity = 26 + Math.sin(t * 16) * 9;
-      this.purpleLight.intensity = 20 + p2 * 14;
-      this.underLight.intensity = 22 + Math.sin(t * 12) * 6;
-      this.rimLight.intensity = 3.3 + p2 * 1.1;
-    } else if (t < 10.5) {
-      // ETAPA 3 (6.5–10.5s) — RUPTURA: coat dissolves FIRST -> human body ruptures -> monster rises from within!
+      // Lateral close-up orbiting smoothly to front-3/4 as he lifts his head to lock eyes with the opponent!
+      cameraOffsetForward = THREE.MathUtils.lerp(1.45, 2.35, p2);
+      cameraOffsetRight = THREE.MathUtils.lerp(1.42, 0.28, p2);
+      cameraY = THREE.MathUtils.lerp(1.06, 1.56, riseT * 0.85 + p2 * 0.15);
+      lookY = THREE.MathUtils.lerp(1.04, 1.54, riseT * 0.85 + p2 * 0.15);
+      cameraShake = 0.05 + p2 * 0.14;
+      this.redLight.intensity = 24 + Math.sin(t * 14) * 7 + p2 * 8;
+      this.purpleLight.intensity = 18 + p2 * 16;
+      this.underLight.intensity = 20 + Math.sin(t * 10) * 6;
+      this.rimLight.intensity = 3.2 + p2 * 1.1;
+    } else if (t < 10.6) {
+      // ETAPA 3 (6.4–10.6s) — RUPTURA & EXPLOSÃO DE ENERGIA:
+      // Coat tears/dissolves -> intense energy burst partially conceals human->monster swap -> 4-arm form emerges!
       stage = 3;
-      const p3 = (t - 6.5) / 4.0;
-      const coatDissolve = THREE.MathUtils.clamp(p3 / 0.42, 0, 1);
-      const bodyDissolve = THREE.MathUtils.clamp((p3 - 0.25) / 0.52, 0, 1);
-      const monsterDissolve = 1 - THREE.MathUtils.clamp((p3 - 0.34) / 0.56, 0, 1);
+      const p3 = (t - 6.4) / 4.2;
+      const coatDissolve = THREE.MathUtils.clamp(p3 / 0.38, 0, 1);
+      const bodyDissolve = THREE.MathUtils.clamp((p3 - 0.28) / 0.44, 0, 1);
+      const monsterDissolve = 1 - THREE.MathUtils.clamp((p3 - 0.36) / 0.48, 0, 1);
 
-      if (!this.shardsLaunched && p3 >= 0.12) {
+      // Luminous energy burst peaks right over the swap window (p3: 0.24..0.82) to partially conceal the swap cleanly!
+      const burstEnv = p3 >= 0.2 && p3 <= 0.88 ? Math.sin(((p3 - 0.2) / 0.68) * Math.PI) : 0;
+      if (burstEnv > 0.02) {
+        this.energyBurstCore.visible = true;
+        this.energyBurstShell.visible = true;
+        const coreScale = 0.75 + burstEnv * 1.45 + Math.sin(t * 28) * 0.08;
+        this.energyBurstCore.scale.set(coreScale * 0.85, coreScale * 1.25, coreScale * 0.85);
+        this.energyBurstCore.rotation.y += dt * 4.5;
+        this.energyBurstCore.rotation.x += dt * 2.2;
+        this.energyBurstCoreMat.opacity = burstEnv * 0.68;
+
+        const shellScale = 0.9 + burstEnv * 1.85;
+        this.energyBurstShell.scale.set(shellScale, shellScale * 1.2, shellScale);
+        this.energyBurstShell.rotation.y -= dt * 3.8;
+        this.energyBurstShell.rotation.z += dt * 2.4;
+        this.energyBurstShellMat.opacity = burstEnv * 0.85;
+      }
+
+      if (!this.shardsLaunched && p3 >= 0.1) {
         this.shardsLaunched = true;
         triggerRuptureSfx = true;
         for (let i = 0; i < this.shards.length; i++) {
           const sh = this.shards[i];
           const ang = (i / this.shards.length) * Math.PI * 2;
           sh.mesh.visible = true;
-          sh.mesh.position.set(Math.cos(ang) * 0.35, 0.7 + (i % 5) * 0.32, Math.sin(ang) * 0.35);
+          sh.mesh.position.set(Math.cos(ang) * 0.35, 0.75 + (i % 5) * 0.32, Math.sin(ang) * 0.35);
           sh.mesh.scale.setScalar(0.85 + (i % 4) * 0.28);
           sh.vel.set(Math.cos(ang) * (2.6 + (i % 4) * 0.8), 1.4 + (i % 3) * 0.9, Math.sin(ang) * (2.6 + (i % 4) * 0.8));
           sh.rotVel.set(4 + (i % 3), 5 + (i % 4), 3 + (i % 5));
@@ -548,55 +612,55 @@ export class MalakorTransformationStage {
 
       malakorRig?.setCinematicMode({
         mode: 'transform_rupture',
-        phaseTime: t - 6.5,
+        phaseTime: t - 6.4,
         phaseProgress: p3,
         coatDissolve,
         bodyDissolve,
         monsterDissolve,
-        eyeBoost: 1.35,
+        eyeBoost: 1.45,
         breathIntensity: 1.0,
       });
 
-      cameraOffsetForward = THREE.MathUtils.lerp(2.2, 4.9, p3);
-      cameraOffsetRight = Math.sin(p3 * Math.PI) * 1.85;
-      cameraY = THREE.MathUtils.lerp(1.25, 2.15, p3);
-      lookY = THREE.MathUtils.lerp(1.35, 2.0, p3);
-      cameraShake = 0.26 + Math.sin(p3 * Math.PI) * 0.22;
-      this.redLight.intensity = 42 + Math.sin(t * 24) * 14;
-      this.purpleLight.intensity = 36 + Math.cos(t * 20) * 10;
-      this.underLight.intensity = 34 + Math.sin(t * 22) * 10;
-      this.rimLight.intensity = 4.6 + Math.sin(p3 * Math.PI) * 1.2;
+      cameraOffsetForward = THREE.MathUtils.lerp(2.4, 5.2, p3);
+      cameraOffsetRight = Math.sin(p3 * Math.PI) * 1.8;
+      cameraY = THREE.MathUtils.lerp(1.45, 2.2, p3);
+      lookY = THREE.MathUtils.lerp(1.5, 2.0, p3);
+      cameraShake = 0.22 + burstEnv * 0.26;
+      this.redLight.intensity = 38 + burstEnv * 22 + Math.sin(t * 24) * 10;
+      this.purpleLight.intensity = 32 + burstEnv * 18 + Math.cos(t * 20) * 8;
+      this.underLight.intensity = 30 + burstEnv * 16;
+      this.rimLight.intensity = 4.4 + burstEnv * 1.5;
     } else if (t < 13.8) {
-      // ETAPA 4 (10.5–13.8s) — REVELAÇÃO: 3m 4-arm monster fully revealed, lifts head & roars + shockwave!
+      // ETAPA 4 (10.6–13.8s) — REVELAÇÃO DOS 4 BRAÇOS & RUGIDO:
+      // All 4 arms articulate independently -> unleashes thunderous shockwave Roar under the Blood-Red Moon!
       stage = 4;
-      const p4 = (t - 10.5) / 3.3;
-      if (!this.shockwaveStarted && p4 >= 0.2) {
+      const p4 = (t - 10.6) / 3.2;
+      if (!this.shockwaveStarted && p4 >= 0.22) {
         this.shockwaveStarted = true;
         this.shockwaveAge = 0;
         triggerRoarSfx = true;
       }
       malakorRig?.setCinematicMode({
         mode: 'transform_roar',
-        phaseTime: t - 10.5,
+        phaseTime: t - 10.6,
         phaseProgress: p4,
         coatDissolve: 1,
         bodyDissolve: 1,
         monsterDissolve: 0,
-        eyeBoost: 1.4,
+        eyeBoost: 1.45,
         breathIntensity: 0.9,
       });
-      // Dramatic pull-back revealing all 4 arms and towering ~3m silhouette against the giant red moon!
-      cameraOffsetForward = THREE.MathUtils.lerp(4.4, 7.6, p4);
-      cameraOffsetRight = THREE.MathUtils.lerp(0.6, -0.45, p4);
-      cameraY = THREE.MathUtils.lerp(1.85, 2.55, p4);
-      lookY = 1.95;
-      cameraShake = p4 >= 0.2 && p4 <= 0.65 ? 0.36 : 0.06;
+      cameraOffsetForward = THREE.MathUtils.lerp(4.6, 7.6, p4);
+      cameraOffsetRight = THREE.MathUtils.lerp(0.65, -0.45, p4);
+      cameraY = THREE.MathUtils.lerp(1.88, 2.58, p4);
+      lookY = 1.98;
+      cameraShake = p4 >= 0.22 && p4 <= 0.68 ? 0.36 : 0.06;
       this.redLight.intensity = 34;
       this.purpleLight.intensity = 24;
       this.underLight.intensity = 22;
       this.rimLight.intensity = 4.2;
     } else {
-      // ETAPA 5 (13.8–15.0s) — RETORNO: settles cleanly before restoring arena
+      // ETAPA 5 (13.8–15.0s) — RETORNO AO COMBATE: settles smoothly into 4-arm predatory stance
       stage = 5;
       const p5 = (t - 13.8) / 1.2;
       malakorRig?.setCinematicMode({

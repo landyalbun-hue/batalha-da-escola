@@ -146,15 +146,32 @@ function damp(cur: number, target: number, lambda: number, dt: number): number {
 }
 
 /**
- * Maps MalakorExpression + active combat clip into target weights for the 12 real morph targets in human.glb:
- * ["Neutral","Serious","Confident","ColdSmile","Angry","Surprised","Thoughtful",
- *  "SinisterSmile","Pain","CombatEffort","Screaming","Blinking"]
+ * Per-morph anatomical safety ceilings calibrated from `human.glb` binary vertex deltas:
+ * (`Screaming` alone moves jaw -6.2cm; `Surprised` -3.1cm; `Pain` -2.4cm.)
+ * Keeping individual weights strictly bounded AND total non-blink sum <= 0.58 guarantees
+ * expressive, intimidating facial acting with ZERO jaw/cheek/eye deformation!
  */
+const MORPH_SAFETY_CAPS: Record<string, number> = {
+  Neutral: 0.5,
+  Serious: 0.52,
+  Confident: 0.48,
+  ColdSmile: 0.48,
+  Angry: 0.42,
+  Surprised: 0.2,
+  Thoughtful: 0.42,
+  SinisterSmile: 0.46,
+  Pain: 0.28,
+  CombatEffort: 0.42,
+  Screaming: 0.16,
+  Blinking: 0.85,
+};
+
 function resolveHumanMorphTargets(
   expression: MalakorExpression,
   clip: AnimClip,
   cinematicMode: MalakorCinematicMode,
   blinkWeight: number,
+  cinematicPhaseProgress = 0,
 ): Record<string, number> {
   const w: Record<string, number> = {
     Neutral: 0,
@@ -168,103 +185,109 @@ function resolveHumanMorphTargets(
     Pain: 0,
     CombatEffort: 0,
     Screaming: 0,
-    Blinking: blinkWeight,
+    Blinking: Math.min(0.85, blinkWeight),
   };
 
+  // Transformation facial acting: composed strain -> lethal glare -> surge (NEVER distorted agony!)
   if (cinematicMode === 'transform_instability') {
-    w.Surprised = 0.55;
-    w.Pain = 0.48;
+    w.Serious = 0.34;
+    w.Pain = 0.22;
     return w;
   }
   if (cinematicMode === 'transform_kneel_pain') {
-    w.Pain = 0.92;
-    w.Angry = 0.55;
-    w.Screaming = 0.35;
+    // Transitions cleanly from controlled strain to cold, intimidating focus as he raises his head!
+    const glareT = clamp01((cinematicPhaseProgress - 0.3) / 0.5);
+    w.Serious = THREE.MathUtils.lerp(0.32, 0.24, glareT);
+    w.Pain = THREE.MathUtils.lerp(0.24, 0.0, glareT);
+    w.Angry = THREE.MathUtils.lerp(0.14, 0.36, glareT);
+    w.ColdSmile = glareT * 0.2;
     return w;
   }
   if (cinematicMode === 'transform_rupture') {
-    w.Screaming = 0.95;
-    w.Angry = 0.7;
-    w.Pain = 0.45;
+    w.Angry = 0.4;
+    w.CombatEffort = 0.26;
+    w.Screaming = 0.14;
     return w;
   }
 
-  // Clip-driven dynamic combat expressions
+  // Clip-driven dynamic combat expressions (capped for crisp anatomy)
   if (clip === 'hit' || clip === 'knockdown') {
-    w.Pain = 0.88;
-    w.Angry = 0.32;
+    w.Pain = 0.26;
+    w.Angry = 0.24;
     return w;
   }
   if (clip === 'ko' || clip === 'surrender') {
-    w.Pain = 0.72;
-    w.Blinking = Math.max(blinkWeight, 0.85);
+    w.Pain = 0.24;
+    w.Blinking = Math.max(blinkWeight, 0.82);
     return w;
   }
   if (clip === 'punch' || clip === 'heavy' || clip === 'kick') {
-    w.CombatEffort = 0.78;
-    w.Serious = 0.42;
-    w.Angry = clip === 'heavy' ? 0.5 : 0.22;
+    w.CombatEffort = 0.36;
+    w.Serious = 0.24;
+    w.Angry = clip === 'heavy' ? 0.26 : 0.14;
     return w;
   }
-  if (clip === 'block') {
-    w.Serious = 0.72;
-    w.CombatEffort = 0.35;
+  if (clip === 'block' || clip === 'dodge' || clip === 'retreat') {
+    w.Serious = 0.44;
+    w.CombatEffort = 0.16;
     return w;
   }
   if (clip === 'cast' || clip === 'charge') {
-    w.SinisterSmile = 0.55;
-    w.Confident = 0.45;
+    w.SinisterSmile = 0.34;
+    w.Confident = 0.22;
     return w;
   }
   if (clip === 'victory') {
-    w.ColdSmile = 0.78;
-    w.Confident = 0.58;
+    w.ColdSmile = 0.4;
+    w.Confident = 0.24;
     return w;
   }
 
   // Baseline personality expression mapping
   switch (expression) {
     case 'serio':
-      w.Serious = 0.85;
+      w.Serious = 0.48;
       break;
     case 'confiante':
-      w.Confident = 0.78;
-      w.ColdSmile = 0.28;
+      w.Confident = 0.42;
+      w.ColdSmile = 0.14;
       break;
     case 'sorriso_arrogante':
-      w.ColdSmile = 0.82;
-      w.Confident = 0.45;
+      w.ColdSmile = 0.42;
+      w.Confident = 0.18;
       break;
     case 'sorriso_sombrio':
-      w.SinisterSmile = 0.88;
-      w.Serious = 0.25;
+      w.SinisterSmile = 0.42;
+      w.Serious = 0.16;
       break;
     case 'irritado':
-      w.Angry = 0.65;
-      w.Serious = 0.45;
+      w.Angry = 0.36;
+      w.Serious = 0.2;
       break;
     case 'furia':
-      w.Angry = 0.92;
-      w.CombatEffort = 0.55;
+      w.Angry = 0.42;
+      w.CombatEffort = 0.2;
       break;
     case 'dor':
-      w.Pain = 0.9;
+      w.Pain = 0.26;
+      w.Serious = 0.2;
       break;
     case 'surpreso':
-      w.Surprised = 0.85;
+      w.Surprised = 0.18;
+      w.Serious = 0.18;
       break;
     case 'concentrado':
     case 'determinacao':
-      w.Serious = 0.75;
-      w.Thoughtful = 0.38;
+      w.Serious = 0.42;
+      w.Thoughtful = 0.16;
       break;
     case 'desprezo':
-      w.ColdSmile = 0.55;
-      w.Thoughtful = 0.35;
+      w.ColdSmile = 0.32;
+      w.Thoughtful = 0.18;
       break;
     default:
-      w.Neutral = 0.65;
-      w.Serious = 0.25;
+      w.Neutral = 0.35;
+      w.Serious = 0.18;
       break;
   }
   return w;
@@ -280,9 +303,21 @@ function applyHumanMorphTargets(
   if (!mesh || !mesh.morphTargetDictionary || !mesh.morphTargetInfluences) return;
   const dict = mesh.morphTargetDictionary;
   const infl = mesh.morphTargetInfluences;
+
+  // Enforce per-morph safety caps and total non-blink additive budget <= 0.58
+  let nonBlinkSum = 0;
+  const capped: Record<string, number> = {};
+  for (const name of Object.keys(dict)) {
+    const cap = MORPH_SAFETY_CAPS[name] ?? 0.35;
+    const val = Math.max(0, Math.min(cap, targets[name] ?? 0));
+    capped[name] = val;
+    if (name !== 'Blinking') nonBlinkSum += val;
+  }
+  const budgetScale = nonBlinkSum > 0.58 ? 0.58 / nonBlinkSum : 1.0;
+
   for (const name of Object.keys(dict)) {
     const idx = dict[name];
-    const desired = targets[name] ?? 0;
+    const desired = name === 'Blinking' ? capped[name] : capped[name] * budgetScale;
     const prev = dual.morphWeights[name] ?? 0;
     const next = damp(prev, desired, 11, dt);
     dual.morphWeights[name] = next;
@@ -534,17 +569,73 @@ function applyHumanBoxingPose(
   let rShinPitch = 0.28;
   let rFootPitch = -0.18;
 
-  // Determine exact boxing strike when attacking
-  if (clip === 'punch' || clip === 'heavy') {
-    // 4 Combos:
-    //  0: Jab -> Direto
-    //  1: Jab -> Jab -> Direto
-    //  2: Direto -> Cruzado
-    //  3: Jab -> Direto -> Uppercut
+  // Dedicated technical combat stances: block, lateral slip dodge, defensive backstep, and boxing strikes (ZERO kicks!)
+  if (clip === 'block') {
+    // High tight boxing shell: both forearms raised vertically shielding jaw & cheekbones, chin tucked!
+    hipsY -= 0.045;
+    hipsYaw = -0.22;
+    spinePitch = 0.14;
+    chestPitch = 0.1;
+    chestYaw = -0.06;
+    headPitch = 0.14;
+    headYaw = 0.24;
+    lUpperPitch = -1.16;
+    lUpperYaw = 0.34;
+    lUpperRoll = -0.2;
+    lForePitch = -1.86;
+    lForeYaw = -0.18;
+    rUpperPitch = -1.14;
+    rUpperYaw = -0.34;
+    rUpperRoll = 0.2;
+    rForePitch = -1.88;
+    rForeYaw = 0.18;
+    lThighPitch = -0.36;
+    lShinPitch = 0.5;
+    rThighPitch = 0.12;
+    rShinPitch = 0.44;
+  } else if (clip === 'dodge') {
+    // Crisp lateral boxing slip & shoulder roll (NOT a floor somersault!)
+    const p = clamp01(clipTime / 0.34);
+    const slip = Math.sin(p * Math.PI);
+    const sideDir = comboIdx % 2 === 0 ? 1 : -1;
+    hipsY -= 0.14 * slip;
+    hipsYaw = -0.34 + sideDir * 0.42 * slip;
+    spinePitch = 0.16 + 0.22 * slip;
+    chestYaw = sideDir * 0.38 * slip;
+    headYaw = -sideDir * 0.52 * slip + 0.25;
+    headPitch = 0.04;
+    lUpperPitch = -0.95;
+    lForePitch = -1.78;
+    rUpperPitch = -0.95;
+    rForePitch = -1.82;
+    lThighPitch = -0.44 - 0.18 * slip;
+    lShinPitch = 0.62 + 0.22 * slip;
+    rThighPitch = -0.08 - 0.14 * slip;
+    rShinPitch = 0.48 + 0.18 * slip;
+  } else if (clip === 'retreat') {
+    // Controlled defensive backstep keeping fists up & weight ready to counter
+    const stepCycle = Math.sin(elapsed * 9.5);
+    hipsY -= 0.06 + Math.abs(stepCycle) * 0.02;
+    hipsYaw = -0.42;
+    spinePitch = 0.04;
+    chestPitch = 0.04;
+    headYaw = 0.42;
+    lUpperPitch = -1.04;
+    lForePitch = -1.22; // lead hand extended slightly measuring distance
+    rUpperPitch = -0.78;
+    rForePitch = -1.88;
+    lThighPitch = -0.22 + stepCycle * 0.26;
+    lShinPitch = 0.38 + Math.max(0, -stepCycle) * 0.28;
+    rThighPitch = 0.22 - stepCycle * 0.26;
+    rShinPitch = 0.34 + Math.max(0, stepCycle) * 0.28;
+  } else if (clip === 'punch' || clip === 'heavy' || clip === 'kick') {
+    // Full technical boxing strike suite (ZERO kicks — `kick` maps cleanly to tight Hook / Uppercut!):
     const strikeSequence: ('jab' | 'direto' | 'cruzado' | 'uppercut')[] =
-      clip === 'heavy'
-        ? ['direto', 'uppercut', 'cruzado', 'direto']
-        : ['jab', 'direto', 'jab', 'jab', 'direto', 'cruzado', 'jab', 'direto', 'uppercut'];
+      clip === 'kick'
+        ? ['cruzado', 'uppercut']
+        : clip === 'heavy'
+          ? ['direto', 'uppercut', 'cruzado', 'direto']
+          : ['jab', 'direto', 'jab', 'jab', 'direto', 'cruzado', 'jab', 'direto', 'uppercut'];
     const strike = strikeSequence[Math.abs(comboIdx) % strikeSequence.length];
 
     // Snappy boxing timing curve: fast acceleration -> crisp full extension -> quick snap back to guard
@@ -878,6 +969,72 @@ function applyMonsterCombatPose(
         bR_uPitch -= 0.24 * strike;
       }
     }
+  } else if (clip === 'block') {
+    // Dedicated 4-Arm Double-Tier Guard: lower arms cross tightly shielding chest/jaw, upper arms guard overhead!
+    pelvisY -= 0.06;
+    spinePitch = 0.22;
+    chestPitch = 0.14;
+    headPitch = 0.06;
+    jawOpen = 0.06;
+    fL_uPitch = -1.12;
+    fL_uYaw = 0.42;
+    fL_uRoll = -0.18;
+    fL_fPitch = -1.68;
+    fL_fYaw = -0.45;
+    fR_uPitch = -1.12;
+    fR_uYaw = -0.42;
+    fR_uRoll = 0.18;
+    fR_fPitch = -1.68;
+    fR_fYaw = 0.45;
+    bL_uPitch = -1.25;
+    bL_uYaw = 0.65;
+    bL_fPitch = -1.45;
+    bR_uPitch = -1.25;
+    bR_uYaw = -0.65;
+    bR_fPitch = -1.45;
+    lThighPitch = -0.46;
+    lShinPitch = 0.7;
+    rThighPitch = -0.1;
+    rShinPitch = 0.56;
+  } else if (clip === 'dodge') {
+    // Predatory 4-arm low lateral lunge keeping all 4 limbs coiled to strike
+    const p = clamp01(clipTime / 0.36);
+    const slip = Math.sin(p * Math.PI);
+    const side = comboStep % 2 === 0 ? 1 : -1;
+    pelvisY -= 0.14 * slip;
+    pelvisYaw = side * 0.42 * slip;
+    spinePitch = 0.28 + 0.14 * slip;
+    chestYaw = side * 0.32 * slip;
+    bL_uPitch = -0.45 - 0.3 * slip;
+    bR_uPitch = -0.45 - 0.3 * slip;
+    fL_uPitch = -0.65;
+    fR_uPitch = -0.65;
+    lThighPitch = -0.52;
+    lShinPitch = 0.78;
+    rThighPitch = -0.18;
+    rShinPitch = 0.62;
+  } else if (clip === 'charge') {
+    // Towering 4-Arm Roar & Power Surge: upper arms spread skyward, lower arms clenched low, jaw wide open
+    const heave = Math.sin(elapsed * 8.0) * 0.06;
+    pelvisY -= 0.04;
+    spinePitch = -0.1 + heave;
+    chestPitch = -0.12;
+    headPitch = -0.34;
+    jawOpen = 0.58 + Math.max(0, heave) * 1.5;
+    bL_uPitch = -1.95;
+    bL_uYaw = 0.38;
+    bL_uRoll = -0.58;
+    bL_fPitch = -0.55;
+    bR_uPitch = -1.95;
+    bR_uYaw = -0.38;
+    bR_uRoll = 0.58;
+    bR_fPitch = -0.55;
+    fL_uPitch = -0.25;
+    fL_uRoll = -0.62;
+    fL_fPitch = -0.82;
+    fR_uPitch = -0.25;
+    fR_uRoll = 0.62;
+    fR_fPitch = -0.82;
   } else if (clip === 'grab') {
     curlFL = 0.35;
     curlFR = 0.35;
@@ -1606,69 +1763,122 @@ export function animateMalakorDualRig(
     }
 
     const useRetarget = nexusAnimationLibrary.isRetargetingEnabled() && nexusAnimationLibrary.isLoaded();
-    const punchStarted =
-      (clip === 'punch' || clip === 'heavy') &&
-      (clipTime < 0.035 || dual.lastAttackClip !== clip);
 
-    // 2. Animation selection: Transformation (with Fixing_Kneeling base) OR Retargeted VS Combat (with safety fallback)
-    if (cs.mode === 'transform_instability') {
-      playHumanUnifiedAction(
-        dual,
-        hGlb,
-        'native:TransformationStart',
-        hGlb.actions.get('TransformationStart'),
-        0.14,
-        true,
-        0.88,
-      );
-      hGlb.mixer.update(safeDt);
-      hGlb.scene.position.x = Math.sin(elapsed * 42) * 0.014;
-    } else if (cs.mode === 'transform_kneel_pain') {
-      // Uses retargeted Fixing_Kneeling_Base ONLY as kneeling lower-body foundation,
-      // layered with exclusive suffering upper-body posture: heavy breathing, bowed head, clenched fists!
-      const kneelBaseAct = useRetarget ? hGlb.ensureRetargetedAction('Fixing_Kneeling_Base') : null;
-      if (kneelBaseAct) {
-        playHumanUnifiedAction(dual, hGlb, 'ual:Fixing_Kneeling_Base', kneelBaseAct, 0.2, false, 0.45);
-        hGlb.mixer.update(safeDt);
+    // 2. Animation selection: Redone Dynamic Transformation Choreography OR Clean Boxing Combat
+    if (cs.mode === 'transform_instability' || cs.mode === 'transform_kneel_pain' || cs.mode === 'transform_rupture') {
+      // Dedicated skeletal choreography (ZERO static poses, ZERO Fixing_Kneeling repair loop,
+      // ZERO staring permanently at the floor, ZERO distorted face!)
+      const b = hGlb.bones;
+      resetBonesToRest(b, HUMAN_UPPER_AND_LEG_BONES);
+      const restHipsY = b.get('Hips')?.restPos.y ?? 0.985;
+      const breath = Math.sin(elapsed * 3.4);
 
-        const heave = Math.sin(elapsed * 4.8) * 0.07;
-        const spasm = Math.sin(elapsed * 26) * 0.025;
-        const painDepth = clamp01(cs.phaseProgress * 1.15);
+      if (cs.mode === 'transform_instability') {
+        // Phase 1 (0–2.8s): Recoils from final 1st-bar hit -> loses balance -> drops cleanly to ONE knee
+        // with left hand braced on obsidian floor, right fist clenched near thigh, deep rhythmic breathing!
+        const dropT = clamp01(cs.phaseProgress / 0.58);
+        const smoothDrop = dropT * dropT * (3 - 2 * dropT);
+        const recoil = cs.phaseProgress < 0.26 ? Math.sin((cs.phaseProgress / 0.26) * Math.PI) : 0;
 
-        // Bespoke agony upper-body overlay (NEVER dance/random gestures, ZERO face distortion!)
-        applyBoneCharRotation(hGlb.bones.get('Chest'), 0.42 * painDepth + heave, spasm, 0, 1);
-        applyBoneCharRotation(hGlb.bones.get('Neck'), 0.28 * painDepth + heave * 0.5, 0, 0, 1);
-        applyBoneCharRotation(hGlb.bones.get('Head'), 0.34 * painDepth + spasm * 0.6, spasm * 0.8, 0, 1);
+        const hipsInfo = b.get('Hips');
+        if (hipsInfo) {
+          hipsInfo.bone.position.y = THREE.MathUtils.lerp(restHipsY - 0.04, 0.52, smoothDrop) + breath * 0.012;
+          applyBoneCharRotation(hipsInfo, 0.08 * smoothDrop, -0.18 * smoothDrop, 0, 1);
+        }
+        applyBoneCharRotation(b.get('Spine'), -0.18 * recoil + 0.36 * smoothDrop + breath * 0.035, 0.08 * smoothDrop, 0, 1);
+        applyBoneCharRotation(b.get('Chest'), -0.12 * recoil + 0.22 * smoothDrop + breath * 0.045, 0.06 * smoothDrop, 0, 1);
+        // Head dips momentarily during impact fall (raises cleanly in Phase 2!)
+        applyBoneCharRotation(b.get('Neck'), 0.14 * smoothDrop, 0, 0, 1);
+        applyBoneCharRotation(b.get('Head'), 0.18 * smoothDrop - 0.1 * recoil, 0.08 * smoothDrop, 0, 1);
 
-        // Arms hunched inward gripping chest/ground with tightly clenched fists
-        applyBoneCharRotation(hGlb.bones.get('Clavicle.L'), 0.14, 0, 0.12 + heave * 0.5, 1);
-        applyBoneCharRotation(hGlb.bones.get('UpperArm.L'), -0.68 - heave * 0.8, 0.38, -0.34, 1);
-        applyBoneCharRotation(hGlb.bones.get('Forearm.L'), -1.18, -0.22, 0, 1);
+        // One-knee kneel: left foot planted forward, right knee grounded!
+        applyBoneCharRotation(b.get('Thigh.L'), THREE.MathUtils.lerp(-0.2, -1.24, smoothDrop), 0.14 * smoothDrop, -0.06, 1);
+        applyBoneCharRotation(b.get('Shin.L'), THREE.MathUtils.lerp(0.28, 1.38, smoothDrop), 0, 0, 1);
+        applyBoneCharRotation(b.get('Foot.L'), THREE.MathUtils.lerp(-0.08, -0.16, smoothDrop), 0, 0, 1);
 
-        applyBoneCharRotation(hGlb.bones.get('Clavicle.R'), 0.14, 0, -0.12 - heave * 0.5, 1);
-        applyBoneCharRotation(hGlb.bones.get('UpperArm.R'), -0.68 - heave * 0.8, -0.38, 0.34, 1);
-        applyBoneCharRotation(hGlb.bones.get('Forearm.R'), -1.18, 0.22, 0, 1);
+        applyBoneCharRotation(b.get('Thigh.R'), THREE.MathUtils.lerp(0.14, 0.22, smoothDrop), -0.12 * smoothDrop, 0.06, 1);
+        applyBoneCharRotation(b.get('Shin.R'), THREE.MathUtils.lerp(0.24, 1.66, smoothDrop), 0, 0, 1);
+        applyBoneCharRotation(b.get('Foot.R'), THREE.MathUtils.lerp(-0.14, 0.32, smoothDrop), 0, 0, 1);
 
-        curlHumanFists(hGlb.bones, 1.0, 1.0);
+        // Left hand braced firmly on obsidian ground; right fist clenched tightly near thigh/knee!
+        applyBoneCharRotation(b.get('UpperArm.L'), THREE.MathUtils.lerp(-0.5, -0.88, smoothDrop), 0.18, -0.22, 1);
+        applyBoneCharRotation(b.get('Forearm.L'), THREE.MathUtils.lerp(-1.1, -0.18, smoothDrop), -0.12, 0, 1);
+        applyBoneCharRotation(b.get('Hand.L'), 0.45 * smoothDrop, 0, 0, 1);
+
+        applyBoneCharRotation(b.get('UpperArm.R'), THREE.MathUtils.lerp(-0.5, -0.58, smoothDrop), -0.24, 0.28, 1);
+        applyBoneCharRotation(b.get('Forearm.R'), THREE.MathUtils.lerp(-1.2, -0.92, smoothDrop), 0.18, 0, 1);
+        curlHumanFists(b, 0.18, 1.0); // left palm braced open on ground, right fist clenched!
+        hGlb.scene.position.x = Math.sin(elapsed * 32) * 0.008 * recoil;
+      } else if (cs.mode === 'transform_kneel_pain') {
+        // Phase 2 (2.8–6.4s): Scars glow red -> SLOWLY RAISES HEAD & LOCKS EYES STRAIGHT AT OPPONENT ->
+        // clenches BOTH fists -> pushes off ground into upright coiled power stance!
+        const liftHeadT = clamp01(cs.phaseProgress / 0.56);
+        const smoothLift = liftHeadT * liftHeadT * (3 - 2 * liftHeadT);
+        const standT = clamp01((cs.phaseProgress - 0.6) / 0.4);
+        const smoothStand = standT * standT * (3 - 2 * standT);
+        const kneelW = 1 - smoothStand;
+        const clenchT = clamp01((cs.phaseProgress - 0.42) / 0.25);
+
+        const hipsInfo = b.get('Hips');
+        if (hipsInfo) {
+          hipsInfo.bone.position.y = THREE.MathUtils.lerp(0.52, restHipsY - 0.06, smoothStand) + breath * 0.01;
+          applyBoneCharRotation(hipsInfo, 0.08 * kneelW, -0.18 * kneelW, 0, 1);
+        }
+        applyBoneCharRotation(b.get('Spine'), 0.34 * kneelW + 0.06 * smoothStand + breath * 0.03, 0.06 * kneelW, 0, 1);
+        applyBoneCharRotation(b.get('Chest'), 0.2 * kneelW + 0.04 * smoothStand + breath * 0.035, 0.04 * kneelW, 0, 1);
+
+        // CRITICAL: Head slowly rises from bowed (+0.32 total) to straight/level (-0.06) looking DIRECTLY at opponent!
+        const targetHeadTotal = THREE.MathUtils.lerp(0.32, -0.08, smoothLift) * kneelW - 0.04 * smoothStand;
+        applyBoneCharRotation(b.get('Neck'), targetHeadTotal * 0.4, 0, 0, 1);
+        applyBoneCharRotation(b.get('Head'), targetHeadTotal * 0.6, THREE.MathUtils.lerp(0.08, 0.0, smoothLift), 0, 1);
+
+        applyBoneCharRotation(b.get('Thigh.L'), THREE.MathUtils.lerp(-0.24, -1.24, kneelW), 0.14 * kneelW, -0.06, 1);
+        applyBoneCharRotation(b.get('Shin.L'), THREE.MathUtils.lerp(0.36, 1.38, kneelW), 0, 0, 1);
+        applyBoneCharRotation(b.get('Foot.L'), THREE.MathUtils.lerp(-0.1, -0.16, kneelW), 0, 0, 1);
+
+        applyBoneCharRotation(b.get('Thigh.R'), THREE.MathUtils.lerp(0.14, 0.22, kneelW), -0.12 * kneelW, 0.06, 1);
+        applyBoneCharRotation(b.get('Shin.R'), THREE.MathUtils.lerp(0.32, 1.66, kneelW), 0, 0, 1);
+        applyBoneCharRotation(b.get('Foot.R'), THREE.MathUtils.lerp(-0.16, 0.32, kneelW), 0, 0, 1);
+
+        // Left arm lifts off ground & clenches fist tightly at side as energy circulates; right arm coils powerfully!
+        applyBoneCharRotation(b.get('UpperArm.L'), THREE.MathUtils.lerp(-0.88, -0.28, smoothStand + clenchT * 0.4), 0.15, THREE.MathUtils.lerp(-0.22, -0.42, clenchT), 1);
+        applyBoneCharRotation(b.get('Forearm.L'), THREE.MathUtils.lerp(-0.18, -1.05, clenchT), -0.12, 0, 1);
+
+        applyBoneCharRotation(b.get('UpperArm.R'), THREE.MathUtils.lerp(-0.58, -0.28, smoothStand), -0.18, THREE.MathUtils.lerp(0.28, 0.42, clenchT), 1);
+        applyBoneCharRotation(b.get('Forearm.R'), THREE.MathUtils.lerp(-0.92, -1.08, clenchT), 0.14, 0, 1);
+
+        curlHumanFists(b, THREE.MathUtils.lerp(0.18, 1.0, clenchT), 1.0);
+        hGlb.scene.position.x = Math.sin(elapsed * 40) * 0.01 * smoothStand;
       } else {
-        const wantClip = cs.phaseProgress < 0.45 ? 'TransformationKneel' : 'TransformationPain';
-        playHumanUnifiedAction(dual, hGlb, `native:${wantClip}`, hGlb.actions.get(wantClip), 0.18, true, 0.92);
-        hGlb.mixer.update(safeDt);
+        // Phase 3 (6.4–10.6s): Coat tears/dissolves & supernatural energy surges outward before burst-masked swap!
+        const surge = clamp01(cs.phaseProgress / 0.5);
+        const hipsInfo = b.get('Hips');
+        if (hipsInfo) {
+          hipsInfo.bone.position.y = restHipsY - 0.07;
+          applyBoneCharRotation(hipsInfo, 0, 0, 0, 1);
+        }
+        applyBoneCharRotation(b.get('Spine'), THREE.MathUtils.lerp(0.12, -0.14, surge), 0, 0, 1);
+        applyBoneCharRotation(b.get('Chest'), THREE.MathUtils.lerp(0.08, -0.12, surge), 0, 0, 1);
+        applyBoneCharRotation(b.get('Neck'), -0.06 * surge, 0, 0, 1);
+        applyBoneCharRotation(b.get('Head'), -0.1 * surge, 0, 0, 1);
+        // Both arms flare wide & tense as crimson/purple energy erupts and coat rips away!
+        applyBoneCharRotation(b.get('UpperArm.L'), -0.28, -0.18 * surge, -0.58 - 0.25 * surge, 1);
+        applyBoneCharRotation(b.get('Forearm.L'), -1.02 + 0.35 * surge, 0, 0, 1);
+        applyBoneCharRotation(b.get('UpperArm.R'), -0.28, 0.18 * surge, 0.58 + 0.25 * surge, 1);
+        applyBoneCharRotation(b.get('Forearm.R'), -1.02 + 0.35 * surge, 0, 0, 1);
+        applyBoneCharRotation(b.get('Thigh.L'), -0.26, 0.16, -0.1, 1);
+        applyBoneCharRotation(b.get('Shin.L'), 0.42, 0, 0, 1);
+        applyBoneCharRotation(b.get('Thigh.R'), -0.26, -0.16, 0.1, 1);
+        applyBoneCharRotation(b.get('Shin.R'), 0.42, 0, 0, 1);
+        curlHumanFists(b, 1.0, 1.0);
+        hGlb.scene.position.x = Math.sin(elapsed * 48) * 0.018;
       }
-      hGlb.scene.position.x = Math.sin(elapsed * 52) * 0.019;
-    } else if (cs.mode === 'transform_rupture') {
-      playHumanUnifiedAction(
-        dual,
-        hGlb,
-        'native:TransformationScream',
-        hGlb.actions.get('TransformationScream'),
-        0.15,
-        true,
-        1.0,
-      );
-      hGlb.mixer.update(safeDt);
-      curlHumanFists(hGlb.bones, 1.0, 1.0);
-      hGlb.scene.position.x = Math.sin(elapsed * 56) * 0.024;
+
+      // Dynamic coat flare under surging energy
+      const coatFlare = cs.mode === 'transform_rupture' ? 0.42 : 0.16;
+      applyBoneCharRotation(b.get('CoatBack'), coatFlare, 0, Math.sin(elapsed * 9) * 0.12, 1);
+      applyBoneCharRotation(b.get('CoatUpper.L'), coatFlare * 0.7, 0, -0.2, 1);
+      applyBoneCharRotation(b.get('CoatUpper.R'), coatFlare * 0.7, 0, 0.2, 1);
     } else {
       hGlb.scene.position.x = 0;
 
@@ -1676,80 +1886,73 @@ export function animateMalakorDualRig(
       const comboStepIdx = state.humanBoxingStep ?? dual.humanBoxingComboIdx;
       const comboDef = getMalakorHumanComboStep(comboStepIdx);
 
-      // Retargeted VS Combat clips (Punch_Jab, Punch_Cross, Hit_Chest, Hit_Head, Roll, Jump_Start/Loop/Land)
-      let handledByRetarget = false;
-      if (useRetarget) {
-        if (clip === 'punch' && comboDef.ualClip !== 'HEAVY_EXCLUSIVE') {
-          const punchAct = hGlb.ensureRetargetedAction(comboDef.ualClip);
-          if (punchAct) {
-            playHumanUnifiedAction(
-              dual,
-              hGlb,
-              `ual:${comboDef.ualClip}:s${comboStepIdx}`,
-              punchAct,
-              0.08,
-              true,
-              comboDef.speedScale,
-              punchStarted,
-            );
-            hGlb.mixer.update(safeDt);
-            // Enforce tight closed boxing fists & subtle coat tail inertia!
-            curlHumanFists(hGlb.bones, 1.0, 1.0);
-            const twist = comboDef.ualClip === 'Punch_Cross' ? 0.24 : -0.18;
-            applyBoneCharRotation(hGlb.bones.get('CoatBack'), 0.14, 0, twist, 0.65);
-            handledByRetarget = true;
-          }
-        } else if (clip === 'hit') {
-          const hitClip = comboStepIdx % 2 === 0 ? 'Hit_Chest' : 'Hit_Head';
-          const hitAct = hGlb.ensureRetargetedAction(hitClip);
-          if (hitAct) {
-            playHumanUnifiedAction(dual, hGlb, `ual:${hitClip}`, hitAct, 0.07, true, 1.25);
-            hGlb.mixer.update(safeDt);
-            handledByRetarget = true;
-          }
-        } else if (clip === 'dodge') {
-          const rollAct = hGlb.ensureRetargetedAction('Roll');
-          if (rollAct) {
-            playHumanUnifiedAction(dual, hGlb, 'ual:Roll', rollAct, 0.08, true, 1.45);
-            hGlb.mixer.update(safeDt);
-            handledByRetarget = true;
-          }
-        } else if (clip === 'jump' || airHeight > 0.14) {
-          const jumpName = clipTime < 0.18 && airHeight < 0.7 ? 'Jump_Start' : 'Jump_Loop';
-          const jAct = hGlb.ensureRetargetedAction(jumpName);
-          if (jAct) {
-            playHumanUnifiedAction(dual, hGlb, `ual:${jumpName}`, jAct, 0.08, jumpName === 'Jump_Start', 1.2);
-            hGlb.mixer.update(safeDt);
-            handledByRetarget = true;
-          }
-        } else if (dual.jumpLandTimer > 0 && clip === 'idle') {
-          const landAct = hGlb.ensureRetargetedAction('Jump_Land');
-          if (landAct) {
-            playHumanUnifiedAction(dual, hGlb, 'ual:Jump_Land', landAct, 0.07, true, 1.35);
-            hGlb.mixer.update(safeDt);
-            handledByRetarget = true;
+      // Single-Authority Animation Routing (ZERO conflicting controllers & ZERO kicks on Human Malakor!)
+      const useBoxingProcedural =
+        clip === 'idle' ||
+        clip === 'punch' ||
+        clip === 'heavy' ||
+        clip === 'kick' ||
+        clip === 'block' ||
+        clip === 'dodge' ||
+        clip === 'retreat';
+
+      if (useBoxingProcedural) {
+        // Complete procedural orthodox boxing authority (closed fists, natural torso torque, zero kicks, zero mixer conflict!)
+        applyHumanBoxingPose(
+          hGlb,
+          clip === 'punch' && comboDef.ualClip === 'HEAVY_EXCLUSIVE' ? 'heavy' : clip,
+          clipTime,
+          elapsed,
+          comboStepIdx,
+        );
+      } else {
+        let handledByRetarget = false;
+        if (useRetarget) {
+          if (clip === 'walk' || clip === 'run' || clip === 'strafe_l' || clip === 'strafe_r') {
+            const locoClip = clip === 'run' ? 'Jog_Fwd_Loop' : 'Walk_Loop';
+            const locoAct = hGlb.ensureRetargetedAction(locoClip);
+            if (locoAct) {
+              playHumanUnifiedAction(dual, hGlb, `ual:${locoClip}`, locoAct, 0.12, false, clip === 'run' ? 1.2 : 1.15);
+              hGlb.mixer.update(safeDt);
+              // Keep upper body in tight combat-ready boxing guard while advancing!
+              applyBoneCharRotation(hGlb.bones.get('UpperArm.L'), -0.78, 0.22, -0.32, 0.78);
+              applyBoneCharRotation(hGlb.bones.get('Forearm.L'), -1.48, -0.32, 0, 0.78);
+              applyBoneCharRotation(hGlb.bones.get('UpperArm.R'), -0.68, -0.22, 0.34, 0.78);
+              applyBoneCharRotation(hGlb.bones.get('Forearm.R'), -1.72, 0.36, 0, 0.78);
+              curlHumanFists(hGlb.bones, 1.0, 1.0);
+              handledByRetarget = true;
+            }
+          } else if (clip === 'hit') {
+            const hitClip = comboStepIdx % 2 === 0 ? 'Hit_Chest' : 'Hit_Head';
+            const hitAct = hGlb.ensureRetargetedAction(hitClip);
+            if (hitAct) {
+              playHumanUnifiedAction(dual, hGlb, `ual:${hitClip}`, hitAct, 0.06, true, 1.25);
+              hGlb.mixer.update(safeDt);
+              curlHumanFists(hGlb.bones, 0.9, 0.9);
+              handledByRetarget = true;
+            }
+          } else if (clip === 'jump' || airHeight > 0.14) {
+            const jumpName = clipTime < 0.18 && airHeight < 0.7 ? 'Jump_Start' : 'Jump_Loop';
+            const jAct = hGlb.ensureRetargetedAction(jumpName);
+            if (jAct) {
+              playHumanUnifiedAction(dual, hGlb, `ual:${jumpName}`, jAct, 0.08, jumpName === 'Jump_Start', 1.2);
+              hGlb.mixer.update(safeDt);
+              curlHumanFists(hGlb.bones, 0.95, 0.95);
+              handledByRetarget = true;
+            }
+          } else if (dual.jumpLandTimer > 0) {
+            const landAct = hGlb.ensureRetargetedAction('Jump_Land');
+            if (landAct) {
+              playHumanUnifiedAction(dual, hGlb, 'ual:Jump_Land', landAct, 0.07, true, 1.35);
+              hGlb.mixer.update(safeDt);
+              curlHumanFists(hGlb.bones, 0.95, 0.95);
+              handledByRetarget = true;
+            }
           }
         }
-      }
 
-      if (!handledByRetarget) {
-        const useBoxingProcedural =
-          clip === 'idle' ||
-          clip === 'heavy' ||
-          (clip === 'punch' && (!useRetarget || comboDef.ualClip === 'HEAVY_EXCLUSIVE'));
-        if (useBoxingProcedural) {
-          // Keep mixer synced quietly on Idle for non-overridden bones, then apply crisp Boxing Stance or Heavy Finisher!
-          playHumanUnifiedAction(dual, hGlb, 'native:Idle', hGlb.actions.get('Idle'), 0.12, false, 0.5);
-          hGlb.mixer.update(safeDt);
-          applyHumanBoxingPose(
-            hGlb,
-            clip === 'punch' && comboDef.ualClip === 'HEAVY_EXCLUSIVE' ? 'heavy' : clip,
-            clipTime,
-            elapsed,
-            comboStepIdx,
-          );
-        } else {
-          // Native GLB clips for kicks, blocks, casts, charge, knockdown, victory, defeat & fallback locomotion
+        if (!handledByRetarget) {
+          // Sanitized native GLB clips for casts, charge, knockdown, get-up, victory, defeat & locomotion fallback (NEVER Kick!)
           let glbClip = 'Idle';
           let loopOnce = false;
           let speed = 1.0;
@@ -1757,7 +1960,6 @@ export function animateMalakorDualRig(
             case 'walk':
             case 'strafe_l':
             case 'strafe_r':
-            case 'retreat':
               glbClip = 'Walk';
               speed = 1.15;
               break;
@@ -1768,19 +1970,6 @@ export function animateMalakorDualRig(
             case 'jump':
               glbClip = 'Jump';
               loopOnce = true;
-              break;
-            case 'dodge':
-              glbClip = 'Dodge';
-              loopOnce = true;
-              speed = 1.25;
-              break;
-            case 'block':
-              glbClip = 'Block';
-              break;
-            case 'kick':
-              glbClip = 'Kick';
-              loopOnce = true;
-              speed = 1.35;
               break;
             case 'cast':
               glbClip = state.domainActive ? 'AdaptiveDomain' : 'EnergySlash';
@@ -1796,7 +1985,7 @@ export function animateMalakorDualRig(
               speed = 1.2;
               break;
             case 'knockdown':
-              glbClip = 'Knockdown';
+              glbClip = clipTime > 0.85 ? 'GetUp' : 'Knockdown';
               loopOnce = true;
               break;
             case 'ko':
@@ -1814,16 +2003,33 @@ export function animateMalakorDualRig(
           }
           playHumanUnifiedAction(dual, hGlb, `native:${glbClip}`, hGlb.actions.get(glbClip), 0.12, loopOnce, speed);
           hGlb.mixer.update(safeDt);
+          if (clip === 'walk' || clip === 'run' || clip === 'strafe_l' || clip === 'strafe_r' || clip === 'cast' || clip === 'charge') {
+            curlHumanFists(hGlb.bones, 1.0, 1.0);
+          }
         }
       }
     }
 
-    // 3. Re-enforce +10% Head proportion strictly on Head bone (Neck untouched, ZERO face stretching!)
-    const headBone = hGlb.bones.get('Head')?.bone;
-    if (headBone) headBone.scale.set(1.1, 1.1, 1.1);
+    // 3. Enforce exact original GLB Head & Neck scale & rest translation (ZERO facial distortion or stretching!)
+    const headInfo = hGlb.bones.get('Head');
+    if (headInfo) {
+      headInfo.bone.scale.copy(headInfo.restScale);
+      headInfo.bone.position.copy(headInfo.restPos);
+    }
+    const neckInfo = hGlb.bones.get('Neck');
+    if (neckInfo) {
+      neckInfo.bone.scale.copy(neckInfo.restScale);
+      neckInfo.bone.position.copy(neckInfo.restPos);
+    }
 
-    // 4. Drive all 12 real morph targets dynamically
-    const morphTargets = resolveHumanMorphTargets(state.expression, clip, cs.mode, blinkWeight);
+    // 4. Drive all 12 real morph targets dynamically within strict anatomical caps
+    const morphTargets = resolveHumanMorphTargets(
+      state.expression,
+      clip,
+      cs.mode,
+      blinkWeight,
+      cs.phaseProgress,
+    );
     applyHumanMorphTargets(dual, hGlb, morphTargets, safeDt);
   }
 
@@ -1847,25 +2053,94 @@ export function animateMalakorDualRig(
       mGlb.eyesMaterial.emissiveIntensity = (2.2 + cs.eyeBoost * 3.0) * glowPulse;
     }
 
-    // Cinematic vs Live Combat Monster Animation
+    // Cinematic vs Dedicated 4-Arm Live Combat Monster Animation
     if (cs.mode === 'transform_rupture') {
-      dual.currentMonsterActionName = playGlbAction(mGlb.actions, dual.currentMonsterActionName, 'PowerUp', 0.12, true, 0.85);
-      mGlb.mixer.update(safeDt);
-      const emergeScale = THREE.MathUtils.lerp(0.84, 1.0, 1 - cs.monsterDissolve);
+      // Emerging powerfully from the crimson-violet energy burst with all 4 arms unfolding independently!
+      const emerge = 1 - cs.monsterDissolve;
+      const b = mGlb.bones;
+      resetBonesToRest(b, MONSTER_KEY_BONES);
+      const pelvisInfo = b.get('pelvis');
+      if (pelvisInfo) {
+        pelvisInfo.bone.position.y = (pelvisInfo.restPos.y ?? 0.96) - 0.18 * (1 - emerge);
+      }
+      applyBoneCharRotation(b.get('spine'), THREE.MathUtils.lerp(0.32, 0.06, emerge), 0, 0, 1);
+      applyBoneCharRotation(b.get('chest'), THREE.MathUtils.lerp(0.24, 0.04, emerge), 0, 0, 1);
+      applyBoneCharRotation(b.get('head'), THREE.MathUtils.lerp(0.22, -0.1, emerge), 0, 0, 1);
+      applyBoneCharRotation(b.get('jaw'), 0.14 + emerge * 0.26, 0, 0, 1);
+      // Upper arms unfold outward high; lower arms brace forward-downward
+      applyBoneCharRotation(b.get('upper.back.L'), THREE.MathUtils.lerp(-0.4, -1.25, emerge), 0.35 + emerge * 0.35, -0.35, 1);
+      applyBoneCharRotation(b.get('fore.back.L'), THREE.MathUtils.lerp(-1.4, -0.75, emerge), 0.2, 0, 1);
+      applyBoneCharRotation(b.get('upper.back.R'), THREE.MathUtils.lerp(-0.4, -1.25, emerge), -0.35 - emerge * 0.35, 0.35, 1);
+      applyBoneCharRotation(b.get('fore.back.R'), THREE.MathUtils.lerp(-1.4, -0.75, emerge), -0.2, 0, 1);
+      applyBoneCharRotation(b.get('upper.front.L'), -0.55, 0.22, -0.28 - emerge * 0.2, 1);
+      applyBoneCharRotation(b.get('fore.front.L'), -1.15, -0.2, 0, 1);
+      applyBoneCharRotation(b.get('upper.front.R'), -0.55, -0.22, 0.28 + emerge * 0.2, 1);
+      applyBoneCharRotation(b.get('fore.front.R'), -1.15, 0.2, 0, 1);
+      curlMonsterClaws(b, [
+        { tag: 'front.L', curl: 0.85 },
+        { tag: 'front.R', curl: 0.85 },
+        { tag: 'back.L', curl: 0.72 },
+        { tag: 'back.R', curl: 0.72 },
+      ]);
+      const emergeScale = THREE.MathUtils.lerp(0.86, 1.0, emerge);
       dual.transformed.root.scale.setScalar(emergeScale);
     } else if (cs.mode === 'transform_roar') {
+      // Dedicated 4-Arm Reveal & Roar: upper pair flares high showing bone blades, lower pair claws outward, thunderous roar!
       dual.transformed.root.scale.setScalar(1.0);
-      dual.currentMonsterActionName = playGlbAction(mGlb.actions, dual.currentMonsterActionName, 'Roar', 0.14, true, 0.95);
-      mGlb.mixer.update(safeDt);
-      // Accentuate jaw roar wide open
-      addBoneCharRotation(mGlb.bones.get('jaw'), 0.48, 0, 0);
+      const b = mGlb.bones;
+      resetBonesToRest(b, MONSTER_KEY_BONES);
+      const p4 = cs.phaseProgress;
+      const roarEnv = p4 < 0.2 ? p4 / 0.2 : p4 < 0.74 ? 1.0 : Math.max(0, 1 - (p4 - 0.74) / 0.26);
+      const armWave = Math.sin(elapsed * 5.2) * 0.14;
+
+      const pelvisInfo = b.get('pelvis');
+      if (pelvisInfo) {
+        pelvisInfo.bone.position.y = (pelvisInfo.restPos.y ?? 0.96) - 0.08;
+      }
+      applyBoneCharRotation(b.get('spine'), -0.14 * roarEnv + 0.08, 0, 0, 1);
+      applyBoneCharRotation(b.get('chest'), -0.16 * roarEnv + 0.06, 0, 0, 1);
+      applyBoneCharRotation(b.get('neck'), -0.18 * roarEnv, 0, 0, 1);
+      applyBoneCharRotation(b.get('head'), -0.28 * roarEnv, Math.sin(elapsed * 18) * 0.03 * roarEnv, 0, 1);
+      applyBoneCharRotation(b.get('jaw'), 0.14 + 0.56 * roarEnv, 0, 0, 1);
+      applyBoneCharRotation(b.get('brow.L'), 0.12, 0, -0.32, 1);
+      applyBoneCharRotation(b.get('brow.R'), 0.12, 0, 0.32, 1);
+
+      // Independent 4-arm articulation: Upper arms sweep skyward-outward, Lower arms drive wide & low!
+      applyBoneCharRotation(b.get('upper.back.L'), -1.55 - 0.38 * roarEnv + armWave, 0.45, -0.58 * roarEnv - 0.18, 1);
+      applyBoneCharRotation(b.get('fore.back.L'), -0.72 + 0.2 * roarEnv, 0.2, 0, 1);
+      applyBoneCharRotation(b.get('upper.back.R'), -1.55 - 0.38 * roarEnv - armWave, -0.45, 0.58 * roarEnv + 0.18, 1);
+      applyBoneCharRotation(b.get('fore.back.R'), -0.72 + 0.2 * roarEnv, -0.2, 0, 1);
+
+      applyBoneCharRotation(b.get('upper.front.L'), -0.35 + 0.18 * roarEnv - armWave * 0.7, 0.12, -0.68 * roarEnv - 0.22, 1);
+      applyBoneCharRotation(b.get('fore.front.L'), -0.95 + 0.25 * roarEnv, -0.2, 0, 1);
+      applyBoneCharRotation(b.get('upper.front.R'), -0.35 + 0.18 * roarEnv + armWave * 0.7, -0.12, 0.68 * roarEnv + 0.22, 1);
+      applyBoneCharRotation(b.get('fore.front.R'), -0.95 + 0.25 * roarEnv, 0.2, 0, 1);
+
+      applyBoneCharRotation(b.get('thigh.L'), -0.32, 0.18, -0.1, 1);
+      applyBoneCharRotation(b.get('shin.L'), 0.5, 0, 0, 1);
+      applyBoneCharRotation(b.get('thigh.R'), -0.24, -0.18, 0.1, 1);
+      applyBoneCharRotation(b.get('shin.R'), 0.46, 0, 0, 1);
+
+      curlMonsterClaws(b, [
+        { tag: 'front.L', curl: 0.35 },
+        { tag: 'front.R', curl: 0.35 },
+        { tag: 'back.L', curl: 0.42 },
+        { tag: 'back.R', curl: 0.42 },
+      ]);
     } else if (cs.mode !== null && cs.mode.startsWith('u2_')) {
       dual.transformed.root.scale.setScalar(1.0);
       applyMonsterUltimate2Pose(dual, mGlb, cs, elapsed, safeDt);
     } else {
       dual.transformed.root.scale.setScalar(1.0);
       const useMonsterCombatProcedural =
-        clip === 'idle' || clip === 'punch' || clip === 'heavy' || clip === 'cast' || clip === 'grab';
+        clip === 'idle' ||
+        clip === 'punch' ||
+        clip === 'heavy' ||
+        clip === 'cast' ||
+        clip === 'grab' ||
+        clip === 'block' ||
+        clip === 'dodge' ||
+        clip === 'charge';
 
       if (useMonsterCombatProcedural) {
         applyMonsterCombatPose(mGlb, clip, clipTime, elapsed, state.fourArmComboStep, state.expression);
@@ -1883,22 +2158,16 @@ export function animateMalakorDualRig(
             break;
           case 'run':
             glbClip = 'Run';
-            speed = 1.25;
+            speed = 1.32;
             break;
           case 'jump':
             glbClip = 'Jump';
             loopOnce = true;
             break;
-          case 'block':
-            glbClip = 'Block';
-            break;
           case 'kick':
             glbClip = 'QuadPunch';
             loopOnce = true;
             speed = 1.45;
-            break;
-          case 'charge':
-            glbClip = 'PowerUp';
             break;
           case 'hit':
             glbClip = 'HitReaction';
@@ -1906,7 +2175,7 @@ export function animateMalakorDualRig(
             speed = 1.15;
             break;
           case 'knockdown':
-            glbClip = 'Knockdown';
+            glbClip = clipTime > 0.85 ? 'GetUp' : 'Knockdown';
             loopOnce = true;
             break;
           case 'ko':
@@ -1931,6 +2200,17 @@ export function animateMalakorDualRig(
           speed,
         );
         mGlb.mixer.update(safeDt);
+
+        // Enforce independent 4-arm predatory pumping during Walk / Run so upper arms never look frozen!
+        if (clip === 'run' || clip === 'walk' || clip === 'strafe_l' || clip === 'strafe_r' || clip === 'retreat') {
+          const pump = Math.sin(elapsed * (clip === 'run' ? 10.5 : 6.2));
+          const b = mGlb.bones;
+          addBoneCharRotation(b.get('spine'), clip === 'run' ? 0.16 : 0.06, 0, 0);
+          addBoneCharRotation(b.get('upper.back.L'), -0.32 + pump * 0.28, 0.24, -0.14);
+          addBoneCharRotation(b.get('upper.back.R'), -0.32 - pump * 0.28, -0.24, 0.14);
+          addBoneCharRotation(b.get('fore.back.L'), -0.35, 0, 0);
+          addBoneCharRotation(b.get('fore.back.R'), -0.35, 0, 0);
+        }
       }
     }
   }
@@ -2174,9 +2454,17 @@ export function animateMalakorHumanStoryMode(
   const sway = Math.sin(t * (s === 'Sprint' ? 9 : 4.2)) * 0.08 * walkAmt;
   applyBoneCharRotation(hGlb.bones.get('CoatBack'), 0.05 + 0.08 * walkAmt, 0, sway, 0.55);
 
-  // Enforce exact +10% Head proportion (ZERO distortion!)
-  const headBone = hGlb.bones.get('Head')?.bone;
-  if (headBone) headBone.scale.set(1.1, 1.1, 1.1);
+  // Enforce exact original GLB Head & Neck scale and rest position (ZERO distortion!)
+  const headInfoStory = hGlb.bones.get('Head');
+  if (headInfoStory) {
+    headInfoStory.bone.scale.copy(headInfoStory.restScale);
+    headInfoStory.bone.position.copy(headInfoStory.restPos);
+  }
+  const neckInfoStory = hGlb.bones.get('Neck');
+  if (neckInfoStory) {
+    neckInfoStory.bone.scale.copy(neckInfoStory.restScale);
+    neckInfoStory.bone.position.copy(neckInfoStory.restPos);
+  }
 
   // Natural blinking & calm Professor expression
   dual.blinkTimer -= safeDt;

@@ -71,7 +71,7 @@ export const UAL1_TO_MALAKOR_HUMAN_MAP: readonly BoneMappingEntry[] = [
     sourceDirChild: 'middle_01_l',
     targetDirChild: 'middle01.L',
     alignLimbAxis: true,
-    maxPoseCorrRad: 1.35,
+    maxPoseCorrRad: 0.55,
   },
 
   // Left Fingers (15 bones)
@@ -115,7 +115,7 @@ export const UAL1_TO_MALAKOR_HUMAN_MAP: readonly BoneMappingEntry[] = [
     sourceDirChild: 'middle_01_r',
     targetDirChild: 'middle01.R',
     alignLimbAxis: true,
-    maxPoseCorrRad: 1.35,
+    maxPoseCorrRad: 0.55,
   },
 
   // Right Fingers (15 bones)
@@ -426,7 +426,12 @@ function prepareRetargetLinks(
   const vSrc = new THREE.Vector3();
   const vTgt = new THREE.Vector3();
 
+  const PROTECTED_FACE_BONE_RE = /(jaw|eye|eyelid|brow|lip|mouth|cheek|nose|tongue|face|hair)/i;
+
   for (const entry of mapping) {
+    if (PROTECTED_FACE_BONE_RE.test(entry.target) || PROTECTED_FACE_BONE_RE.test(entry.source)) {
+      continue;
+    }
     const sNode = sourceByName.get(entry.source);
     const tNode = targetByName.get(entry.target);
     if (!sNode || !tNode) {
@@ -604,6 +609,16 @@ export function retargetAnimationClip(
       // 1) World-space rotation delta of source bone from its rest pose: ΔW = W_S(t) * inv(W_S_rest)
       link.sourceNode.getWorldQuaternion(qSrcWorld);
       qDeltaWorld.copy(qSrcWorld).multiply(link.sourceRestWorldQInv);
+
+      // Protect Neck & Head against extreme library twists that distort head/hair posture
+      if (link.entry.target === 'Head' || link.entry.target === 'Neck') {
+        const halfAngle = Math.acos(THREE.MathUtils.clamp(Math.abs(qDeltaWorld.w), 0, 1));
+        const angle = halfAngle * 2;
+        const maxHeadAngle = link.entry.target === 'Head' ? 0.65 : 0.45;
+        if (angle > maxHeadAngle && angle > 1e-4) {
+          qDeltaWorld.slerp(new THREE.Quaternion(), 1 - maxHeadAngle / angle);
+        }
+      }
 
       // 2) Desired world-space orientation of target bone, applying T->A pose correction cleanly:
       //    W_T_target = ΔW * Q_poseCorr * W_T_rest

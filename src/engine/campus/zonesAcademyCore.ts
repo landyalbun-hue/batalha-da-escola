@@ -30,6 +30,7 @@ import {
   makeWoodFloorTex,
   placeAnimeTreeWithCollider,
 } from './campusTexturesAndProps';
+import { NexusKaijuCompanion } from '../world/nexusKaijuCompanion';
 
 function addFloorLabelBox(
   ctx: ZoneBuilderCtx,
@@ -442,8 +443,8 @@ export function buildPatioCentralZone(): BuiltCampusZone {
   // 9 Monumental Portals connecting to all major campus areas!
   addPortalArch(ctx, 0, 0, -53, 0, 'Edifício Acadêmico', '3 Andares · 6 Salas & Terraço', 'edificio_academico', '#38bdf8');
   addPortalArch(ctx, 0, 0, 53, Math.PI, 'Entrada Principal', 'Portões & Avenida Nexus', 'entrada_principal', '#f59e0b');
-  addPortalArch(ctx, -53, 0, -18, Math.PI * 0.5, 'Dormitório Alfa', 'Pedro L · Clark · Sala Coletiva', 'dormitorio_alfa', '#60a5fa');
-  addPortalArch(ctx, -53, 0, 20, Math.PI * 0.5, 'Dormitório Ômega', 'William · Morkai & Kaiju', 'dormitorio_omega', '#a855f7');
+  addPortalArch(ctx, -53, 0, -18, Math.PI * 0.5, 'Dormitório Alfa (Masculino)', 'Quartos 101–120 · VX, Clark, Morkai & Pedro L', 'dormitorio_alfa', '#60a5fa');
+  addPortalArch(ctx, -53, 0, 20, Math.PI * 0.5, 'Dormitório Ômega (Feminino)', 'Quartos 101–120 · Alice Moura & Isadora Black', 'dormitorio_omega', '#ec4899');
   addPortalArch(ctx, 53, 0, -18, -Math.PI * 0.5, 'Refeitório Nexus', 'Refeições & Convivência', 'refeitorio', '#fb923c');
   addPortalArch(ctx, 53, 0, 20, -Math.PI * 0.5, 'Biblioteca Nexus', '3 Andares & Arquivos', 'biblioteca', '#d97706');
   addPortalArch(ctx, -34, 0, -53, 0, 'Coliseu Nexus', 'Arena & Torneios Oficiais', 'coliseu_nexus', '#f43f5e');
@@ -813,198 +814,462 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
 }
 
 // ============================================================================
-// 4. DORMITÓRIO ALFA (3 ANDARES · QUARTOS PEDRO L, CLARK KENNY & SALA COLETIVA)
+// 4. DORMITÓRIO ALFA — MASCULINO (3 ANDARES · 20 PORTAS 101–120 · QUARTOS 101–104)
+//    101: VX & Clark Kenny | 102: William Duarte & Luke
+//    103: Morkai & Pedro L (+ Kaiju Oficial 30cm Vivo!) | 104: Mistushi & Maike
 // ============================================================================
 export function buildDormitorioAlfaZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_dormitorio_alfa');
-  const woodTex = makeWoodFloorTex(ctx, 10, 10, '#9c6b41');
+  const woodTex = makeWoodFloorTex(ctx, 12, 10, '#9a6b42');
   const carpetTex = makeStonePlazaTex(ctx, 8, 8, '#1e3a5f', '#172c48');
-  const wallTex = makeWallPlasterTex(ctx, 8, 3, '#efe9df', '#d4c9b6');
+  const wallTex = makeWallPlasterTex(ctx, 10, 3, '#efe9df', '#d4c9b6');
+  const shelfTex = makeBookshelfTex(ctx);
 
   const floorHeights = [0, 4.6, 9.2];
   const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#efe9df', roughness: 0.68 });
-  const darkWood = new THREE.MeshStandardMaterial({ color: '#4a2e1b', roughness: 0.65 });
+  const partitionMat = new THREE.MeshStandardMaterial({ color: '#e5ddd0', roughness: 0.72 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: '#4a2e1b', roughness: 0.62 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: '#6b4226', roughness: 0.58 });
   const goldMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.28, metalness: 0.85 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.22 });
 
-  // Outer shell (36w x 28d x 14h)
-  const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
+  const addBox = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    parent: THREE.Group = ctx.group,
+  ) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     m.receiveShadow = true;
-    ctx.group.add(m);
+    parent.add(m);
     return m;
   };
-  addBox(36, 14.2, 0.5, 0, 7.1, -14, wallMat);
-  addBox(36, 14.2, 0.5, 0, 7.1, 14, wallMat);
-  addBox(0.5, 14.2, 28, -18, 7.1, 0, wallMat);
-  addBox(0.5, 14.2, 28, 18, 7.1, 0, wallMat);
-  addBox(36, 0.3, 28, 0, 14.1, 0, wallMat);
+
+  // Numbered Room Door Prop (101–120) — doors 105–120 are cleanly locked without heavy unused interiors!
+  const addNumberedDoor = (
+    num: string,
+    occupants: string,
+    x: number,
+    fy: number,
+    z: number,
+    yaw: number,
+    locked: boolean,
+  ) => {
+    const g = new THREE.Group();
+    g.position.set(x, fy, z);
+    g.rotation.y = yaw;
+    if (locked) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.35, 0.14), doorMat);
+      panel.position.y = 1.18;
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), goldMat);
+      knob.position.set(0.55, 1.05, 0.1);
+      g.add(panel, knob);
+    } else {
+      // Open accessible wooden doorframe inviting the player inside!
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.26), darkWood);
+      topBar.position.y = 2.52;
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.26), darkWood);
+      postL.position.set(-1.25, 1.25, 0);
+      const postR = postL.clone();
+      postR.position.x = 1.25;
+      g.add(topBar, postL, postR);
+    }
+    const plaqueTex = makeSignTex(
+      ctx,
+      `QUARTO ${num}`,
+      occupants,
+      locked ? '#1e293b' : '#0f172a',
+      locked ? '#64748b' : '#38bdf8',
+      '#f8fafc',
+    );
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.55, 0.44),
+      new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide }),
+    );
+    plaque.position.set(0, 2.86, 0.14);
+    g.add(plaque);
+    ctx.group.add(g);
+
+    if (locked) {
+      ctx.hotspots.push({
+        id: `alfa_door_${num}`,
+        label: `Quarto ${num} (Trancado)`,
+        sublabel: `${occupants} · Dormitório Masculino`,
+        position: new THREE.Vector3(x + Math.sin(yaw) * 0.9, fy, z + Math.cos(yaw) * 0.9),
+        radius: 1.5,
+        action: 'locked_door',
+        accentHex: '#64748b',
+      });
+    }
+  };
+
+  // Spacious 3-story Male Dorm Shell (44w x 34d x 14.2h)
+  addBox(44, 14.2, 0.5, 0, 7.1, -17, wallMat);
+  addBox(44, 14.2, 0.5, 0, 7.1, 17, wallMat);
+  addBox(0.5, 14.2, 34, -22, 7.1, 0, wallMat);
+  addBox(0.5, 14.2, 34, 22, 7.1, 0, wallMat);
+  addBox(44, 0.3, 34, 0, 14.1, 0, wallMat);
 
   for (let fi = 0; fi < 3; fi++) {
     const fy = floorHeights[fi];
     const fMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.62 });
     if (fi === 0) {
-      addBox(36, 0.3, 28, 0, -0.15, 0, fMat);
+      addBox(44, 0.3, 34, 0, -0.15, 0, fMat);
     } else {
-      addBox(14, 0.3, 28, -11, fy - 0.15, 0, fMat);
-      addBox(14, 0.3, 28, 11, fy - 0.15, 0, fMat);
-      addBox(8.2, 0.3, 18, 0, fy - 0.15, 5, fMat);
-      addBox(8.2, 0.3, 4, 0, fy - 0.15, -12, fMat);
+      addBox(18, 0.3, 34, -13, fy - 0.15, 0, fMat);
+      addBox(18, 0.3, 34, 13, fy - 0.15, 0, fMat);
+      addBox(8.2, 0.3, 21, 0, fy - 0.15, 6.5, fMat);
+      addBox(8.2, 0.3, 4.5, 0, fy - 0.15, -14.8, fMat);
     }
-    const l = new THREE.PointLight('#fde68a', 0.9, 26, 1.5);
+    const l = new THREE.PointLight('#fde68a', 0.9, 30, 1.45);
     l.position.set(0, fy + 3.8, 2);
     ctx.group.add(l);
     ctx.lampLights.push(l);
   }
 
-  // Walkable stairs
+  // Smooth walkable stairs with side handrails
   const stair12 = buildStaircaseRamp(ctx, -1.9, 3.2, -3.5, -11.5, 0, 4.6, 16, '#d6c8b4', '#d4af37');
   const stair23 = buildStaircaseRamp(ctx, 1.9, 3.2, -3.5, -11.5, 4.6, 9.2, 16, '#d6c8b4', '#d4af37');
 
-  // FLOOR 1: Common Lounge (Sofas, Rug, Big TV, Arcade/Game Table)
+  // =========================================================================
+  // FLOOR 1 (TÉRREO): Recepção, Sala de Convivência, Lavanderia, Banheiros, Quadro de Avisos
+  // =========================================================================
+  addFloorLabelBox(ctx, 0, 3.6, -16.4, 0, 'DORMITÓRIO ALFA · ALA MASCULINA', 'Recepção · Convivência · Quartos 101–120', '#60a5fa');
+
+  // Reception desk (positioned cleanly to the right side of the lobby entrance) & Bulletin Board
+  const warmOak = new THREE.MeshStandardMaterial({ color: '#8a5632', roughness: 0.62 });
+  addBox(4.0, 1.05, 1.3, 6.5, 0.52, 10.2, warmOak);
+  addBoxCollider(ctx, 6.5, 10.2, 2.05, 0.7, -0.3, 3.4);
+  const boardTex = makeSignTex(ctx, 'QUADRO DE AVISOS ALFA', '101 VX/Clark · 102 William/Luke · 103 Morkai/Pedro L · 104 Mistushi/Maike', '#0f172a', '#60a5fa', '#fef3c7');
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.45), new THREE.MeshBasicMaterial({ map: boardTex }));
+  board.position.set(-10, 2.3, -16.6);
+  ctx.group.add(board);
+
+  // West Common Lounge (Rug, Sofas, Coffee Table, Big TV, Vending Machine)
   const rug = new THREE.Mesh(
-    new THREE.PlaneGeometry(11, 7),
+    new THREE.PlaneGeometry(11.5, 7.5),
     new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.9 }),
   );
   rug.rotation.x = -Math.PI * 0.5;
-  rug.position.set(-10, 0.02, 4);
+  rug.position.set(-12.5, 0.02, 5.0);
   ctx.group.add(rug);
-
   const sofaMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.8 });
-  addBox(4.4, 0.9, 1.4, -10, 0.45, 7.2, sofaMat);
-  addBox(1.4, 0.9, 3.8, -14.2, 0.45, 4.0, sofaMat);
-  addBox(2.2, 0.45, 1.2, -10, 0.23, 4.2, darkWood);
-  addBoxCollider(ctx, -10, 7.2, 2.25, 0.75, -0.3, 3.4);
-  addBoxCollider(ctx, -14.2, 4.0, 0.75, 1.95, -0.3, 3.4);
-  addBoxCollider(ctx, -10, 4.2, 1.15, 0.65, -0.3, 3.4);
-  ctx.seatSpots.push({ x: -10, y: 0.5, z: 7.0, yaw: Math.PI }, { x: -13.9, y: 0.5, z: 4.0, yaw: Math.PI * 0.5 });
-
-  // Wall TV screen
+  addBox(4.6, 0.9, 1.4, -12.5, 0.45, 8.2, sofaMat);
+  addBox(1.4, 0.9, 4.0, -17.0, 0.45, 5.0, sofaMat);
+  addBox(2.2, 0.45, 1.2, -12.5, 0.23, 5.0, darkWood);
+  addBoxCollider(ctx, -12.5, 8.2, 2.35, 0.75, -0.3, 3.4);
+  addBoxCollider(ctx, -17.0, 5.0, 0.75, 2.05, -0.3, 3.4);
+  addBoxCollider(ctx, -12.5, 5.0, 1.15, 0.65, -0.3, 3.4);
+  ctx.seatSpots.push(
+    { x: -12.5, y: 0.48, z: 7.4, yaw: Math.PI },
+    { x: -16.2, y: 0.48, z: 5.0, yaw: Math.PI * 0.5 },
+  );
   const tvScreen = new THREE.Mesh(
     new THREE.BoxGeometry(3.8, 2.0, 0.18),
-    new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.45 }),
+    new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.42 }),
   );
-  tvScreen.position.set(-10, 2.1, 0.3);
+  tvScreen.position.set(-12.5, 2.1, 1.2);
   ctx.group.add(tvScreen);
 
-  // Game table on East lounge + chairs (with solid colliders!)
-  addBox(3.4, 0.85, 1.9, 10.5, 0.43, 5.2, new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.7 }));
-  addBoxCollider(ctx, 10.5, 5.2, 1.75, 1.0, -0.3, 3.4);
-  buildChairWithCollider(ctx, 9.4, 0, 6.7, Math.PI, '#9a653c', '#334155', -0.3, 3.4);
-  buildChairWithCollider(ctx, 11.6, 0, 6.7, Math.PI, '#9a653c', '#334155', -0.3, 3.4);
+  // East Wing Floor 1: Game Table + Laundry Washers + Shared Male Bathrooms
+  addBox(3.4, 0.85, 1.9, 12.5, 0.43, 5.5, new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.7 }));
+  addBoxCollider(ctx, 12.5, 5.5, 1.75, 1.0, -0.3, 3.4);
+  buildChairWithCollider(ctx, 11.4, 0, 7.0, Math.PI, '#9a653c', '#334155', -0.3, 3.4);
+  buildChairWithCollider(ctx, 13.6, 0, 7.0, Math.PI, '#9a653c', '#334155', -0.3, 3.4);
+  ctx.seatSpots.push(
+    { x: 11.4, y: 0.45, z: 7.0, yaw: Math.PI },
+    { x: 13.6, y: 0.45, z: 7.0, yaw: Math.PI },
+  );
+  // Laundry machines along East-North wall
+  const washerMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.4 });
+  for (let i = 0; i < 3; i++) {
+    const wx = 11.5 + i * 2.2;
+    addBox(1.1, 1.15, 1.0, wx, 0.58, -15.8, washerMat);
+    addBoxCollider(ctx, wx, -15.8, 0.62, 0.58, -0.3, 3.4);
+  }
+  addFloorLabelBox(ctx, 14, 3.2, -16.4, 0, 'LAVANDERIA & BANHEIROS', 'Uso Coletivo · Ala Masculina', '#94a3b8');
 
-  // FLOOR 2 WEST: QUARTO DO PEDRO L (Physics books, training bag, LEVITATING MAGNETIC METAL SPHERES!)
+  // =========================================================================
+  // FLOOR 2 (2º ANDAR): 4 DETAILED ACCESSIBLE DOUBLE SUITES (101–104) + LOCKED DOORS 105–110!
+  //   West-North: 101 (VX & Clark Kenny)        | East-North: 102 (William Duarte & Luke)
+  //   West-South: 103 (Morkai & Pedro L + Kaiju)| East-South: 104 (Mistushi & Maike)
+  // =========================================================================
   const y2 = floorHeights[1];
-  addFloorLabelBox(ctx, -6.5, y2 + 3.4, 0, Math.PI * 0.5, 'QUARTO · PEDRO L', 'Física · Treino · Magnetismo', '#a855f7');
-  // Bed
-  addBox(2.3, 0.65, 3.6, -15.5, y2 + 0.33, -9.5, new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.85 }));
-  addBox(2.1, 0.25, 0.8, -15.5, y2 + 0.72, -10.8, new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 }));
-  addBoxCollider(ctx, -15.5, -9.5, 1.2, 1.85, y2 - 0.3, y2 + 3.6);
-  // Desk + chair + stacked physics books
-  addBox(3.2, 0.85, 1.3, -15.6, y2 + 0.43, -2.5, darkWood);
-  addBoxCollider(ctx, -15.6, -2.5, 1.65, 0.7, y2 - 0.3, y2 + 3.6);
-  buildChairWithCollider(ctx, -15.2, y2, -1.3, Math.PI, '#6d4c33', '#334155', y2 - 0.3, y2 + 3.6);
-  for (let b = 0; b < 4; b++) {
-    addBox(0.55, 0.12, 0.42, -15.2 + b * 0.12, y2 + 0.92 + b * 0.12, -2.4, new THREE.MeshStandardMaterial({ color: b % 2 === 0 ? '#1e3a8a' : '#7c3aed' }));
+
+  // Central Divider Walls separating Rooms 101/103 on West and 102/104 on East (with wide open doors!)
+  addBox(17.5, 4.3, 0.32, -13.0, y2 + 2.15, 0, partitionMat);
+  addBoxCollider(ctx, -13.0, 0, 8.8, 0.22, y2 - 0.3, y2 + 4.1);
+  addBox(17.5, 4.3, 0.32, 13.0, y2 + 2.15, 0, partitionMat);
+  addBoxCollider(ctx, 13.0, 0, 8.8, 0.22, y2 - 0.3, y2 + 4.1);
+
+  // Lazy-culled room interior detail groups (Android optimization!)
+  const room101Group = new THREE.Group();
+  const room102Group = new THREE.Group();
+  const room103Group = new THREE.Group();
+  const room104Group = new THREE.Group();
+  ctx.group.add(room101Group, room102Group, room103Group, room104Group);
+
+  // --- QUARTO 101 (VX & CLARK KENNY) — West-North (-21..-5, -16..-0.5) ---
+  addNumberedDoor('101', 'VX & Clark Kenny', -4.2, y2, -8.0, Math.PI * 0.5, false);
+  // VX Side (North-West corner): Bed, 4-Element Crystals, Study Notes, Training Wraps, Spare Uniform
+  addBox(2.2, 0.62, 3.4, -19.8, y2 + 0.31, -13.8, new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.82 }), room101Group);
+  addBoxCollider(ctx, -19.8, -13.8, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  addBox(2.8, 0.85, 1.1, -14.2, y2 + 0.43, -15.6, darkWood, room101Group);
+  addBoxCollider(ctx, -14.2, -15.6, 1.45, 0.62, y2 - 0.3, y2 + 3.6);
+  buildChairWithCollider(ctx, -14.2, y2, -14.4, Math.PI, '#6d4c33', '#0f766e', y2 - 0.3, y2 + 3.6);
+  ctx.seatSpots.push({ x: -14.2, y: y2 + 0.45, z: -14.4, yaw: Math.PI });
+  const elemColors = ['#ef4444', '#38bdf8', '#84cc16', '#f8fafc'];
+  for (let e = 0; e < 4; e++) {
+    const crys = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.14, 0),
+      new THREE.MeshStandardMaterial({ color: elemColors[e], emissive: elemColors[e], emissiveIntensity: 0.65 }),
+    );
+    crys.position.set(-15.0 + e * 0.52, y2 + 1.02, -15.5);
+    room101Group.add(crys);
   }
-  // Punching bag
-  const bag = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.34, 1.6, 10),
-    new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.65 }),
-  );
-  bag.position.set(-10.5, y2 + 2.1, -9.5);
-  ctx.group.add(bag);
-  addBoxCollider(ctx, -10.5, -9.5, 0.45, 0.45, y2 - 0.3, y2 + 3.6);
-
-  // Levitating magnetic metallic spheres & violet field rings!
-  const pedroMagGroup = new THREE.Group();
-  pedroMagGroup.position.set(-11.8, y2 + 1.85, -3.5);
-  const metalMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.92, roughness: 0.15 });
-  const magRingMat = new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.68, side: THREE.DoubleSide });
-  const pedroOrbs: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) {
-    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), metalMat);
-    pedroOrbs.push(orb);
-    pedroMagGroup.add(orb);
-  }
-  const magRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.035, 8, 28), magRingMat);
-  magRing.rotation.x = Math.PI * 0.45;
-  pedroMagGroup.add(magRing);
-  ctx.group.add(pedroMagGroup);
-
-  ctx.hotspots.push({
-    id: 'pedro_room_train',
-    label: 'Estudar Física & Magnetismo (Quarto Pedro L)',
-    sublabel: '+Inteligência · +Domínio de Poder',
-    position: new THREE.Vector3(-12.5, y2, -3.5),
-    radius: 2.6,
-    action: 'study_desk',
-    focusStat: 'dominioPoder',
-    accentHex: '#a855f7',
-  });
-
-  // FLOOR 2 EAST: QUARTO DO CLARK KENNY (Trophies, Gym bench, Stylish clothes, GLASS SUNGLASSES SHOWCASE!)
-  addFloorLabelBox(ctx, 6.5, y2 + 3.4, 0, -Math.PI * 0.5, 'QUARTO · CLARK KENNY', 'Troféus · Treino · Coleção de Óculos', '#f59e0b');
-  addBox(2.4, 0.65, 3.6, 15.4, y2 + 0.33, -9.5, new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.8 }));
-  addBoxCollider(ctx, 15.4, -9.5, 1.25, 1.85, y2 - 0.3, y2 + 3.6);
-  // Golden Trophy Shelf
-  addBox(3.4, 2.2, 0.6, 12.2, y2 + 1.1, -13.2, darkWood);
-  addBoxCollider(ctx, 12.2, -13.2, 1.75, 0.45, y2 - 0.3, y2 + 3.6);
-  for (let t = 0; t < 4; t++) {
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.1, 0.52, 10), goldMat);
-    cup.position.set(11.1 + t * 0.72, y2 + 2.45, -13.1);
-    ctx.group.add(cup);
-  }
-  // Compact workout bench & barbell
-  addBox(1.8, 0.5, 0.65, 11.2, y2 + 0.25, -4.5, new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6 }));
-  addBoxCollider(ctx, 11.2, -4.5, 0.95, 0.45, y2 - 0.3, y2 + 3.6);
-  const barbell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), metalMat);
-  barbell.rotation.z = Math.PI * 0.5;
-  barbell.position.set(11.2, y2 + 0.95, -4.5);
-  ctx.group.add(barbell);
-
-  // Illuminated Glass Showcase of Sunglasses!
+  // Clark Kenny Side (South-West part of 101): Bed, Glass Sunglasses Showcase, Dumbbells & Trophies
+  addBox(2.2, 0.62, 3.4, -19.8, y2 + 0.31, -3.4, new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.8 }), room101Group);
+  addBoxCollider(ctx, -19.8, -3.4, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
   const glassCase = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 1.9, 0.9),
-    new THREE.MeshStandardMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.35, roughness: 0.08 }),
+    new THREE.BoxGeometry(2.0, 1.75, 0.8),
+    new THREE.MeshStandardMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.35, roughness: 0.1 }),
   );
-  glassCase.position.set(15.6, y2 + 1.05, -2.5);
-  ctx.group.add(glassCase);
-  addBoxCollider(ctx, 15.6, -2.5, 1.15, 0.55, y2 - 0.3, y2 + 3.6);
-  const shadesMat = new THREE.MeshStandardMaterial({ color: '#09090b', metalness: 0.9, roughness: 0.1 });
+  glassCase.position.set(-13.6, y2 + 0.9, -1.2);
+  room101Group.add(glassCase);
+  addBoxCollider(ctx, -13.6, -1.2, 1.05, 0.48, y2 - 0.3, y2 + 3.6);
+  const shadesMat = new THREE.MeshStandardMaterial({ color: '#09090b', metalness: 0.9, roughness: 0.12 });
   for (let s = 0; s < 3; s++) {
-    const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.06), shadesMat);
-    const lensR = lensL.clone();
-    lensL.position.set(15.5, y2 + 0.65 + s * 0.48, -2.65);
-    lensR.position.set(15.5, y2 + 0.65 + s * 0.48, -2.35);
-    ctx.group.add(lensL, lensR);
+    addBox(0.36, 0.11, 0.08, -14.1 + s * 0.5, y2 + 1.05, -1.2, shadesMat, room101Group);
   }
+  for (let t = 0; t < 3; t++) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.08, 0.45, 8), goldMat);
+    cup.position.set(-14.2 + t * 0.55, y2 + 2.02, -1.2);
+    room101Group.add(cup);
+  }
+  // Workout bench & barbell for Clark
+  addBox(1.7, 0.48, 0.62, -9.8, y2 + 0.24, -4.4, new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6 }), room101Group);
+  addBoxCollider(ctx, -9.8, -4.4, 0.9, 0.38, y2 - 0.3, y2 + 3.6);
+  const barbell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 8), metalMat);
+  barbell.rotation.z = Math.PI * 0.5;
+  barbell.position.set(-9.8, y2 + 0.9, -4.4);
+  room101Group.add(barbell);
+
   ctx.hotspots.push({
-    id: 'clark_room_train',
-    label: 'Treino Rápido no Quarto do Clark Kenny',
-    sublabel: '+Força Física · Inspiração do Colosso',
-    position: new THREE.Vector3(12.2, y2, -4.2),
-    radius: 2.6,
+    id: 'clark_vx_room_train',
+    label: 'Treinar no Quarto 101 (VX & Clark Kenny)',
+    sublabel: '+Força Física & Controle Elemental',
+    position: new THREE.Vector3(-9.8, y2, -6.2),
+    radius: 2.5,
     action: 'train_stat',
     focusStat: 'forcaFisica',
     accentHex: '#f59e0b',
   });
 
-  // FLOOR 3: Protagonist / Student Suite (Sleep + Study with solid colliders)
+  // --- QUARTO 102 (WILLIAM DUARTE & LUKE) — East-North (5..21, -16..-0.5) ---
+  addNumberedDoor('102', 'William Duarte & Luke', 4.2, y2, -8.0, -Math.PI * 0.5, false);
+  // William Duarte Side: Dark minimalist bed, tall obsidian bookshelf, floating shadow orb
+  addBox(2.2, 0.52, 3.4, 19.8, y2 + 0.26, -13.8, new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 }), room102Group);
+  addBoxCollider(ctx, 19.8, -13.8, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  addBox(3.4, 3.0, 0.55, 14.0, y2 + 1.5, -16.1, new THREE.MeshStandardMaterial({ map: shelfTex, color: '#6b7280' }), room102Group);
+  addBoxCollider(ctx, 14.0, -16.1, 1.75, 0.35, y2 - 0.3, y2 + 3.6);
+  const willOrb = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.38, 1),
+    new THREE.MeshStandardMaterial({ color: '#1e1b4b', emissive: '#9333ea', emissiveIntensity: 0.85 }),
+  );
+  willOrb.position.set(14.0, y2 + 1.65, -12.6);
+  room102Group.add(willOrb);
+
+  // Luke Side: Quirky spatial decor & hovering cyan-indigo dimensional cubes
+  addBox(2.2, 0.58, 3.4, 19.8, y2 + 0.29, -3.4, new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.82 }), room102Group);
+  addBoxCollider(ctx, 19.8, -3.4, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  const lukeCubes: THREE.Mesh[] = [];
+  const lukeMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.65, wireframe: false });
+  for (let k = 0; k < 3; k++) {
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), lukeMat);
+    cb.position.set(12.6 + k * 0.65, y2 + 1.45 + k * 0.25, -3.4);
+    room102Group.add(cb);
+    lukeCubes.push(cb);
+  }
+
+  // --- QUARTO 103 (MORKAI & PEDRO L + KAIJU OFICIAL 30CM VIVO!) — West-South (-21..-5, 0.5..16) ---
+  addNumberedDoor('103', 'Morkai & Pedro L (+ Kaiju)', -4.2, y2, 8.2, Math.PI * 0.5, false);
+
+  // PEDRO L SIDE (North-West part of Room 103): Bed, Physics Desk, Levitating Magnetic Spheres, Boxing Bag!
+  addBox(2.2, 0.62, 3.4, -19.8, y2 + 0.31, 3.2, new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.84 }), room103Group);
+  addBox(2.0, 0.22, 0.72, -19.8, y2 + 0.68, 2.0, new THREE.MeshStandardMaterial({ color: '#f8fafc' }), room103Group);
+  addBoxCollider(ctx, -19.8, 3.2, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  addBox(3.0, 0.85, 1.15, -14.0, y2 + 0.43, 1.1, darkWood, room103Group);
+  addBoxCollider(ctx, -14.0, 1.1, 1.55, 0.65, y2 - 0.3, y2 + 3.6);
+  buildChairWithCollider(ctx, -14.0, y2, 2.35, 0, '#6d4c33', '#334155', y2 - 0.3, y2 + 3.6);
+  ctx.seatSpots.push({ x: -14.0, y: y2 + 0.45, z: 2.35, yaw: 0 });
+  // Stacked physics notebooks on Pedro L's desk
+  for (let b = 0; b < 4; b++) {
+    addBox(0.5, 0.11, 0.38, -14.4 + b * 0.14, y2 + 0.91 + b * 0.11, 1.05, new THREE.MeshStandardMaterial({ color: b % 2 === 0 ? '#1e3a8a' : '#7c3aed' }), room103Group);
+  }
+  // Pedro L's hanging boxing punching bag
+  const bag = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.32, 1.5, 10),
+    new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.65 }),
+  );
+  bag.position.set(-9.2, y2 + 2.0, 2.6);
+  room103Group.add(bag);
+  addBoxCollider(ctx, -9.2, 2.6, 0.42, 0.42, y2 - 0.3, y2 + 3.6);
+  // Levitating metallic magnetic spheres & violet field ring
+  const pedroMagGroup = new THREE.Group();
+  pedroMagGroup.position.set(-11.8, y2 + 1.75, 4.2);
+  const magRingMat = new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+  const pedroOrbs: THREE.Mesh[] = [];
+  for (let i = 0; i < 6; i++) {
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 1), metalMat);
+    pedroOrbs.push(orb);
+    pedroMagGroup.add(orb);
+  }
+  const magRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.032, 8, 24), magRingMat);
+  magRing.rotation.x = Math.PI * 0.45;
+  pedroMagGroup.add(magRing);
+  room103Group.add(pedroMagGroup);
+
+  // MORKAI SIDE (South-West part of Room 103): Purple Bed, Electric Trinkets, Kaiju Bed, Water Bowl, Food Bowl, Toy!
+  addBox(2.2, 0.62, 3.4, -19.8, y2 + 0.31, 13.6, new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.82 }), room103Group);
+  addBox(2.0, 0.22, 0.72, -19.8, y2 + 0.68, 14.8, new THREE.MeshStandardMaterial({ color: '#e9d5ff' }), room103Group);
+  addBoxCollider(ctx, -19.8, 13.6, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+
+  // Plush cushioned mini-Kaiju bed + Water Bowl + Food Bowl + Durable Electric Chew Ball!
+  const kaijuBedPos = new THREE.Vector3(-16.2, y2, 13.2);
+  const kaijuFoodPos = new THREE.Vector3(-13.8, y2, 14.8);
+  const kaijuWaterPos = new THREE.Vector3(-12.6, y2, 14.8);
+  const kaijuToyPos = new THREE.Vector3(-13.2, y2, 10.6);
+
+  const kBedMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.68, 0.74, 0.14, 14),
+    new THREE.MeshStandardMaterial({ color: '#581c87', roughness: 0.88 }),
+  );
+  kBedMesh.position.set(kaijuBedPos.x, y2 + 0.07, kaijuBedPos.z);
+  const kBedRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.1, 8, 18),
+    new THREE.MeshStandardMaterial({ color: '#7e22ce', roughness: 0.85 }),
+  );
+  kBedRim.rotation.x = Math.PI * 0.5;
+  kBedRim.position.set(kaijuBedPos.x, y2 + 0.16, kaijuBedPos.z);
+  room103Group.add(kBedMesh, kBedRim);
+
+  // Food bowl & Water bowl
+  const bowlMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.5, roughness: 0.35 });
+  const foodBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.1, 10), bowlMat);
+  foodBowl.position.set(kaijuFoodPos.x, y2 + 0.05, kaijuFoodPos.z);
+  const kibble = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 5), new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.8 }));
+  kibble.scale.set(1, 0.35, 1);
+  kibble.position.set(kaijuFoodPos.x, y2 + 0.1, kaijuFoodPos.z);
+  const waterBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.1, 10), bowlMat);
+  waterBowl.position.set(kaijuWaterPos.x, y2 + 0.05, kaijuWaterPos.z);
+  const waterFill = new THREE.Mesh(new THREE.CircleGeometry(0.18, 10), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
+  waterFill.rotation.x = -Math.PI * 0.5;
+  waterFill.position.set(kaijuWaterPos.x, y2 + 0.105, kaijuWaterPos.z);
+  // Durable chew/spark toy ball
+  const toyBall = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.14, 1),
+    new THREE.MeshStandardMaterial({ color: '#a855f7', emissive: '#9333ea', emissiveIntensity: 0.45 }),
+  );
+  toyBall.position.set(kaijuToyPos.x, y2 + 0.14, kaijuToyPos.z);
+  room103Group.add(foodBowl, kibble, waterBowl, waterFill, toyBall);
+
+  // MORKAI'S OFFICIAL 30CM LIVING ELECTRIC KAIJU COMPANION AI inside Room 103!
+  const kaijuCompanion = new NexusKaijuCompanion(
+    {
+      minX: -18.0,
+      maxX: -6.8,
+      minZ: 5.8,
+      maxZ: 15.2,
+      floorY: y2,
+      bedPos: kaijuBedPos,
+      foodPos: kaijuFoodPos,
+      waterPos: kaijuWaterPos,
+      toyPos: kaijuToyPos,
+    },
+    0,
+  );
+  ctx.group.add(kaijuCompanion.group);
+
+  ctx.hotspots.push(
+    {
+      id: 'pedro_room_train',
+      label: 'Estudar Física & Magnetismo (Quarto 103 · Pedro L)',
+      sublabel: '+Inteligência · +Domínio de Poder',
+      position: new THREE.Vector3(-12.2, y2, 3.8),
+      radius: 2.3,
+      action: 'study_desk',
+      focusStat: 'dominioPoder',
+      accentHex: '#a855f7',
+    },
+    {
+      id: 'morkai_kaiju_companion_spot',
+      label: 'Interagir com o Kaiju de Morkai (30cm)',
+      sublabel: 'Carinho · Pegar no Colo · Brincar · Alimentar',
+      position: new THREE.Vector3(-14.6, y2, 11.8),
+      radius: 2.4,
+      action: 'kaiju_interact',
+      accentHex: '#c084fc',
+    },
+  );
+
+  // --- QUARTO 104 (MISTUSHI & MAIKE) — East-South (5..21, 0.5..16) ---
+  addNumberedDoor('104', 'Mistushi & Maike', 4.2, y2, 8.2, -Math.PI * 0.5, false);
+  // Mistushi Side: Spirit scrolls, wooden bed & warm amber talisman stand
+  addBox(2.2, 0.6, 3.4, 19.8, y2 + 0.3, 3.2, new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.84 }), room104Group);
+  addBoxCollider(ctx, 19.8, 3.2, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  addBox(2.6, 0.85, 1.1, 13.6, y2 + 0.43, 1.1, darkWood, room104Group);
+  addBoxCollider(ctx, 13.6, 1.1, 1.35, 0.62, y2 - 0.3, y2 + 3.6);
+  // Maike Side: Sleek obsidian-violet dimensional portal relic & tidy bed
+  addBox(2.2, 0.6, 3.4, 19.8, y2 + 0.3, 13.6, new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.82 }), room104Group);
+  addBoxCollider(ctx, 19.8, 13.6, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  const maikeRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.42, 0.045, 8, 20),
+    new THREE.MeshStandardMaterial({ color: '#c084fc', emissive: '#7c3aed', emissiveIntensity: 0.7 }),
+  );
+  maikeRing.position.set(13.8, y2 + 1.5, 14.8);
+  room104Group.add(maikeRing);
+
+  // Locked Corridor Doors 105–110 along Floor 2 South/North corridors
+  const lockedF2 = [
+    ['105', 'Alunos Alfa', -2.6, -16.6, 0],
+    ['106', 'Alunos Alfa', 2.6, -16.6, 0],
+    ['107', 'Alunos Alfa', -6.8, 16.6, Math.PI],
+    ['108', 'Alunos Alfa', -2.2, 16.6, Math.PI],
+    ['109', 'Alunos Alfa', 2.2, 16.6, Math.PI],
+    ['110', 'Alunos Alfa', 6.8, 16.6, Math.PI],
+  ] as const;
+  for (const [num, occ, dx, dz, dyaw] of lockedF2) {
+    addNumberedDoor(num, occ, dx, y2, dz, dyaw, true);
+  }
+
+  // =========================================================================
+  // FLOOR 3 (3º ANDAR): Portas Numeradas 111–120 + Suíte de Descanso / Estudo
+  // =========================================================================
   const y3 = floorHeights[2];
-  addFloorLabelBox(ctx, 0, y3 + 3.4, -13.5, 0, '3º ANDAR · ALA DOS ESTUDANTES', 'Dormir até o Próximo Dia · Estudar', '#60a5fa');
-  addBox(2.5, 0.65, 3.8, -13.5, y3 + 0.33, -7.5, new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.82 }));
-  addBoxCollider(ctx, -13.5, -7.5, 1.3, 1.95, y3 - 0.3, y3 + 3.6);
-  addBox(3.0, 0.85, 1.2, 13.5, y3 + 0.43, -7.5, darkWood);
-  addBoxCollider(ctx, 13.5, -7.5, 1.55, 0.65, y3 - 0.3, y3 + 3.6);
-  buildChairWithCollider(ctx, 13.5, y3, -6.4, Math.PI, '#9a653c', '#334155', y3 - 0.3, y3 + 3.6);
+  addFloorLabelBox(ctx, 0, y3 + 3.4, -16.4, 0, '3º ANDAR · QUARTOS ALFA 111–120', 'Suítes Masculinas · Descanso & Estudo', '#60a5fa');
+  for (let i = 0; i < 5; i++) {
+    const dz = -11 + i * 5.4;
+    addNumberedDoor(String(111 + i), 'Alunos Alfa', -21.5, y3, dz, Math.PI * 0.5, true);
+    addNumberedDoor(String(116 + i), 'Alunos Alfa', 21.5, y3, dz, -Math.PI * 0.5, true);
+  }
+  addBox(2.4, 0.65, 3.6, -13.5, y3 + 0.33, -9.5, new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.82 }));
+  addBoxCollider(ctx, -13.5, -9.5, 1.25, 1.85, y3 - 0.3, y3 + 3.6);
+  addBox(3.0, 0.85, 1.2, 13.5, y3 + 0.43, -9.5, darkWood);
+  addBoxCollider(ctx, 13.5, -9.5, 1.55, 0.65, y3 - 0.3, y3 + 3.6);
+  buildChairWithCollider(ctx, 13.5, y3, -8.3, Math.PI, '#9a653c', '#334155', y3 - 0.3, y3 + 3.6);
+  ctx.seatSpots.push({ x: 13.5, y: y3 + 0.45, z: -8.3, yaw: Math.PI });
 
   ctx.hotspots.push(
     {
       id: 'alfa_sleep_bed',
       label: 'Dormir até Amanhã (07:00)',
       sublabel: 'Restaurar 100% da Energia · Avançar Dia',
-      position: new THREE.Vector3(-12.5, y3, -6.0),
+      position: new THREE.Vector3(-12.0, y3, -8.0),
       radius: 2.8,
       action: 'sleep_next_day',
       accentHex: '#60a5fa',
@@ -1013,7 +1278,7 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
       id: 'alfa_study_desk',
       label: 'Revisar Anotações na Escrivaninha',
       sublabel: '+Inteligência · +Conhecimento Geral',
-      position: new THREE.Vector3(12.5, y3, -6.2),
+      position: new THREE.Vector3(12.2, y3, -8.0),
       radius: 2.6,
       action: 'study_desk',
       focusStat: 'inteligencia',
@@ -1022,15 +1287,17 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   );
 
   // Portals
-  addPortalArch(ctx, 0, 0, 13.0, Math.PI, 'Pátio Central', 'Sair do Dormitório Alfa', 'patio_central', '#fbbf24');
-  addPortalArch(ctx, -16.8, 0, 9, Math.PI * 0.5, 'Dormitório Ômega', 'Passarela Residencial', 'dormitorio_omega', '#a855f7');
-  addPortalArch(ctx, 16.8, 0, 9, -Math.PI * 0.5, 'Refeitório Nexus', 'Área de Alimentação', 'refeitorio', '#fb923c');
+  addPortalArch(ctx, 0, 0, 15.8, Math.PI, 'Pátio Central', 'Sair do Dormitório Alfa', 'patio_central', '#fbbf24');
+  addPortalArch(ctx, -20.6, 0, 11.5, Math.PI * 0.5, 'Dormitório Ômega (Feminino)', 'Passarela Residencial', 'dormitorio_omega', '#ec4899');
+  addPortalArch(ctx, 20.6, 0, 11.5, -Math.PI * 0.5, 'Refeitório Nexus', 'Área de Alimentação', 'refeitorio', '#fb923c');
 
   ctx.standingSpots.push(
-    { x: -7, y: 0, z: 4, yaw: 0.4 },
-    { x: 7, y: 0, z: 4, yaw: -0.4 },
-    { x: -10, y: y2, z: -2, yaw: 0.5 },
-    { x: 10, y: y2, z: -2, yaw: -0.5 },
+    { x: -7, y: 0, z: 5, yaw: 0.4 },
+    { x: 7, y: 0, z: 5, yaw: -0.4 },
+    { x: -11, y: y2, z: -8, yaw: 0.5 },
+    { x: 11, y: y2, z: -8, yaw: -0.5 },
+    { x: -11, y: y2, z: 8, yaw: 0.4 },
+    { x: 11, y: y2, z: 8, yaw: -0.4 },
   );
 
   const getFloorHeightAt = (x: number, z: number, currentY = 0): number => {
@@ -1047,28 +1314,36 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
     return 0;
   };
 
-  const alfaBounds = { minX: -17, maxX: 17, minZ: -13.2, maxZ: 13.2 };
+  const alfaBounds = { minX: -21, maxX: 21, minZ: -16.2, maxZ: 16.2 };
   buildInvisibleMapBoundaryWalls(ctx, alfaBounds, 15);
+
+  const roomCenters = [
+    { g: room101Group, c: new THREE.Vector3(-13, y2, -8) },
+    { g: room102Group, c: new THREE.Vector3(13, y2, -8) },
+    { g: room103Group, c: new THREE.Vector3(-13, y2, 8) },
+    { g: room104Group, c: new THREE.Vector3(13, y2, 8) },
+  ];
 
   return {
     zoneId: 'dormitorio_alfa',
     group: ctx.group,
-    spawnPos: new THREE.Vector3(0, 0, 10.2),
+    spawnPos: new THREE.Vector3(0, 0, 12.6),
     spawnYaw: Math.PI,
     bounds: alfaBounds,
-    cameraClamp: { minX: -17.2, maxX: 17.2, minZ: -13.3, maxZ: 13.3, minY: 0.8, maxY: 13.4 },
+    cameraClamp: { minX: -21.2, maxX: 21.2, minZ: -16.3, maxZ: 16.3, minY: 0.8, maxY: 13.4 },
     colliders: ctx.colliders,
     getFloorHeightAt,
-    getFloorLabelAt: (x, y) =>
-      y >= 7.0
-        ? '3º Andar · Suítes Estudantis'
-        : y >= 2.4
-        ? x < -4
-          ? '2º Andar · Quarto do Pedro L'
-          : x > 4
-          ? '2º Andar · Quarto do Clark Kenny'
-          : '2º Andar · Hall Alfa'
-        : '1º Andar · Sala Coletiva Alfa',
+    getFloorLabelAt: (x, y, z) => {
+      if (y >= 7.0) return '3º Andar · Dormitório Alfa (Quartos 111–120)';
+      if (y >= 2.4) {
+        if (x < -4.2 && z < 0) return 'Quarto 101 · VX & Clark Kenny';
+        if (x > 4.2 && z < 0) return 'Quarto 102 · William Duarte & Luke';
+        if (x < -4.2 && z >= 0) return 'Quarto 103 · Morkai & Pedro L (+ Kaiju)';
+        if (x > 4.2 && z >= 0) return 'Quarto 104 · Mistushi & Maike';
+        return '2º Andar · Corredor Alfa (101–110)';
+      }
+      return '1º Andar · Dormitório Alfa (Masculino)';
+    },
     hotspots: ctx.hotspots,
     seatSpots: ctx.seatSpots,
     standingSpots: ctx.standingSpots,
@@ -1077,150 +1352,302 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
     lampLights: ctx.lampLights,
     lampBulbMats: ctx.lampBulbMats,
     waterMeshes: ctx.waterMeshes,
-    updateDynamic: (t) => {
+    kaijuCompanion,
+    updateDynamic: (t, _dt, _period, playerPos) => {
+      // Lazy floor-2 interior visibility culling for smooth Android FPS
+      const onSecond = playerPos.y >= 1.8 && playerPos.y <= 8.5;
+      for (const rc of roomCenters) {
+        rc.g.visible = onSecond && playerPos.distanceTo(rc.c) < 28;
+      }
       magRing.rotation.z = t * 1.4;
       for (let i = 0; i < pedroOrbs.length; i++) {
         const a = t * 1.6 + (i / pedroOrbs.length) * Math.PI * 2;
-        pedroOrbs[i].position.set(Math.cos(a) * 1.05, Math.sin(t * 2.2 + i) * 0.28, Math.sin(a) * 1.05);
+        pedroOrbs[i].position.set(Math.cos(a) * 0.9, Math.sin(t * 2.2 + i) * 0.24, Math.sin(a) * 0.9);
         pedroOrbs[i].rotation.set(t, t * 0.7, 0);
       }
       bag.rotation.z = Math.sin(t * 1.8) * 0.08;
+      willOrb.position.y = y2 + 1.65 + Math.sin(t * 2.1) * 0.16;
+      willOrb.rotation.y = t * 0.9;
+      lukeCubes.forEach((cb, i) => {
+        cb.rotation.set(t * 0.9 + i, t * 1.2 + i, 0);
+        cb.position.y = y2 + 1.45 + i * 0.22 + Math.sin(t * 2.2 + i) * 0.12;
+      });
+      maikeRing.rotation.y = t * 1.1;
+      // Keep the interactive Kaiju hotspot tracking the living 30cm Kaiju's real position!
+      const kSpot = ctx.hotspots.find((h) => h.id === 'morkai_kaiju_companion_spot');
+      if (kSpot) {
+        kSpot.position.copy(kaijuCompanion.position);
+      }
     },
-    dispose: () => disposeGroupHierarchy(ctx.group, ctx.textures),
+    dispose: () => {
+      kaijuCompanion.dispose();
+      disposeGroupHierarchy(ctx.group, ctx.textures);
+    },
   };
 }
 
 // ============================================================================
-// 5. DORMITÓRIO ÔMEGA (3 ANDARES · WILLIAM DUARTE & MORKAI + ALA KAIJU)
+// 5. DORMITÓRIO ÔMEGA — FEMININO (3 ANDARES · 20 PORTAS 101–120 · QUARTO 101)
+//    101: Alice Moura & Isadora Black (ZERO decoração genérica verde!)
 // ============================================================================
 export function buildDormitorioOmegaZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_dormitorio_omega');
-  const floorTex = makeTechFloorTex(ctx, 10, 10, '#1e2235', '#7c3aed');
+  const floorTex = makeWoodFloorTex(ctx, 12, 10, '#c7a48a');
+  const wallTex = makeWallPlasterTex(ctx, 10, 3, '#fdf4f7', '#f0d9e3');
+  const shelfTex = makeBookshelfTex(ctx);
   const floorHeights = [0, 4.6, 9.2];
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#27293d', roughness: 0.68 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.42, metalness: 0.68 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#fdf4f7', roughness: 0.65 });
+  const partitionMat = new THREE.MeshStandardMaterial({ color: '#f5e4ec', roughness: 0.68 });
+  const roseWood = new THREE.MeshStandardMaterial({ color: '#7c4a58', roughness: 0.58 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: '#9d6b7c', roughness: 0.55 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.3, metalness: 0.8 });
 
-  const addBox = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
+  const addBox = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    parent: THREE.Group = ctx.group,
+  ) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     m.receiveShadow = true;
-    ctx.group.add(m);
+    parent.add(m);
     return m;
   };
-  addBox(36, 14.2, 0.5, 0, 7.1, -14, wallMat);
-  addBox(36, 14.2, 0.5, 0, 7.1, 14, wallMat);
-  addBox(0.5, 14.2, 28, -18, 7.1, 0, wallMat);
-  addBox(0.5, 14.2, 28, 18, 7.1, 0, wallMat);
-  addBox(36, 0.3, 28, 0, 14.1, 0, wallMat);
+
+  const addOmegaDoor = (
+    num: string,
+    occupants: string,
+    x: number,
+    fy: number,
+    z: number,
+    yaw: number,
+    locked: boolean,
+  ) => {
+    const g = new THREE.Group();
+    g.position.set(x, fy, z);
+    g.rotation.y = yaw;
+    if (locked) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.35, 0.14), doorMat);
+      panel.position.y = 1.18;
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), goldMat);
+      knob.position.set(0.55, 1.05, 0.1);
+      g.add(panel, knob);
+    } else {
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.26), roseWood);
+      topBar.position.y = 2.52;
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.26), roseWood);
+      postL.position.set(-1.25, 1.25, 0);
+      const postR = postL.clone();
+      postR.position.x = 1.25;
+      g.add(topBar, postL, postR);
+    }
+    const plaqueTex = makeSignTex(
+      ctx,
+      `QUARTO ${num}`,
+      occupants,
+      locked ? '#3f1d38' : '#2e1065',
+      locked ? '#c084fc' : '#f472b6',
+      '#fdf2f8',
+    );
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.55, 0.44),
+      new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide }),
+    );
+    plaque.position.set(0, 2.86, 0.14);
+    g.add(plaque);
+    ctx.group.add(g);
+
+    if (locked) {
+      ctx.hotspots.push({
+        id: `omega_door_${num}`,
+        label: `Quarto ${num} (Trancado)`,
+        sublabel: `${occupants} · Dormitório Feminino`,
+        position: new THREE.Vector3(x + Math.sin(yaw) * 0.9, fy, z + Math.cos(yaw) * 0.9),
+        radius: 1.5,
+        action: 'locked_door',
+        accentHex: '#f472b6',
+      });
+    }
+  };
+
+  // Refined Feminine Dorm Shell (40w x 32d x 14.2h)
+  addBox(40, 14.2, 0.5, 0, 7.1, -16, wallMat);
+  addBox(40, 14.2, 0.5, 0, 7.1, 16, wallMat);
+  addBox(0.5, 14.2, 32, -20, 7.1, 0, wallMat);
+  addBox(0.5, 14.2, 32, 20, 7.1, 0, wallMat);
+  addBox(40, 0.3, 32, 0, 14.1, 0, wallMat);
 
   for (let fi = 0; fi < 3; fi++) {
     const fy = floorHeights[fi];
     const fMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.58 });
     if (fi === 0) {
-      addBox(36, 0.3, 28, 0, -0.15, 0, fMat);
+      addBox(40, 0.3, 32, 0, -0.15, 0, fMat);
     } else {
-      addBox(14, 0.3, 28, -11, fy - 0.15, 0, fMat);
-      addBox(14, 0.3, 28, 11, fy - 0.15, 0, fMat);
-      addBox(8.2, 0.3, 18, 0, fy - 0.15, 5, fMat);
-      addBox(8.2, 0.3, 4, 0, fy - 0.15, -12, fMat);
+      addBox(16, 0.3, 32, -12, fy - 0.15, 0, fMat);
+      addBox(16, 0.3, 32, 12, fy - 0.15, 0, fMat);
+      addBox(8.2, 0.3, 20, 0, fy - 0.15, 6, fMat);
+      addBox(8.2, 0.3, 4.5, 0, fy - 0.15, -13.8, fMat);
     }
-    const l = new THREE.PointLight('#c4b5fd', 0.85, 26, 1.5);
+    const l = new THREE.PointLight('#fce7f3', 0.92, 28, 1.45);
     l.position.set(0, fy + 3.8, 2);
     ctx.group.add(l);
     ctx.lampLights.push(l);
   }
 
-  const stair12 = buildStaircaseRamp(ctx, -1.9, 3.2, -3.5, -11.5, 0, 4.6, 16, '#334155', '#a855f7');
-  const stair23 = buildStaircaseRamp(ctx, 1.9, 3.2, -3.5, -11.5, 4.6, 9.2, 16, '#334155', '#a855f7');
+  const stair12 = buildStaircaseRamp(ctx, -1.9, 3.2, -3.5, -11.5, 0, 4.6, 16, '#f1dce6', '#ec4899');
+  const stair23 = buildStaircaseRamp(ctx, 1.9, 3.2, -3.5, -11.5, 4.6, 9.2, 16, '#f1dce6', '#ec4899');
 
-  // Floor 1 Lounge (sofas + coffee table with solid colliders)
-  const darkSofa = new THREE.MeshStandardMaterial({ color: '#3b0764', roughness: 0.78 });
-  addBox(4.8, 0.9, 1.4, -10.5, 0.45, 5.5, darkSofa);
-  addBox(4.8, 0.9, 1.4, 10.5, 0.45, 5.5, darkSofa);
-  addBoxCollider(ctx, -10.5, 5.5, 2.45, 0.75, -0.3, 3.4);
-  addBoxCollider(ctx, 10.5, 5.5, 2.45, 0.75, -0.3, 3.4);
-  ctx.seatSpots.push({ x: -10.5, y: 0.5, z: 5.5, yaw: Math.PI }, { x: 10.5, y: 0.5, z: 5.5, yaw: Math.PI });
-
-  // FLOOR 2 WEST: QUARTO DO WILLIAM DUARTE (Dark minimalist lighting, tall obsidian books, shadow orb)
-  const y2 = floorHeights[1];
-  addFloorLabelBox(ctx, -6.5, y2 + 3.4, 0, Math.PI * 0.5, 'QUARTO · WILLIAM DUARTE', 'Minimalismo · Sombras · Livros', '#7c3aed');
-  const shelfTex = makeBookshelfTex(ctx);
-  addBox(3.6, 3.2, 0.6, -13.5, y2 + 1.6, -13.3, new THREE.MeshStandardMaterial({ map: shelfTex, color: '#6b7280' }));
-  addBoxCollider(ctx, -13.5, -13.3, 1.85, 0.4, y2 - 0.3, y2 + 3.6);
-  addBox(2.2, 0.42, 3.4, -15.6, y2 + 0.21, -5.5, new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 }));
-  addBoxCollider(ctx, -15.6, -5.5, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
-  const willOrb = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.45, 1),
-    new THREE.MeshStandardMaterial({ color: '#1e1b4b', emissive: '#9333ea', emissiveIntensity: 0.9 }),
+  // FLOOR 1: Feminine Reception, Cozy Lounge with Plants, Study Booths, Laundry & Shared Bathrooms
+  addFloorLabelBox(ctx, 0, 3.6, -15.4, 0, 'DORMITÓRIO ÔMEGA · ALA FEMININA', 'Convivência · Estudos · Quartos 101–120', '#ec4899');
+  const loungeSofa = new THREE.MeshStandardMaterial({ color: '#db2777', roughness: 0.78 });
+  addBox(4.8, 0.88, 1.4, -11.5, 0.44, 6.2, loungeSofa);
+  addBox(4.8, 0.88, 1.4, 11.5, 0.44, 6.2, loungeSofa);
+  addBoxCollider(ctx, -11.5, 6.2, 2.45, 0.75, -0.3, 3.4);
+  addBoxCollider(ctx, 11.5, 6.2, 2.45, 0.75, -0.3, 3.4);
+  ctx.seatSpots.push(
+    { x: -11.5, y: 0.46, z: 5.4, yaw: Math.PI },
+    { x: 11.5, y: 0.46, z: 5.4, yaw: Math.PI },
   );
-  willOrb.position.set(-11.2, y2 + 1.6, -5.5);
-  ctx.group.add(willOrb);
 
-  // FLOOR 2 EAST: QUARTO REFORÇADO DO MORKAI + ALA ADAPTADA PARA SEU KAIJU!
-  addFloorLabelBox(ctx, 6.5, y2 + 3.4, 0, -Math.PI * 0.5, 'ALA REFORÇADA · MORKAI & KAIJU', 'Contenção Estrutural & Companheiro', '#10b981');
-  // Heavy reinforced steel ribs
-  for (let z = -12; z <= -2; z += 3.2) {
-    addBox(0.55, 4.4, 0.55, 17.2, y2 + 2.2, z, steelMat);
-    addBoxCollider(ctx, 17.2, z, 0.4, 0.4, y2 - 0.3, y2 + 4.0);
+  // Decorative Potted Indoor Plants across Floor 1 Lounge
+  const potMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.65 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.78 });
+  for (const [px, pz] of [[-16.5, 8], [-6.5, 8], [6.5, 8], [16.5, 8]]) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.52, 8), potMat);
+    pot.position.set(px, 0.26, pz);
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), leafMat);
+    bush.position.set(px, 0.85, pz);
+    ctx.group.add(pot, bush);
+    addBoxCollider(ctx, px, pz, 0.4, 0.4, -0.3, 3.4);
   }
-  // Giant cushioned Kaiju platform
-  addBox(5.2, 0.45, 5.2, 13.4, y2 + 0.23, -8.5, new THREE.MeshStandardMaterial({ color: '#064e3b', roughness: 0.8 }));
 
-  // Stylized Animated 3D Kaiju Companion resting in Morkai's reinforced bay!
-  const kaijuGroup = new THREE.Group();
-  kaijuGroup.position.set(13.4, y2 + 0.45, -8.5);
-  const kScaleMat = new THREE.MeshStandardMaterial({ color: '#115e59', roughness: 0.55, flatShading: true });
-  const kGlowMat = new THREE.MeshStandardMaterial({ color: '#34d399', emissive: '#10b981', emissiveIntensity: 0.95 });
-  const kTorso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.35, 0), kScaleMat);
-  kTorso.position.y = 1.25;
-  kTorso.scale.set(1.1, 0.9, 1.35);
-  const kHead = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.95, 1.3), kScaleMat);
-  kHead.position.set(0, 2.2, 1.15);
-  const kEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.12), kGlowMat);
-  kEyeL.position.set(-0.36, 2.35, 1.78);
-  const kEyeR = kEyeL.clone();
-  kEyeR.position.x = 0.36;
-  kaijuGroup.add(kTorso, kHead, kEyeL, kEyeR);
-  // Glowing dorsal spines along Kaiju's back
-  for (let s = 0; s < 4; s++) {
-    const spine = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 5), kGlowMat);
-    spine.position.set(0, 2.1 - s * 0.18, 0.2 - s * 0.55);
-    spine.rotation.x = -0.45;
-    kaijuGroup.add(spine);
+  // Study tables on Floor 1 North corners + Laundry
+  addBox(3.4, 0.85, 1.3, -12.5, 0.43, -10.5, roseWood);
+  addBoxCollider(ctx, -12.5, -10.5, 1.75, 0.7, -0.3, 3.4);
+  buildChairWithCollider(ctx, -12.5, 0, -9.2, Math.PI, '#9d6b7c', '#fbcfe8', -0.3, 3.4);
+  ctx.seatSpots.push({ x: -12.5, y: 0.45, z: -9.2, yaw: Math.PI });
+  for (let i = 0; i < 3; i++) {
+    addBox(1.05, 1.12, 0.95, 10.5 + i * 2.1, 0.56, -14.8, potMat);
+    addBoxCollider(ctx, 10.5 + i * 2.1, -14.8, 0.58, 0.55, -0.3, 3.4);
   }
-  ctx.group.add(kaijuGroup);
-  ctx.colliders.push({ minX: 10.6, maxX: 16.2, minZ: -11.2, maxZ: -5.8, minY: y2 - 0.5, maxY: y2 + 4.4 });
+
+  // =========================================================================
+  // FLOOR 2: QUARTO 101 (ALICE MOURA & ISADORA BLACK) + LOCKED DOORS 102–110
+  // =========================================================================
+  const y2 = floorHeights[1];
+  const roomOmega101 = new THREE.Group();
+  ctx.group.add(roomOmega101);
+
+  // Room 101 Divider wall on West-South so Room 101 occupies (-19..-4.5, -15..4)
+  addBox(15.5, 4.3, 0.32, -12.0, y2 + 2.15, 4.5, partitionMat);
+  addBoxCollider(ctx, -12.0, 4.5, 7.8, 0.22, y2 - 0.3, y2 + 4.1);
+  addOmegaDoor('101', 'Alice Moura & Isadora Black', -4.2, y2, -5.5, Math.PI * 0.5, false);
+
+  // ALICE MOURA SIDE (North-West of 101): Pink decor, soft rose rug, vanity mirror, flower vase & glowing butterflies!
+  addBox(2.2, 0.6, 3.4, -18.0, y2 + 0.3, -12.5, new THREE.MeshStandardMaterial({ color: '#f472b6', roughness: 0.8 }), roomOmega101);
+  addBox(2.0, 0.22, 0.72, -18.0, y2 + 0.66, -13.7, new THREE.MeshStandardMaterial({ color: '#fff1f2' }), roomOmega101);
+  addBoxCollider(ctx, -18.0, -12.5, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  const aliceRug = new THREE.Mesh(
+    new THREE.CircleGeometry(2.1, 18),
+    new THREE.MeshStandardMaterial({ color: '#fbcfe8', roughness: 0.92 }),
+  );
+  aliceRug.rotation.x = -Math.PI * 0.5;
+  aliceRug.position.set(-13.2, y2 + 0.02, -11.5);
+  roomOmega101.add(aliceRug);
+  // Vanity desk + illuminated mirror
+  addBox(2.4, 0.82, 0.95, -13.2, y2 + 0.41, -15.1, new THREE.MeshStandardMaterial({ color: '#fff1f2', roughness: 0.45 }), roomOmega101);
+  addBoxCollider(ctx, -13.2, -15.1, 1.25, 0.55, y2 - 0.3, y2 + 3.6);
+  const mirror = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 1.1),
+    new THREE.MeshStandardMaterial({ color: '#e0f2fe', metalness: 0.85, roughness: 0.1 }),
+  );
+  mirror.position.set(-13.2, y2 + 1.55, -15.55);
+  roomOmega101.add(mirror);
+  // Decorative glowing illusion butterflies orbiting softly over Alice's corner
+  const aliceButterflies: THREE.Mesh[] = [];
+  const bfMat = new THREE.MeshBasicMaterial({ color: '#f472b6', side: THREE.DoubleSide });
+  for (let b = 0; b < 5; b++) {
+    const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.16), bfMat);
+    aliceButterflies.push(bm);
+    roomOmega101.add(bm);
+  }
+
+  // ISADORA BLACK SIDE (South-West of 101): Bookshelves, ultra-tidy desk, serene cyan-indigo telepathy crystal & bed
+  addBox(2.2, 0.6, 3.4, -18.0, y2 + 0.3, 1.4, new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.82 }), roomOmega101);
+  addBox(2.0, 0.22, 0.72, -18.0, y2 + 0.66, 2.6, new THREE.MeshStandardMaterial({ color: '#e0e7ff' }), roomOmega101);
+  addBoxCollider(ctx, -18.0, 1.4, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
+  addBox(3.0, 2.9, 0.55, -12.6, y2 + 1.45, 4.0, new THREE.MeshStandardMaterial({ map: shelfTex }), roomOmega101);
+  addBoxCollider(ctx, -12.6, 4.0, 1.55, 0.38, y2 - 0.3, y2 + 3.6);
+  addBox(2.6, 0.84, 1.1, -9.2, y2 + 0.42, 2.8, roseWood, roomOmega101);
+  addBoxCollider(ctx, -9.2, 2.8, 1.35, 0.6, y2 - 0.3, y2 + 3.6);
+  buildChairWithCollider(ctx, -9.2, y2, 1.6, 0, '#7c4a58', '#e0e7ff', y2 - 0.3, y2 + 3.6);
+  ctx.seatSpots.push({ x: -9.2, y: y2 + 0.45, z: 1.6, yaw: 0 });
+  const teleCrystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.28, 0),
+    new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#6366f1', emissiveIntensity: 0.72 }),
+  );
+  teleCrystal.position.set(-9.2, y2 + 1.32, 2.8);
+  roomOmega101.add(teleCrystal);
 
   ctx.hotspots.push({
-    id: 'morkai_kaiju_bond',
-    label: 'Observar Kaiju de Morkai',
-    sublabel: '+Domínio de Poder · Vínculo de Invocação',
-    position: new THREE.Vector3(10.0, y2, -6.0),
-    radius: 2.8,
-    action: 'train_stat',
-    focusStat: 'dominioPoder',
-    accentHex: '#10b981',
+    id: 'omega_room101_study',
+    label: 'Estudar no Quarto 101 (Alice Moura & Isadora Black)',
+    sublabel: '+Inteligência · +Domínio de Poder',
+    position: new THREE.Vector3(-9.2, y2, 0.2),
+    radius: 2.5,
+    action: 'study_desk',
+    focusStat: 'inteligencia',
+    accentHex: '#f472b6',
   });
 
-  // FLOOR 3: Rest & Sleep (with bed collider!)
+  // Locked Doors 102–110 on Floor 2 East & South walls
+  const lockedOmegaF2 = [
+    ['102', 'Alunas Ômega', 19.5, -11.5, -Math.PI * 0.5],
+    ['103', 'Alunas Ômega', 19.5, -6.0, -Math.PI * 0.5],
+    ['104', 'Alunas Ômega', 19.5, -0.5, -Math.PI * 0.5],
+    ['105', 'Alunas Ômega', 19.5, 5.0, -Math.PI * 0.5],
+    ['106', 'Alunas Ômega', 19.5, 10.5, -Math.PI * 0.5],
+    ['107', 'Alunas Ômega', -14.5, 15.6, Math.PI],
+    ['108', 'Alunas Ômega', -8.5, 15.6, Math.PI],
+    ['109', 'Alunas Ômega', 8.5, 15.6, Math.PI],
+    ['110', 'Alunas Ômega', 14.5, 15.6, Math.PI],
+  ] as const;
+  for (const [num, occ, dx, dz, dyaw] of lockedOmegaF2) {
+    addOmegaDoor(num, occ, dx, y2, dz, dyaw, true);
+  }
+
+  // =========================================================================
+  // FLOOR 3: Portas Numeradas 111–120 + Descanso Ômega
+  // =========================================================================
   const y3 = floorHeights[2];
-  addBox(2.5, 0.65, 3.8, -13.5, y3 + 0.33, -7.5, new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.8 }));
-  addBoxCollider(ctx, -13.5, -7.5, 1.3, 1.95, y3 - 0.3, y3 + 3.6);
+  addFloorLabelBox(ctx, 0, y3 + 3.4, -15.4, 0, '3º ANDAR · QUARTOS ÔMEGA 111–120', 'Suítes Femininas · Descanso & Leitura', '#f472b6');
+  for (let i = 0; i < 5; i++) {
+    const dz = -10.5 + i * 5.2;
+    addOmegaDoor(String(111 + i), 'Alunas Ômega', -19.5, y3, dz, Math.PI * 0.5, true);
+    addOmegaDoor(String(116 + i), 'Alunas Ômega', 19.5, y3, dz, -Math.PI * 0.5, true);
+  }
+  addBox(2.4, 0.65, 3.6, -13.5, y3 + 0.33, -7.5, new THREE.MeshStandardMaterial({ color: '#be185d', roughness: 0.8 }));
+  addBoxCollider(ctx, -13.5, -7.5, 1.25, 1.85, y3 - 0.3, y3 + 3.6);
   ctx.hotspots.push({
     id: 'omega_sleep_bed',
     label: 'Descansar no Dormitório Ômega (07:00)',
     sublabel: 'Restaurar 100% da Energia · Novo Dia',
-    position: new THREE.Vector3(-12.2, y3, -6.0),
+    position: new THREE.Vector3(-12.0, y3, -6.0),
     radius: 2.8,
     action: 'sleep_next_day',
-    accentHex: '#a855f7',
+    accentHex: '#ec4899',
   });
 
   // Portals
-  addPortalArch(ctx, 0, 0, 13.0, Math.PI, 'Pátio Central', 'Sair do Dormitório Ômega', 'patio_central', '#fbbf24');
-  addPortalArch(ctx, 16.8, 0, 9, -Math.PI * 0.5, 'Dormitório Alfa', 'Passarela Residencial', 'dormitorio_alfa', '#60a5fa');
-  addPortalArch(ctx, -16.8, 0, 9, Math.PI * 0.5, 'Jardim dos Despertos', 'Lago & Caminho das Cerejeiras', 'jardim_despertos', '#ec4899');
+  addPortalArch(ctx, 0, 0, 14.8, Math.PI, 'Pátio Central', 'Sair do Dormitório Ômega', 'patio_central', '#fbbf24');
+  addPortalArch(ctx, 18.6, 0, 10.5, -Math.PI * 0.5, 'Dormitório Alfa (Masculino)', 'Passarela Residencial', 'dormitorio_alfa', '#60a5fa');
+  addPortalArch(ctx, -18.6, 0, 10.5, Math.PI * 0.5, 'Jardim dos Despertos', 'Lago & Caminho das Cerejeiras', 'jardim_despertos', '#ec4899');
 
   const getFloorHeightAt = (x: number, z: number, currentY = 0): number => {
     if (currentY < 6.4) {
@@ -1236,34 +1663,32 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
     return 0;
   };
 
-  const omegaBounds = { minX: -17, maxX: 17, minZ: -13.2, maxZ: 13.2 };
+  const omegaBounds = { minX: -19, maxX: 19, minZ: -15.2, maxZ: 15.2 };
   buildInvisibleMapBoundaryWalls(ctx, omegaBounds, 15);
 
   return {
     zoneId: 'dormitorio_omega',
     group: ctx.group,
-    spawnPos: new THREE.Vector3(0, 0, 10.2),
+    spawnPos: new THREE.Vector3(0, 0, 11.6),
     spawnYaw: Math.PI,
     bounds: omegaBounds,
-    cameraClamp: { minX: -17.2, maxX: 17.2, minZ: -13.3, maxZ: 13.3, minY: 0.8, maxY: 13.4 },
+    cameraClamp: { minX: -19.2, maxX: 19.2, minZ: -15.3, maxZ: 15.3, minY: 0.8, maxY: 13.4 },
     colliders: ctx.colliders,
     getFloorHeightAt,
-    getFloorLabelAt: (x, y) =>
-      y >= 7.0
-        ? '3º Andar · Suítes Ômega'
-        : y >= 2.4
-        ? x < -4
-          ? '2º Andar · Quarto de William Duarte'
-          : x > 4
-          ? '2º Andar · Alojamento Morkai & Kaiju'
-          : '2º Andar · Hall Ômega'
-        : '1º Andar · Sala Noturna Ômega',
+    getFloorLabelAt: (x, y, z) => {
+      if (y >= 7.0) return '3º Andar · Dormitório Ômega (Quartos 111–120)';
+      if (y >= 2.4) {
+        if (x < -4.2 && z < 4.5) return 'Quarto 101 · Alice Moura & Isadora Black';
+        return '2º Andar · Corredor Ômega (101–110)';
+      }
+      return '1º Andar · Dormitório Ômega (Feminino)';
+    },
     hotspots: ctx.hotspots,
     seatSpots: ctx.seatSpots,
     standingSpots: [
       { x: -6.5, y: 0, z: 3, yaw: 0.3 },
       { x: 6.5, y: 0, z: 3, yaw: -0.3 },
-      { x: -10, y: y2, z: -3, yaw: 0.5 },
+      { x: -10, y: y2, z: -5, yaw: 0.5 },
       { x: 9.5, y: y2, z: -4, yaw: -0.5 },
     ],
     patrolWaypoints: [new THREE.Vector3(-6, 0, 4), new THREE.Vector3(6, 0, 4)],
@@ -1271,11 +1696,20 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
     lampLights: ctx.lampLights,
     lampBulbMats: ctx.lampBulbMats,
     waterMeshes: ctx.waterMeshes,
-    updateDynamic: (t) => {
-      willOrb.position.y = y2 + 1.6 + Math.sin(t * 2.1) * 0.18;
-      willOrb.rotation.y = t * 0.9;
-      kaijuGroup.scale.y = 1 + Math.sin(t * 1.9) * 0.045;
-      kHead.rotation.y = Math.sin(t * 0.9) * 0.22;
+    updateDynamic: (t, _dt, _period, playerPos) => {
+      roomOmega101.visible = playerPos.y >= 1.8 && playerPos.y <= 8.5;
+      teleCrystal.rotation.y = t * 1.1;
+      teleCrystal.position.y = y2 + 1.32 + Math.sin(t * 2.0) * 0.12;
+      for (let i = 0; i < aliceButterflies.length; i++) {
+        const a = t * 0.9 + (i / aliceButterflies.length) * Math.PI * 2;
+        const bm = aliceButterflies[i];
+        bm.position.set(
+          -13.2 + Math.cos(a) * 1.85,
+          y2 + 1.65 + Math.sin(t * 2.4 + i) * 0.32,
+          -11.5 + Math.sin(a) * 1.65,
+        );
+        bm.rotation.y = -a;
+      }
     },
     dispose: () => disposeGroupHierarchy(ctx.group, ctx.textures),
   };

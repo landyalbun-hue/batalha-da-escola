@@ -93,11 +93,11 @@ export const ISLAND_LOCATIONS: CampusLocationDef[] = [
   },
   {
     id: 'dormitorio_alfa',
-    name: 'Dormitório Alfa (Ala do Pedro)',
+    name: 'Dormitório Alfa · Masculino',
     shortName: 'Dormitório Alfa',
     zoneType: 'escola',
     description:
-      'Alojamento dos alunos estrategistas e veteranos. Pedro pode descansar aqui para encerrar o dia e restaurar as energias.',
+      'Residência masculina de 3 andares (Quartos 101–120), incluindo VX & Clark (101), William & Luke (102), Morkai & Pedro L + mini Kaiju vivo (103) e Mistushi & Maike (104).',
     explorable3D: true,
     exploreZoneId: 'dormitorio_alfa',
     duelArenaId: 'campus_externo',
@@ -119,16 +119,16 @@ export const ISLAND_LOCATIONS: CampusLocationDef[] = [
   },
   {
     id: 'dormitorio_omega',
-    name: 'Dormitório Ômega (Ala Roxo)',
+    name: 'Dormitório Ômega · Feminino',
     shortName: 'Dormitório Ômega',
     zoneType: 'escola',
     description:
-      'Ala reservada dos despertos de alta energia — reduto frequente de Morkai, Mistushi, Maike e Dante.',
-    explorable3D: false,
+      'Residência feminina de 3 andares (Quartos 101–120) com lounge iluminado, cabines de estudo e o Quarto 101 compartilhado por Alice Moura e Isadora Black.',
+    explorable3D: true,
     exploreZoneId: 'dormitorio_alfa',
     duelArenaId: 'floresta_ilha',
     islandAnchor: [10.4, 3.8, -7.8],
-    accentHex: '#a855f7',
+    accentHex: '#ec4899',
   },
   {
     id: 'biblioteca_lab',
@@ -710,6 +710,13 @@ export function getStudentDialogue(
       return `Bem na hora, ${heroShort}! Sente-se em sua carteira ou interaja com o quadro para acompanhar a aula. Seu ${protagonistPowerName} combinado com disciplina tática tem um potencial raro na ilha.`;
     }
     return `E aí, ${heroShort}! Aproveitando o tempo livre em ${locName}? Quando quiser testar seus limites contra o Ilimitado, é só me chamar para um duelo!`;
+  }
+
+  if (student.id === 'vilao_mahoraga') {
+    if (isClassTime) {
+      return `${heroShort}. Mantenha postura e observe os fundamentos: força sem adaptação é apenas desperdício de energia. Se quiser avaliar seu progresso com ${protagonistPowerName}, agende um treino supervisionado.`;
+    }
+    return `Boa tarde, ${heroShort}. *observa o campus com serenidade calculada* A Academia Nexus revela muito sobre quem aprende a evoluir sob pressão. Quando estiver pronto para testar seu ${protagonistPowerName} de verdade, basta me procurar.`;
   }
 
   if (student.id === 'william_duarte') {

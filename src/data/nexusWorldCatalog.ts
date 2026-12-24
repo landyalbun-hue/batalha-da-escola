@@ -4,12 +4,13 @@ import { IslandSpotId } from '../story/storyTypes';
 import { isPrimordialDemonId } from '../engine/primordialDemonsData';
 
 /**
- * Demons (Primordial Demons, Nexus) and villains (Malakor / role === 'Vilão')
+ * Primordial Demons (Gorath, Ignar, Zephyros, Thalass, Raikron, Sylvar, Nexus)
  * are strictly barred from entering or appearing inside the Nexus Academy school campus.
+ * Professor Malakor (`vilao_mahoraga`) appears strictly in his calm human faculty form in Story Mode.
  */
 export function isExcludedFromSchoolCampus(student: Pick<StudentRecord, 'id' | 'role'> | null | undefined): boolean {
   if (!student) return true;
-  return isPrimordialDemonId(student.id) || student.id === 'vilao_mahoraga' || student.role === 'Vilão';
+  return isPrimordialDemonId(student.id);
 }
 
 export function getZoneBackdropPngPath(zoneId: NexusZoneId, period: DayPeriod): string {
@@ -259,15 +260,15 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
   {
     id: 'dormitorio_alfa',
     number: 4,
-    name: 'Dormitório Alfa (3 Andares)',
+    name: 'Dormitório Alfa · Masculino (3 Andares)',
     shortName: 'Dormitório Alfa',
-    subtitle: 'Quartos Pedro L, Clark Kenny & Sala Coletiva',
+    subtitle: 'Quartos 101–120 · Pedro L & Morkai (103) · VX & Clark (101)',
     category: 'interior',
     iconType: 'dormitorio',
     isIndoor: true,
-    dimensionsLabel: '3 Andares · Ala Leste',
+    dimensionsLabel: '3 Andares · Ala Masculina',
     description:
-      'Residência estudantil de 3 andares com sala coletiva (TV, sofás e jogos) e quartos temáticos completos, incluindo Pedro L (magnetismo) e Clark Kenny (troféus e óculos).',
+      'Residência masculina de 3 andares com recepção, sala comum, lavanderia e 20 quartos numerados (101 VX & Clark Kenny, 102 William Duarte & Luke, 103 Morkai & Pedro L com o mini Kaiju vivo, 104 Mistushi & Maike).',
     previewImage: '/assets/aistudio/file_000000006494820eaecbe1d2a2fc3f45_60b9426b.png',
     accentHex: '#60a5fa',
     mapX: 25,
@@ -281,17 +282,17 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
   {
     id: 'dormitorio_omega',
     number: 5,
-    name: 'Dormitório Ômega (3 Andares)',
+    name: 'Dormitório Ômega · Feminino (3 Andares)',
     shortName: 'Dormitório Ômega',
-    subtitle: 'Quartos William Duarte & Morkai (+ Ala Kaiju)',
+    subtitle: 'Quartos 101–120 · Alice Moura & Isadora Black (101)',
     category: 'interior',
     iconType: 'dormitorio',
     isIndoor: true,
-    dimensionsLabel: '3 Andares · Ala Oeste',
+    dimensionsLabel: '3 Andares · Ala Feminina',
     description:
-      'Segundo edifício residencial com área de convivência noturna, quarto sombrio de William Duarte e alojamento reforçado de Morkai adaptado para seu Kaiju.',
+      'Residência feminina de 3 andares com identidade marfim e rosa-lilás, lounge iluminado, cabines de estudo, lavanderia e 20 quartos numerados incluindo o Quarto 101 (Alice Moura & Isadora Black).',
     previewImage: '/assets/aistudio/file_00000000666c820e9acf7cca92f382f2_39a838ea.png',
-    accentHex: '#a855f7',
+    accentHex: '#ec4899',
     mapX: 74,
     mapY: 42,
     islandAnchor: [10.4, 3.8, -7.8],
@@ -617,15 +618,15 @@ export const NEXUS_ZONES: NexusZoneMeta[] = [
   {
     id: 'cidade_nexus',
     number: 20,
-    name: 'Cidade Nexus (Distrito Urbano)',
+    name: 'Cidade Nexus 2.0 (5 Distritos)',
     shortName: 'Cidade Nexus',
-    subtitle: 'Cafés · Lojas · Cinema · Praça · Estação',
+    subtitle: 'Comercial · Residencial · Lazer · Praia & Píer · Esportivo',
     category: 'cidade',
     iconType: 'lojas',
     isIndoor: false,
-    dimensionsLabel: '140m × 110m',
+    dimensionsLabel: '232m × 209m · 5 Distritos',
     description:
-      'Distrito urbano completo próximo à academia: cafeterias, restaurantes, lojas de roupas e equipamentos, cinema, supermercado, parque, estação e becos com missões.',
+      'Cidade costeira viva com trânsito real, semáforos, civis com rotina diária, Centro Comercial, Bairro Residencial, Distrito de Lazer, Orla com praia e píer de pesca e Distrito Esportivo Urbano.',
     previewImage: '/assets/aistudio/1797602198008_f0da3324.jpg',
     accentHex: '#fb7185',
     mapX: 24,
@@ -870,10 +871,59 @@ export function computeExpandedStudentPlacements(
   const bucket = Math.floor(totalMinutes / 75);
   const badWeather = weather === 'chuva' || weather === 'tempestade';
 
+  const getStudentDormZone = (s: StudentRecord): NexusZoneId =>
+    s.visual?.genderFrame === 'feminine' ? 'dormitorio_omega' : 'dormitorio_alfa';
+
   return students
     .filter((s) => s.id !== protagonistId && !isExcludedFromSchoolCampus(s))
     .map((student) => {
       const seed = hashSeed(`${student.id}_${gameDay}_${bucket}`);
+      const ownDorm = getStudentDormZone(student);
+
+      // Professor Malakor (calm human faculty routine — NEVER combat posture or monster form in Story Mode!)
+      if (student.id === 'vilao_mahoraga') {
+        if (slot.id === 'aula_2') {
+          return {
+            student,
+            zoneId: 'edificio_academico',
+            activity: 'Ministrando aula de Adaptação & Tática (Prof. Malakor)',
+            isSeated: false,
+            behavior: 'idle',
+          };
+        }
+        if (period === 'noite') {
+          return {
+            student,
+            zoneId: 'diretoria',
+            activity: 'Analisando dossiês na Sala dos Professores',
+            isSeated: false,
+            behavior: 'idle',
+          };
+        }
+        if (slot.id === 'almoco' || slot.id === 'intervalo') {
+          return {
+            student,
+            zoneId: 'patio_central',
+            activity: 'Caminhando com postura serena pelo Pátio Central',
+            isSeated: false,
+            behavior: 'stroll',
+          };
+        }
+        const malakorZones: NexusZoneId[] = ['diretoria', 'edificio_academico', 'centro_treinamento', 'biblioteca'];
+        const mz = malakorZones[seed % malakorZones.length];
+        return {
+          student,
+          zoneId: mz,
+          activity:
+            mz === 'biblioteca'
+              ? 'Lendo tratados de evolução biológica na Biblioteca'
+              : mz === 'centro_treinamento'
+              ? 'Observando o desempenho técnico dos alunos'
+              : 'Coordenando atividades docentes',
+          isSeated: false,
+          behavior: mz === 'biblioteca' ? 'idle' : 'stroll',
+        };
+      }
 
       // Professor Jack: Classroom during classes, Diretoria / Colosseum / Courtyard otherwise
       if (student.role === 'Professor' || student.id === 'prof_jack') {
@@ -905,39 +955,63 @@ export function computeExpandedStudentPlacements(
         };
       }
 
-      // Nighttime (19:30 - 06:00): Most students return to Dormitório Alfa / Ômega!
+      // Nighttime (19:30 - 06:00): Strict gender-matched dorms!
+      // Dormitório Alfa (Masculino): 101 VX & Clark, 102 William & Luke, 103 Morkai & Pedro L (+ Kaiju), 104 Mistushi & Maike
+      // Dormitório Ômega (Feminino): 101 Alice Moura & Isadora Black + alunas da academia
       if (period === 'noite') {
-        if (student.id === 'william_duarte' || student.id === 'morkai' || student.id === 'mistushi' || student.id === 'maike') {
+        if (student.id === 'morkai' || student.id === 'pedro_azevedo') {
           return {
             student,
-            zoneId: seed % 5 === 0 ? 'terraco_panoramico' : 'dormitorio_omega',
+            zoneId: seed % 5 === 0 ? 'terraco_panoramico' : 'dormitorio_alfa',
             activity:
               student.id === 'morkai'
-                ? 'Cuidando do seu Kaiju no Dormitório Ômega'
-                : student.id === 'william_duarte'
-                ? 'Lendo sob luz baixa no Dormitório Ômega'
-                : 'Descansando no Dormitório Ômega',
+                ? 'Cuidando do seu mini Kaiju no Quarto 103 (Dormitório Alfa)'
+                : 'Estudando física e magnetismo no Quarto 103 (Dormitório Alfa)',
             isSeated: false,
             behavior: 'idle',
           };
         }
-        if (student.id === 'arthur_montenegro' || student.id === 'pedro_azevedo' || student.id === 'vx') {
+        if (
+          student.id === 'vx' ||
+          student.id === 'arthur_montenegro' ||
+          student.id === 'william_duarte' ||
+          student.id === 'luke' ||
+          student.id === 'mistushi' ||
+          student.id === 'maike'
+        ) {
           return {
             student,
-            zoneId: seed % 4 === 0 ? 'cidade_nexus' : 'dormitorio_alfa',
+            zoneId: seed % 5 === 0 ? 'cidade_nexus' : 'dormitorio_alfa',
             activity:
               student.id === 'arthur_montenegro'
-                ? 'Polindo sua coleção de óculos no Dormitório Alfa'
-                : student.id === 'pedro_azevedo'
-                ? 'Estudando física e magnetismo no Dormitório Alfa'
-                : 'Descansando no Dormitório Alfa',
+                ? 'Polindo seus óculos no Quarto 101 (Dormitório Alfa)'
+                : student.id === 'vx'
+                ? 'Revisando estratégias elementais no Quarto 101 (Dormitório Alfa)'
+                : student.id === 'william_duarte'
+                ? 'Lendo sob luz baixa no Quarto 102 (Dormitório Alfa)'
+                : student.id === 'luke'
+                ? 'Observando o céu pela janela do Quarto 102'
+                : 'Descansando no Quarto 104 (Dormitório Alfa)',
+            isSeated: false,
+            behavior: 'idle',
+          };
+        }
+        if (student.id === 'alice_moura' || student.id === 'isadora_black') {
+          return {
+            student,
+            zoneId: seed % 5 === 0 ? 'jardim_despertos' : 'dormitorio_omega',
+            activity:
+              student.id === 'alice_moura'
+                ? 'Organizando seu estúdio artístico no Quarto 101 (Dormitório Ômega)'
+                : 'Lendo relatórios psíquicos no Quarto 101 (Dormitório Ômega)',
             isSeated: false,
             behavior: 'idle',
           };
         }
         const nightZones: NexusZoneId[] = [
-          'dormitorio_alfa',
-          'dormitorio_omega',
+          ownDorm,
+          ownDorm,
+          ownDorm,
           'cidade_nexus',
           'terraco_panoramico',
           'jardim_despertos',
@@ -946,27 +1020,29 @@ export function computeExpandedStudentPlacements(
         const z = nightZones[seed % nightZones.length];
         return {
           student,
-          zoneId: badWeather && (z === 'jardim_despertos' || z === 'terraco_panoramico') ? 'dormitorio_alfa' : z,
+          zoneId: badWeather && (z === 'jardim_despertos' || z === 'terraco_panoramico') ? ownDorm : z,
           activity:
             z === 'cidade_nexus'
               ? 'Passeio noturno pelas ruas iluminadas da Cidade Nexus'
               : z === 'terraco_panoramico'
               ? 'Observando as luzes da cidade no Terraço'
-              : 'Retornou ao dormitório para descansar',
-          isSeated: false,
-          behavior: z === 'cidade_nexus' ? 'stroll' : 'idle',
+              : z === 'biblioteca'
+              ? 'Estudando silenciosamente na Biblioteca'
+              : `Descansando no ${ownDorm === 'dormitorio_omega' ? 'Dormitório Ômega' : 'Dormitório Alfa'}`,
+          isSeated: z === 'biblioteca',
+          behavior: z === 'cidade_nexus' ? 'stroll' : z === 'biblioteca' ? 'seated' : 'idle',
         };
       }
 
-      // Morning arrival (06:00 - 08:00): Students streaming through Entrada Principal & Pátio Central!
+      // Morning arrival (06:00 - 08:00): Students waking up in their own gender-assigned dorm & heading to campus!
       if (slot.id === 'manha_livre') {
         const morningPool: NexusZoneId[] = [
           'entrada_principal',
           'entrada_principal',
           'patio_central',
           'refeitorio',
-          'dormitorio_alfa',
-          'dormitorio_omega',
+          ownDorm,
+          ownDorm,
           'edificio_academico',
         ];
         const z = morningPool[seed % morningPool.length];
@@ -978,7 +1054,9 @@ export function computeExpandedStudentPlacements(
               ? 'Chegando pelos portões da Academia Nexus'
               : z === 'refeitorio'
               ? 'Tomando café da manhã no Refeitório'
-              : 'Seguindo para o início das aulas',
+              : z === ownDorm
+              ? 'Se preparando no dormitório para as aulas'
+              : 'Conversando com amigos antes do sinal',
           isSeated: z === 'refeitorio',
           behavior: z === 'refeitorio' ? 'seated' : 'stroll',
         };
@@ -997,6 +1075,8 @@ export function computeExpandedStudentPlacements(
           'maike',
           'vx',
           'alice_moura',
+          'isadora_black',
+          'luke',
         ]);
         if (coreClassIds.has(student.id) || seed % 10 < 4) {
           return {
@@ -1151,12 +1231,12 @@ export function computeExpandedStudentPlacements(
             'complexo_aquatico',
             'laboratorio_poderes',
             'coliseu_nexus',
-            'dormitorio_alfa',
-            'dormitorio_omega',
+            ownDorm,
             'enfermaria',
           ]
         : [
             'patio_central',
+            'cidade_nexus',
             'cidade_nexus',
             'coliseu_nexus',
             'centro_treinamento',
@@ -1171,26 +1251,37 @@ export function computeExpandedStudentPlacements(
             'entrada_principal',
           ];
       const z = freePool[seed % freePool.length];
+      const spontaneousActivity =
+        z === 'complexo_esportivo'
+          ? 'Correndo voltas na pista de 400 metros'
+          : z === 'complexo_aquatico'
+          ? 'Treinando natação na piscina olímpica'
+          : z === 'floresta_treinamento'
+          ? 'Explorando trilhas da Floresta de Treinamento'
+          : z === 'coliseu_nexus'
+          ? 'Assistindo e disputando sparrings no Coliseu'
+          : z === 'cidade_nexus'
+          ? seed % 3 === 0
+            ? 'Verificando mensagens no celular na Orla da Cidade'
+            : seed % 3 === 1
+            ? 'Conversando com amigos nas lojas da Cidade Nexus'
+            : 'Tomando café e passeando pela Cidade Nexus'
+          : z === 'jardim_despertos'
+          ? seed % 2 === 0
+            ? 'Lendo um livro à sombra das cerejeiras'
+            : 'Meditando próximo ao lago de carpas'
+          : z === 'biblioteca'
+          ? 'Lendo e pesquisando na Biblioteca Nexus'
+          : z === 'terraco_panoramico'
+          ? 'Apreciando o pôr do sol no Terraço'
+          : seed % 2 === 0
+          ? 'Conversando com colegas pelo campus'
+          : 'Checando mensagens no celular durante o tempo livre';
       return {
         student,
         zoneId: z,
-        activity:
-          z === 'complexo_esportivo'
-            ? 'Correndo voltas na pista de 400 metros'
-            : z === 'complexo_aquatico'
-            ? 'Treinando natação na piscina olímpica'
-            : z === 'floresta_treinamento'
-            ? 'Explorando trilhas da Floresta de Treinamento'
-            : z === 'coliseu_nexus'
-            ? 'Assistindo e disputando sparrings no Coliseu'
-            : z === 'cidade_nexus'
-            ? 'Visitando lojas e cafeterias da Cidade Nexus'
-            : z === 'jardim_despertos'
-            ? 'Meditando próximo ao lago de carpas'
-            : z === 'terraco_panoramico'
-            ? 'Apreciando o pôr do sol no Terraço'
-            : 'Aproveitando o horário livre na academia',
-        isSeated: false,
+        activity: spontaneousActivity,
+        isSeated: z === 'biblioteca' || (z === 'jardim_despertos' && seed % 2 === 0),
         behavior:
           z === 'complexo_esportivo'
             ? 'jog'
@@ -1200,6 +1291,8 @@ export function computeExpandedStudentPlacements(
             ? 'spar'
             : z === 'centro_treinamento' || z === 'academia_musculacao'
             ? 'train'
+            : z === 'biblioteca'
+            ? 'seated'
             : 'stroll',
       };
     });

@@ -516,7 +516,7 @@ export function createPeriodicTournament(
 ): StoryTournamentState {
   // Rank eligible NPCs by ambition + competitiveness + level
   const candidates = students
-    .filter((s) => s.id !== protagonistId && s.role !== 'Professor' && !isExcludedFromSchoolCampus(s))
+    .filter((s) => s.id !== protagonistId && s.role !== 'Professor' && s.id !== 'vilao_mahoraga' && !isExcludedFromSchoolCampus(s))
     .sort((a, b) => {
       const mA = getStudentMeta(a.id).personality;
       const mB = getStudentMeta(b.id).personality;
@@ -672,7 +672,7 @@ export function simulateWorldTimeBlock(
     const seed = deterministicHash(`npc_mission_${state.day}`);
     const mission = STORY_MISSIONS[seed % STORY_MISSIONS.length];
     const activeNpcs = students.filter(
-      (s) => s.id !== protagonistId && s.role !== 'Professor' && !isExcludedFromSchoolCampus(s),
+      (s) => s.id !== protagonistId && s.role !== 'Professor' && s.id !== 'vilao_mahoraga' && !isExcludedFromSchoolCampus(s),
     );
     if (activeNpcs.length >= 2) {
       const lead = activeNpcs[seed % activeNpcs.length];
@@ -824,7 +824,7 @@ export function buildAcademicRankings(
   state: StoryRpgSaveState,
 ): RankingRow[] {
   return students
-    .filter((s) => s.role !== 'Professor' && !isExcludedFromSchoolCampus(s))
+    .filter((s) => s.role !== 'Professor' && s.id !== 'vilao_mahoraga' && !isExcludedFromSchoolCampus(s))
     .map((s) => {
       const isPlayer = s.id === protagonistId;
       const prog = state.npcProgress[s.id];

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { DayPeriod } from '../../data/campusSchedule';
 import type { NexusZoneId } from '../../data/nexusWorldCatalog';
 import type { StudentAttributes } from '../../types/game';
+import type { NexusKaijuCompanion } from '../world/nexusKaijuCompanion';
 
 export interface WalkColliderBox {
   minX: number;
@@ -31,7 +32,9 @@ export type ZoneHotspotAction =
   | 'city_shop'
   | 'director_mission'
   | 'inspect_secret'
-  | 'sit_bench';
+  | 'sit_bench'
+  | 'kaiju_interact'
+  | 'locked_door';
 
 export interface ZoneHotspot {
   id: string;
@@ -103,6 +106,7 @@ export interface BuiltCampusZone {
     particleFactor: number,
     forestRadius: number,
   ) => void;
+  kaijuCompanion?: NexusKaijuCompanion;
   dispose: () => void;
 }
 
@@ -1601,10 +1605,10 @@ export function buildStaircaseRamp(
   const dy = (yEnd - yStart) / steps;
 
   for (let i = 0; i < steps; i++) {
-    const sy = yStart + dy * (i + 0.5);
+    const sy = yStart + dy * (i + 0.5) - 0.04;
     const sz = zStart + dz * (i + 0.5);
     const step = new THREE.Mesh(
-      new THREE.BoxGeometry(width, Math.abs(dy) + 0.16, Math.abs(dz) + 0.08),
+      new THREE.BoxGeometry(width, Math.abs(dy) + 0.08, Math.abs(dz) + 0.08),
       stepMat,
     );
     step.position.set(xCenter, sy, sz);
@@ -1612,22 +1616,45 @@ export function buildStaircaseRamp(
     ctx.group.add(step);
   }
 
-  // Handrails along both sides
+  // Handrails along both sides + solid height-scoped handrail colliders (prevents walking off stairs sideways!)
   const totalZ = zEnd - zStart;
   const totalY = yEnd - yStart;
   const slopeLen = Math.hypot(totalZ, totalY);
   const slopeAngle = Math.atan2(totalY, Math.abs(totalZ)) * (totalZ >= 0 ? -1 : 1);
-  for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, slopeLen), railMat);
-    rail.position.set(xCenter + side * (width * 0.5 - 0.08), (yStart + yEnd) * 0.5 + 0.95, (zStart + zEnd) * 0.5);
-    rail.rotation.x = slopeAngle;
-    ctx.group.add(rail);
-  }
-
-  const minX = xCenter - width * 0.55;
-  const maxX = xCenter + width * 0.55;
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);
+  const minY = Math.min(yStart, yEnd);
+  const maxY = Math.max(yStart, yEnd);
+
+  for (const side of [-1, 1]) {
+    const railX = xCenter + side * (width * 0.5 - 0.08);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, slopeLen), railMat);
+    rail.position.set(railX, (yStart + yEnd) * 0.5 + 0.95, (zStart + zEnd) * 0.5);
+    rail.rotation.x = slopeAngle;
+    ctx.group.add(rail);
+
+    // Side safety rail collider along the stair span (scoped to stair vertical envelope so other floors remain open)
+    ctx.colliders.push({
+      minX: railX - 0.16,
+      maxX: railX + 0.16,
+      minZ: minZ + 0.35,
+      maxZ: maxZ - 0.35,
+      minY: minY + 0.25,
+      maxY: maxY - 0.25,
+    });
+  }
+
+  // Invisible smooth collision ramp plane for NexusWorldPhysics downward raycasting (zero step jitter!)
+  const rampGeo = new THREE.PlaneGeometry(width, slopeLen);
+  const rampMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+  const rampMesh = new THREE.Mesh(rampGeo, rampMat);
+  rampMesh.position.set(xCenter, (yStart + yEnd) * 0.5, (zStart + zEnd) * 0.5);
+  rampMesh.rotation.x = -Math.PI * 0.5 + slopeAngle;
+  rampMesh.userData.nexusWalkableStair = true;
+  ctx.group.add(rampMesh);
+
+  const minX = xCenter - width * 0.52;
+  const maxX = xCenter + width * 0.52;
 
   return (x: number, z: number) => {
     if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) {

@@ -43,6 +43,10 @@ export interface ExplorationAnimContext {
   moveSpeedRatio?: number;
   /** Optional vertical velocity when jumping or climbing */
   verticalOffset?: number;
+  /** Exact chair/bench cushion height above floor (m) for flush seated pelvis alignment */
+  seatHeight?: number;
+  /** True while player is carrying Morkai's small Kaiju in their arms */
+  carryingPet?: boolean;
   /** Smooth blend alpha factor (dt * speed) */
   dt: number;
 }
@@ -281,12 +285,13 @@ export function applyExplorationPose(
     case 'SitDown': {
       const p = Math.min(1, t / 0.45);
       const ease = p * p * (3 - 2 * p);
-      pelvisY = THREE.MathUtils.lerp(rig.basePelvisY, rig.basePelvisY - 0.34, ease);
+      const seatedPelvisY = Math.max(0.32, (ctx.seatHeight ?? 0.45) + 0.06);
+      pelvisY = THREE.MathUtils.lerp(rig.basePelvisY, seatedPelvisY, ease);
       torsoRotX = THREE.MathUtils.lerp(0.16, 0.04, ease);
-      lHipX = -1.45 * ease;
-      rHipX = -1.45 * ease;
-      lKneeX = 1.42 * ease;
-      rKneeX = 1.42 * ease;
+      lHipX = -1.46 * ease;
+      rHipX = -1.46 * ease;
+      lKneeX = 1.44 * ease;
+      rKneeX = 1.44 * ease;
       lShX = -0.35 * ease;
       rShX = -0.35 * ease;
       lElbX = -0.58 * ease;
@@ -296,12 +301,13 @@ export function applyExplorationPose(
 
     case 'Sitting': {
       const breath = Math.sin(t * 1.9);
-      pelvisY = rig.basePelvisY - 0.34;
+      const seatedPelvisY = Math.max(0.32, (ctx.seatHeight ?? 0.45) + 0.06);
+      pelvisY = seatedPelvisY + breath * 0.004;
       torsoRotX = 0.03 + breath * 0.015;
-      lHipX = -1.46;
-      rHipX = -1.46;
-      lKneeX = 1.42;
-      rKneeX = 1.42;
+      lHipX = -1.48;
+      rHipX = -1.48;
+      lKneeX = 1.45;
+      rKneeX = 1.45;
       lHipZ = 0.07;
       rHipZ = -0.07;
       // Hands resting casually on lap/knees
@@ -318,12 +324,13 @@ export function applyExplorationPose(
     case 'StandUp': {
       const p = Math.min(1, t / 0.42);
       const ease = 1 - p * p * (3 - 2 * p);
-      pelvisY = THREE.MathUtils.lerp(rig.basePelvisY, rig.basePelvisY - 0.34, ease);
+      const seatedPelvisY = Math.max(0.32, (ctx.seatHeight ?? 0.45) + 0.06);
+      pelvisY = THREE.MathUtils.lerp(rig.basePelvisY, seatedPelvisY, ease);
       torsoRotX = 0.18 * Math.sin(p * Math.PI);
-      lHipX = -1.45 * ease;
-      rHipX = -1.45 * ease;
-      lKneeX = 1.42 * ease;
-      rKneeX = 1.42 * ease;
+      lHipX = -1.46 * ease;
+      rHipX = -1.46 * ease;
+      lKneeX = 1.44 * ease;
+      rKneeX = 1.44 * ease;
       lShX = -0.25 * ease;
       rShX = -0.25 * ease;
       lElbX = -0.4 * ease;
@@ -333,13 +340,14 @@ export function applyExplorationPose(
 
     case 'Study': {
       const write = Math.sin(t * 5.2);
-      pelvisY = rig.basePelvisY - 0.32;
-      torsoRotX = 0.24;
-      headRotX = 0.28;
-      lHipX = -1.44;
-      rHipX = -1.44;
-      lKneeX = 1.4;
-      rKneeX = 1.4;
+      const seatedPelvisY = Math.max(0.32, (ctx.seatHeight ?? 0.45) + 0.06);
+      pelvisY = seatedPelvisY;
+      torsoRotX = 0.22;
+      headRotX = 0.26;
+      lHipX = -1.46;
+      rHipX = -1.46;
+      lKneeX = 1.44;
+      rKneeX = 1.44;
       // Left hand stabilizes notebook, right hand writes gently
       lShX = -0.68;
       lShZ = 0.16;
@@ -419,13 +427,13 @@ export function applyExplorationPose(
     case 'Eat': {
       const bite = Math.sin(t * 3.2);
       const lift = Math.max(0, bite);
-      pelvisY = rig.basePelvisY - 0.32;
+      pelvisY = Math.max(0.32, (ctx.seatHeight ?? 0.45) + 0.06);
       torsoRotX = 0.14;
       headRotX = 0.14 + lift * 0.08;
-      lHipX = -1.44;
-      rHipX = -1.44;
-      lKneeX = 1.4;
-      rKneeX = 1.4;
+      lHipX = -1.46;
+      rHipX = -1.46;
+      lKneeX = 1.44;
+      rKneeX = 1.44;
       lShX = -0.5;
       lElbX = -0.78;
       rShX = -0.55 - lift * 0.58;
@@ -488,13 +496,13 @@ export function applyExplorationPose(
     case 'UseComputer': {
       const typeL = Math.sin(t * 9.5) * 0.06;
       const typeR = Math.cos(t * 9.5) * 0.06;
-      pelvisY = rig.basePelvisY - 0.32;
+      pelvisY = Math.max(0.32, (ctx.seatHeight ?? 0.45) + 0.06);
       torsoRotX = 0.12;
       headRotX = 0.08;
-      lHipX = -1.44;
-      rHipX = -1.44;
-      lKneeX = 1.4;
-      rKneeX = 1.4;
+      lHipX = -1.46;
+      rHipX = -1.46;
+      lKneeX = 1.44;
+      rKneeX = 1.44;
       lShX = -0.78 + typeL;
       lShY = -0.14;
       lElbX = -0.96 - typeL;
@@ -560,6 +568,19 @@ export function applyExplorationPose(
       rElbX = -0.42 * reach - 0.14;
       break;
     }
+  }
+
+  // Gentle two-arm cradling pose when carrying Morkai's living 30cm Kaiju companion
+  if (ctx.carryingPet) {
+    lShX = -0.64;
+    lShY = -0.34;
+    lShZ = 0.06;
+    lElbX = -1.22;
+    rShX = -0.64;
+    rShY = 0.34;
+    rShZ = -0.06;
+    rElbX = -1.22;
+    headRotX = Math.max(headRotX, 0.08);
   }
 
   // Apply vertical jump/climb offset if any

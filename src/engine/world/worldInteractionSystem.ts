@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { NexusZoneId } from '../../data/nexusWorldCatalog';
 import type { BuiltCampusZone, ZoneHotspot } from '../campus/campusTexturesAndProps';
 import type { ExplorationAnimState } from './explorationAnimator';
+import type { NexusSeatRegistry } from './nexusSeatSystem';
 
 export type InteractiveObjectKind =
   | 'chair'
@@ -54,6 +55,11 @@ export interface WorldInteractableObject {
   };
   consequences: InteractionConsequence;
   accentHex?: string;
+  /** Optional Nexus Seat System metadata for flush non-floating sitting & occupancy control */
+  seatId?: string;
+  seatHeight?: number;
+  approachPoint?: THREE.Vector3;
+  exitPoint?: THREE.Vector3;
 }
 
 export interface ActiveInteractionSequence {
@@ -71,10 +77,11 @@ export interface ActiveInteractionSequence {
 export function buildZoneInteractables(
   zoneId: NexusZoneId,
   zone: BuiltCampusZone,
+  seatRegistry?: NexusSeatRegistry,
 ): WorldInteractableObject[] {
   const items: WorldInteractableObject[] = [];
 
-  // 1) Interactive Chairs / Benches from zone.seatSpots (up to 6 clean anchors per zone)
+  // 1) Interactive Chairs / Benches / Sofas from Nexus Seat System (exact floorY + seatHeight + approach/exit!)
   const isOutdoorBench =
     zoneId === 'patio_central' ||
     zoneId === 'entrada_principal' ||
@@ -83,29 +90,68 @@ export function buildZoneInteractables(
     zoneId === 'cidade_nexus' ||
     zoneId === 'complexo_aquatico';
 
-  const maxSeats = Math.min(6, zone.seatSpots.length);
-  for (let i = 0; i < maxSeats; i++) {
-    const s = zone.seatSpots[i];
-    const kind: InteractiveObjectKind = isOutdoorBench ? 'bench' : 'chair';
-    items.push({
-      id: `obj_${kind}_${zoneId}_${i}`,
-      kind,
-      label: isOutdoorBench ? 'Sentar no Banco' : 'Sentar na Cadeira',
-      sublabel: isOutdoorBench ? 'Descansar e conversar (+10 Energia)' : 'Sentar e levantar',
-      position: new THREE.Vector3(s.x, s.y, s.z),
-      orientation: s.yaw,
-      interactDistance: 2.1,
-      animation: 'Sitting',
-      duration: 0, // stays seated until player moves or presses E again
-      consequences: {
-        type: isOutdoorBench ? 'bench_rest' : 'sit_toggle',
-        energyDelta: isOutdoorBench ? 10 : 4,
-        message: isOutdoorBench
-          ? 'Você descansou no banco do campus (+10 Energia).'
-          : 'Sentado confortavelmente. Mova-se ou pressione E para levantar.',
-      },
-      accentHex: '#38bdf8',
-    });
+  if (seatRegistry && seatRegistry.getAllSeats().length > 0) {
+    for (const seat of seatRegistry.getAllSeats()) {
+      const kind: InteractiveObjectKind = seat.kind === 'bench' ? 'bench' : 'chair';
+      const label =
+        seat.kind === 'bench'
+          ? 'Sentar no Banco'
+          : seat.kind === 'sofa'
+            ? 'Sentar no Sofá'
+            : 'Sentar na Cadeira';
+      items.push({
+        id: `obj_${seat.id}`,
+        kind,
+        label,
+        sublabel: seat.kind === 'bench' ? 'Descansar e conversar (+10 Energia)' : 'Sentar e levantar',
+        position: seat.seatRootPosition.clone(),
+        orientation: seat.orientation,
+        interactDistance: 2.15,
+        animation: 'Sitting',
+        duration: 0,
+        seatId: seat.id,
+        seatHeight: seat.seatHeight,
+        approachPoint: seat.approachPoint.clone(),
+        exitPoint: seat.exitPoint.clone(),
+        consequences: {
+          type: seat.kind === 'bench' ? 'bench_rest' : 'sit_toggle',
+          energyDelta: seat.kind === 'bench' ? 10 : 4,
+          message:
+            seat.kind === 'bench'
+              ? 'Você descansou no banco do campus (+10 Energia).'
+              : 'Sentado confortavelmente. Mova-se ou pressione E para levantar.',
+        },
+        accentHex: '#38bdf8',
+      });
+    }
+  } else {
+    const maxSeats = Math.min(20, zone.seatSpots.length);
+    for (let i = 0; i < maxSeats; i++) {
+      const s = zone.seatSpots[i];
+      const floorY = zone.getFloorHeightAt(s.x, s.z, Math.max(0, s.y - 0.35));
+      const seatHeight = s.y - floorY >= 0.25 && s.y - floorY <= 0.72 ? s.y - floorY : 0.45;
+      const kind: InteractiveObjectKind = isOutdoorBench ? 'bench' : 'chair';
+      items.push({
+        id: `obj_${kind}_${zoneId}_${i}`,
+        kind,
+        label: isOutdoorBench ? 'Sentar no Banco' : 'Sentar na Cadeira',
+        sublabel: isOutdoorBench ? 'Descansar e conversar (+10 Energia)' : 'Sentar e levantar',
+        position: new THREE.Vector3(s.x, floorY, s.z),
+        orientation: s.yaw,
+        interactDistance: 2.15,
+        animation: 'Sitting',
+        duration: 0,
+        seatHeight,
+        consequences: {
+          type: isOutdoorBench ? 'bench_rest' : 'sit_toggle',
+          energyDelta: isOutdoorBench ? 10 : 4,
+          message: isOutdoorBench
+            ? 'Você descansou no banco do campus (+10 Energia).'
+            : 'Sentado confortavelmente. Mova-se ou pressione E para levantar.',
+        },
+        accentHex: '#38bdf8',
+      });
+    }
   }
 
   // 2) Map zone hotspots onto aligned interactive objects where appropriate
@@ -369,6 +415,11 @@ function mapHotspotToInteractable(
  */
 export class WorldInteractionController {
   public active: ActiveInteractionSequence | null = null;
+  private seatRegistry: NexusSeatRegistry | null = null;
+
+  public bindSeatRegistry(registry: NexusSeatRegistry | null): void {
+    this.seatRegistry = registry;
+  }
 
   public startInteraction(obj: WorldInteractableObject): void {
     // Toggle stand-up if already sitting on the same chair/bench
@@ -380,6 +431,11 @@ export class WorldInteractionController {
     ) {
       this.requestStandUp();
       return;
+    }
+    // Check exclusive seat occupancy before starting sit interaction
+    if (obj.seatId && this.seatRegistry) {
+      const claimed = this.seatRegistry.claimSeat(obj.seatId, 'player');
+      if (!claimed) return; // Seat currently occupied by another student!
     }
     this.active = {
       object: obj,
@@ -395,16 +451,22 @@ export class WorldInteractionController {
       this.active.phase = 'standing_up';
       this.active.timer = 0;
     } else {
+      this.seatRegistry?.releaseOccupant('player');
       this.active = null;
     }
   }
 
   public cancelImmediately(): void {
+    this.seatRegistry?.releaseOccupant('player');
     this.active = null;
   }
 
   public isBlockingMovement(): boolean {
     return this.active !== null && this.active.phase !== 'standing_up';
+  }
+
+  public getActiveSeatHeight(): number | undefined {
+    return this.active?.object.seatHeight;
   }
 
   public update(
@@ -413,7 +475,7 @@ export class WorldInteractionController {
     playerYawRef: { value: number },
     hasMovementInput: boolean,
     onConsequence: (obj: WorldInteractableObject) => void,
-  ): { animState: ExplorationAnimState | null; animTime: number } {
+  ): { animState: ExplorationAnimState | null; animTime: number; seatHeight?: number } {
     if (!this.active) return { animState: null, animTime: 0 };
 
     const seq = this.active;
@@ -440,11 +502,12 @@ export class WorldInteractionController {
           Math.cos(walkYaw - playerYawRef.value),
         );
         playerYawRef.value += diff * Math.min(1, dt * 11);
-        return { animState: 'Walk', animTime: seq.timer };
+        return { animState: 'Walk', animTime: seq.timer, seatHeight: obj.seatHeight };
       }
 
-      // Snap cleanly into exact anchor position & orientation
+      // Snap cleanly into exact floor-anchored seat root position & orientation
       playerPos.x = THREE.MathUtils.damp(playerPos.x, obj.position.x, 14, dt);
+      playerPos.y = THREE.MathUtils.damp(playerPos.y, obj.position.y, 16, dt);
       playerPos.z = THREE.MathUtils.damp(playerPos.z, obj.position.z, 14, dt);
       const yawDiff = Math.atan2(
         Math.sin(obj.orientation - playerYawRef.value),
@@ -453,17 +516,25 @@ export class WorldInteractionController {
       playerYawRef.value += yawDiff * Math.min(1, dt * 14);
 
       if (Math.abs(yawDiff) < 0.08 || seq.timer >= 1.45) {
-        playerPos.x = obj.position.x;
-        playerPos.z = obj.position.z;
+        playerPos.copy(obj.position);
         playerYawRef.value = obj.orientation;
         seq.phase = 'performing';
         seq.timer = 0;
       }
-      return { animState: obj.animation === 'Sitting' ? 'SitDown' : 'IdleRelaxed', animTime: seq.timer };
+      return {
+        animState: obj.animation === 'Sitting' ? 'SitDown' : 'IdleRelaxed',
+        animTime: seq.timer,
+        seatHeight: obj.seatHeight,
+      };
     }
 
     if (seq.phase === 'performing') {
       seq.timer += dt;
+      // Keep player flush on seat floor anchor while seated (zero vertical drift!)
+      if (obj.animation === 'Sitting') {
+        playerPos.copy(obj.position);
+        playerYawRef.value = obj.orientation;
+      }
       if (!seq.consequenceApplied && seq.timer >= Math.min(0.45, obj.duration * 0.5 || 0.35)) {
         seq.consequenceApplied = true;
         onConsequence(obj);
@@ -471,10 +542,10 @@ export class WorldInteractionController {
 
       if (obj.duration > 0 && seq.timer >= obj.duration) {
         if (obj.animation === 'Sleep') {
-          // Brief WakeUp before clearing
           seq.phase = 'standing_up';
           seq.timer = 0;
         } else {
+          this.seatRegistry?.releaseOccupant('player');
           this.active = null;
           return { animState: 'IdleRelaxed', animTime: 0 };
         }
@@ -482,17 +553,24 @@ export class WorldInteractionController {
 
       const activeAnim: ExplorationAnimState =
         obj.animation === 'Sitting' && seq.timer < 0.42 ? 'SitDown' : obj.animation;
-      return { animState: activeAnim, animTime: seq.timer };
+      return { animState: activeAnim, animTime: seq.timer, seatHeight: obj.seatHeight };
     }
 
-    // standing_up phase
+    // standing_up phase: smoothly move to safe exitPoint & release seat occupancy!
     seq.timer += dt;
     const isWake = obj.animation === 'Sleep';
-    const standDur = isWake ? 0.65 : 0.4;
+    const standDur = isWake ? 0.65 : 0.42;
+    if (obj.exitPoint && !isWake) {
+      const exitFrac = Math.min(1, seq.timer / standDur);
+      playerPos.x = THREE.MathUtils.lerp(obj.position.x, obj.exitPoint.x, exitFrac);
+      playerPos.z = THREE.MathUtils.lerp(obj.position.z, obj.exitPoint.z, exitFrac);
+      playerPos.y = obj.exitPoint.y;
+    }
     if (seq.timer >= standDur) {
+      this.seatRegistry?.releaseOccupant('player');
       this.active = null;
       return { animState: 'IdleRelaxed', animTime: 0 };
     }
-    return { animState: isWake ? 'WakeUp' : 'StandUp', animTime: seq.timer };
+    return { animState: isWake ? 'WakeUp' : 'StandUp', animTime: seq.timer, seatHeight: obj.seatHeight };
   }
 }

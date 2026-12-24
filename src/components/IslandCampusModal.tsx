@@ -47,6 +47,7 @@ import {
   CampusExplorerEngine,
   CampusFrameSnapshot,
   CampusViewMode,
+  KaijuInteractionAction,
   MaxFpsOption,
   NearbyInteraction,
   RuntimePreviewSpawn,
@@ -219,6 +220,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const [activeVnScene, setActiveVnScene] = useState<VnScene | null>(null);
   const [pendingDuelAfterVn, setPendingDuelAfterVn] = useState<StoryDuelRequest | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [kaijuMenuOpen, setKaijuMenuOpen] = useState<boolean>(false);
 
   const [snapshot, setSnapshot] = useState<CampusFrameSnapshot>({
     viewMode: 'explore',
@@ -231,6 +233,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     playerYaw: Math.PI,
     playerAnimState: 'IdleRelaxed',
     isPlayerInteracting: false,
+    isCarryingKaiju: false,
     currentFps: 60,
     bounds: { minX: -56, maxX: 56, minZ: -56, maxZ: 56 },
     islandPins: [],
@@ -1365,6 +1368,10 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
         }));
         onRewardPedro(90, 50, 'inteligencia');
         showToast('Arquivos Confidenciais Ômega analisados! (+90 XP · +100 Cr · +25 Reputação)');
+      } else if (act === 'kaiju_interact') {
+        setKaijuMenuOpen(true);
+      } else if (act === 'locked_door') {
+        showToast(`${hs?.label || 'Quarto trancado'} — pertence a outros alunos.`);
       } else if (act === 'start_arena_duel') {
         const opp =
           (placementsByZone[activeZoneId] || [])[0]?.student ||
@@ -1451,6 +1458,9 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
 
   useEffect(() => {
     engineRef.current?.setViewAndZone(viewMode, activeZoneId);
+    if (activeZoneId !== 'dormitorio_alfa' || viewMode !== 'explore') {
+      setKaijuMenuOpen(false);
+    }
   }, [viewMode, activeZoneId]);
 
   useEffect(() => {
@@ -2186,6 +2196,19 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           {viewMode === 'explore' && (
             <>
               <div className="pointer-events-none absolute right-4 bottom-12 z-20 flex flex-col items-end gap-2.5 sm:right-5 sm:bottom-10">
+                {snapshot.isCarryingKaiju && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const msg = engineRef.current?.interactWithKaiju('putdown');
+                      if (msg) showToast(msg);
+                    }}
+                    className="pointer-events-auto flex items-center gap-2 rounded-xl border border-purple-400/60 bg-[#140c24]/92 px-3.5 py-2 text-xs font-semibold text-purple-200 shadow-xl transition-transform hover:scale-[1.02]"
+                  >
+                    <span>Colocar Kaiju no chão</span>
+                  </button>
+                )}
+
                 {snapshot.isPlayerInteracting && (
                   <button
                     type="button"
@@ -2489,6 +2512,69 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           }}
           onClose={() => setGraphicsModalOpen(false)}
         />
+      )}
+
+      {/* MORKAI'S 30CM LIVING KAIJU COMPANION INTERACTION SHEET */}
+      {kaijuMenuOpen && activeZoneId === 'dormitorio_alfa' && (
+        <div className="pointer-events-auto fixed inset-x-0 bottom-16 z-40 mx-auto w-[92vw] max-w-md px-3">
+          <div className="rounded-2xl border border-purple-400/45 bg-[#0c0a18]/95 p-4 text-slate-100 shadow-2xl backdrop-blur-md">
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div>
+                <div className="font-display text-sm font-bold text-purple-200">
+                  Mini Kaiju Elétrico de Morkai (30 cm)
+                </div>
+                <div className="text-xs text-slate-400">
+                  Estado atual: {snapshot.kaijuStateLabel || 'Explorando o Quarto 103'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKaijuMenuOpen(false)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ['pet', 'Fazer carinho', 'Faíscas suaves de alegria'],
+                  snapshot.isCarryingKaiju
+                    ? ['putdown', 'Colocar no chão', 'Devolver ao Quarto 103']
+                    : ['pickup', 'Pegar no colo', 'Carregar nos braços'],
+                  ['play', 'Brincar', 'Pulos e bola energética'],
+                  ['feed', 'Alimentar', 'Ração elétrica na tigela'],
+                  ['observe', 'Observar', 'Acompanhar comportamento'],
+                ] as [KaijuInteractionAction, string, string][]
+              ).map(([actionKey, title, desc]) => (
+                <button
+                  key={actionKey}
+                  type="button"
+                  onClick={() => {
+                    soundSynth.playClick();
+                    const msg = engineRef.current?.interactWithKaiju(actionKey);
+                    if (msg) showToast(msg);
+                    if (actionKey === 'pickup' || actionKey === 'putdown') {
+                      setKaijuMenuOpen(false);
+                    }
+                  }}
+                  className="rounded-xl border border-purple-400/25 bg-purple-950/35 px-3 py-2 text-left transition-colors hover:border-purple-300/60 hover:bg-purple-900/45 active:scale-[0.98]"
+                >
+                  <div className="text-xs font-semibold text-white">{title}</div>
+                  <div className="text-[11px] text-purple-200/75">{desc}</div>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setKaijuMenuOpen(false)}
+                className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-left transition-colors hover:bg-white/10"
+              >
+                <div className="text-xs font-semibold text-slate-200">Fechar</div>
+                <div className="text-[11px] text-slate-400">Continuar explorando</div>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* CINEMATIC VISUAL NOVEL DIALOGUE OVERLAY */}

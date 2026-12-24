@@ -17,7 +17,7 @@ const registry: ReadonlyMap<string, CharacterAsset> = new Map([
     studentId: 'vilao_mahoraga',
     forms: {
       human: { path: 'models/characters/malakor/human.glb', ready: false, height: 1.92 },
-      transformed: { path: 'models/characters/malakor/transformed.glb', ready: false },
+      transformed: { path: 'models/characters/malakor/Malakor-Android.glb', ready: true },
     },
   }],
 ]);

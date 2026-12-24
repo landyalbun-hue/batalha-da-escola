@@ -21,12 +21,16 @@ export class FighterVisualAdapter {
  private hidden: Object3D[] = [];
  private requested?: string;
  constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) {}
- update(hp: number, maxHp: number, clip: AnimClip, dt: number) {
+ update(hp: number, maxHp: number, clip: AnimClip, dt: number, airHeight = 0) {
    if (this.studentId === 'vilao_mahoraga' && maxHp > 0 && hp <= maxHp / 2) this.transform.onHealthBarsLost(1);
    const form = this.transform.form;
    if (this.requested !== form) {
      this.requested = form;
      void this.load(form);
+   }
+   if (this.model) {
+     this.model.root.position.y = airHeight;
+     this.legacyBody.forEach(o => { o.visible = false; });
    }
    this.animation?.play(clips[clip] ?? 'Idle');
    this.animation?.update(dt);

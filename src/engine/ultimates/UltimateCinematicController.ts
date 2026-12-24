@@ -1293,7 +1293,7 @@ export class UltimateCinematicController {
         const victim=FighterVisualAdapter.instances.get(d);
         a.updateMatrixWorld(true);d.updateMatrixWorld(true);
         const hand=visual?.boneWorld(/(?:right.*hand|hand.*right|hand[_.]r$)/i);
-        const contact=victim?.boneWorld(s<23?/(?:left.*foot|foot.*left|foot[_.]l$)/i:/(?:^|[:_.])head(?:$|[_.])|^mixamorigHead$/i);
+        const contact=victim?.boneWorld(s<23?/(?:left.*foot|foot.*left|foot[_.]l$)/i:/(?:^|[:_.])head(?:$|[_.])|^mixamorigHead$/i) ?? (s<23?dRig.leftFoot:dRig.head).getWorldPosition(new THREE.Vector3());
         if(hand && contact)d.position.add(hand.sub(contact));
       }
       this.updateMalakorBreath(s,a.position);

@@ -7,20 +7,29 @@ import type { AnimClip } from '../characterMesh';
 
 const clips: Partial<Record<AnimClip, CharacterAction>> = {
  idle:'Idle', walk:'Walk', run:'Run', strafe_l:'Walk', strafe_r:'Walk', retreat:'Walk',
- jump:'Jump', punch:'Punch', heavy:'QuadPunch', grab:'Grab', block:'Block',
+ jump:'Jump', punch:'Punch', kick:'ElbowSlash', dodge:'Jump', stumble:'HitReaction', scratch_head:'Idle', heavy:'QuadPunch', grab:'Grab', block:'Block',
  charge:'PowerUp', cast:'Roar', hit:'HitReaction', knockdown:'Knockdown',
  ko:'Defeat', surrender:'Defeat', victory:'Victory',
 };
 
 /** Experimental visual overlay; original rig remains the gameplay authority. */
 export class FighterVisualAdapter {
+ static readonly instances = new WeakMap<Group, FighterVisualAdapter>();
  private model?: CharacterModel;
  private animation?: AnimationController;
  private transform = new TransformationController();
  private generation = 0;
  private hidden: Object3D[] = [];
  private requested?: string;
- constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) {}
+ constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) { FighterVisualAdapter.instances.set(root, this); }
+ get active() { return Boolean(this.model); }
+ cinematic(action: CharacterAction, dt: number) {
+   if (!this.model) return;
+   this.model.root.position.y = 0;
+   this.legacyBody.forEach(o => { o.visible = false; });
+   this.animation?.play(action);
+   this.animation?.update(dt);
+ }
  update(hp: number, maxHp: number, clip: AnimClip, dt: number, airHeight = 0) {
    if (this.studentId === 'vilao_mahoraga' && maxHp > 0 && hp <= maxHp / 2) this.transform.onHealthBarsLost(1);
    const form = this.transform.form;
@@ -58,5 +67,5 @@ export class FighterVisualAdapter {
    this.hidden.forEach(o => { o.visible = true; });
    this.hidden = [];
  }
- dispose() { this.generation++; this.clearModel(); }
+ dispose() { FighterVisualAdapter.instances.delete(this.root); this.generation++; this.clearModel(); }
 }

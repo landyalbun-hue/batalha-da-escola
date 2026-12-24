@@ -7,9 +7,9 @@ import { animateMistushiRig, MistushiPactForm } from '../mistushiRig';
 import {
   animateEightGatesRig,
   animateInfinityRig,
-  animateMahoragaRig,
   animateMuscleGrowthRig,
 } from '../specialRigs';
+import { animateMalakorDualRig } from '../malakorRig';
 import { animateKaijuRig, buildKaijuRig, KaijuAnimClip, KaijuRig } from '../kaijuMesh';
 import {
   animateVoidTitanSkeleton,
@@ -45,7 +45,7 @@ export function classifyEnemyPower(powerId?: string): PowerAdaptCategory {
 interface SavedTransformState {
   pelvisVis: boolean;
   beastVis: Record<string, boolean>;
-  mahoragaVis: boolean;
+  malakorWasTransformed: boolean;
   mistushiForm?: MistushiPactForm;
   eightGatesVis: boolean;
   infinityVis: boolean;
@@ -118,7 +118,7 @@ export class CinematicTransformationController {
     this.saved = {
       pelvisVis: rig.pelvis.visible,
       beastVis,
-      mahoragaVis: rig.mahoragaRig ? rig.mahoragaRig.root.visible : false,
+      malakorWasTransformed: rig.malakorRig ? rig.malakorRig.transformed.root.visible : false,
       mistushiForm: rig.mistushiRig ? rig.mistushiRig.currentForm : undefined,
       eightGatesVis: rig.eightGatesRig ? rig.eightGatesRig.auraGroup.visible : false,
       infinityVis: rig.infinityRig ? rig.infinityRig.barrierGroup.visible : false,
@@ -304,31 +304,38 @@ export class CinematicTransformationController {
     }
 
     // -----------------------------------------------------------------------
-    // 35. MALAKOR — Progressive General Divino Transformation (9-29s) + Dharma Wheel
+    // 35. MALAKOR — Supremacia Evolutiva (U1: STRICTLY preserves current form — NEVER transforms Human early!)
     // -----------------------------------------------------------------------
-    if (key === 'malakor_dharma' && rig.mahoragaRig) {
-      const transformed = elapsed >= 9.0;
-      rig.pelvis.visible = !transformed;
-      rig.mahoragaRig.root.visible = transformed;
-      if (transformed) {
-        const grow = THREE.MathUtils.clamp((elapsed - 9.0) / 4.5, 0.35, 1.0);
-        rig.mahoragaRig.root.scale.setScalar(grow);
-        const mClip: AnimClip =
-          elapsed < 14 ? 'charge' : elapsed < 19 ? 'idle' : elapsed < 25 ? 'heavy' : 'cast';
-        const wheelAngle = elapsed < 9 ? 0 : elapsed < 25 ? Math.PI * 0.5 : Math.PI * 1.5;
-        animateMahoragaRig(
-          rig.mahoragaRig,
-          mClip,
-          elapsed,
-          elapsed,
-          dt,
-          0,
-          wheelAngle,
-          phaseProgress > 0.1 && phaseProgress < 0.4 ? 1 : 0,
-        );
-        this.currentSubjectScale = 1.45;
-        this.overridesHumanSkeleton = true;
-      }
+    if (key === 'malakor_dharma' && rig.malakorRig) {
+      const keepTransformed = Boolean(this.saved?.malakorWasTransformed);
+      rig.pelvis.visible = false;
+      const mClip: AnimClip =
+        elapsed < 9 ? 'idle' : elapsed < 14 ? 'charge' : elapsed < 19 ? 'cast' : elapsed < 25 ? 'heavy' : 'cast';
+      animateMalakorDualRig(
+        rig.malakorRig,
+        {
+          form: keepTransformed ? 'TRANSFORMADO' : 'HUMANO',
+          hpRatio: keepTransformed ? 0.35 : 0.75,
+          scarStage: elapsed >= 14 ? 5 : elapsed >= 9 ? 4 : 3,
+          generalAdaptation: elapsed >= 14 ? 100 : 75,
+          expression: elapsed < 9 ? 'sorriso_arrogante' : elapsed < 19 ? 'sorriso_sombrio' : 'furia',
+          transformProgress: keepTransformed ? 1 : 0,
+          domainActive: elapsed >= 4 && elapsed < 19,
+          bodyEvolutionActive: elapsed >= 9,
+          predatorActive: elapsed >= 19,
+          regenGlowActive: false,
+          showEnergyBlades: !keepTransformed && elapsed >= 14,
+          boneBladeCharge: keepTransformed && elapsed >= 14 ? 1 : 0,
+          fourArmComboStep: Math.floor(elapsed * 2.4) % 4,
+        },
+        mClip,
+        elapsed,
+        elapsed,
+        dt,
+        0,
+      );
+      this.currentSubjectScale = keepTransformed ? 1.48 : 1.05;
+      this.overridesHumanSkeleton = true;
     }
 
     // -----------------------------------------------------------------------
@@ -606,29 +613,35 @@ export class CinematicTransformationController {
       );
     }
 
-    // U2: MALAKOR (30s) — General Divino manifestation (18-29s) + Dharma Wheel (ZERO permanent immunity granted!)
-    if (key === 'u2_malakor_extinction' && rig.mahoragaRig) {
-      const transformed = elapsed >= 18.0 && elapsed < 29.2;
-      rig.pelvis.visible = !transformed;
-      rig.mahoragaRig.root.visible = transformed;
-      if (transformed) {
-        const grow = THREE.MathUtils.clamp((elapsed - 18.0) / 2.2, 0.45, 1.08);
-        rig.mahoragaRig.root.scale.setScalar(grow);
-        const mClip: AnimClip = elapsed < 21 ? 'charge' : elapsed < 25 ? 'heavy' : 'cast';
-        const wheelAngle = elapsed < 21 ? Math.PI * 0.5 : elapsed < 25 ? Math.PI * 1.25 : Math.PI * 2.25;
-        animateMahoragaRig(
-          rig.mahoragaRig,
-          mClip,
-          elapsed,
-          elapsed,
-          dt,
-          0,
-          wheelAngle,
-          phaseProgress > 0.1 && phaseProgress < 0.45 ? 1 : 0,
-        );
-        this.currentSubjectScale = 1.5;
-        this.overridesHumanSkeleton = true;
-      }
+    // U2: MALAKOR (22s) — Extinção Carmesim in full 3.80m 4-armed Reafirmação Suprema form (ZERO Dharma wheel!)
+    if (key === 'u2_malakor_extinction' && rig.malakorRig) {
+      rig.pelvis.visible = false;
+      const mClip: AnimClip =
+        elapsed < 3 ? 'idle' : elapsed < 6 ? 'charge' : elapsed < 12.5 ? 'heavy' : elapsed < 16.5 ? 'cast' : 'heavy';
+      animateMalakorDualRig(
+        rig.malakorRig,
+        {
+          form: 'TRANSFORMADO',
+          scarStage: 5,
+          generalAdaptation: 100,
+          expression: elapsed < 6 ? 'sorriso_sombrio' : 'furia',
+          transformProgress: 1,
+          domainActive: elapsed >= 12.5 && elapsed < 19.5,
+          bodyEvolutionActive: true,
+          predatorActive: elapsed >= 6 && elapsed < 19.5,
+          regenGlowActive: false,
+          showEnergyBlades: false,
+          boneBladeCharge: elapsed >= 6 ? 1 : 0.45,
+          fourArmComboStep: Math.floor(elapsed * 3.1) % 4,
+        },
+        mClip,
+        elapsed,
+        elapsed,
+        dt,
+        0,
+      );
+      this.currentSubjectScale = 1.58;
+      this.overridesHumanSkeleton = true;
     }
 
     // U2: BRUTUS — Instant hypertrophy (0-3s) -> Colossal titan form (3-21s) -> Restore (21-22s)
@@ -805,9 +818,11 @@ export class CinematicTransformationController {
           rig.beastForms[k].root.visible = Boolean(s.beastVis[k]);
         }
       }
-      if (rig.mahoragaRig) {
-        rig.mahoragaRig.root.visible = s.mahoragaVis;
-        rig.mahoragaRig.root.scale.setScalar(1.0);
+      if (rig.malakorRig) {
+        rig.malakorRig.clearCinematicMode();
+        rig.malakorRig.human.root.visible = !s.malakorWasTransformed;
+        rig.malakorRig.transformed.root.visible = s.malakorWasTransformed;
+        rig.malakorRig.domainMesh.visible = false;
       }
       if (rig.mistushiRig && s.mistushiForm) {
         rig.mistushiRig.currentForm = s.mistushiForm;

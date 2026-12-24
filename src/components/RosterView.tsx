@@ -827,53 +827,41 @@ export const RosterView: React.FC<RosterViewProps> = ({
                   );
                 })()}
 
-                {/* Mahoraga Persistent Dharma Wheel Adaptations */}
+                {/* Malakor — Adaptação Evolutiva & Reafirmação Suprema Panel */}
                 {(selected.powerId === 'mahoraga_adaptacao' || selected.id === 'vilao_mahoraga') && (
-                  <div className="border border-amber-500/50 bg-[#18130d] p-3">
+                  <div className="border border-red-600/60 bg-[#16080f] p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-display text-xs font-bold tracking-wider text-amber-300 uppercase">
-                        Roda do Dharma — Adaptações Ativas
+                      <span className="font-display text-xs font-bold tracking-wider text-red-300 uppercase">
+                        Adaptação Evolutiva · Reafirmação Suprema
                       </span>
-                      <span className="text-[11px] text-rose-300/90">
-                        Perde todas as adaptações se for derrotado
+                      <span className="border border-purple-500/60 bg-purple-950/60 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-purple-200">
+                        1,92m → 3,00m · 4 Braços
                       </span>
                     </div>
-                    {Object.entries(selected.adaptedPowers || {}).filter(([, lvl]) => lvl > 0).length === 0 ? (
-                      <p className="mt-1.5 text-[11px] text-slate-400">
-                        Nenhuma adaptação registrada no momento. Ao enfrentar outros despertos, a Roda gira e acumula resistência permanente (até Nv.4) contra os poderes deles até ser derrotado.
-                      </p>
-                    ) : (
-                      <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                        {Object.entries(selected.adaptedPowers || {})
-                          .filter(([, lvl]) => lvl > 0)
-                          .sort((a, b) => b[1] - a[1])
-                          .map(([pid, lvl]) => {
-                            const adaptedPw = getPowerById(pid);
-                            const pct = Math.min(100, (lvl / 4) * 100);
-                            return (
-                              <div
-                                key={pid}
-                                className="border border-amber-500/30 bg-[#120e09] px-2.5 py-1.5 text-[11px]"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="truncate font-semibold text-amber-100">
-                                    {adaptedPw.name}
-                                  </span>
-                                  <span className="shrink-0 font-mono-num font-bold text-amber-400">
-                                    Nv.{lvl}/4
-                                  </span>
-                                </div>
-                                <div className="mt-1 h-1.5 w-full bg-slate-800">
-                                  <div
-                                    className="h-full bg-amber-400"
-                                    style={{ width: `${pct}%` }}
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })}
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+                      Malakor sempre inicia toda batalha em <strong className="text-white">Forma Humana (1,92 m)</strong> com 0% de adaptação, analisando 14 tipos de dano de forma independente (máx. 60% resistência humana · 90% transformado). Suas cicatrizes evoluem progressivamente conforme perde vida.
+                    </p>
+                    <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      <div className="border border-purple-700/50 bg-[#0f0714] px-2.5 py-1.5 text-[10.5px]">
+                        <div className="font-display font-bold text-purple-200 uppercase">
+                          Forma Humana (6 Habilidades)
+                        </div>
+                        <p className="mt-1 text-slate-300">
+                          Punho Evolutivo · Lâminas de Energia · Absorção e Conversão · Evolução Corporal · Contra-Ataque Adaptativo · Domínio Adaptativo.
+                        </p>
                       </div>
-                    )}
+                      <div className="border border-red-700/60 bg-[#1b070c] px-2.5 py-1.5 text-[10.5px]">
+                        <div className="font-display font-bold text-red-200 uppercase">
+                          Reafirmação Suprema (6 Habilidades)
+                        </div>
+                        <p className="mt-1 text-slate-300">
+                          Massacre dos Quatro Punhos · Execução Óssea · Absorção Suprema · Regeneração Extrema · Predador Adaptativo · Cataclismo Carmesim.
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-2 border-t border-red-900/60 pt-1.5 text-[10.5px] text-rose-300/90">
+                      Regra estrita: a transformação Reafirmação Suprema (cutscene de 15s) só desperta automaticamente quando a 1ª barra de vida é completamente destruída, desbloqueando o 2º Superataque <strong className="text-red-200">Extinção dos Despertos</strong> (30s).
+                    </p>
                   </div>
                 )}
 

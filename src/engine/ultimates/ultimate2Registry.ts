@@ -29,7 +29,7 @@ export function getUltimate2Duration(studentId: string): number {
   ) {
     return ULTIMATE_2_PRIMORDIAL_DURATION;
   }
-  if (studentId === 'luke' || studentId === 'vilao_mahoraga') {
+  if (studentId === 'luke') {
     return ULTIMATE_2_SPECIAL_DURATION;
   }
   return ULTIMATE_2_DEFAULT_DURATION;
@@ -401,36 +401,37 @@ export const ULTIMATE_2_CATALOG: Record<string, UltimateDefinition> = {
     }),
   },
 
-  // 07 — VICTOR ALMEIDA (22s · 35%)
+  // 07 — VICTOR ALMEIDA (22s · 35% · GOD SPEED — A ÚLTIMA CORRIDA)
   victor_almeida: {
     studentId: 'victor_almeida',
     characterName: 'Victor Almeida',
-    title: 'Ruptura da Barreira Mach',
+    title: 'God Speed — A Última Corrida',
     description:
-      'Victor acelera além da barreira do som criando anéis sônicos em toda a arena, cerca o oponente com rastros elétricos e finaliza com uma investida relâmpago em linha reta.',
+      'Victor assume posição profissional nos blocos de largada, ativa o God Speed Máximo e dá uma volta completa de 40.075 km ao redor da Terra até 20 milhões de km/h para converter toda a energia cinética em um único soco supremo.',
     unlockLevel: 1,
     durationSec: 22,
-    primaryColor: '#facc15',
-    secondaryColor: '#38bdf8',
-    accentColor: '#ffffff',
-    skyHex: '#0a1020',
-    dialogue: 'Quando você piscar, a luta já acabou!',
-    dialogueStart: 14.0,
-    dialogueEnd: 17.8,
-    impactTime: 18.7,
-    visualKey: 'victor_sonic',
-    phases: build22sPhases({
-      p1Atk: 'shout_charge',
-      p1Sfx: 'whoosh',
-      p2Cam: 'rush_action',
-      p2Atk: 'rush_combo',
-      p3Cam: 'orbit_defender',
-      p3Atk: 'spin_dance',
-      p3Def: 'barrage_hit',
-      p4Cam: 'launch_track',
-      p4Atk: 'slingshot_pull',
-      p5Atk: 'rush_combo',
-    }),
+    primaryColor: '#38bdf8',
+    secondaryColor: '#0c4a6e',
+    accentColor: '#f0f9ff',
+    skyHex: '#071224',
+    dialogue: 'Uma última corrida.',
+    dialogueStart: 2.7,
+    dialogueEnd: 4.0,
+    dialogues: [
+      { start: 2.7, end: 4.0, speaker: 'Victor Almeida', text: 'Uma última corrida.' },
+      { start: 19.65, end: 21.75, speaker: 'Victor Almeida', text: 'Essa... foi por pouco.' },
+    ],
+    impactTime: 17.52,
+    visualKey: 'u2_victor_ultima_corrida',
+    phases: [
+      { start: 0, end: 4, camera: 'face_closeup', attackerPose: 'calm_focus', defenderPose: 'alert', fov: 28, fxStage: 0, showDialogue: true, sfx: 'start' },
+      { start: 4, end: 6, camera: 'low_hero', attackerPose: 'shout_charge', defenderPose: 'frozen_still', fov: 42, shake: 0.22, fxStage: 1, sfx: 'whoosh' },
+      { start: 6, end: 9, camera: 'rush_action', attackerPose: 'rush_combo', defenderPose: 'frozen_still', fov: 56, fxStage: 2, sfx: 'rush' },
+      { start: 9, end: 13, camera: 'launch_track', attackerPose: 'rush_combo', defenderPose: 'frozen_still', fov: 60, fxStage: 3, sfx: 'whoosh' },
+      { start: 13, end: 16, camera: 'planet_space', attackerPose: 'rush_combo', defenderPose: 'frozen_still', fov: 46, fxStage: 4, sfx: 'charge' },
+      { start: 16, end: 19, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 58, slowMo: 0.25, shake: 0.96, fxStage: 5, triggerImpact: true, sfx: 'impact' },
+      { start: 19, end: 22, camera: 'landing_pose', attackerPose: 'calm_land', defenderPose: 'crater_down', fov: 34, fxStage: 6, showDialogue: true },
+    ],
   },
 
   // 08 — SOFIA NAKAMURA (22s · 35% · purely visual regen)
@@ -1424,36 +1425,32 @@ export const ULTIMATE_2_CATALOG: Record<string, UltimateDefinition> = {
     }),
   },
 
-  // 35 — MALAKOR (SPECIAL 30 SECONDS · MAIN VILLAIN · 35%)
+  // 35 — MALAKOR (30 SECONDS · EXTINÇÃO DOS DESPERTOS · ONLY IN TRANSFORMED FORM · 35%)
   vilao_mahoraga: {
     studentId: 'vilao_mahoraga',
     characterName: 'Malakor',
     title: 'Extinção dos Despertos',
     description:
-      'A roda de adaptação de Malakor gira sob aura negra e vermelha enquanto ele atravessa os ataques inimigos, destroça o cenário em fúria apocalíptica e desfere um golpe colossal de energia adaptativa.',
+      'Em sua forma monstruosa de 3 metros e quatro braços, Malakor avança como um predador brutal, agarra o oponente pelo tornozelo para esmagá-lo cinco vezes contra o solo devastado, ergue-o pela cabeça e o arremessa violentamente à distância.',
     unlockLevel: 1,
     durationSec: 30,
     primaryColor: '#dc2626',
-    secondaryColor: '#111116',
-    accentColor: '#fbbf24',
-    skyHex: '#180305',
-    dialogue: 'Toda resistência é inútil diante da evolução.',
-    dialogueStart: 18.2,
-    dialogueEnd: 24.2,
-    impactTime: 27.1,
+    secondaryColor: '#7e22ce',
+    accentColor: '#f87171',
+    skyHex: '#09030c',
+    dialogue: '',
+    dialogueStart: 999,
+    dialogueEnd: 999,
+    impactTime: 26.8,
     visualKey: 'u2_malakor_extinction',
     phases: [
-      { start: 0, end: 3, camera: 'face_closeup', attackerPose: 'calm_focus', defenderPose: 'alert', fov: 35, fxStage: 0, sfx: 'start' },
-      { start: 3, end: 6, camera: 'orbit_attacker', attackerPose: 'calm_focus', defenderPose: 'alert', fov: 42, shake: 0.16, fxStage: 1, sfx: 'timestop' },
-      { start: 6, end: 9, camera: 'low_hero', attackerPose: 'shout_charge', defenderPose: 'alert', fov: 48, shake: 0.3, fxStage: 2, sfx: 'roar' },
-      { start: 9, end: 12, camera: 'defender_pov', attackerPose: 'crossed_arms', defenderPose: 'rush_blocked', fov: 46, shake: 0.22, fxStage: 2, sfx: 'whoosh' },
-      { start: 12, end: 15, camera: 'launch_track', attackerPose: 'uppercut_launch', defenderPose: 'blasted_impact', fov: 54, shake: 0.42, fxStage: 3, sfx: 'rush' },
-      { start: 15, end: 18, camera: 'rush_action', attackerPose: 'rush_combo', defenderPose: 'barrage_hit', fov: 56, shake: 0.48, fxStage: 3, sfx: 'rush' },
-      { start: 18, end: 21, camera: 'orbit_attacker', attackerPose: 'shout_charge', defenderPose: 'trapped_ground', fov: 48, slowMo: 0.65, shake: 0.35, fxStage: 4, showDialogue: true, sfx: 'timestop' },
-      { start: 21, end: 24, camera: 'low_hero', attackerPose: 'hand_extend', defenderPose: 'trapped_ground', fov: 52, slowMo: 0.55, shake: 0.52, fxStage: 5, showDialogue: true, sfx: 'charge' },
-      { start: 24, end: 27, camera: 'launch_track', attackerPose: 'ground_slam', defenderPose: 'blasted_impact', fov: 60, shake: 0.8, fxStage: 5, sfx: 'roar' },
-      { start: 27, end: 29, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'crater_down', fov: 62, slowMo: 0.42, shake: 1.0, fxStage: 6, triggerImpact: true, sfx: 'impact' },
-      { start: 29, end: 30, camera: 'landing_pose', attackerPose: 'crossed_arms', defenderPose: 'crater_down', fov: 46, fxStage: 6 },
+      { start: 0, end: 5, camera: 'face_closeup', attackerPose: 'calm_focus', defenderPose: 'alert', fov: 38, fxStage: 0, sfx: 'start' },
+      { start: 5, end: 9, camera: 'face_closeup', attackerPose: 'shout_charge', defenderPose: 'alert', fov: 36, fxStage: 1, sfx: 'roar' },
+      { start: 9, end: 13, camera: 'rush_action', attackerPose: 'rush_combo', defenderPose: 'alert', fov: 54, shake: 0.35, fxStage: 2, sfx: 'rush' },
+      { start: 13, end: 23, camera: 'low_hero', attackerPose: 'ground_slam', defenderPose: 'barrage_hit', fov: 56, shake: 0.72, fxStage: 3, sfx: 'impact' },
+      { start: 23, end: 25, camera: 'face_closeup', attackerPose: 'hand_extend', defenderPose: 'lifted_air', fov: 40, fxStage: 4, sfx: 'charge' },
+      { start: 25, end: 28, camera: 'impact_detonation', attackerPose: 'ground_slam', defenderPose: 'crater_down', fov: 62, shake: 0.95, fxStage: 5, triggerImpact: true, sfx: 'impact' },
+      { start: 28, end: 30, camera: 'landing_pose', attackerPose: 'calm_focus', defenderPose: 'crater_down', fov: 46, fxStage: 6 },
     ],
   },
 

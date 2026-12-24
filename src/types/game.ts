@@ -1,3 +1,5 @@
+import type { MalakorHudData } from '../engine/malakorSystem';
+
 export type Rarity =
   | 'Comum'
   | 'Incomum'
@@ -340,6 +342,7 @@ export interface FighterHudSnapshot {
   ultimate2Active?: boolean;
   ultimate2Title?: string;
   ultimate2Duration?: number;
+  malakor?: MalakorHudData;
 }
 
 export interface BattleHudSnapshot {
@@ -360,7 +363,9 @@ export interface BattleHudSnapshot {
     title: string;
     subtitle: string;
     progress: number;
-    theme?: 'purple' | 'fire' | 'cyan';
+    theme?: 'purple' | 'fire' | 'cyan' | 'crimson';
+    dialogue?: string | null;
+    bannerText?: string | null;
   } | null;
   ultimateCutscene?: {
     active: boolean;
@@ -401,6 +406,24 @@ export interface BattleHudSnapshot {
     elementalRadialTintAlpha?: number;
     elementalRadialTintColor?: string;
     elementalChromaticGhostAlpha?: number;
+    victorGodSpeed?: {
+      godSpeedTintAlpha: number;
+      directionalBlurAlpha: number;
+      pressureWaveAlpha: number;
+      rainLensAlpha: number;
+      raceTelemetry: {
+        visible: boolean;
+        opacity: number;
+        currentSpeedKmh: number;
+        distanceKm: number;
+        planetaryProgressPct: number;
+        maxSpeedKmh: number;
+        raceElapsedSec: number;
+        lapCompleteBanner: boolean;
+        frozenAtImpact: boolean;
+        biomeLabel: string;
+      } | null;
+    } | null;
   } | null;
   floatingDamages: FloatingDamageEvent[];
   recentLog: CombatLogEntry[];

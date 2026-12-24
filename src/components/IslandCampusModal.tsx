@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowUp,
   BookOpen,
+  Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -48,7 +49,17 @@ import {
   CampusViewMode,
   MaxFpsOption,
   NearbyInteraction,
+  RuntimePreviewSpawn,
+  WorldCameraMode,
+  WorldInteractableObject,
 } from '../engine/campusExplorerEngine';
+import {
+  NexusGraphicsSettings,
+  getPresetSettings,
+  loadNexusGraphicsSettings,
+} from '../engine/world/nexusGraphicsConfig';
+import type { WorldAssetCategory } from '../engine/world/worldAssetLibrary';
+import { WORLD_CAMERA_META } from '../engine/world/worldCameraSystem';
 import { soundSynth } from '../engine/soundSynth';
 import { CUSTOM_HERO_ID } from '../data/customCharacterSystem';
 import {
@@ -100,6 +111,7 @@ import {
   FullCampusMapModal,
   LibraryBooksModal,
 } from './story/CampusMapAndHud';
+import { NexusGraphicsModal } from './story/NexusGraphicsModal';
 import type { PrimordialStoryEvent } from '../engine/primordialDemonsData';
 
 interface IslandCampusModalProps {
@@ -177,10 +189,20 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     () => (rpgState.currentNexusZoneId as NexusZoneId) || 'patio_central',
   );
   const [weather, setWeather] = useState<WeatherCondition>(() => rpgState.weather || 'limpo');
-  const [graphicsPreset, setGraphicsPreset] = useState<CampusGraphicsPreset>(
-    () => rpgState.graphicsPreset || 'alto',
+  const [graphicsSettings, setGraphicsSettings] = useState<NexusGraphicsSettings>(() =>
+    loadNexusGraphicsSettings(rpgState.graphicsPreset || 'alto'),
   );
-  const [maxFps, setMaxFps] = useState<MaxFpsOption>(() => rpgState.maxFps || 60);
+  const [graphicsPreset, setGraphicsPreset] = useState<CampusGraphicsPreset>(
+    () => loadNexusGraphicsSettings(rpgState.graphicsPreset || 'alto').preset,
+  );
+  const [maxFps, setMaxFps] = useState<MaxFpsOption>(
+    () => loadNexusGraphicsSettings(rpgState.graphicsPreset || 'alto').maxFps,
+  );
+  const [cameraMode, setCameraMode] = useState<WorldCameraMode>(
+    () => (rpgState.cameraMode as WorldCameraMode) || 'isometrica',
+  );
+  const [graphicsModalOpen, setGraphicsModalOpen] = useState<boolean>(false);
+  const [previewSpawns, setPreviewSpawns] = useState<RuntimePreviewSpawn[]>([]);
   const [sprintLocked, setSprintLocked] = useState<boolean>(false);
   const [ambientEnabled, setAmbientEnabled] = useState<boolean>(true);
   const [guidedZoneId, setGuidedZoneId] = useState<NexusZoneId | null>(null);
@@ -200,12 +222,16 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
 
   const [snapshot, setSnapshot] = useState<CampusFrameSnapshot>({
     viewMode: 'explore',
+    cameraMode: 'isometrica',
     zoneId: 'patio_central',
     floorLabel: 'Pátio Central (120×120m)',
     playerX: 0,
     playerY: 0,
     playerZ: 28,
     playerYaw: Math.PI,
+    playerAnimState: 'IdleRelaxed',
+    isPlayerInteracting: false,
+    currentFps: 60,
     bounds: { minX: -56, maxX: 56, minZ: -56, maxZ: 56 },
     islandPins: [],
     entityTags: [],
@@ -238,13 +264,19 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   // Keyboard shortcut 'M' to toggle Full 20-Location General Map in 3D exploration
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'm' && surfaceMode === '3d' && !activeVnScene && !libraryModalCategory) {
+      if (
+        e.key.toLowerCase() === 'm' &&
+        surfaceMode === '3d' &&
+        !activeVnScene &&
+        !libraryModalCategory &&
+        !graphicsModalOpen
+      ) {
         setFullMapOpen((v) => !v);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [surfaceMode, activeVnScene, libraryModalCategory]);
+  }, [surfaceMode, activeVnScene, libraryModalCategory, graphicsModalOpen]);
 
   // Auto-save Story Mode RPG state whenever it changes
   useEffect(() => {
@@ -665,6 +697,10 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       setActiveZoneId(zone);
       setSelectedZoneId(zone);
       setViewMode('explore');
+      if (cameraMode === 'vista_aerea') {
+        setCameraMode('isometrica');
+        engineRef.current?.setCameraMode('isometrica');
+      }
       setSurfaceMode('3d');
       setMapDrawerOpen(false);
       setFullMapOpen(false);
@@ -682,7 +718,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       showToast(customToast || `Entrou em ${meta.name}!`);
       soundSynth.playClick();
     },
-    [guidedZoneId, showToast, undergroundUnlocked],
+    [cameraMode, guidedZoneId, showToast, undergroundUnlocked],
   );
 
   const handleEnter3DAtSpot = useCallback(
@@ -1114,6 +1150,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   const openIslandMap3D = useCallback(() => {
     setSurfaceMode('3d');
     setViewMode('island_map');
+    setCameraMode('vista_aerea');
+    engineRef.current?.setCameraMode('vista_aerea');
     setMapDrawerOpen(false);
     setFullMapOpen(false);
     setStickVisual(null);
@@ -1122,10 +1160,102 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     soundSynth.playClick();
   }, []);
 
+  const handleChangeCameraMode = useCallback(
+    (mode: WorldCameraMode) => {
+      setCameraMode(mode);
+      setRpgState((prev) => (prev.cameraMode === mode ? prev : { ...prev, cameraMode: mode }));
+      if (mode === 'vista_aerea') {
+        setViewMode('island_map');
+      } else if (viewMode === 'island_map') {
+        setViewMode('explore');
+      }
+      engineRef.current?.setCameraMode(mode);
+      showToast(`Câmera: ${WORLD_CAMERA_META[mode].label}`);
+      soundSynth.playClick();
+    },
+    [showToast, viewMode],
+  );
+
+  const handleApplyGraphicsSettings = useCallback((next: NexusGraphicsSettings) => {
+    setGraphicsSettings(next);
+    setGraphicsPreset(next.preset);
+    setMaxFps(next.maxFps);
+    engineRef.current?.setGraphicsSettings(next);
+    setRpgState((prev) =>
+      prev.graphicsPreset === next.preset && prev.maxFps === next.maxFps
+        ? prev
+        : { ...prev, graphicsPreset: next.preset, maxFps: next.maxFps },
+    );
+  }, []);
+
+  const handleObjectConsequence = useCallback(
+    (obj: WorldInteractableObject) => {
+      const c = obj.consequences;
+      if (c.type === 'sleep_restore') {
+        handleSleepNextDay();
+        return;
+      }
+      if (c.type === 'door_travel' && c.targetZoneId) {
+        enterExploreZone(c.targetZoneId);
+        return;
+      }
+      if (c.energyDelta || c.creditsDelta || c.type === 'study_xp' || c.type === 'research_computer' || c.type === 'sport_train') {
+        setRpgState((prev) => {
+          const next: StoryRpgSaveState = {
+            ...prev,
+            energy: Math.max(0, Math.min(prev.maxEnergy, prev.energy + (c.energyDelta || 0))),
+            credits: Math.max(0, prev.credits + (c.creditsDelta || 0)),
+            powerMastery:
+              c.type === 'sport_train' ? Math.min(100, prev.powerMastery + 3) : prev.powerMastery,
+            knowledge: { ...prev.knowledge },
+          };
+          if (c.type === 'study_xp') {
+            next.knowledge.geral = Math.min(100, next.knowledge.geral + 3);
+          } else if (c.type === 'research_computer') {
+            next.knowledge.cientifico = Math.min(100, next.knowledge.cientifico + 4);
+          } else if (c.type === 'sport_train') {
+            next.knowledge.combate = Math.min(100, next.knowledge.combate + 3);
+          }
+          return next;
+        });
+      }
+      if (c.xpGain && c.xpGain > 0) {
+        onRewardPedro(c.xpGain, Math.round(c.xpGain * 0.5), c.focusStat || 'inteligencia');
+      }
+      if (
+        c.type === 'study_xp' ||
+        c.type === 'research_computer' ||
+        c.type === 'sport_train'
+      ) {
+        pushTimeForward(20);
+      } else if (c.type === 'bench_rest' || c.type === 'fridge_snack' || c.type === 'vending_buy') {
+        pushTimeForward(10);
+      }
+      showToast(c.message);
+    },
+    [enterExploreZone, handleSleepNextDay, onRewardPedro, pushTimeForward, showToast],
+  );
+
+  const handleObjectConsequenceRef = useRef(handleObjectConsequence);
+  handleObjectConsequenceRef.current = handleObjectConsequence;
+
   const executeInteraction = useCallback(
     (interaction: NearbyInteraction | null) => {
       if (!interaction) return;
       soundSynth.playClick();
+      if (interaction.kind === 'object' && interaction.interactable) {
+        const cond = interaction.interactable.conditions;
+        if (cond?.minEnergy && rpgState.energy < cond.minEnergy) {
+          showToast(`Energia baixa (${cond.minEnergy}% necessária). Descanse ou faça um lanche!`);
+          return;
+        }
+        if (cond?.minCredits && rpgState.credits < cond.minCredits) {
+          showToast(`Créditos insuficientes (${cond.minCredits} Cr necessários).`);
+          return;
+        }
+        engineRef.current?.triggerObjectInteraction(interaction.interactable);
+        return;
+      }
       engineRef.current?.triggerInteractAnimation();
       if (interaction.kind === 'npc' && interaction.studentId) {
         startConversationWithNpc(interaction.studentId);
@@ -1259,6 +1389,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       protagonistPower.name,
       protagonistShortName,
       pushTimeForward,
+      rpgState.credits,
       rpgState.energy,
       showToast,
       startConversationWithNpc,
@@ -1275,15 +1406,24 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
     const engine = new CampusExplorerEngine(
       canvasMountRef.current,
       activeProtagonist,
-      (snap) => setSnapshot(snap),
+      (snap) => {
+        setSnapshot(snap);
+        setCameraMode((prev) => (prev === snap.cameraMode ? prev : snap.cameraMode));
+      },
       () => executeInteractionRef.current(nearestRef.current),
       (zoneId) => handleDirectEnterRef.current(zoneId),
     );
     engine.setLandscapeForced(isLandscapeForced);
     engine.setWeather(weather);
-    engine.setGraphicsPreset(graphicsPreset);
-    engine.setMaxFps(maxFps);
+    engine.setGraphicsSettings(graphicsSettings);
     engine.setAmbientAudioEnabled(ambientEnabled);
+    engine.setObjectConsequenceHandler((obj) => handleObjectConsequenceRef.current(obj));
+    engine.setAutoGraphicsPresetHandler((next) => {
+      setGraphicsSettings(next);
+      setGraphicsPreset(next.preset);
+      setMaxFps(next.maxFps);
+      showToast(`Auto-ajuste ativo: Gráficos ${GRAPHICS_PRESET_CONFIG[next.preset].label}`);
+    });
     if (rpgState.savedExplorationPos) {
       engine.queueRestorePosition({
         zoneId: rpgState.savedExplorationPos.zoneId as NexusZoneId,
@@ -1294,6 +1434,9 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
       });
     }
     engine.setViewAndZone(viewMode, activeZoneId);
+    if (cameraMode !== 'vista_aerea' && viewMode === 'explore') {
+      engine.setCameraMode(cameraMode);
+    }
     engineRef.current = engine;
     return () => {
       engine.dispose();
@@ -1316,16 +1459,6 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   }, [weather]);
 
   useEffect(() => {
-    engineRef.current?.setGraphicsPreset(graphicsPreset);
-    setRpgState((prev) => (prev.graphicsPreset === graphicsPreset ? prev : { ...prev, graphicsPreset }));
-  }, [graphicsPreset]);
-
-  useEffect(() => {
-    engineRef.current?.setMaxFps(maxFps);
-    setRpgState((prev) => (prev.maxFps === maxFps ? prev : { ...prev, maxFps }));
-  }, [maxFps]);
-
-  useEffect(() => {
     engineRef.current?.setAmbientAudioEnabled(ambientEnabled);
   }, [ambientEnabled]);
 
@@ -1340,13 +1473,19 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
   }, [totalMinutes, currentSlot, placements]);
 
   useEffect(() => {
-    const frozen = Boolean(activeVnScene || surfaceMode === 'hub' || fullMapOpen || libraryModalCategory);
+    const frozen = Boolean(
+      activeVnScene ||
+        surfaceMode === 'hub' ||
+        fullMapOpen ||
+        libraryModalCategory ||
+        graphicsModalOpen,
+    );
     engineRef.current?.setDialogueFreeze(frozen);
     if (frozen) {
       dragStickRef.current = null;
       setStickVisual(null);
     }
-  }, [activeVnScene, surfaceMode, fullMapOpen, libraryModalCategory]);
+  }, [activeVnScene, surfaceMode, fullMapOpen, libraryModalCategory, graphicsModalOpen]);
 
   const getLocalPointerPos = useCallback(
     (clientX: number, clientY: number) => {
@@ -1766,6 +1905,26 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 )}
               </button>
 
+              {viewMode === 'explore' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = engineRef.current?.cycleExploreCameraMode();
+                    if (next) {
+                      setCameraMode(next);
+                      setRpgState((prev) => ({ ...prev, cameraMode: next }));
+                      showToast(`Câmera: ${WORLD_CAMERA_META[next].label}`);
+                      soundSynth.playClick();
+                    }
+                  }}
+                  title="Alternar perspectiva de câmera (Atalho C)"
+                  className="flex h-9 items-center gap-1.5 rounded-xl border border-white/14 bg-[#0a0f1c]/86 px-2.5 text-xs font-medium text-slate-200 shadow-lg transition-colors hover:border-[#e5b85c]/60 hover:text-white whitespace-nowrap"
+                >
+                  <Camera className="h-3.5 w-3.5 text-[#e5b85c]" />
+                  <span className="hidden md:inline">{WORLD_CAMERA_META[cameraMode].shortLabel}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setClockRunning((r) => !r)}
@@ -1793,6 +1952,7 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                 weather={weather}
                 graphicsPreset={graphicsPreset}
                 maxFps={maxFps}
+                cameraMode={cameraMode}
                 ambientEnabled={ambientEnabled}
                 protagonistId={activeProtagonist.id}
                 customHeroOption={customHero ? { id: customHero.id, name: customHero.name } : null}
@@ -1801,6 +1961,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   const chosen = id === 'vx' ? 'VX' : id === 'pedro_azevedo' ? 'Pedro L' : customHero?.name || 'Herói';
                   showToast(`Protagonista alterado para ${chosen}`);
                 }}
+                onChangeCameraMode={handleChangeCameraMode}
+                onOpenAdvancedGraphics={() => setGraphicsModalOpen(true)}
                 onResetCamera={() => engineRef.current?.resetCameraBehindPlayer()}
                 onToggleOpen={() => setSettingsOpen((v) => !v)}
                 onChangeWeather={(w) => {
@@ -1808,11 +1970,13 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                   showToast(`Clima: ${w}`);
                 }}
                 onChangeGraphics={(p) => {
-                  setGraphicsPreset(p);
-                  showToast(`Gráficos: ${GRAPHICS_PRESET_CONFIG[p].label}`);
+                  const next = getPresetSettings(p);
+                  next.autoAdjust = graphicsSettings.autoAdjust;
+                  handleApplyGraphicsSettings(next);
+                  showToast(`Gráficos 2.0: ${GRAPHICS_PRESET_CONFIG[p].label}`);
                 }}
                 onChangeMaxFps={(fps) => {
-                  setMaxFps(fps);
+                  handleApplyGraphicsSettings({ ...graphicsSettings, maxFps: fps });
                   showToast(`Limite: ${fps} FPS`);
                 }}
                 onToggleAmbient={() => setAmbientEnabled((v) => !v)}
@@ -1913,6 +2077,8 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
                     className={`pointer-events-auto absolute rounded-lg border px-2.5 py-0.5 text-[11px] font-medium shadow-md transition-colors whitespace-nowrap ${
                       tag.isNearest
                         ? 'border-[#f5d38c] bg-[#e5b85c] text-slate-950 font-semibold'
+                        : tag.kind === 'object'
+                        ? 'border-emerald-400/35 bg-[#0b101d]/84 text-emerald-200 hover:border-emerald-300'
                         : tag.kind === 'hotspot'
                         ? 'border-white/20 bg-[#0b101d]/84 text-[#f5d38c] hover:border-[#e5b85c]'
                         : 'border-white/14 bg-[#0b101d]/78 text-slate-100 hover:border-white/35'
@@ -2020,7 +2186,20 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
           {viewMode === 'explore' && (
             <>
               <div className="pointer-events-none absolute right-4 bottom-12 z-20 flex flex-col items-end gap-2.5 sm:right-5 sm:bottom-10">
-                {snapshot.nearest && (
+                {snapshot.isPlayerInteracting && (
+                  <button
+                    type="button"
+                    onClick={() => engineRef.current?.standUpFromInteraction()}
+                    className="pointer-events-auto flex items-center gap-2 rounded-xl border border-emerald-400/55 bg-[#0a1618]/92 px-3.5 py-2 text-xs font-semibold text-emerald-200 shadow-xl transition-transform hover:scale-[1.02]"
+                  >
+                    <span>Levantar / Sair</span>
+                    <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 font-mono-num text-[10px]">
+                      Espaço
+                    </span>
+                  </button>
+                )}
+
+                {snapshot.nearest && !snapshot.isPlayerInteracting && (
                   <button
                     type="button"
                     onClick={() => executeInteraction(snapshot.nearest)}
@@ -2284,6 +2463,31 @@ export const IslandCampusModal: React.FC<IslandCampusModalProps> = ({
             setLibraryModalCategory(null);
           }}
           onClose={() => setLibraryModalCategory(null)}
+        />
+      )}
+
+      {/* NEXUS GRAPHICS 2.0 & LOCAL 3D ASSET LIBRARY MODAL */}
+      {graphicsModalOpen && (
+        <NexusGraphicsModal
+          settings={graphicsSettings}
+          currentFps={snapshot.currentFps}
+          previewSpawns={previewSpawns}
+          onChangeSettings={handleApplyGraphicsSettings}
+          onImportLocalModel={async (file: File, category: WorldAssetCategory) => {
+            if (!engineRef.current) return;
+            const spawned = await engineRef.current.importLocalPreviewAsset(file, category);
+            setPreviewSpawns(engineRef.current.getPreviewSpawns());
+            showToast(`Modelo "${spawned.entry.name}" posicionado no cenário!`);
+          }}
+          onRemovePreviewSpawn={(spawnId) => {
+            engineRef.current?.removePreviewSpawn(spawnId);
+            setPreviewSpawns(engineRef.current?.getPreviewSpawns() || []);
+          }}
+          onClearPreviewSpawns={() => {
+            engineRef.current?.clearPreviewSpawns();
+            setPreviewSpawns([]);
+          }}
+          onClose={() => setGraphicsModalOpen(false)}
         />
       )}
 

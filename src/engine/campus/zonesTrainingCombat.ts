@@ -2,20 +2,30 @@ import * as THREE from 'three';
 import {
   BuiltCampusZone,
   ZoneBuilderCtx,
+  addBoxCollider,
   addPortalArch,
-  buildAnimeTree,
   buildBench,
+  buildBoulderRock,
   buildCampusLamp,
+  buildChairWithCollider,
   buildClassicalColumn,
+  buildInvisibleMapBoundaryWalls,
+  buildMountainPeak,
   buildStaircaseRamp,
   createZoneCtx,
   disposeGroupHierarchy,
+  makeBarkTex,
   makeGrassTex,
+  makeMarbleTileTex,
+  makeRockMountainTex,
   makeSignTex,
+  makeStoneBumpTex,
   makeStonePlazaTex,
   makeTechFloorTex,
+  makeWallPlasterTex,
   makeWaterCausticsTex,
   makeWoodFloorTex,
+  placeAnimeTreeWithCollider,
 } from './campusTexturesAndProps';
 import type { StudentAttributes } from '../../types/game';
 
@@ -134,7 +144,7 @@ export function buildCentroTreinamentoZone(): BuiltCampusZone {
     rim.position.set(sx, 0.3, sz);
     ctx.group.add(pad, rim);
 
-    // Sector-specific 3D centerpiece prop!
+    // Sector-specific 3D centerpiece prop (with solid collider!)
     if (idx === 0 || idx === 7) {
       // Heavy titanium impact monolith
       const mono = new THREE.Mesh(
@@ -142,7 +152,9 @@ export function buildCentroTreinamentoZone(): BuiltCampusZone {
         new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.78, roughness: 0.3 }),
       );
       mono.position.set(sx, 2.2, sz);
+      mono.castShadow = true;
       ctx.group.add(mono);
+      addBoxCollider(ctx, sx, sz, 1.15, 1.15);
     } else if (idx === 2) {
       for (let k = 0; k < 3; k++) {
         const orb = new THREE.Mesh(
@@ -153,6 +165,7 @@ export function buildCentroTreinamentoZone(): BuiltCampusZone {
         ctx.group.add(orb);
         floatingMentalOrbs.push(orb);
       }
+      addBoxCollider(ctx, sx, sz, 1.2, 1.2);
     } else if (idx === 6) {
       for (let k = 0; k < 3; k++) {
         const target = new THREE.Mesh(
@@ -164,6 +177,7 @@ export function buildCentroTreinamentoZone(): BuiltCampusZone {
         ctx.group.add(target);
         movingTargets.push(target);
       }
+      addBoxCollider(ctx, sx, sz, 1.2, 1.2);
     } else {
       const crystal = new THREE.Mesh(
         new THREE.OctahedronGeometry(1.15, 0),
@@ -171,6 +185,7 @@ export function buildCentroTreinamentoZone(): BuiltCampusZone {
       );
       crystal.position.set(sx, 2.1, sz);
       ctx.group.add(crystal);
+      addBoxCollider(ctx, sx, sz, 1.15, 1.15);
     }
 
     addPlaque(ctx, sx, 4.4, sz, yaw, sec.title, sec.sub, sec.color);
@@ -202,12 +217,15 @@ export function buildCentroTreinamentoZone(): BuiltCampusZone {
   addPortalArch(ctx, -35.5, 0, 0, Math.PI * 0.5, 'Coliseu Nexus', 'Arena & Torneios', 'coliseu_nexus', '#f43f5e');
   addPortalArch(ctx, 0, 0, -36.5, 0, 'Laboratório de Poderes', 'Análise Científica', 'laboratorio_poderes', '#06b6d4');
 
+  const trainBounds = { minX: -38, maxX: 38, minZ: -38, maxZ: 38 };
+  buildInvisibleMapBoundaryWalls(ctx, trainBounds, 18);
+
   return {
     zoneId: 'centro_treinamento',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 31.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -38, maxX: 38, minZ: -38, maxZ: 38 },
+    bounds: trainBounds,
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
     getFloorLabelAt: (x, _y, z) => (Math.hypot(x, z) < 10 ? 'Setor 8 · Simulação de Combate' : 'Centro de Treinamento (9 Setores)'),
@@ -267,7 +285,8 @@ export function buildAcademiaMusculacaoZone(): BuiltCampusZone {
   strip.position.y = 0.02;
   ctx.group.add(strip);
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#e8e4dc', roughness: 0.68 });
+  const gymWallTex = makeWallPlasterTex(ctx, 8, 2, '#ece8e0', '#d1cabd');
+  const wallMat = new THREE.MeshStandardMaterial({ map: gymWallTex, color: '#ece8e0', roughness: 0.65 });
   const steelMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.35 });
   const ironMat = new THREE.MeshStandardMaterial({ color: '#111827', metalness: 0.8, roughness: 0.3 });
   const glassMat = new THREE.MeshStandardMaterial({
@@ -342,17 +361,23 @@ export function buildAcademiaMusculacaoZone(): BuiltCampusZone {
     ctx.colliders.push({ minX: 12.1, maxX: 14.9, minZ: z - 0.6, maxZ: z + 0.6 });
   }
 
-  // Swinging Heavy Boxing Bags (animated!)
+  // Swinging Heavy Boxing Bags (animated + solid colliders!)
   const bags: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
+    const bz = 4.5 + i * 3.1;
     const bag = new THREE.Mesh(
       new THREE.CylinderGeometry(0.34, 0.36, 1.85, 12),
       new THREE.MeshStandardMaterial({ color: i === 1 ? '#dc2626' : '#1f2937', roughness: 0.62 }),
     );
-    bag.position.set(12.8, 2.25, 4.5 + i * 3.1);
+    bag.position.set(12.8, 2.25, bz);
+    bag.castShadow = true;
     ctx.group.add(bag);
     bags.push(bag);
+    addBoxCollider(ctx, 12.8, bz, 0.48, 0.48);
   }
+  // Rest benches along South wing with solid colliders
+  ctx.group.add(buildBench(-7.5, 11.8, Math.PI, 0, ctx), buildBench(7.5, 11.8, Math.PI, 0, ctx));
+  ctx.seatSpots.push({ x: -7.5, y: 0.45, z: 11.8, yaw: Math.PI }, { x: 7.5, y: 0.45, z: 11.8, yaw: Math.PI });
 
   // Interactive Gym Hotspots tied directly to StudentAttributes!
   ctx.hotspots.push(
@@ -393,12 +418,15 @@ export function buildAcademiaMusculacaoZone(): BuiltCampusZone {
   addPortalArch(ctx, -17.8, 0, 10, Math.PI * 0.5, 'Complexo Esportivo', 'Pista 400m & Campo', 'complexo_esportivo', '#ef4444');
   addPortalArch(ctx, 17.8, 0, 10, -Math.PI * 0.5, 'Complexo Aquático', 'Piscina Olímpica', 'complexo_aquatico', '#0ea5e9');
 
+  const gymBounds = { minX: -18, maxX: 18, minZ: -13.8, maxZ: 14 };
+  buildInvisibleMapBoundaryWalls(ctx, gymBounds, 10);
+
   return {
     zoneId: 'academia_musculacao',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 10.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -18, maxX: 18, minZ: -13.8, maxZ: 14 },
+    bounds: gymBounds,
     cameraClamp: { minX: -18.2, maxX: 18.2, minZ: -14.0, maxZ: 14.2, minY: 0.9, maxY: 7.0 },
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
@@ -456,8 +484,9 @@ export function buildColiseuNexusZone(): BuiltCampusZone {
   const rampN = buildStaircaseRamp(ctx, 0, 5.2, -20.5, -15.6, 0, 1.0, 6, '#334155', '#f43f5e');
 
   // 4-Tier Monumental Stadium Grandstands + Crimson Seating + VIP Skyboxes
-  const concreteMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.6 });
-  const seatRed = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.65 });
+  const standStoneTex = makeStonePlazaTex(ctx, 18, 4, '#cbd5e1', '#94a3b8');
+  const concreteMat = new THREE.MeshStandardMaterial({ map: standStoneTex, color: '#cbd5e1', roughness: 0.56 });
+  const seatRed = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.62 });
   for (let tier = 0; tier < 4; tier++) {
     const r = 34 + tier * 7.5;
     const h = 3.2 + tier * 4.2;
@@ -468,6 +497,11 @@ export function buildColiseuNexusZone(): BuiltCampusZone {
     seatBand.rotation.x = Math.PI * 0.5;
     seatBand.position.y = h + 1.8;
     ctx.group.add(stand, seatBand);
+  }
+  // Corner fighter prep benches with solid colliders
+  for (const [bx, bz, byaw] of [[-21, 21, -Math.PI * 0.75], [21, 21, Math.PI * 0.75], [-21, -21, -Math.PI * 0.25], [21, -21, Math.PI * 0.25]] as const) {
+    ctx.group.add(buildBench(bx, bz, byaw, 0, ctx));
+    ctx.seatSpots.push({ x: bx, y: 0.45, z: bz, yaw: byaw });
   }
 
   // Suspended Futuristic Overhead Jumbotron & Holographic Screens + Floodlight Halo
@@ -547,12 +581,15 @@ export function buildColiseuNexusZone(): BuiltCampusZone {
     return 0;
   };
 
+  const coliseuBounds = { minX: -32, maxX: 32, minZ: -32, maxZ: 32 };
+  buildInvisibleMapBoundaryWalls(ctx, coliseuBounds, 22);
+
   return {
     zoneId: 'coliseu_nexus',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 26.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -32, maxX: 32, minZ: -32, maxZ: 32 },
+    bounds: coliseuBounds,
     colliders: ctx.colliders,
     getFloorHeightAt,
     getFloorLabelAt: (x, _y, z) => (Math.hypot(x, z) <= 16.5 ? 'Ringue Central do Coliseu Nexus' : 'Anel de Acesso & Arquibancadas'),
@@ -622,28 +659,36 @@ export function buildTerracoPanoramicoZone(): BuiltCampusZone {
   addFence(0.14, 32, -20.8, 0);
   addFence(0.14, 32, 20.8, 0);
 
-  // Rooftop raised gardens + mini koi pond
+  const barkTex = makeBarkTex(ctx, 2, 3);
+  const rockTex = makeRockMountainTex(ctx, 2, 2);
+
+  // Rooftop raised gardens + mini koi pond (with solid colliders on tree, rocks, pond, gazebo columns, and benches!)
   const lawnL = new THREE.Mesh(new THREE.BoxGeometry(11, 0.35, 11), new THREE.MeshStandardMaterial({ map: grassTex }));
   lawnL.position.set(-12, 0.175, -6);
   ctx.group.add(lawnL);
-  const cherry = buildAnimeTree(true, 1.15);
-  cherry.position.set(-12.5, 0.35, -7);
-  ctx.group.add(cherry);
+  placeAnimeTreeWithCollider(ctx, -12.5, 0.35, -7, true, 1.18, barkTex);
+  buildBoulderRock(ctx, -9.2, 0.35, -3.4, 0.95, 0.7, rockTex);
+  buildBoulderRock(ctx, -15.2, 0.35, -9.5, 1.05, 0.72, rockTex);
 
-  // Mini Koi Pond on East side
+  // Mini Koi Pond on East side (with solid water collider & decorative border rocks)
   const pondMat = new THREE.MeshStandardMaterial({ map: waterTex, color: '#38bdf8', roughness: 0.12, transparent: true, opacity: 0.88 });
   const pond = new THREE.Mesh(new THREE.CircleGeometry(4.4, 24), pondMat);
   pond.rotation.x = -Math.PI * 0.5;
   pond.position.set(11.5, 0.06, -5.5);
   ctx.group.add(pond);
   ctx.waterMeshes.push(pond);
+  addBoxCollider(ctx, 11.5, -5.5, 4.1, 4.1);
+  buildBoulderRock(ctx, 15.6, 0, -8.2, 1.1, 0.78, rockTex);
 
-  // White Romantic Anime Gazebo at North Overlook
+  // White Romantic Anime Gazebo at North Overlook (columns have colliders; center stays open for hotspot!)
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
+    const gx = Math.cos(a) * 3.4;
+    const gz = -9.2 + Math.sin(a) * 3.4;
     const col = buildClassicalColumn(3.6, 0.18, '#f8fafc', '#eab308');
-    col.position.set(Math.cos(a) * 3.4, 0, -9.2 + Math.sin(a) * 3.4);
+    col.position.set(gx, 0, gz);
     ctx.group.add(col);
+    addBoxCollider(ctx, gx, gz, 0.35, 0.35);
   }
   const gazRoof = new THREE.Mesh(
     new THREE.ConeGeometry(4.2, 1.7, 6),
@@ -652,8 +697,8 @@ export function buildTerracoPanoramicoZone(): BuiltCampusZone {
   gazRoof.position.set(0, 4.45, -9.2);
   ctx.group.add(gazRoof);
 
-  // Romantic benches & night lanterns
-  ctx.group.add(buildBench(-5.5, -13.2, 0), buildBench(5.5, -13.2, 0));
+  // Romantic benches & night lanterns (with solid colliders!)
+  ctx.group.add(buildBench(-5.5, -13.2, 0, 0, ctx), buildBench(5.5, -13.2, 0, 0, ctx));
   ctx.seatSpots.push({ x: -5.5, y: 0.45, z: -13.2, yaw: 0 }, { x: 5.5, y: 0.45, z: -13.2, yaw: 0 });
   buildCampusLamp(ctx, -16, -12, 0, true);
   buildCampusLamp(ctx, 16, -12, 0, true);
@@ -688,12 +733,15 @@ export function buildTerracoPanoramicoZone(): BuiltCampusZone {
   // Return Staircase Portal to Edifício Acadêmico (3º Andar)
   addPortalArch(ctx, 0, 0, 14.2, Math.PI, 'Edifício Acadêmico', 'Descer para o 3º Andar', 'edificio_academico', '#38bdf8');
 
+  const terracoBounds = { minX: -19.8, maxX: 19.8, minZ: -14.8, maxZ: 14.8 };
+  buildInvisibleMapBoundaryWalls(ctx, terracoBounds, 14);
+
   return {
     zoneId: 'terraco_panoramico',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 10.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -19.8, maxX: 19.8, minZ: -14.8, maxZ: 14.8 },
+    bounds: terracoBounds,
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
     getFloorLabelAt: () => 'Terraço Panorâmico · Topo da Academia',
@@ -775,21 +823,35 @@ export function buildJardimDespertosZone(): BuiltCampusZone {
     });
   }
 
-  // Cascading Rocky Waterfall on North Shore of the lake
-  const rockMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.88, flatShading: true });
+  const barkTex = makeBarkTex(ctx, 2, 3);
+  const rockTex = makeRockMountainTex(ctx, 3, 3);
+  const stoneBridgeTex = makeStonePlazaTex(ctx, 4, 8, '#dad5ca', '#9e978b');
+  const stoneBridgeBump = makeStoneBumpTex(ctx, 4, 8);
+
+  // Cascading Rocky Waterfall on North Shore of the lake (multi-stone mossy crags + solid colliders!)
   for (let r = -2; r <= 2; r++) {
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2 + (Math.abs(r) === 0 ? 1.5 : 0), 0), rockMat);
-    rock.position.set(r * 3.1, 2.2 + (2 - Math.abs(r)) * 1.1, -16.5);
-    ctx.group.add(rock);
+    buildBoulderRock(ctx, r * 3.2, 0, -16.8, 2.7 + (r === 0 ? 1.0 : 0), 1.05 + (2 - Math.abs(r)) * 0.22, rockTex);
   }
-  const waterfallMat = new THREE.MeshBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+  // Scenic misty mountain peaks behind the garden sanctuary (with solid colliders!)
+  buildMountainPeak(ctx, -36, -2, -52, 24, 34, rockTex, false);
+  buildMountainPeak(ctx, 38, -2, -50, 26, 38, rockTex, false);
+  buildMountainPeak(ctx, 2, -2, -58, 28, 42, rockTex, true);
+
+  const waterfallMat = new THREE.MeshBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.75, side: THREE.DoubleSide });
   const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.8), waterfallMat);
   waterfall.position.set(0, 2.9, -13.8);
   ctx.group.add(waterfall);
 
+  // Keep player out of deep lake water outside the two walkable arched bridges (x = -6.5 and x = 7.5)!
+  ctx.colliders.push(
+    { minX: -20.5, maxX: -8.6, minZ: -11.5, maxZ: 11.5 },
+    { minX: -4.4, maxX: 5.4, minZ: -13.2, maxZ: 13.2 },
+    { minX: 9.6, maxX: 20.5, minZ: -11.5, maxZ: 11.5 },
+  );
+
   // Two Walkable Arched Bridges spanning the lake: Wooden Bridge (West) & Stone Bridge (East)!
-  const woodBridgeMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.65 });
-  const stoneBridgeMat = new THREE.MeshStandardMaterial({ color: '#d6d3d1', roughness: 0.62 });
+  const woodBridgeMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.62 });
+  const stoneBridgeMat = new THREE.MeshStandardMaterial({ map: stoneBridgeTex, bumpMap: stoneBridgeBump, bumpScale: 0.06, roughness: 0.56 });
   const buildArchBridge = (bx: number, mat: THREE.Material) => {
     const segs = 12;
     for (let i = 0; i < segs; i++) {
@@ -805,21 +867,26 @@ export function buildJardimDespertosZone(): BuiltCampusZone {
   buildArchBridge(-6.5, woodBridgeMat);
   buildArchBridge(7.5, stoneBridgeMat);
 
-  // Blooming Cherry Blossom Trees & Traditional Stone Lanterns (illuminated at night!)
+  // Blooming Cherry Blossom Trees & Traditional Stone Lanterns (ALL with solid colliders!)
   const treeSpots: [number, number][] = [
     [-28, -22], [-34, -4], [-28, 18], [-14, 24],
     [28, -22], [34, -4], [28, 18], [14, 24],
     [-20, -24], [20, -24],
   ];
   for (const [tx, tz] of treeSpots) {
-    const tree = buildAnimeTree(true, 1.35);
-    tree.position.set(tx, 0, tz);
-    ctx.group.add(tree);
+    placeAnimeTreeWithCollider(ctx, tx, 0, tz, true, 1.38, barkTex);
   }
-  // Stone Lanterns along shoreline
+  // Decorative mossy boulders framing the sanctuary trails
+  for (const [rx, rz] of [[-32, 10], [32, 10], [-25, -14], [25, -14]]) {
+    buildBoulderRock(ctx, rx, 0, rz, 1.45, 0.78, rockTex);
+  }
+  // Stone Lanterns along shoreline (with solid colliders!)
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.3;
-    buildCampusLamp(ctx, Math.cos(a) * 24, Math.sin(a) * 16.5, 0, i % 2 === 0, 2.1, '#f59e0b');
+    const lx = Math.cos(a) * 24;
+    const lz = Math.sin(a) * 16.5;
+    buildCampusLamp(ctx, lx, lz, 0, i % 2 === 0, 2.1, '#f59e0b');
+    addBoxCollider(ctx, lx, lz, 0.45, 0.45);
   }
 
   // Drifting Sakura Petals (InstancedMesh)
@@ -832,8 +899,8 @@ export function buildJardimDespertosZone(): BuiltCampusZone {
   const pDummy = new THREE.Object3D();
   ctx.group.add(pInst);
 
-  // Benches & Meditation Hotspot
-  ctx.group.add(buildBench(-22, 16, 0.6), buildBench(22, 16, -0.6));
+  // Benches (with solid yaw-aware colliders!) & Meditation Hotspot
+  ctx.group.add(buildBench(-22, 16, 0.6, 0, ctx), buildBench(22, 16, -0.6, 0, ctx));
   ctx.seatSpots.push({ x: -22, y: 0.45, z: 16, yaw: 0.6 }, { x: 22, y: 0.45, z: 16, yaw: -0.6 });
 
   ctx.hotspots.push({
@@ -861,12 +928,15 @@ export function buildJardimDespertosZone(): BuiltCampusZone {
     return 0;
   };
 
+  const gardenBounds = { minX: -46, maxX: 46, minZ: -34, maxZ: 36 };
+  buildInvisibleMapBoundaryWalls(ctx, gardenBounds, 20);
+
   return {
     zoneId: 'jardim_despertos',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 28),
     spawnYaw: Math.PI,
-    bounds: { minX: -46, maxX: 46, minZ: -34, maxZ: 36 },
+    bounds: gardenBounds,
     colliders: ctx.colliders,
     getFloorHeightAt,
     getFloorLabelAt: (x, _y, z) =>
@@ -926,17 +996,18 @@ export function buildJardimDespertosZone(): BuiltCampusZone {
 // ============================================================================
 export function buildEnfermariaZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_enfermaria');
-  const tileTex = makeStonePlazaTex(ctx, 10, 8, '#f1f5f9', '#cbd5e1');
+  const tileTex = makeMarbleTileTex(ctx, 10, 8, '#f1f5f9', '#cbd5e1');
+  const medWallTex = makeWallPlasterTex(ctx, 8, 2, '#f8fafc', '#d5f3ee');
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(28, 22),
-    new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.28 }),
+    new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.26 }),
   );
   floor.rotation.x = -Math.PI * 0.5;
   floor.receiveShadow = true;
   ctx.group.add(floor);
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.65 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: medWallTex, color: '#f8fafc', roughness: 0.62 });
   const aquaMat = new THREE.MeshStandardMaterial({ color: '#5eead4', roughness: 0.45 });
   const bedSheet = new THREE.MeshStandardMaterial({ color: '#7dd3fc', roughness: 0.78 });
   const metalMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.3 });
@@ -980,13 +1051,16 @@ export function buildEnfermariaZone(): BuiltCampusZone {
     ctx.colliders.push({ minX: -11.5, maxX: -7.7, minZ: bz - 0.9, maxZ: bz + 0.9 });
   }
 
-  // Nurse Desk & Exam Counter on East Side
+  // Nurse Desk & Exam Counter on East Side + waiting bench & chair (with solid colliders!)
   const desk = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 8.5), wallMat);
   desk.position.set(8.5, 0.525, -2.5);
   const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 8.7), aquaMat);
   deskTop.position.set(8.5, 1.08, -2.5);
   ctx.group.add(desk, deskTop);
   ctx.colliders.push({ minX: 7.2, maxX: 9.8, minZ: -7.0, maxZ: 2.0 });
+  buildChairWithCollider(ctx, 10.6, 0, -2.5, -Math.PI * 0.5, '#0f766e', '#334155');
+  ctx.group.add(buildBench(5.8, 7.2, Math.PI, 0, ctx));
+  ctx.seatSpots.push({ x: 5.8, y: 0.45, z: 7.2, yaw: Math.PI });
 
   for (const lz of [-5, 5]) {
     const pl = new THREE.PointLight('#e0f2fe', 1.0, 22, 1.5);
@@ -1009,12 +1083,15 @@ export function buildEnfermariaZone(): BuiltCampusZone {
   addPortalArch(ctx, 0, 0, 9.8, Math.PI, 'Edifício Acadêmico', 'Corredor do 1º Andar', 'edificio_academico', '#38bdf8');
   addPortalArch(ctx, 12.6, 0, 5.5, -Math.PI * 0.5, 'Pátio Central', 'Saída Externa', 'patio_central', '#fbbf24');
 
+  const infBounds = { minX: -13, maxX: 13, minZ: -10, maxZ: 10 };
+  buildInvisibleMapBoundaryWalls(ctx, infBounds, 8);
+
   return {
     zoneId: 'enfermaria',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 6.8),
     spawnYaw: Math.PI,
-    bounds: { minX: -13, maxX: 13, minZ: -10, maxZ: 10 },
+    bounds: infBounds,
     cameraClamp: { minX: -13.2, maxX: 13.2, minZ: -10.2, maxZ: 10.2, minY: 0.9, maxY: 5.0 },
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
@@ -1102,11 +1179,20 @@ export function buildLaboratorioPoderesZone(): BuiltCampusZone {
   holoRing.position.set(0, 2.4, -2);
   ctx.group.add(holoRing);
 
-  // Raised North Observation Deck (walkable via stair ramp!)
+  // Raised North Observation Deck (walkable via stair ramp!) + Lab analysis desks & chairs with solid colliders
   const obsDeck = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 6), wallMat);
   obsDeck.position.set(0, 2.85, -14.5);
   ctx.group.add(obsDeck);
   const obsRamp = buildStaircaseRamp(ctx, -6.5, 2.6, -7.5, -11.5, 0, 3.0, 10, '#1e293b', '#06b6d4');
+
+  // Research tables & chairs flanking center scanner (solid colliders!)
+  for (const sx of [-7.8, 7.8]) {
+    const tMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.9, 1.2), wallMat);
+    tMesh.position.set(sx, 0.45, 7.2);
+    ctx.group.add(tMesh);
+    addBoxCollider(ctx, sx, 7.2, 1.25, 0.65, -0.3, 2.4);
+    buildChairWithCollider(ctx, sx, 0, 8.3, Math.PI, '#0284c7', '#1e293b', -0.3, 2.4);
+  }
 
   // Hotspots
   ctx.hotspots.push({
@@ -1132,12 +1218,15 @@ export function buildLaboratorioPoderesZone(): BuiltCampusZone {
     return 0;
   };
 
+  const labBounds = { minX: -19.8, maxX: 19.8, minZ: -17.2, maxZ: 17 };
+  buildInvisibleMapBoundaryWalls(ctx, labBounds, 12);
+
   return {
     zoneId: 'laboratorio_poderes',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 12.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -19.8, maxX: 19.8, minZ: -17.2, maxZ: 17 },
+    bounds: labBounds,
     cameraClamp: { minX: -20, maxX: 20, minZ: -17.4, maxZ: 17.2, minY: 0.9, maxY: 9.2 },
     colliders: ctx.colliders,
     getFloorHeightAt,

@@ -56,7 +56,7 @@ export const OFFICIAL_CHARACTER_PORTRAITS: Record<string, string> = {
   bill: '/assets/ui/portraits/32_Bill_cc9a9a78.png',
   prof_jack: '/assets/ui/portraits/33_Prof_Jack_13b0d46e.png',
   lee_oito_portoes: '/assets/ui/portraits/34_Lee_c569ea6a.png',
-  vilao_mahoraga: '/assets/ui/portraits/35_Malakor_cffa2bc8.png',
+  vilao_mahoraga: '/assets/aistudio/35_Malakor_cffa2bc8.png',
   brutus_colosso: '/assets/ui/portraits/36_Brutus_c5b6fffe.png',
   lucio_jonatham: '/assets/ui/portraits/37_Lucio_Jonatham_6b92e4dd.png',
   morkai: '/assets/ui/portraits/38_Morkai_b857c4bf.png',

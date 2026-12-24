@@ -2,22 +2,33 @@ import * as THREE from 'three';
 import {
   BuiltCampusZone,
   ZoneBuilderCtx,
+  addBoxCollider,
   addPortalArch,
   buildAnimeTree,
   buildBench,
+  buildBoulderRock,
   buildCampusLamp,
+  buildChairWithCollider,
   buildClassicalColumn,
+  buildInvisibleMapBoundaryWalls,
   buildMonumentalFountain,
+  buildMountainPeak,
   buildStaircaseRamp,
   createZoneCtx,
   disposeGroupHierarchy,
+  makeBarkTex,
   makeBookshelfTex,
   makeCrestTex,
   makeGrassTex,
+  makeMarbleTileTex,
+  makeRockMountainTex,
   makeSignTex,
+  makeStoneBumpTex,
   makeStonePlazaTex,
   makeTechFloorTex,
+  makeWallPlasterTex,
   makeWoodFloorTex,
+  placeAnimeTreeWithCollider,
 } from './campusTexturesAndProps';
 
 function addFloorLabelBox(
@@ -46,7 +57,11 @@ function addFloorLabelBox(
 export function buildEntradaPrincipalZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_entrada_principal');
   const grassTex = makeGrassTex(ctx, 20, 26, '#488842');
-  const stoneTex = makeStonePlazaTex(ctx, 12, 24, '#d3cbbe', '#9c9282');
+  const stoneTex = makeStonePlazaTex(ctx, 12, 24, '#d6cfc2', '#958b7a');
+  const stoneBump = makeStoneBumpTex(ctx, 12, 24);
+  const wallTex = makeWallPlasterTex(ctx, 8, 2, '#e6dfd1', '#c7bca8');
+  const barkTex = makeBarkTex(ctx, 2, 3);
+  const rockTex = makeRockMountainTex(ctx, 3, 3);
   const crestTex = makeCrestTex(ctx);
 
   // Lush outer grounds
@@ -58,10 +73,10 @@ export function buildEntradaPrincipalZone(): BuiltCampusZone {
   lawn.receiveShadow = true;
   ctx.group.add(lawn);
 
-  // Monumental 100m central avenue (z = -48 .. +48)
+  // Monumental 100m central avenue (z = -48 .. +48) with stone bump relief
   const avenue = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 98),
-    new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.62 }),
+    new THREE.MeshStandardMaterial({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.08, roughness: 0.58 }),
   );
   avenue.rotation.x = -Math.PI * 0.5;
   avenue.position.y = 0.03;
@@ -86,7 +101,7 @@ export function buildEntradaPrincipalZone(): BuiltCampusZone {
   ctx.group.add(eastPath);
 
   // Perimeter ornate walls & gilded iron fences
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#dfd8cb', roughness: 0.62 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#ebe5d8', roughness: 0.58 });
   const darkIronMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.78 });
 
   for (const sx of [-24, 24]) {
@@ -203,37 +218,42 @@ export function buildEntradaPrincipalZone(): BuiltCampusZone {
     buildMonumentalFountain(ctx, 14.5, -2, 3.2),
   ];
 
-  // Cherry blossoms & emerald trees lining the gardens
+  // Cherry blossoms & emerald trees lining the gardens (with bark texture & solid trunk colliders)
   for (let z = -36; z <= 36; z += 12) {
     if (Math.abs(z - 18) < 5 || Math.abs(z + 2) < 5) continue;
     for (const sx of [-16, 16]) {
-      const tree = buildAnimeTree((z + sx) % 24 === 0, 1.15);
-      tree.position.set(sx, 0, z);
-      ctx.group.add(tree);
-      ctx.colliders.push({ minX: sx - 0.8, maxX: sx + 0.8, minZ: z - 0.8, maxZ: z + 0.8 });
+      placeAnimeTreeWithCollider(ctx, sx, 0, z, (z + sx) % 24 === 0, 1.18, barkTex);
     }
   }
 
-  // Ornamental lamps & benches
+  // Mossy landscape garden boulders flanking the avenue with solid colliders
+  buildBoulderRock(ctx, -19.5, 0, -14, 1.4, 0.75, rockTex);
+  buildBoulderRock(ctx, 19.5, 0, -14, 1.35, 0.72, rockTex);
+  buildBoulderRock(ctx, -19.5, 0, 30, 1.5, 0.8, rockTex);
+  buildBoulderRock(ctx, 19.5, 0, 30, 1.45, 0.78, rockTex);
+
+  // Ornamental lamps & benches (ALL benches registered with solid yaw-aware colliders!)
   for (let z = -38; z <= 38; z += 14) {
     buildCampusLamp(ctx, -9.8, z, 0, z === -10 || z === 18);
     buildCampusLamp(ctx, 9.8, z, 0, z === -10 || z === 18);
   }
   for (const z of [-10, 8, 28]) {
-    ctx.group.add(buildBench(-11.2, z, Math.PI * 0.5));
-    ctx.group.add(buildBench(11.2, z, -Math.PI * 0.5));
-    ctx.seatSpots.push({ x: -11.2, y: 0.45, z, yaw: Math.PI * 0.5 });
-    ctx.seatSpots.push({ x: 11.2, y: 0.45, z, yaw: -Math.PI * 0.5 });
+    ctx.group.add(buildBench(-11.4, z, Math.PI * 0.5, 0, ctx));
+    ctx.group.add(buildBench(11.4, z, -Math.PI * 0.5, 0, ctx));
+    ctx.seatSpots.push({ x: -11.4, y: 0.45, z, yaw: Math.PI * 0.5 });
+    ctx.seatSpots.push({ x: 11.4, y: 0.45, z, yaw: -Math.PI * 0.5 });
   }
 
-  // Distant monumental Academy silhouette to the North
-  const silMat = new THREE.MeshStandardMaterial({ color: '#c8bfb0', roughness: 0.72 });
+  // Distant monumental Academy silhouette & scenic mountains beyond the north boundary
+  const silMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#d8d0c2', roughness: 0.68 });
   const mainBody = new THREE.Mesh(new THREE.BoxGeometry(36, 22, 12), silMat);
   mainBody.position.set(0, 11, -64);
   ctx.group.add(mainBody);
   const clockTower = new THREE.Mesh(new THREE.BoxGeometry(7, 34, 7), silMat);
   clockTower.position.set(0, 17, -64);
   ctx.group.add(clockTower);
+  buildMountainPeak(ctx, -56, -2, -88, 32, 46, rockTex, true);
+  buildMountainPeak(ctx, 58, -2, -84, 34, 52, rockTex, true);
 
   // Portals
   addPortalArch(ctx, 0, 0, -44, 0, 'Pátio Central', 'Praça Principal & Edifícios', 'patio_central', '#fbbf24');
@@ -247,12 +267,15 @@ export function buildEntradaPrincipalZone(): BuiltCampusZone {
     ctx.patrolWaypoints.push(new THREE.Vector3(-4.5, 0, z), new THREE.Vector3(4.5, 0, z));
   }
 
+  const entradaBounds = { minX: -22.5, maxX: 22.5, minZ: -46.5, maxZ: 46.5 };
+  buildInvisibleMapBoundaryWalls(ctx, entradaBounds, 18);
+
   return {
     zoneId: 'entrada_principal',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 32),
     spawnYaw: Math.PI,
-    bounds: { minX: -22.5, maxX: 22.5, minZ: -46.5, maxZ: 46.5 },
+    bounds: entradaBounds,
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
     getFloorLabelAt: (_x, _y, z) => (z > 18 ? 'Avenida Externa · Portão Sul' : z > -22 ? 'Alameda Monumental Nexus' : 'Acesso ao Pátio Central'),
@@ -282,13 +305,17 @@ export function buildEntradaPrincipalZone(): BuiltCampusZone {
 // ============================================================================
 export function buildPatioCentralZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_patio_central');
-  const stoneTex = makeStonePlazaTex(ctx, 26, 26, '#d4cdc0', '#9f9687');
+  const stoneTex = makeStonePlazaTex(ctx, 26, 26, '#d6cfc2', '#978e7f');
+  const stoneBump = makeStoneBumpTex(ctx, 26, 26);
   const grassTex = makeGrassTex(ctx, 16, 16, '#4c8e45');
+  const facadeTex = makeWallPlasterTex(ctx, 6, 3, '#ebe4d8', '#cec4b2');
+  const barkTex = makeBarkTex(ctx, 2, 3);
+  const rockTex = makeRockMountainTex(ctx, 2, 2);
 
-  // Grand 120x120 stone plaza
+  // Grand 120x120 stone plaza with bump relief
   const plaza = new THREE.Mesh(
     new THREE.PlaneGeometry(124, 124),
-    new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.65 }),
+    new THREE.MeshStandardMaterial({ map: stoneTex, bumpMap: stoneBump, bumpScale: 0.08, roughness: 0.58 }),
   );
   plaza.rotation.x = -Math.PI * 0.5;
   plaza.receiveShadow = true;
@@ -326,16 +353,18 @@ export function buildPatioCentralZone(): BuiltCampusZone {
     ctx.colliders.push({ minX: -1.6, maxX: 1.6, minZ: sz - 1.6, maxZ: sz + 1.6 });
   }
 
-  // Covered stone pergolas/arcades along east & west borders
+  // Covered stone pergolas/arcades along east & west borders (columns have solid colliders!)
   for (const sx of [-42, 42]) {
     const roof = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.55, 36), marbleMat);
     roof.position.set(sx, 4.9, 0);
     roof.castShadow = true;
     ctx.group.add(roof);
     for (let z = -15; z <= 15; z += 6) {
+      const colX = sx - Math.sign(sx) * 2.1;
       const col = buildClassicalColumn(4.8, 0.36);
-      col.position.set(sx - Math.sign(sx) * 2.1, 0, z);
+      col.position.set(colX, 0, z);
       ctx.group.add(col);
+      addBoxCollider(ctx, colX, z, 0.55, 0.55);
     }
   }
 
@@ -351,7 +380,7 @@ export function buildPatioCentralZone(): BuiltCampusZone {
   const addFacade = (x: number, z: number, w: number, h: number, d: number, tint: string) => {
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: tint, roughness: 0.62 }),
+      new THREE.MeshStandardMaterial({ map: facadeTex, color: tint, roughness: 0.58 }),
     );
     body.position.set(x, h * 0.5, z);
     body.castShadow = true;
@@ -378,10 +407,11 @@ export function buildPatioCentralZone(): BuiltCampusZone {
     [24, 24, true], [18, 30, true], [30, 18, false],
   ];
   for (const [tx, tz, isCherry] of treePositions) {
-    const tree = buildAnimeTree(isCherry, 1.3);
-    tree.position.set(tx, 0.2, tz);
-    ctx.group.add(tree);
-    ctx.colliders.push({ minX: tx - 0.9, maxX: tx + 0.9, minZ: tz - 0.9, maxZ: tz + 0.9 });
+    placeAnimeTreeWithCollider(ctx, tx, 0.2, tz, isCherry, 1.32, barkTex);
+  }
+  // Decorative mossy garden rocks inside each quadrant garden (with solid colliders!)
+  for (const [rx, rz] of [[-29, -29], [29, -29], [-29, 29], [29, 29]]) {
+    buildBoulderRock(ctx, rx, 0.2, rz, 1.35, 0.72, rockTex);
   }
 
   // Drifting cherry blossom petals (InstancedMesh — single draw call!)
@@ -399,12 +429,12 @@ export function buildPatioCentralZone(): BuiltCampusZone {
   const dummy = new THREE.Object3D();
   ctx.group.add(petalInst);
 
-  // Benches & Lamps around the central plaza
+  // Benches & Lamps around the central plaza (ALL 8 benches have solid yaw-aware colliders!)
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     const bx = Math.cos(a) * 11.2;
     const bz = Math.sin(a) * 11.2;
-    ctx.group.add(buildBench(bx, bz, -a - Math.PI * 0.5));
+    ctx.group.add(buildBench(bx, bz, -a - Math.PI * 0.5, 0, ctx));
     ctx.seatSpots.push({ x: bx, y: 0.45, z: bz, yaw: -a - Math.PI * 0.5 });
     buildCampusLamp(ctx, Math.cos(a) * 15, Math.sin(a) * 15, 0, i % 2 === 0);
   }
@@ -428,12 +458,15 @@ export function buildPatioCentralZone(): BuiltCampusZone {
     ctx.patrolWaypoints.push(new THREE.Vector3(Math.cos(a) * 20, 0, Math.sin(a) * 20));
   }
 
+  const patioBounds = { minX: -56, maxX: 56, minZ: -56, maxZ: 56 };
+  buildInvisibleMapBoundaryWalls(ctx, patioBounds, 20);
+
   return {
     zoneId: 'patio_central',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 28),
     spawnYaw: Math.PI,
-    bounds: { minX: -56, maxX: 56, minZ: -56, maxZ: 56 },
+    bounds: patioBounds,
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
     getFloorLabelAt: (x, _y, z) => (Math.hypot(x, z) < 15 ? 'Praça da Fonte Central' : z < -30 ? 'Esplanada Acadêmica' : 'Pátio Central (120×120m)'),
@@ -472,11 +505,12 @@ export function buildPatioCentralZone(): BuiltCampusZone {
 // ============================================================================
 export function buildEdificioAcademicoZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_edificio_academico');
-  const floorTex = makeStonePlazaTex(ctx, 14, 12, '#e8e2d6', '#c6beb0');
+  const floorTex = makeMarbleTileTex(ctx, 14, 12, '#ebe5da', '#bfb6a6');
   const woodTex = makeWoodFloorTex(ctx, 8, 8, '#a67449');
+  const wallTex = makeWallPlasterTex(ctx, 10, 4, '#f3eee4', '#d8cfbe');
 
   const floorHeights = [0, 5.0, 10.0];
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#f1ece2', roughness: 0.72 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#f3eee4', roughness: 0.68 });
   const trimMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.4 });
   const goldMat = new THREE.MeshStandardMaterial({ color: '#d4af37', roughness: 0.3, metalness: 0.78 });
   const glassMat = new THREE.MeshStandardMaterial({
@@ -544,12 +578,14 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
       northLanding.receiveShadow = true;
       ctx.group.add(leftS, rightS, southBridge, northLanding);
 
-      // Glass safety railings around stair atrium
+      // Glass safety railings around stair atrium (with solid colliders on floors 2 & 3)
       const railL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 10), glassMat);
       railL.position.set(-4.5, fy + 0.5, -9);
       const railR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 10), glassMat);
       railR.position.set(4.5, fy + 0.5, -9);
       ctx.group.add(railL, railR);
+      addBoxCollider(ctx, -4.5, -9, 0.25, 4.8, fy - 0.3, fy + 3.5);
+      addBoxCollider(ctx, 4.5, -9, 0.25, 4.8, fy - 0.3, fy + 3.5);
     }
 
     // Ceiling lights per floor
@@ -610,22 +646,32 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
     ctx.group.add(board);
     const podium = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.95, 0.9), deskWoodMat);
     podium.position.set(cx, fy + 0.48, cz - 5.6);
+    podium.castShadow = true;
     ctx.group.add(podium);
+    addBoxCollider(ctx, cx, cz - 5.6, 1.15, 0.5, fy - 0.3, fy + 3.5);
 
     if (fi === 0 && side === -1) {
       ctx.standingSpots.push({ x: cx, y: fy, z: cz - 6.3, yaw: 0 });
     }
 
-    // 3x3 Student Desks + Chairs
+    // 3x3 Student Desks + Detailed 4-Legged Chairs (ALL with floor-scoped solid colliders!)
     for (let r = 0; r < 3; r++) {
       for (let c = -1; c <= 1; c++) {
         const dx = cx + c * 3.1;
         const dz = cz - 2.2 + r * 2.8;
-        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.72, 0.78), deskWoodMat);
-        desk.position.set(dx, fy + 0.36, dz);
-        const chair = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.8, 0.55), chairMat);
-        chair.position.set(dx, fy + 0.4, dz + 0.75);
-        ctx.group.add(desk, chair);
+        const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.1, 0.78), deskWoodMat);
+        deskTop.position.set(dx, fy + 0.74, dz);
+        deskTop.castShadow = true;
+        ctx.group.add(deskTop);
+        for (const lx of [-0.56, 0.56]) {
+          for (const lz of [-0.32, 0.32]) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6), chairMat);
+            leg.position.set(dx + lx, fy + 0.36, dz + lz);
+            ctx.group.add(leg);
+          }
+        }
+        addBoxCollider(ctx, dx, dz, 0.68, 0.42, fy - 0.3, fy + 3.5);
+        buildChairWithCollider(ctx, dx, fy, dz + 0.75, Math.PI, '#9c683e', '#334155', fy - 0.3, fy + 3.5);
         ctx.seatSpots.push({ x: dx, y: fy + 0.42, z: dz + 0.72, yaw: Math.PI });
       }
     }
@@ -659,7 +705,7 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
   ctx.group.add(recTop);
   ctx.colliders.push({ minX: -3.5, maxX: 3.5, minZ: 9.5, maxZ: 11.5, minY: -0.5, maxY: 3.5 });
 
-  // Student Lockers (blue-steel banks on Floor 1 East & West South corridors)
+  // Student Lockers (blue-steel banks on Floor 1 East & West South corridors — with colliders!)
   const lockerMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.4, metalness: 0.65 });
   for (const sx of [-15, 15]) {
     for (let i = 0; i < 6; i++) {
@@ -667,9 +713,10 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
       lk.position.set(sx - 2.5 + i * 1.02, 1.1, 16.8);
       ctx.group.add(lk);
     }
+    addBoxCollider(ctx, sx, 16.8, 3.2, 0.5, -0.3, 3.5);
   }
 
-  // Floor 2: Educational Science Lab table with holographic atom on South landing
+  // Floor 2: Educational Science Lab table with holographic atom on South landing (with collider!)
   const labTable = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.0, 2.2), trimMat);
   labTable.position.set(0, 5.5, 10.5);
   const holoOrb = new THREE.Mesh(
@@ -678,6 +725,7 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
   );
   holoOrb.position.set(0, 6.8, 10.5);
   ctx.group.add(labTable, holoOrb);
+  addBoxCollider(ctx, 0, 10.5, 2.7, 1.2, 4.6, 8.8);
   ctx.hotspots.push({
     id: 'acad_lab_study',
     label: 'Estudar no Lab Educacional (2º Andar)',
@@ -728,12 +776,15 @@ export function buildEdificioAcademicoZone(): BuiltCampusZone {
     return 0;
   };
 
+  const acadBounds = { minX: -21, maxX: 21, minZ: -17, maxZ: 17 };
+  buildInvisibleMapBoundaryWalls(ctx, acadBounds, 16);
+
   return {
     zoneId: 'edificio_academico',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 13.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -21, maxX: 21, minZ: -17, maxZ: 17 },
+    bounds: acadBounds,
     cameraClamp: { minX: -21.2, maxX: 21.2, minZ: -17.2, maxZ: 17.2, minY: 0.8, maxY: 14.6 },
     colliders: ctx.colliders,
     getFloorHeightAt,
@@ -768,9 +819,10 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_dormitorio_alfa');
   const woodTex = makeWoodFloorTex(ctx, 10, 10, '#9c6b41');
   const carpetTex = makeStonePlazaTex(ctx, 8, 8, '#1e3a5f', '#172c48');
+  const wallTex = makeWallPlasterTex(ctx, 8, 3, '#efe9df', '#d4c9b6');
 
   const floorHeights = [0, 4.6, 9.2];
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#ede7dc', roughness: 0.72 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#efe9df', roughness: 0.68 });
   const darkWood = new THREE.MeshStandardMaterial({ color: '#4a2e1b', roughness: 0.65 });
   const goldMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.28, metalness: 0.85 });
 
@@ -822,6 +874,9 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   addBox(4.4, 0.9, 1.4, -10, 0.45, 7.2, sofaMat);
   addBox(1.4, 0.9, 3.8, -14.2, 0.45, 4.0, sofaMat);
   addBox(2.2, 0.45, 1.2, -10, 0.23, 4.2, darkWood);
+  addBoxCollider(ctx, -10, 7.2, 2.25, 0.75, -0.3, 3.4);
+  addBoxCollider(ctx, -14.2, 4.0, 0.75, 1.95, -0.3, 3.4);
+  addBoxCollider(ctx, -10, 4.2, 1.15, 0.65, -0.3, 3.4);
   ctx.seatSpots.push({ x: -10, y: 0.5, z: 7.0, yaw: Math.PI }, { x: -13.9, y: 0.5, z: 4.0, yaw: Math.PI * 0.5 });
 
   // Wall TV screen
@@ -832,8 +887,11 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   tvScreen.position.set(-10, 2.1, 0.3);
   ctx.group.add(tvScreen);
 
-  // Game table on East lounge
+  // Game table on East lounge + chairs (with solid colliders!)
   addBox(3.4, 0.85, 1.9, 10.5, 0.43, 5.2, new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.7 }));
+  addBoxCollider(ctx, 10.5, 5.2, 1.75, 1.0, -0.3, 3.4);
+  buildChairWithCollider(ctx, 9.4, 0, 6.7, Math.PI, '#9a653c', '#334155', -0.3, 3.4);
+  buildChairWithCollider(ctx, 11.6, 0, 6.7, Math.PI, '#9a653c', '#334155', -0.3, 3.4);
 
   // FLOOR 2 WEST: QUARTO DO PEDRO L (Physics books, training bag, LEVITATING MAGNETIC METAL SPHERES!)
   const y2 = floorHeights[1];
@@ -841,8 +899,11 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   // Bed
   addBox(2.3, 0.65, 3.6, -15.5, y2 + 0.33, -9.5, new THREE.MeshStandardMaterial({ color: '#312e81', roughness: 0.85 }));
   addBox(2.1, 0.25, 0.8, -15.5, y2 + 0.72, -10.8, new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.9 }));
-  // Desk + stacked physics books
+  addBoxCollider(ctx, -15.5, -9.5, 1.2, 1.85, y2 - 0.3, y2 + 3.6);
+  // Desk + chair + stacked physics books
   addBox(3.2, 0.85, 1.3, -15.6, y2 + 0.43, -2.5, darkWood);
+  addBoxCollider(ctx, -15.6, -2.5, 1.65, 0.7, y2 - 0.3, y2 + 3.6);
+  buildChairWithCollider(ctx, -15.2, y2, -1.3, Math.PI, '#6d4c33', '#334155', y2 - 0.3, y2 + 3.6);
   for (let b = 0; b < 4; b++) {
     addBox(0.55, 0.12, 0.42, -15.2 + b * 0.12, y2 + 0.92 + b * 0.12, -2.4, new THREE.MeshStandardMaterial({ color: b % 2 === 0 ? '#1e3a8a' : '#7c3aed' }));
   }
@@ -853,6 +914,7 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   );
   bag.position.set(-10.5, y2 + 2.1, -9.5);
   ctx.group.add(bag);
+  addBoxCollider(ctx, -10.5, -9.5, 0.45, 0.45, y2 - 0.3, y2 + 3.6);
 
   // Levitating magnetic metallic spheres & violet field rings!
   const pedroMagGroup = new THREE.Group();
@@ -884,8 +946,10 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   // FLOOR 2 EAST: QUARTO DO CLARK KENNY (Trophies, Gym bench, Stylish clothes, GLASS SUNGLASSES SHOWCASE!)
   addFloorLabelBox(ctx, 6.5, y2 + 3.4, 0, -Math.PI * 0.5, 'QUARTO · CLARK KENNY', 'Troféus · Treino · Coleção de Óculos', '#f59e0b');
   addBox(2.4, 0.65, 3.6, 15.4, y2 + 0.33, -9.5, new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.8 }));
+  addBoxCollider(ctx, 15.4, -9.5, 1.25, 1.85, y2 - 0.3, y2 + 3.6);
   // Golden Trophy Shelf
   addBox(3.4, 2.2, 0.6, 12.2, y2 + 1.1, -13.2, darkWood);
+  addBoxCollider(ctx, 12.2, -13.2, 1.75, 0.45, y2 - 0.3, y2 + 3.6);
   for (let t = 0; t < 4; t++) {
     const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.1, 0.52, 10), goldMat);
     cup.position.set(11.1 + t * 0.72, y2 + 2.45, -13.1);
@@ -893,6 +957,7 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   }
   // Compact workout bench & barbell
   addBox(1.8, 0.5, 0.65, 11.2, y2 + 0.25, -4.5, new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6 }));
+  addBoxCollider(ctx, 11.2, -4.5, 0.95, 0.45, y2 - 0.3, y2 + 3.6);
   const barbell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 8), metalMat);
   barbell.rotation.z = Math.PI * 0.5;
   barbell.position.set(11.2, y2 + 0.95, -4.5);
@@ -905,6 +970,7 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
   );
   glassCase.position.set(15.6, y2 + 1.05, -2.5);
   ctx.group.add(glassCase);
+  addBoxCollider(ctx, 15.6, -2.5, 1.15, 0.55, y2 - 0.3, y2 + 3.6);
   const shadesMat = new THREE.MeshStandardMaterial({ color: '#09090b', metalness: 0.9, roughness: 0.1 });
   for (let s = 0; s < 3; s++) {
     const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.06), shadesMat);
@@ -924,11 +990,14 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
     accentHex: '#f59e0b',
   });
 
-  // FLOOR 3: Protagonist / Student Suite (Sleep + Study)
+  // FLOOR 3: Protagonist / Student Suite (Sleep + Study with solid colliders)
   const y3 = floorHeights[2];
   addFloorLabelBox(ctx, 0, y3 + 3.4, -13.5, 0, '3º ANDAR · ALA DOS ESTUDANTES', 'Dormir até o Próximo Dia · Estudar', '#60a5fa');
   addBox(2.5, 0.65, 3.8, -13.5, y3 + 0.33, -7.5, new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.82 }));
+  addBoxCollider(ctx, -13.5, -7.5, 1.3, 1.95, y3 - 0.3, y3 + 3.6);
   addBox(3.0, 0.85, 1.2, 13.5, y3 + 0.43, -7.5, darkWood);
+  addBoxCollider(ctx, 13.5, -7.5, 1.55, 0.65, y3 - 0.3, y3 + 3.6);
+  buildChairWithCollider(ctx, 13.5, y3, -6.4, Math.PI, '#9a653c', '#334155', y3 - 0.3, y3 + 3.6);
 
   ctx.hotspots.push(
     {
@@ -978,12 +1047,15 @@ export function buildDormitorioAlfaZone(): BuiltCampusZone {
     return 0;
   };
 
+  const alfaBounds = { minX: -17, maxX: 17, minZ: -13.2, maxZ: 13.2 };
+  buildInvisibleMapBoundaryWalls(ctx, alfaBounds, 15);
+
   return {
     zoneId: 'dormitorio_alfa',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 10.2),
     spawnYaw: Math.PI,
-    bounds: { minX: -17, maxX: 17, minZ: -13.2, maxZ: 13.2 },
+    bounds: alfaBounds,
     cameraClamp: { minX: -17.2, maxX: 17.2, minZ: -13.3, maxZ: 13.3, minY: 0.8, maxY: 13.4 },
     colliders: ctx.colliders,
     getFloorHeightAt,
@@ -1062,10 +1134,12 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
   const stair12 = buildStaircaseRamp(ctx, -1.9, 3.2, -3.5, -11.5, 0, 4.6, 16, '#334155', '#a855f7');
   const stair23 = buildStaircaseRamp(ctx, 1.9, 3.2, -3.5, -11.5, 4.6, 9.2, 16, '#334155', '#a855f7');
 
-  // Floor 1 Lounge
+  // Floor 1 Lounge (sofas + coffee table with solid colliders)
   const darkSofa = new THREE.MeshStandardMaterial({ color: '#3b0764', roughness: 0.78 });
   addBox(4.8, 0.9, 1.4, -10.5, 0.45, 5.5, darkSofa);
   addBox(4.8, 0.9, 1.4, 10.5, 0.45, 5.5, darkSofa);
+  addBoxCollider(ctx, -10.5, 5.5, 2.45, 0.75, -0.3, 3.4);
+  addBoxCollider(ctx, 10.5, 5.5, 2.45, 0.75, -0.3, 3.4);
   ctx.seatSpots.push({ x: -10.5, y: 0.5, z: 5.5, yaw: Math.PI }, { x: 10.5, y: 0.5, z: 5.5, yaw: Math.PI });
 
   // FLOOR 2 WEST: QUARTO DO WILLIAM DUARTE (Dark minimalist lighting, tall obsidian books, shadow orb)
@@ -1073,7 +1147,9 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
   addFloorLabelBox(ctx, -6.5, y2 + 3.4, 0, Math.PI * 0.5, 'QUARTO · WILLIAM DUARTE', 'Minimalismo · Sombras · Livros', '#7c3aed');
   const shelfTex = makeBookshelfTex(ctx);
   addBox(3.6, 3.2, 0.6, -13.5, y2 + 1.6, -13.3, new THREE.MeshStandardMaterial({ map: shelfTex, color: '#6b7280' }));
+  addBoxCollider(ctx, -13.5, -13.3, 1.85, 0.4, y2 - 0.3, y2 + 3.6);
   addBox(2.2, 0.42, 3.4, -15.6, y2 + 0.21, -5.5, new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 }));
+  addBoxCollider(ctx, -15.6, -5.5, 1.15, 1.75, y2 - 0.3, y2 + 3.6);
   const willOrb = new THREE.Mesh(
     new THREE.IcosahedronGeometry(0.45, 1),
     new THREE.MeshStandardMaterial({ color: '#1e1b4b', emissive: '#9333ea', emissiveIntensity: 0.9 }),
@@ -1086,6 +1162,7 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
   // Heavy reinforced steel ribs
   for (let z = -12; z <= -2; z += 3.2) {
     addBox(0.55, 4.4, 0.55, 17.2, y2 + 2.2, z, steelMat);
+    addBoxCollider(ctx, 17.2, z, 0.4, 0.4, y2 - 0.3, y2 + 4.0);
   }
   // Giant cushioned Kaiju platform
   addBox(5.2, 0.45, 5.2, 13.4, y2 + 0.23, -8.5, new THREE.MeshStandardMaterial({ color: '#064e3b', roughness: 0.8 }));
@@ -1126,9 +1203,10 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
     accentHex: '#10b981',
   });
 
-  // FLOOR 3: Rest & Sleep
+  // FLOOR 3: Rest & Sleep (with bed collider!)
   const y3 = floorHeights[2];
   addBox(2.5, 0.65, 3.8, -13.5, y3 + 0.33, -7.5, new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.8 }));
+  addBoxCollider(ctx, -13.5, -7.5, 1.3, 1.95, y3 - 0.3, y3 + 3.6);
   ctx.hotspots.push({
     id: 'omega_sleep_bed',
     label: 'Descansar no Dormitório Ômega (07:00)',
@@ -1158,12 +1236,15 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
     return 0;
   };
 
+  const omegaBounds = { minX: -17, maxX: 17, minZ: -13.2, maxZ: 13.2 };
+  buildInvisibleMapBoundaryWalls(ctx, omegaBounds, 15);
+
   return {
     zoneId: 'dormitorio_omega',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 10.2),
     spawnYaw: Math.PI,
-    bounds: { minX: -17, maxX: 17, minZ: -13.2, maxZ: 13.2 },
+    bounds: omegaBounds,
     cameraClamp: { minX: -17.2, maxX: 17.2, minZ: -13.3, maxZ: 13.3, minY: 0.8, maxY: 13.4 },
     colliders: ctx.colliders,
     getFloorHeightAt,
@@ -1206,12 +1287,14 @@ export function buildDormitorioOmegaZone(): BuiltCampusZone {
 export function buildRefeitorioZone(): BuiltCampusZone {
   const ctx = createZoneCtx('zone_refeitorio');
   const woodTex = makeWoodFloorTex(ctx, 12, 10, '#c79b6b');
-  const tileTex = makeStonePlazaTex(ctx, 10, 10, '#ede7dd', '#d2c9ba');
+  const tileTex = makeMarbleTileTex(ctx, 10, 10, '#f0eae0', '#ccc3b4');
+  const wallTex = makeWallPlasterTex(ctx, 8, 2, '#f5f0e8', '#dfd5c3');
+  const barkTex = makeBarkTex(ctx, 2, 3);
 
   // Sunlit floor
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(46, 36),
-    new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.45 }),
+    new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.42 }),
   );
   floor.rotation.x = -Math.PI * 0.5;
   floor.receiveShadow = true;
@@ -1224,13 +1307,13 @@ export function buildRefeitorioZone(): BuiltCampusZone {
     rib.position.set(0, 8.6, z);
     ctx.group.add(rib);
   }
-  // Soaring sunlit glass window wall on West side looking out onto lush trees
+  // Soaring sunlit glass window wall on West side looking out onto lush trees & panoramic PNG sky
   const glassMat = new THREE.MeshStandardMaterial({
     color: '#e0f2fe',
     emissive: '#bae6fd',
     emissiveIntensity: 0.22,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.36,
     roughness: 0.1,
   });
   ctx.windowGlowMats.push(glassMat);
@@ -1240,13 +1323,13 @@ export function buildRefeitorioZone(): BuiltCampusZone {
   ctx.group.add(westGlass);
   // Decorative trees right outside the tall windows
   for (let z = -12; z <= 12; z += 8) {
-    const extTree = buildAnimeTree(z === 0, 1.35);
+    const extTree = buildAnimeTree(z === 0, 1.38, barkTex);
     extTree.position.set(-28, 0, z);
     ctx.group.add(extTree);
   }
 
   // Solid walls North, South, East
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#f5f0e8', roughness: 0.72 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, color: '#f5f0e8', roughness: 0.68 });
   const nWall = new THREE.Mesh(new THREE.BoxGeometry(46, 9, 0.5), wallMat);
   nWall.position.set(0, 4.5, -18);
   const sWall = nWall.clone();
@@ -1256,8 +1339,8 @@ export function buildRefeitorioZone(): BuiltCampusZone {
   ctx.group.add(nWall, sWall, eWall);
 
   // Curved Serving Counter ("REFEITÓRIO NEXUS") + Open Kitchen on East Wing
-  const counterMat = new THREE.MeshStandardMaterial({ color: '#8c5a34', roughness: 0.52 });
-  const marbleTop = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.22 });
+  const counterMat = new THREE.MeshStandardMaterial({ map: woodTex, color: '#8c5a34', roughness: 0.52 });
+  const marbleTop = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.2 });
   const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 18), counterMat);
   counter.position.set(14.5, 0.55, -2);
   const cTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 18.2), marbleTop);
@@ -1271,39 +1354,47 @@ export function buildRefeitorioZone(): BuiltCampusZone {
   ctx.group.add(canopy);
   addFloorLabelBox(ctx, 13.0, 3.8, -2, -Math.PI * 0.5, 'REFEITÓRIO NEXUS', 'Refeições Energéticas · Cozinha Aberta', '#fb923c');
 
-  // Glowing Vending Machines along North Wall
+  // Glowing Vending Machines along North Wall (with solid colliders!)
   const vendColors = ['#0284c7', '#e11d48', '#16a34a'];
   vendColors.forEach((vc, i) => {
+    const vx = -14 + i * 2.4;
     const vm = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 2.5, 1.0),
       new THREE.MeshStandardMaterial({ color: vc, roughness: 0.35, metalness: 0.45 }),
     );
-    vm.position.set(-14 + i * 2.4, 1.25, -16.8);
+    vm.position.set(vx, 1.25, -16.8);
     const vGlass = new THREE.Mesh(
       new THREE.PlaneGeometry(1.1, 1.3),
       new THREE.MeshBasicMaterial({ color: '#fef9c3' }),
     );
-    vGlass.position.set(-14 + i * 2.4, 1.55, -16.28);
+    vGlass.position.set(vx, 1.55, -16.28);
     ctx.group.add(vm, vGlass);
+    addBoxCollider(ctx, vx, -16.8, 0.82, 0.58);
   });
 
-  // 8 Communal Dining Tables & Chairs (with seatSpots!)
-  const tableMat = new THREE.MeshStandardMaterial({ color: '#b5804f', roughness: 0.58 });
-  const chairMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.65 });
+  // 8 Communal Dining Tables (composite 4-legged) & 32 Detailed Chairs (ALL with solid colliders!)
+  const tableMat = new THREE.MeshStandardMaterial({ map: woodTex, color: '#be8855', roughness: 0.52 });
+  const legMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.45, metalness: 0.6 });
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 4; col++) {
       const tx = -13 + col * 7.2;
       const tz = -6 + row * 9.5;
-      const table = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.82, 1.8), tableMat);
-      table.position.set(tx, 0.41, tz);
-      table.castShadow = true;
-      ctx.group.add(table);
-      ctx.colliders.push({ minX: tx - 2.1, maxX: tx + 2.1, minZ: tz - 1.0, maxZ: tz + 1.0 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.12, 1.8), tableMat);
+      top.position.set(tx, 0.78, tz);
+      top.castShadow = true;
+      top.receiveShadow = true;
+      ctx.group.add(top);
+      for (const lx of [-1.75, 1.75]) {
+        for (const lz of [-0.72, 0.72]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.76, 0.12), legMat);
+          leg.position.set(tx + lx, 0.38, tz + lz);
+          ctx.group.add(leg);
+        }
+      }
+      ctx.colliders.push({ minX: tx - 2.08, maxX: tx + 2.08, minZ: tz - 0.96, maxZ: tz + 0.96 });
       for (const s of [-1, 1]) {
         for (const cxOff of [-1.1, 1.1]) {
-          const ch = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.8, 0.52), chairMat);
-          ch.position.set(tx + cxOff, 0.4, tz + s * 1.35);
-          ctx.group.add(ch);
+          buildChairWithCollider(ctx, tx + cxOff, 0, tz + s * 1.35, s > 0 ? Math.PI : 0, '#a0693e', '#334155');
           ctx.seatSpots.push({ x: tx + cxOff, y: 0.45, z: tz + s * 1.32, yaw: s > 0 ? Math.PI : 0 });
         }
       }
@@ -1346,12 +1437,15 @@ export function buildRefeitorioZone(): BuiltCampusZone {
   addPortalArch(ctx, 0, 0, 16.8, Math.PI, 'Pátio Central', 'Voltar à Praça Principal', 'patio_central', '#fbbf24');
   addPortalArch(ctx, 16, 0, 16.8, Math.PI, 'Dormitório Alfa', 'Ala Residencial Leste', 'dormitorio_alfa', '#60a5fa');
 
+  const refBounds = { minX: -21.5, maxX: 21.5, minZ: -17, maxZ: 17 };
+  buildInvisibleMapBoundaryWalls(ctx, refBounds, 10);
+
   return {
     zoneId: 'refeitorio',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 13.5),
     spawnYaw: Math.PI,
-    bounds: { minX: -21.5, maxX: 21.5, minZ: -17, maxZ: 17 },
+    bounds: refBounds,
     cameraClamp: { minX: -21.8, maxX: 21.8, minZ: -17.2, maxZ: 17.2, minY: 0.9, maxY: 8.1 },
     colliders: ctx.colliders,
     getFloorHeightAt: () => 0,
@@ -1411,14 +1505,18 @@ export function buildBibliotecaZone(): BuiltCampusZone {
       addBox(12, 0.3, 34, 14, fy - 0.15, 0, fMat);
       addBox(16.4, 0.3, 10, 0, fy - 0.15, 12, fMat);
       addBox(16.4, 0.3, 9, 0, fy - 0.15, -12.5, fMat);
-      // Golden balustrades
+      // Golden balustrades (with solid atrium railing colliders on Levels 2 & 3!)
       addBox(0.18, 1.0, 15, -8, fy + 0.5, -0.5, goldMat);
       addBox(0.18, 1.0, 15, 8, fy + 0.5, -0.5, goldMat);
+      addBoxCollider(ctx, -8, -0.5, 0.28, 7.5, fy - 0.3, fy + 3.6);
+      addBoxCollider(ctx, 8, -0.5, 0.28, 7.5, fy - 0.3, fy + 3.6);
     }
-    // Towering wall-lined bookshelves on every level!
+    // Towering wall-lined bookshelves on every level (with solid colliders!)
     for (let z = -13; z <= 11; z += 4.8) {
       addBox(1.1, 4.2, 4.2, -19.1, fy + 2.1, z, shelfMat);
       addBox(1.1, 4.2, 4.2, 19.1, fy + 2.1, z, shelfMat);
+      addBoxCollider(ctx, -19.1, z, 0.65, 2.15, fy - 0.3, fy + 4.2);
+      addBoxCollider(ctx, 19.1, z, 0.65, 2.15, fy - 0.3, fy + 4.2);
     }
     const l = new THREE.PointLight('#fbbf24', 0.95, 28, 1.5);
     l.position.set(0, fy + 3.9, 0);
@@ -1452,13 +1550,16 @@ export function buildBibliotecaZone(): BuiltCampusZone {
     });
   }
 
-  // Study tables with emerald banker lamps on Level 1
+  // Study tables with emerald banker lamps + chairs on Level 1 (ALL with solid colliders!)
   const lampGreen = new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#34d399', emissiveIntensity: 0.7 });
   for (const sx of [-5.2, 5.2]) {
     addBox(3.4, 0.85, 1.6, sx, 0.43, -2, mahogany);
+    addBoxCollider(ctx, sx, -2, 1.75, 0.85, -0.3, 3.4);
     const gl = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.25, 8), lampGreen);
     gl.position.set(sx, 1.15, -2);
     ctx.group.add(gl);
+    buildChairWithCollider(ctx, sx - 0.8, 0, -0.7, Math.PI, '#784828', '#3b2213', -0.3, 3.4);
+    buildChairWithCollider(ctx, sx + 0.8, 0, -0.7, Math.PI, '#784828', '#3b2213', -0.3, 3.4);
     ctx.seatSpots.push({ x: sx, y: 0.45, z: -0.7, yaw: Math.PI });
   }
 
@@ -1514,12 +1615,15 @@ export function buildBibliotecaZone(): BuiltCampusZone {
     return 0;
   };
 
+  const bibBounds = { minX: -18.8, maxX: 18.8, minZ: -16, maxZ: 16 };
+  buildInvisibleMapBoundaryWalls(ctx, bibBounds, 16);
+
   return {
     zoneId: 'biblioteca',
     group: ctx.group,
     spawnPos: new THREE.Vector3(0, 0, 12.2),
     spawnYaw: Math.PI,
-    bounds: { minX: -18.8, maxX: 18.8, minZ: -16, maxZ: 16 },
+    bounds: bibBounds,
     cameraClamp: { minX: -19, maxX: 19, minZ: -16.2, maxZ: 16.2, minY: 0.9, maxY: 14.8 },
     colliders: ctx.colliders,
     getFloorHeightAt,

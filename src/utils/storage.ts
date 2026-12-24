@@ -58,6 +58,7 @@ export function loadGameState(): SavePayload {
       }
       const isClarkMigration = def.id === 'arthur_montenegro';
       const isPedroLMigration = def.id === 'pedro_azevedo';
+      const isMalakorMigration = def.id === 'vilao_mahoraga';
       const isUpdatedVisual =
         def.id === 'morkai' ||
         def.id === 'mistushi' ||
@@ -71,7 +72,8 @@ export function loadGameState(): SavePayload {
         def.id === 'sylvar' ||
         def.id === 'nexus' ||
         isClarkMigration ||
-        isPedroLMigration;
+        isPedroLMigration ||
+        isMalakorMigration;
       const pactDay = typeof saved.pactChargesDay === 'number' ? saved.pactChargesDay : gameDay;
       const pactChargesRemaining =
         def.powerId === 'vinculo_pactual' || saved.powerId === 'vinculo_pactual'
@@ -92,11 +94,14 @@ export function loadGameState(): SavePayload {
       return {
         ...def,
         ...saved,
-        name: isClarkMigration || isPedroLMigration ? def.name : saved.name || def.name,
+        name:
+          isClarkMigration || isPedroLMigration || isMalakorMigration
+            ? def.name
+            : saved.name || def.name,
         role: def.role,
         personality: isUpdatedVisual ? def.personality : saved.personality || def.personality,
         story: isUpdatedVisual ? def.story : saved.story || def.story,
-        adaptedPowers: saved.adaptedPowers ? { ...saved.adaptedPowers } : {},
+        adaptedPowers: isMalakorMigration ? {} : saved.adaptedPowers ? { ...saved.adaptedPowers } : {},
         pactChargesRemaining,
         pactChargesDay: gameDay,
         maikeInventory,
@@ -105,7 +110,7 @@ export function loadGameState(): SavePayload {
         attributes: { ...def.attributes, ...(saved.attributes || {}) },
         visual: isUpdatedVisual ? { ...def.visual } : { ...def.visual, ...(saved.visual || {}) },
         traits:
-          isClarkMigration || isPedroLMigration
+          isClarkMigration || isPedroLMigration || isMalakorMigration
             ? { ...def.traits }
             : { ...def.traits, ...(saved.traits || {}) },
       };

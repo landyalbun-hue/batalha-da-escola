@@ -70,6 +70,10 @@ import {
   NexusConvergenciaSeisElementosCinematic,
   NexusGeneseApocalipseCinematic,
 } from './PrimordialNexusCinematics';
+import type { VictorGodSpeedHudEffects } from './VictorGodSpeedShared';
+import { VictorOneInchPunchCinematic } from './VictorOneInchPunchCinematic';
+import { VictorUltimaCorridaCinematic } from './VictorUltimaCorridaCinematic';
+import { MalakorExtincaoCinematic } from './MalakorExtincaoCinematic';
 
 export interface UltimateParticipant {
   side: 1 | 2;
@@ -126,6 +130,13 @@ export interface UltimateCutsceneHudState {
   elementalRadialTintAlpha?: number;
   elementalRadialTintColor?: string;
   elementalChromaticGhostAlpha?: number;
+  victorGodSpeed?: {
+    godSpeedTintAlpha: number;
+    directionalBlurAlpha: number;
+    pressureWaveAlpha: number;
+    rainLensAlpha: number;
+    raceTelemetry: VictorGodSpeedHudEffects['raceTelemetry'];
+  } | null;
 }
 
 export interface UltimateControllerCallbacks {
@@ -224,6 +235,9 @@ export class UltimateCinematicController {
     readonly hudEffects: ElementalCinematicHudEffects;
   } | null = null;
   private elementalHudFx: ElementalCinematicHudEffects | null = null;
+  private victorCinematic: VictorOneInchPunchCinematic | VictorUltimaCorridaCinematic | null = null;
+  private victorHudFx: VictorGodSpeedHudEffects | null = null;
+  private malakorExtincaoCinematic: MalakorExtincaoCinematic | null = null;
 
   private active = false;
   private tier: 1 | 2 = 1;
@@ -488,6 +502,56 @@ export class UltimateCinematicController {
         },
       );
       this.pedroHudFx = this.pedroColapsoCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'victor_god_speed_one_inch') {
+      this.flashAlpha = 0;
+      this.victorCinematic = new VictorOneInchPunchCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.victorHudFx = this.victorCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'u2_victor_ultima_corrida') {
+      this.flashAlpha = 0;
+      this.victorCinematic = new VictorUltimaCorridaCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
+      this.victorHudFx = this.victorCinematic.hudEffects;
+      return true;
+    }
+
+    if (def.visualKey === 'u2_malakor_extinction') {
+      this.flashAlpha = 0;
+      this.malakorExtincaoCinematic = new MalakorExtincaoCinematic(
+        this.scene,
+        this.camera,
+        attacker.rig,
+        defender.rig,
+        quality,
+        {
+          setOriginalArenaVisible: this.callbacks.setOriginalArenaVisible,
+          onImpactApplyDamage: () => this.applyExactDamageOnce(true),
+        },
+      );
       return true;
     }
 
@@ -759,6 +823,37 @@ export class UltimateCinematicController {
       return;
     }
 
+    // Exclusive 22-second God Speed 3D cinematic branch for Victor Almeida (Superattack 1 & Superattack 2)
+    if (this.victorCinematic) {
+      this.elapsed += dt;
+      this.victorCinematic.update(this.elapsed, dt);
+      const fx = this.victorCinematic.hudEffects;
+      this.victorHudFx = fx;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
+    // Exclusive 30-second brutal physical Ultimate II cinematic for Malakor ("Extinção dos Despertos")
+    if (this.malakorExtincaoCinematic) {
+      this.elapsed += dt;
+      this.malakorExtincaoCinematic.update(this.elapsed, dt);
+      const fx = this.malakorExtincaoCinematic.hudEffects;
+      this.flashAlpha = fx.flashAlpha;
+      this.speedLinesAlpha = fx.speedLinesAlpha;
+      this.vignetteAlpha = fx.vignetteAlpha;
+      this.fadeBlackAlpha = fx.fadeBlackAlpha;
+      if (this.elapsed >= def.durationSec) {
+        this.finish();
+      }
+      return;
+    }
+
     // Determine current phase cue
     let phaseIndex = def.phases.length - 1;
     for (let i = 0; i < def.phases.length; i++) {
@@ -944,6 +1039,17 @@ export class UltimateCinematicController {
       elementalRadialTintAlpha: this.elementalHudFx?.radialTintAlpha ?? 0,
       elementalRadialTintColor: this.elementalHudFx?.radialTintColor,
       elementalChromaticGhostAlpha: this.elementalHudFx?.chromaticGhostAlpha ?? 0,
+      victorGodSpeed: this.victorHudFx
+        ? {
+            godSpeedTintAlpha: this.victorHudFx.godSpeedTintAlpha,
+            directionalBlurAlpha: this.victorHudFx.directionalBlurAlpha,
+            pressureWaveAlpha: this.victorHudFx.pressureWaveAlpha,
+            rainLensAlpha: this.victorHudFx.rainLensAlpha,
+            raceTelemetry: this.victorHudFx.raceTelemetry
+              ? { ...this.victorHudFx.raceTelemetry }
+              : null,
+          }
+        : null,
     };
   }
 
@@ -1114,6 +1220,15 @@ export class UltimateCinematicController {
       this.elementalCinematic.dispose();
       this.elementalCinematic = null;
       this.elementalHudFx = null;
+    }
+    if (this.victorCinematic) {
+      this.victorCinematic.dispose();
+      this.victorCinematic = null;
+      this.victorHudFx = null;
+    }
+    if (this.malakorExtincaoCinematic) {
+      this.malakorExtincaoCinematic.dispose();
+      this.malakorExtincaoCinematic = null;
     }
     this.audioController.onCutsceneEnd();
     this.vfxController.dispose();

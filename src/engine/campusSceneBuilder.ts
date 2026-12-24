@@ -1,5 +1,19 @@
 import * as THREE from 'three';
 import { DayPeriod, ExplorableZoneId } from '../data/campusSchedule';
+import {
+  ZoneBuilderCtx,
+  makeCrestTex,
+  makeGrassTex,
+  makeRockMountainTex,
+  makeStoneBumpTex,
+  makeStonePlazaTex,
+  makeWallPlasterTex,
+  makeWaterCausticsTex,
+} from './campus/campusTexturesAndProps';
+import {
+  buildIrregularNexusIslandTerrain,
+  sampleIslandHeight,
+} from './world/nexusIslandTerrain';
 
 export interface WalkColliderBox {
   minX: number;
@@ -350,89 +364,58 @@ export function buildIslandOverviewScene(): BuiltCampusZone {
   const lampBulbMats: THREE.MeshStandardMaterial[] = [];
   const waterMeshes: THREE.Mesh[] = [];
 
-  // 1) Expansive shimmering Ocean
-  const oceanTex = createCanvasTexture(
-    128,
-    128,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#0e6ba8';
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#1888c7';
-      for (let i = 0; i < 48; i++) {
-        ctx.fillRect((i * 29) % w, (i * 19) % h, 14, 3);
-      }
-      ctx.fillStyle = '#38bdf8';
-      for (let i = 0; i < 26; i++) {
-        ctx.fillRect((i * 41 + 9) % w, (i * 27 + 5) % h, 9, 2);
-      }
-    },
-    18,
-    18,
-  );
-  textures.push(oceanTex);
+  const texCtx: ZoneBuilderCtx = {
+    group,
+    textures,
+    windowGlowMats,
+    lampLights,
+    lampBulbMats,
+    waterMeshes,
+    colliders: [],
+    hotspots: [],
+    seatSpots: [],
+    standingSpots: [],
+    patrolWaypoints: [],
+  };
+
+  // 1) Expansive shimmering Ocean (512x512 PBR caustics)
+  const oceanTex = makeWaterCausticsTex(texCtx, 20, 20);
+  const grassTex = makeGrassTex(texCtx, 8, 8);
+  const cliffTex = makeRockMountainTex(texCtx, 4, 4);
+  const roadTex = makeStonePlazaTex(texCtx, 8, 8, '#d4cfc2', '#9e9788');
+  const roadBump = makeStoneBumpTex(texCtx, 8, 8);
+  const whiteStoneTex = makeWallPlasterTex(texCtx, 3, 2, '#ece9e1');
 
   const oceanMat = new THREE.MeshStandardMaterial({
     map: oceanTex,
-    roughness: 0.3,
-    metalness: 0.15,
-    flatShading: true,
+    roughness: 0.24,
+    metalness: 0.18,
   });
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(240, 240, 18, 18), oceanMat);
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(260, 260, 48, 48), oceanMat);
+  ocean.name = 'Ilha_Nexus_Ocean';
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.y = 0;
   ocean.receiveShadow = true;
   group.add(ocean);
   waterMeshes.push(ocean);
 
-  // Sandy beach ring around the island
-  const sandMat = new THREE.MeshStandardMaterial({ color: '#e7cf98', roughness: 0.9, flatShading: true });
-  const grassMat = new THREE.MeshStandardMaterial({ color: '#3b8c4c', roughness: 0.88, flatShading: true });
-  const grassHighMat = new THREE.MeshStandardMaterial({ color: '#2f7440', roughness: 0.88, flatShading: true });
-  const cliffMat = new THREE.MeshStandardMaterial({ color: '#5c534a', roughness: 0.92, flatShading: true });
-  const roadMat = new THREE.MeshStandardMaterial({ color: '#d4cfc2', roughness: 0.82, flatShading: true });
+  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, bumpMap: roadBump, bumpScale: 0.05, roughness: 0.78 });
 
-  // Main Island Beach & Green Landmass (Multi-tiered Tag Force Duel Academy Island silhouette!)
-  const beachBase = new THREE.Mesh(new THREE.CylinderGeometry(20.5, 22.8, 0.7, 14), sandMat);
-  beachBase.position.set(-1.5, 0.25, 1.5);
-  beachBase.scale.set(1.18, 1, 0.95);
-  beachBase.receiveShadow = true;
-  group.add(beachBase);
-
-  const islandBase = new THREE.Mesh(new THREE.CylinderGeometry(18.2, 20.2, 1.6, 14), grassMat);
-  islandBase.position.set(-1.2, 1.0, 0.8);
-  islandBase.scale.set(1.14, 1, 0.92);
-  islandBase.receiveShadow = true;
-  group.add(islandBase);
-
-  // Upper Academy Plateau (North/Center)
-  const academyPlateau = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 13.8, 2.2, 12), grassHighMat);
-  academyPlateau.position.set(0.5, 2.5, -4.2);
-  academyPlateau.scale.set(1.12, 1, 0.95);
-  academyPlateau.receiveShadow = true;
-  group.add(academyPlateau);
-
-  // Volcanic / Mountain Peak behind the Academy (iconic GX Island backdrop!)
-  const volcanoBase = new THREE.Mesh(new THREE.ConeGeometry(8.6, 9.5, 9), cliffMat);
-  volcanoBase.position.set(3.2, 6.2, -14.5);
-  volcanoBase.castShadow = true;
-  volcanoBase.receiveShadow = true;
-  group.add(volcanoBase);
-
-  const volcanoRidgeL = new THREE.Mesh(new THREE.ConeGeometry(6.2, 6.8, 7), grassHighMat);
-  volcanoRidgeL.position.set(-5.8, 4.8, -13.5);
-  volcanoRidgeL.castShadow = true;
-  group.add(volcanoRidgeL);
-
-  const volcanoCap = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.5, 1.2, 8), cliffMat);
-  volcanoCap.position.set(3.2, 10.6, -14.5);
-  group.add(volcanoCap);
+  // 2) Irregular Geographic Heightfield Island (beaches, cliffs, mountains, winding river, curved roads, LOD forest)
+  const islandTerrain = buildIrregularNexusIslandTerrain(group, waterMeshes, {
+    grassTex,
+    roadTex,
+    roadBump,
+    cliffTex,
+  });
+  group.userData.__setVegetationDensity = islandTerrain.setVegetationDensity;
 
   // =========================================================================
-  // GIANT ACADEMIA NEXUS CITADEL (Monumental Tag Force Main Building + Dome!)
+  // GIANT ACADEMIA NEXUS CITADEL (Monumental Main Building + Dome)
   // =========================================================================
-  const whiteStoneMat = new THREE.MeshStandardMaterial({ color: '#ece9e1', roughness: 0.55, flatShading: true });
-  const blueRoofMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.42, metalness: 0.2, flatShading: true });
-  const goldTrimMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.32, metalness: 0.65, flatShading: true });
+  const whiteStoneMat = new THREE.MeshStandardMaterial({ map: whiteStoneTex, roughness: 0.56 });
+  const blueRoofMat = new THREE.MeshStandardMaterial({ color: '#1e3a8a', roughness: 0.36, metalness: 0.28 });
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.28, metalness: 0.72 });
   const windowGlow = new THREE.MeshStandardMaterial({
     color: '#7dd3fc',
     emissive: '#38bdf8',
@@ -442,7 +425,8 @@ export function buildIslandOverviewScene(): BuiltCampusZone {
   windowGlowMats.push(windowGlow);
 
   const academyGroup = new THREE.Group();
-  academyGroup.position.set(0, 3.6, -5.2);
+  const acadBaseY = sampleIslandHeight(0, -5.2);
+  academyGroup.position.set(0, Math.max(3.15, acadBaseY - 0.12), -5.2);
 
   // Massive stepped base platform + Grand Staircase
   const basePlinth = new THREE.Mesh(new THREE.BoxGeometry(14.5, 1.2, 8.2), whiteStoneMat);
@@ -485,8 +469,7 @@ export function buildIslandOverviewScene(): BuiltCampusZone {
   frontGlass.position.set(0, 2.75, 3.12);
   academyGroup.add(frontGlass);
 
-  const crestTex = makeNexusCrestTexture();
-  textures.push(crestTex);
+  const crestTex = makeCrestTex(texCtx);
   const crestPlate = new THREE.Mesh(
     new THREE.PlaneGeometry(1.75, 1.75),
     new THREE.MeshBasicMaterial({ map: crestTex }),
@@ -534,32 +517,33 @@ export function buildIslandOverviewScene(): BuiltCampusZone {
   // =========================================================================
   // PÁTIO CENTRAL (Courtyard Plaza + Central Fountain)
   // =========================================================================
-  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 5.1, 0.22, 12), roadMat);
-  plaza.position.set(0, 1.9, 3.4);
+  const plazaY = Math.max(1.5, sampleIslandHeight(0, 3.4));
+  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.1, 0.32, 14), roadMat);
+  plaza.position.set(0, plazaY + 0.04, 3.4);
   plaza.receiveShadow = true;
   group.add(plaza);
 
   const fountainPool = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.3, 1.45, 0.38, 10),
+    new THREE.CylinderGeometry(1.3, 1.45, 0.38, 12),
     new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.25 }),
   );
-  fountainPool.position.set(0, 2.15, 3.4);
+  fountainPool.position.set(0, plazaY + 0.32, 3.4);
   group.add(fountainPool);
 
   // =========================================================================
   // ESTÁDIO / ARENA NEXUS (East Wing Colosseum)
   // =========================================================================
   const arenaGroup = new THREE.Group();
-  arenaGroup.position.set(10.8, 1.9, 1.4);
-  const arenaWall = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.8, 2.1, 14), whiteStoneMat);
-  arenaWall.position.y = 1.05;
+  arenaGroup.position.set(10.8, Math.max(1.3, sampleIslandHeight(10.8, 1.4) - 0.15), 1.4);
+  const arenaWall = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.8, 2.3, 16), whiteStoneMat);
+  arenaWall.position.y = 1.15;
   arenaWall.castShadow = true;
   const arenaRim = new THREE.Mesh(
-    new THREE.TorusGeometry(3.4, 0.34, 6, 14),
+    new THREE.TorusGeometry(3.4, 0.34, 6, 16),
     new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.45, flatShading: true }),
   );
   arenaRim.rotation.x = Math.PI / 2;
-  arenaRim.position.y = 2.15;
+  arenaRim.position.y = 2.32;
   arenaGroup.add(arenaWall, arenaRim);
   group.add(arenaGroup);
 
@@ -568,153 +552,102 @@ export function buildIslandOverviewScene(): BuiltCampusZone {
   // =========================================================================
   const buildMiniCampusBuilding = (
     x: number,
-    y: number,
     z: number,
     roofHex: string,
     w: number,
     h: number,
     d: number,
   ) => {
+    const y = Math.max(1.2, sampleIslandHeight(x, z) - 0.18);
     const b = new THREE.Group();
     b.position.set(x, y, z);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), whiteStoneMat);
-    body.position.y = h / 2;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h + 0.35, d), whiteStoneMat);
+    body.position.y = (h + 0.35) / 2;
     body.castShadow = true;
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(Math.max(w, d) * 0.72, 1.35, 4),
       new THREE.MeshStandardMaterial({ color: roofHex, roughness: 0.45, flatShading: true }),
     );
-    roof.position.y = h + 0.65;
+    roof.position.y = h + 0.95;
     roof.rotation.y = Math.PI / 4;
     const win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, h * 0.42, d + 0.08), windowGlow);
-    win.position.y = h * 0.52;
+    win.position.y = h * 0.58;
     b.add(body, roof, win);
     group.add(b);
   };
 
-  buildMiniCampusBuilding(-9.8, 1.85, -1.2, '#2563eb', 3.6, 2.2, 2.8); // Dormitório Alfa
-  buildMiniCampusBuilding(10.4, 2.2, -7.8, '#7e22ce', 3.8, 2.4, 2.9); // Dormitório Ômega
-  buildMiniCampusBuilding(-6.8, 3.6, -8.8, '#0d9488', 3.4, 2.1, 3.0); // Biblioteca & Lab
+  buildMiniCampusBuilding(-9.8, -1.2, '#2563eb', 3.6, 2.2, 2.8); // Dormitório Alfa
+  buildMiniCampusBuilding(10.4, -7.8, '#7e22ce', 3.8, 2.4, 2.9); // Dormitório Ômega
+  buildMiniCampusBuilding(-6.8, -8.8, '#0d9488', 3.4, 2.1, 3.0); // Biblioteca & Lab
 
   // =========================================================================
   // CIDADE DA ILHA (South-West Coastal City + Harbor Pier + Boats + Lighthouse)
   // =========================================================================
-  const cityGround = new THREE.Mesh(
-    new THREE.BoxGeometry(11.6, 0.35, 9.2),
-    new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.85, flatShading: true }),
-  );
-  cityGround.position.set(-11.2, 1.72, 9.8);
-  cityGround.receiveShadow = true;
-  group.add(cityGround);
-
-  // Connecting road between Academy Courtyard and Island City
-  const roadBridge = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.24, 1.8), roadMat);
-  roadBridge.position.set(-5.6, 1.84, 6.8);
-  roadBridge.rotation.y = -0.52;
-  group.add(roadBridge);
-
   const cityPalette = ['#e11d48', '#f97316', '#0284c7', '#eab308', '#14b8a6', '#d97706', '#6366f1'];
   const cityBlocks: [number, number, number, number, number][] = [
-    [-14.8, 7.2, 2.0, 2.6, 1.9],
-    [-12.2, 6.8, 2.2, 3.4, 2.0],
-    [-9.5, 7.2, 1.9, 2.3, 1.8],
-    [-15.0, 10.2, 2.1, 2.9, 2.2],
-    [-12.4, 11.8, 2.4, 2.1, 1.9],
-    [-9.2, 11.4, 2.2, 3.0, 2.1],
-    [-7.1, 9.5, 1.8, 2.4, 1.8],
-    [-14.4, 13.0, 2.2, 2.2, 1.7],
+    [-14.2, 7.6, 2.0, 2.6, 1.9],
+    [-11.8, 7.2, 2.2, 3.4, 2.0],
+    [-9.2, 7.6, 1.9, 2.3, 1.8],
+    [-14.4, 10.4, 2.1, 2.9, 2.2],
+    [-11.8, 11.4, 2.4, 2.1, 1.9],
+    [-9.0, 11.2, 2.2, 3.0, 2.1],
+    [-7.1, 9.6, 1.8, 2.4, 1.8],
+    [-13.4, 12.6, 2.2, 2.2, 1.7],
   ];
   cityBlocks.forEach(([bx, bz, bw, bh, bd], idx) => {
+    const by = Math.max(1.0, sampleIslandHeight(bx, bz) - 0.25);
     const body = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, bh, bd),
+      new THREE.BoxGeometry(bw, bh + 0.4, bd),
       new THREE.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.72, flatShading: true }),
     );
-    body.position.set(bx, 1.9 + bh / 2, bz);
+    body.position.set(bx, by + (bh + 0.4) / 2, bz);
     body.castShadow = true;
     const roof = new THREE.Mesh(
       new THREE.BoxGeometry(bw + 0.16, 0.36, bd + 0.16),
       new THREE.MeshStandardMaterial({ color: cityPalette[idx % cityPalette.length], roughness: 0.55 }),
     );
-    roof.position.set(bx, 1.9 + bh + 0.18, bz);
+    roof.position.set(bx, by + bh + 0.56, bz);
     const win = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.72, bh * 0.45, bd + 0.08), windowGlow);
-    win.position.set(bx, 1.9 + bh * 0.55, bz);
+    win.position.set(bx, by + bh * 0.62, bz);
     group.add(body, roof, win);
   });
 
   // Harbor Wooden Pier & Moored Ferry Boat (Cais do Porto)
   const dockMat = new THREE.MeshStandardMaterial({ color: '#8b5a2b', roughness: 0.85, flatShading: true });
-  const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 6.5), dockMat);
-  pier.position.set(-3.2, 0.85, 15.2);
+  const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.3, 7.2), dockMat);
+  pier.position.set(-3.2, 0.65, 16.4);
   group.add(pier);
 
   const boatHull = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.55, 3.0), whiteStoneMat);
-  boatHull.position.set(-0.9, 0.35, 16.4);
+  boatHull.position.set(-0.9, 0.35, 17.6);
   const boatCabin = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 1.3), blueRoofMat);
-  boatCabin.position.set(-0.9, 0.82, 16.1);
+  boatCabin.position.set(-0.9, 0.82, 17.3);
   group.add(boatHull, boatCabin);
 
   // Coastal Lighthouse near Porto
-  const lighthouse = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 4.4, 8), whiteStoneMat);
-  lighthouse.position.set(3.2, 2.5, 12.6);
+  const lhY = Math.max(0.65, sampleIslandHeight(3.2, 13.4) - 0.15);
+  const lighthouse = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 4.6, 8), whiteStoneMat);
+  lighthouse.position.set(3.2, lhY + 2.3, 13.4);
   const lhStripe = new THREE.Mesh(
     new THREE.CylinderGeometry(0.56, 0.68, 1.3, 8),
     new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.5 }),
   );
-  lhStripe.position.set(3.2, 2.8, 12.6);
+  lhStripe.position.set(3.2, lhY + 2.6, 13.4);
   const lhBeacon = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.45, 0),
     new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#facc15', emissiveIntensity: 1.6 }),
   );
-  lhBeacon.position.set(3.2, 4.95, 12.6);
+  lhBeacon.position.set(3.2, lhY + 4.85, 13.4);
   lampBulbMats.push(lhBeacon.material as THREE.MeshStandardMaterial);
   group.add(lighthouse, lhStripe, lhBeacon);
 
-  // Tropical Forest Trees (InstancedMesh for crisp performance!)
-  const treePositions: [number, number, number, number][] = [
-    [-12, 1.8, -6.5, 1.1],
-    [-13.5, 1.8, -4.5, 0.9],
-    [-11.5, 1.8, 2.5, 1.0],
-    [-4.5, 1.8, 8.2, 0.95],
-    [5.8, 1.8, 6.8, 1.05],
-    [8.2, 1.8, 7.6, 0.9],
-    [13.4, 1.8, -2.8, 1.1],
-    [14.8, 1.8, -4.8, 0.95],
-    [6.5, 3.6, -10.4, 1.15],
-    [-2.5, 3.6, -11.5, 1.05],
-    [-9.5, 2.6, -9.8, 1.0],
-    [1.8, 1.8, 9.6, 0.92],
-    [4.4, 1.8, 9.2, 1.08],
-    [9.4, 1.8, 5.2, 0.88],
-    [-6.2, 1.8, 2.2, 0.94],
-    [6.6, 1.8, -1.8, 1.0],
-  ];
-  const crownGeo = new THREE.ConeGeometry(0.95, 2.1, 6);
-  const crownMat = new THREE.MeshStandardMaterial({ color: '#1f6e3d', roughness: 0.85, flatShading: true });
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.0, 5);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4226', roughness: 0.9 });
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treePositions.length);
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);
-  const dummy = new THREE.Object3D();
-  treePositions.forEach(([tx, ty, tz, sc], i) => {
-    dummy.position.set(tx, ty + 0.5 * sc, tz);
-    dummy.scale.setScalar(sc);
-    dummy.updateMatrix();
-    trunks.setMatrixAt(i, dummy.matrix);
-    dummy.position.set(tx, ty + 1.8 * sc, tz);
-    dummy.updateMatrix();
-    crowns.setMatrixAt(i, dummy.matrix);
-  });
-  crowns.computeBoundingSphere();
-  trunks.computeBoundingSphere();
-  group.add(trunks, crowns);
-
   return {
     group,
-    spawnPos: new THREE.Vector3(0, 0, 0),
+    spawnPos: new THREE.Vector3(0, sampleIslandHeight(0, 0), 0),
     spawnYaw: 0,
-    bounds: { minX: -20, maxX: 20, minZ: -20, maxZ: 20 },
+    bounds: { minX: -26, maxX: 26, minZ: -24, maxZ: 24 },
     colliders: [],
-    getFloorHeightAt: () => 0,
+    getFloorHeightAt: (x: number, z: number) => sampleIslandHeight(x, z),
     hotspots: [],
     seatSpots: [],
     standingSpots: [],
@@ -977,9 +910,9 @@ export function buildTagForceClassroomScene(): BuiltCampusZone {
       group.add(rod, shade, bulb);
     }
   }
-  const roomLightA = new THREE.PointLight('#fff3d6', 2.4, 24, 1.2);
+  const roomLightA = new THREE.PointLight('#fff3d6', 0.72, 22, 1.5);
   roomLightA.position.set(0, 5.0, -3.5);
-  const roomLightB = new THREE.PointLight('#fff3d6', 2.2, 24, 1.2);
+  const roomLightB = new THREE.PointLight('#fff3d6', 0.68, 22, 1.5);
   roomLightB.position.set(0, 5.3, 3.6);
   group.add(roomLightA, roomLightB);
   lampLights.push(roomLightA, roomLightB);
@@ -1548,7 +1481,7 @@ export function buildDormitoryScene(): BuiltCampusZone {
   );
   lampBulb.position.set(0, 3.8, 0);
   lampBulbMats.push(lampBulb.material as THREE.MeshStandardMaterial);
-  const roomLight = new THREE.PointLight('#fff4d6', 2.4, 18, 1.3);
+  const roomLight = new THREE.PointLight('#fff4d6', 0.72, 16, 1.5);
   roomLight.position.set(0, 3.6, 0);
   lampLights.push(roomLight);
   group.add(lampBulb, roomLight);

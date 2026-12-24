@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { StudentRecord } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
 import { animateCharacterRig, ArticulatedCharacterRig, buildArticulatedCharacter } from './characterMesh';
+import { preloadMalakorModels } from './malakorGlbLoader';
 import { BeastForm } from './transformationsMesh';
 import {
   animateKaijuRig,
@@ -133,6 +134,9 @@ export class StudentPreviewRenderer {
     this.previewTimer = 0;
     this.turntableGroup.rotation.y = 0;
     const power = getPowerById(student.powerId);
+    if (student.id === 'vilao_mahoraga' || student.powerId === 'mahoraga_adaptacao') {
+      preloadMalakorModels();
+    }
     this.rig = buildArticulatedCharacter(
       student.visual,
       power.colorHex,
@@ -224,9 +228,17 @@ export class StudentPreviewRenderer {
           previewGateStage = gateCycle[Math.floor(this.previewTimer / 2.2) % gateCycle.length];
         }
 
-        const showMahoraga =
-          (this.currentStudentId === 'vilao_mahoraga' || this.currentPowerId === 'mahoraga_adaptacao') &&
-          this.previewTimer % 8.0 >= 1.8;
+        const isMalakorPreview =
+          this.currentStudentId === 'vilao_mahoraga' || this.currentPowerId === 'mahoraga_adaptacao';
+        const malakorPreviewScarStage = (isMalakorPreview
+          ? ((Math.floor(this.previewTimer / 2.2) % 5) + 1)
+          : 1) as 1 | 2 | 3 | 4 | 5;
+        const malakorPreviewExpr =
+          malakorPreviewScarStage >= 5
+            ? ('sorriso_sombrio' as const)
+            : malakorPreviewScarStage >= 3
+              ? ('sorriso_arrogante' as const)
+              : ('confiante' as const);
 
         let previewMuscleStage = 0;
         if (this.currentStudentId === 'brutus_colosso' || this.currentPowerId === 'hipertrofia_colossal') {
@@ -286,8 +298,6 @@ export class StudentPreviewRenderer {
             ? Math.max(4.1, 2.75 + kaijuPreviewHeight * 1.48)
             : previewBeast === 'trex'
             ? 5.6
-            : showMahoraga
-            ? 5.35
             : previewMuscleStage >= 3
             ? 5.2
             : previewBeast === 'rhino'
@@ -298,13 +308,15 @@ export class StudentPreviewRenderer {
             ? 4.3
             : previewMistushiPact === 'demon'
             ? 3.85
+            : isMalakorPreview
+            ? 3.85
             : 3.65;
         const targetY =
           previewMaikeForm === 'titan'
             ? 3.1
             : kaijuPreviewHeight > 0
             ? Math.max(1.38, 0.85 + kaijuPreviewHeight * 0.48)
-            : previewBeast === 'trex' || showMahoraga
+            : previewBeast === 'trex'
             ? 1.95
             : previewMuscleStage >= 3
             ? 1.78
@@ -314,7 +326,7 @@ export class StudentPreviewRenderer {
             ? 2.45
             : kaijuPreviewHeight > 0
             ? Math.max(0.95, Math.max(1.7, kaijuPreviewHeight) * 0.5)
-            : previewBeast === 'trex' || showMahoraga
+            : previewBeast === 'trex'
             ? 1.25
             : 0.98;
         this.camera.position.z = THREE.MathUtils.damp(this.camera.position.z, targetZ, 5, dt);
@@ -332,7 +344,7 @@ export class StudentPreviewRenderer {
             previewBeast !== 'none' ||
             showInfinity ||
             previewGateStage > 0 ||
-            showMahoraga ||
+            (isMalakorPreview && malakorPreviewScarStage >= 4) ||
             showLucioFrenzy ||
             previewMistushiPact !== 'human' ||
             previewMaikeForm === 'titan' ||
@@ -350,9 +362,14 @@ export class StudentPreviewRenderer {
           {
             infinityActive: showInfinity,
             gateStage: previewGateStage,
-            mahoragaActive: showMahoraga,
-            dharmaWheelTargetAngle: Math.floor(this.previewTimer / 1.8) * (Math.PI / 4),
-            dharmaWheelFlash: (this.previewTimer % 1.8) < 0.35 ? 1 : 0,
+            malakorForm: isMalakorPreview ? 'HUMANO' : undefined,
+            malakorHpRatio: isMalakorPreview ? Math.max(0.25, 1 - (malakorPreviewScarStage - 1) * 0.18) : undefined,
+            malakorScarStage: isMalakorPreview ? malakorPreviewScarStage : undefined,
+            malakorGeneralAdaptation: isMalakorPreview ? (malakorPreviewScarStage - 1) * 25 : undefined,
+            malakorExpression: isMalakorPreview ? malakorPreviewExpr : undefined,
+            malakorTransformProgress: 0,
+            malakorDomainActive: isMalakorPreview && malakorPreviewScarStage >= 4,
+            malakorShowEnergyBlades: isMalakorPreview && malakorPreviewScarStage === 5,
             muscleStage: previewMuscleStage,
             frenzyActive: showLucioFrenzy,
             mistushiPact: previewMistushiPact,

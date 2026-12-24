@@ -110,7 +110,7 @@ function createStorm3OutlineMaterial(thickness = 0.0085, color = 0x070a12): THRE
       )
       .replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\ntransformed += normalize(objectNormal) * uOutlineThickness;`,
+        `#include <begin_vertex>\ntransformed += normalize(normal) * uOutlineThickness;`,
       );
   };
   return mat;

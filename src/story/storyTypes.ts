@@ -484,7 +484,8 @@ export interface StoryRpgSaveState {
   discoveredZones?: string[];
   weather?: 'limpo' | 'nublado' | 'chuva' | 'tempestade' | 'neblina';
   graphicsPreset?: 'baixo' | 'medio' | 'alto' | 'ultra';
-  maxFps?: 30 | 60;
+  maxFps?: 30 | 60 | 90 | 120;
+  cameraMode?: 'isometrica' | 'terceira_pessoa' | 'elevada' | 'vista_aerea';
   protagonistId?: string;
   savedExplorationPos?: {
     zoneId: string;

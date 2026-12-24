@@ -24,6 +24,7 @@ import {
   ArticulatedCharacterRig,
   buildArticulatedCharacter,
 } from './characterMesh';
+import { getMalakorHumanComboStep } from './malakorRig';
 import type { MistushiPactForm } from './mistushiRig';
 import { NEXUS_ELEMENT_PALETTE, type NexusElementKey } from './nexusReworkRig';
 import {
@@ -68,6 +69,22 @@ import {
   getVxProgressionBonuses,
   VX_ELEMENT_COLORS,
 } from './vxSystem';
+import {
+  buildMalakorHudData,
+  classifyMalakorDamageType,
+  createMalakorRuntimeState,
+  getMalakorBaseDefenseDivisor,
+  getMalakorMaxHealableHp,
+  getMalakorResistanceForType,
+  getMalakorSpeedMultiplier,
+  getMalakorStrengthMultiplier,
+  MALAKOR_CONFIG,
+  MALAKOR_DAMAGE_TYPE_LABELS,
+  MalakorRuntimeState,
+  registerMalakorIncomingHit,
+  setMalakorExpression,
+  tickMalakorState,
+} from './malakorSystem';
 import { FighterAI, FighterRuntimeView } from './fighterAI';
 import { SummonedClone, SummonKind, VFXSystem } from './vfxSystem';
 import {
@@ -87,6 +104,8 @@ import {
   PEDRO_L_CONFIG,
 } from './pedroLSystem';
 import { UltimateCinematicController } from './ultimates/UltimateCinematicController';
+import { preloadMalakorModels } from './malakorGlbLoader';
+import { MalakorTransformationStage } from './ultimates/MalakorTransformationStage';
 import {
   getUltimateDefinition,
   getUltimateUnlockLevel,
@@ -211,15 +230,11 @@ interface FighterActor {
   beastFormTimer: number;
   beastTransformDelay: number;
 
-  // Prof. Jack (Ilimitado), Lee (8 Portões), Malakor (Mahoraga), Brutus (Hipertrofia)
+  // Prof. Jack (Ilimitado), Lee (8 Portões), Malakor (Adaptação Evolutiva), Brutus (Hipertrofia)
   infinityTimer: number;
   gateStage: number;
   gateDrainAccum: number;
-  isMahoraga: boolean;
-  dharmaWheelAngle: number;
-  dharmaWheelFlash: number;
-  mahoragaAdaptCounter: number;
-  matchAdaptedPowers: Record<string, number>;
+  malakorState: MalakorRuntimeState | null;
   muscleStage: number;
   frenzyTimer: number;
 
@@ -386,6 +401,26 @@ export class CombatEngine {
     title: string;
     subtitle: string;
   } | null = null;
+  private malakorCutscene: {
+    fighterSide: 1 | 2;
+    enemySide: 1 | 2;
+    elapsed: number;
+    duration: number;
+    realmStage: MalakorTransformationStage;
+    savedBackground: THREE.Color | THREE.Texture | null;
+    savedFog: THREE.Fog | THREE.FogExp2 | null;
+    savedArenaVisible: boolean;
+    savedEnemyVisible: boolean;
+    savedFov: number;
+    actorOrigin: THREE.Vector3;
+    forwardDir: THREE.Vector3;
+    rightDir: THREE.Vector3;
+    actIndex: number;
+    title: string;
+    subtitle: string;
+    dialogue: string | null;
+    bannerText: string | null;
+  } | null = null;
   private ultimateController!: UltimateCinematicController;
   private emergencyAwakeningBanner: {
     side: 1 | 2;
@@ -497,6 +532,7 @@ export class CombatEngine {
     this.scene.add(this.arena.group);
 
     this.vfx = new VFXSystem(this.scene);
+    preloadMalakorModels();
 
     this.orbitControls = new OrbitControls(this.camera, dom);
     this.orbitControls.enableDamping = !this.isSoftwareGl;
@@ -929,7 +965,12 @@ export class CombatEngine {
    */
   public commandTriggerUltimate(side: 1 | 2): boolean {
     if (!this.fighters || this.phase !== 'fighting') return false;
-    if (this.ultimateController.isActive() || this.possessionCutscene || this.pedroUltimateCutscene) {
+    if (
+      this.ultimateController.isActive() ||
+      this.possessionCutscene ||
+      this.pedroUltimateCutscene ||
+      this.malakorCutscene
+    ) {
       return false;
     }
     const attacker = side === 1 ? this.fighters[0] : this.fighters[1];
@@ -958,8 +999,13 @@ export class CombatEngine {
     const anyCinematic =
       this.ultimateController.isActive() ||
       Boolean(this.possessionCutscene) ||
-      Boolean(this.pedroUltimateCutscene);
+      Boolean(this.pedroUltimateCutscene) ||
+      Boolean(this.malakorCutscene);
+    const malakorReadyForU2 =
+      !attacker.malakorState ||
+      (attacker.malakorState.form === 'TRANSFORMADO' && attacker.malakorState.firstBarDestroyed);
     const compatible =
+      malakorReadyForU2 &&
       !attacker.maikeState?.isTransforming &&
       defender.maikeState?.trappedOpponent?.targetId !== attacker.student.id;
 
@@ -986,7 +1032,7 @@ export class CombatEngine {
     type: 'incandescent_spike' | 'earthquake_iron_sphere',
   ): boolean {
     if (!this.fighters || (this.phase !== 'fighting' && this.phase !== 'intro')) return false;
-    if (this.possessionCutscene || this.pedroUltimateCutscene) return false;
+    if (this.possessionCutscene || this.pedroUltimateCutscene || this.malakorCutscene) return false;
     const f = this.fighters[side - 1];
     if (!f || f.power.id !== 'magnetismo' || f.isKO || f.isSurrendered) return false;
     const lv = f.student.level || 1;
@@ -1004,11 +1050,15 @@ export class CombatEngine {
   }
 
   /**
-   * Allows skipping the active paused 3D cutscene (Maike's Possession or Pedro L's Ultimate).
+   * Allows skipping the active paused 3D cutscene (Maike's Possession, Pedro L's Ultimate, or Malakor's Reafirmação Suprema).
    */
   public skipMaikePossessionCutscene(): void {
     if (this.ultimateController.isActive()) {
       this.ultimateController.skip();
+      return;
+    }
+    if (this.malakorCutscene) {
+      this.finishMalakorCutscene();
       return;
     }
     if (this.pedroUltimateCutscene) {
@@ -1020,7 +1070,7 @@ export class CombatEngine {
   }
 
   private startMaikePossessionCutscene(f: FighterActor): boolean {
-    if (!f.maikeState || this.possessionCutscene || this.ultimateController.isActive() || this.matchElapsed < 22) return false;
+    if (!f.maikeState || this.possessionCutscene || this.malakorCutscene || this.ultimateController.isActive() || this.matchElapsed < 22) return false;
     const m = f.maikeState;
     m.baseMaxHp = f.maxHp;
     m.hp = f.hp;
@@ -1517,6 +1567,243 @@ export class CombatEngine {
   }
 
   // ===========================================================================
+  // MALAKOR — REAFIRMAÇÃO SUPREMA (15s PAUSED-COMBAT TRANSFORMATION CINEMATIC)
+  // STRICT RULE: Triggers AUTOMATICALLY & ONCE per battle ONLY when 1st life bar
+  // is completely destroyed (hp <= maxHp * 0.5 && hp > 0). Permanent until battle end.
+  // ===========================================================================
+  private tryTriggerMalakorReafirmacao(f: FighterActor): boolean {
+    const m = f.malakorState;
+    if (!m) return false;
+    if (m.form !== 'HUMANO' || m.transformationUsed) return false;
+    if (f.isKO || f.isSurrendered || f.hp <= 0) return false;
+    if (f.hp > f.maxHp * 0.5) return false; // STRICT LOCK while 1st life bar > 0!
+    if (
+      this.malakorCutscene ||
+      this.possessionCutscene ||
+      this.pedroUltimateCutscene ||
+      this.ultimateController.isActive()
+    ) {
+      return false;
+    }
+
+    m.firstBarDestroyed = true;
+    m.transformationUsed = true;
+    m.form = 'TRANSFORMANDO';
+    m.transformProgress = 0;
+    m.scarStage = 5;
+    setMalakorExpression(m, 'dor', 3.0);
+
+    this.clearBattlePowersForCutscene();
+    f.velocity.set(0, 0, 0);
+    f.airHeight = 0;
+    f.airVelY = 0;
+    f.stunTimer = 0;
+    f.knockdownTimer = 0;
+    f.actionLockTimer = 0;
+    f.isCharging = false;
+    f.pendingTech = null;
+    f.meleeHitbox = null;
+
+    const enemySide: 1 | 2 = f.side === 1 ? 2 : 1;
+    const enemy = this.fighters ? this.fighters[enemySide - 1] : null;
+    const actorOrigin = f.position.clone().setY(0);
+    const toTarget = enemy
+      ? enemy.position.clone().sub(actorOrigin).setY(0)
+      : new THREE.Vector3(f.side === 1 ? 1 : -1, 0, 0);
+    if (toTarget.lengthSq() < 0.01) toTarget.set(f.side === 1 ? 1 : -1, 0, 0);
+    const forwardDir = toTarget.normalize();
+    const rightDir = new THREE.Vector3(forwardDir.z, 0, -forwardDir.x).normalize();
+    f.facingYaw = Math.atan2(forwardDir.x, forwardDir.z);
+    f.rig.root.rotation.y = f.facingYaw;
+
+    // Save current scene/arena/opponent state and swap temporarily into the dark supernatural realm
+    const savedBackground = this.scene.background;
+    const savedFog = this.scene.fog as THREE.Fog | THREE.FogExp2 | null;
+    const savedArenaVisible = this.arena.group.visible;
+    const savedEnemyVisible = enemy ? enemy.rig.root.visible : true;
+    const savedFov = this.camera.fov;
+
+    this.arena.group.visible = false;
+    if (enemy) enemy.rig.root.visible = false;
+    this.scene.background = new THREE.Color('#08020c');
+    this.scene.fog = new THREE.FogExp2('#1c0622', 0.032);
+
+    const realmStage = new MalakorTransformationStage(
+      actorOrigin,
+      forwardDir,
+      this.graphics.quality === 'low' || this.isSoftwareGl,
+    );
+    this.scene.add(realmStage.group);
+
+    this.malakorCutscene = {
+      fighterSide: f.side,
+      enemySide,
+      elapsed: 0,
+      duration: MALAKOR_CONFIG.cutsceneDurationSec,
+      realmStage,
+      savedBackground,
+      savedFog,
+      savedArenaVisible,
+      savedEnemyVisible,
+      savedFov,
+      actorOrigin,
+      forwardDir,
+      rightDir,
+      actIndex: 0,
+      title: 'REAFIRMAÇÃO SUPREMA',
+      subtitle: '',
+      dialogue: null,
+      bannerText: null,
+    };
+
+    soundSynth.playAwakening();
+    this.cameraShake = 0.25;
+    this.pushLog(
+      f.student.name,
+      'Primeira barra de vida destruída! Iniciando transformação: REAFIRMAÇÃO SUPREMA!',
+      'power',
+    );
+    this.emitHud();
+    return true;
+  }
+
+  private clearMalakorCutsceneVisuals(): void {
+    const cs = this.malakorCutscene;
+    if (!cs) return;
+    this.scene.background = cs.savedBackground;
+    this.scene.fog = cs.savedFog;
+    this.arena.group.visible = cs.savedArenaVisible;
+    this.camera.fov = cs.savedFov;
+    this.camera.updateProjectionMatrix();
+
+    if (this.fighters) {
+      const f = this.fighters[cs.fighterSide - 1];
+      const enemy = this.fighters[cs.enemySide - 1];
+      f?.rig.malakorRig?.clearCinematicMode();
+      if (enemy) enemy.rig.root.visible = cs.savedEnemyVisible;
+    }
+
+    this.scene.remove(cs.realmStage.group);
+    cs.realmStage.dispose();
+    this.malakorCutscene = null;
+  }
+
+  private finishMalakorCutscene(): void {
+    const cs = this.malakorCutscene;
+    if (!cs || !this.fighters) {
+      this.clearMalakorCutsceneVisuals();
+      return;
+    }
+    const f = this.fighters[cs.fighterSide - 1];
+    const enemy = this.fighters[cs.enemySide - 1];
+    this.clearMalakorCutsceneVisuals();
+
+    if (f && f.malakorState) {
+      f.malakorState.form = 'TRANSFORMADO';
+      f.malakorState.transformProgress = 1;
+      f.malakorState.scarStage = 5;
+      setMalakorExpression(f.malakorState, 'sorriso_sombrio', 2.2);
+      // NEVER restore the lost 1st life bar — strictly enforce hp <= maxHp * 0.5!
+      f.hp = Math.min(f.maxHp * 0.5, Math.max(1, f.hp));
+      // Unlock Ultimate 2 ('Extinção dos Despertos') silently without blocking center screen!
+      if (!f.ultimate2.ultimate2Used) {
+        f.ultimate2.ultimate2Unlocked = true;
+      }
+      f.clip = 'idle';
+      f.clipTime = 0;
+      f.actionLockTimer = 0.25;
+      this.cameraShake = 0.45;
+      this.vfx.spawnExplosion(f.position.clone().setY(1.8), '#dc2626', '#9333ea', 2.8);
+      this.arena.spawnImpactDecal?.(f.position.x, f.position.z, 2.8, 'crater');
+
+      // Safely push opponent slightly back inside arena bounds so transformed Malakor never clips into them
+      if (enemy && !enemy.isKO) {
+        const pushDir = enemy.position.clone().sub(f.position).setY(0);
+        if (pushDir.lengthSq() < 0.01) pushDir.set(f.side === 1 ? 1 : -1, 0, 0);
+        pushDir.normalize();
+        enemy.position.addScaledVector(pushDir, 2.2);
+        this.clampToArena(enemy.position);
+        enemy.rig.root.position.set(enemy.position.x, 0, enemy.position.z);
+      }
+
+      this.pushLog(
+        f.student.name,
+        'MALAKOR — REAFIRMAÇÃO SUPREMA (3 m · 4 BRAÇOS)!',
+        'power',
+      );
+    }
+    this.emitHud();
+  }
+
+  private updateMalakorCutscene(rawDt: number): void {
+    const cs = this.malakorCutscene;
+    if (!cs || !this.fighters) return;
+    const f = this.fighters[cs.fighterSide - 1];
+    const m = f?.malakorState;
+    if (!f || !m) {
+      this.clearMalakorCutsceneVisuals();
+      return;
+    }
+
+    cs.elapsed += rawDt;
+    const t = cs.elapsed;
+    const dur = cs.duration;
+    const prog = THREE.MathUtils.clamp(t / dur, 0, 1);
+    m.transformProgress = prog;
+
+    const stageOut = cs.realmStage.update(t, dur, rawDt, f.rig.malakorRig);
+
+    if (stageOut.stage !== cs.actIndex) {
+      cs.actIndex = stageOut.stage;
+      if (stageOut.stage === 1) {
+        setMalakorExpression(m, 'serio', 3.0);
+      } else if (stageOut.stage === 2) {
+        setMalakorExpression(m, 'dor', 3.5);
+        soundSynth.playPowerCast('buff');
+      } else if (stageOut.stage === 3) {
+        setMalakorExpression(m, 'furia', 4.0);
+      } else if (stageOut.stage === 4) {
+        setMalakorExpression(m, 'furia', 3.3);
+      }
+    }
+
+    if (stageOut.triggerRuptureSfx) {
+      soundSynth.playPowerCast('area');
+      this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(1.6), '#dc2626', '#9333ea', 2.4);
+    }
+    if (stageOut.triggerRoarSfx) {
+      soundSynth.playAwakening();
+      this.vfx.spawnExplosion(cs.actorOrigin.clone().setY(2.1), '#ef4444', '#a855f7', 3.4);
+    }
+
+    const desiredPos = new THREE.Vector3()
+      .copy(cs.actorOrigin)
+      .addScaledVector(cs.forwardDir, stageOut.cameraOffsetForward)
+      .addScaledVector(cs.rightDir, stageOut.cameraOffsetRight);
+    desiredPos.y = stageOut.cameraY;
+    const desiredLook = new THREE.Vector3().copy(cs.actorOrigin);
+    desiredLook.y = stageOut.lookY;
+
+    this.camPosCurrent.lerp(desiredPos, Math.min(1, rawDt * 6.5));
+    this.camLookCurrent.lerp(desiredLook, Math.min(1, rawDt * 7.5));
+    this.camera.position.copy(this.camPosCurrent);
+
+    const shake = Math.max(this.cameraShake, stageOut.cameraShake);
+    if (shake > 0.01) {
+      this.camera.position.x += (Math.random() - 0.5) * shake;
+      this.camera.position.y = Math.max(0.55, this.camera.position.y + (Math.random() - 0.5) * shake);
+      this.cameraShake = Math.max(0, this.cameraShake - rawDt * 1.4);
+    }
+    this.camera.lookAt(this.camLookCurrent);
+
+    this.animateSingleFighter(f, rawDt);
+
+    if (t >= dur) {
+      this.finishMalakorCutscene();
+    }
+  }
+
+  // ===========================================================================
   // PEDRO L — FULL 4-ACT PAUSED-COMBAT 3D ANIME ULTIMATE CUTSCENES
   // 1. Ponta Incandescente Suprema (Nv. 60+ · HP ≤ 30% · 70% HP Máx.)
   // 2. Terremoto Eletromagnético & Esfera Gigante de Ferro (Nv. 80+)
@@ -1525,7 +1812,7 @@ export class CombatEngine {
     f: FighterActor,
     type: 'incandescent_spike' | 'earthquake_iron_sphere',
   ): boolean {
-    if (!this.fighters || this.possessionCutscene || this.pedroUltimateCutscene || this.ultimateController.isActive()) return false;
+    if (!this.fighters || this.possessionCutscene || this.pedroUltimateCutscene || this.malakorCutscene || this.ultimateController.isActive()) return false;
     if (this.matchElapsed < 22) return false;
     const enemy = this.fighters[f.side === 1 ? 1 : 0];
     if (!enemy || enemy.isKO || enemy.isSurrendered) return false;
@@ -2282,18 +2569,14 @@ export class CombatEngine {
 
     this.pushLog('Arena Nexus', `${student1.name} (Nv.${student1.level}) vs ${student2.name} (Nv.${student2.level})!`, 'system');
 
-    // Notify if Mahoraga already carries persistent adaptations against the opponent's power!
-    for (const [maho, opp] of [[f1, f2], [f2, f1]] as const) {
-      if (maho.power.id === 'mahoraga_adaptacao') {
-        const preAdapt = maho.matchAdaptedPowers[opp.power.id] || 0;
-        if (preAdapt > 0) {
-          maho.dharmaWheelAngle = preAdapt * (Math.PI / 4);
-          this.pushLog(
-            maho.student.name,
-            `Roda do Dharma lembra de ${opp.power.name} (Adaptação Nv.${preAdapt}/4 já ativa)!`,
-            'power',
-          );
-        }
+    // Malakor always begins every battle in Human form with 0% adaptation!
+    for (const f of [f1, f2]) {
+      if (f.malakorState) {
+        this.pushLog(
+          f.student.name,
+          'Entrou na arena em Forma Humana (1,92 m · Adaptação Evolutiva 0%).',
+          'system',
+        );
       }
     }
 
@@ -2456,6 +2739,7 @@ export class CombatEngine {
   private clearCutscene(): void {
     this.clearPossessionCutsceneVisuals();
     this.clearPedroUltimateCutsceneVisuals();
+    this.clearMalakorCutsceneVisuals();
     if (this.cutsceneRig) {
       this.scene.remove(this.cutsceneRig.root);
       this.cutsceneRig.dispose();
@@ -2626,11 +2910,10 @@ export class CombatEngine {
       infinityTimer: 0,
       gateStage: 0,
       gateDrainAccum: 0,
-      isMahoraga: false,
-      dharmaWheelAngle: 0,
-      dharmaWheelFlash: 0,
-      mahoragaAdaptCounter: 0,
-      matchAdaptedPowers: { ...(student.adaptedPowers || {}) },
+      malakorState:
+        student.id === 'vilao_mahoraga' || power.id === 'mahoraga_adaptacao'
+          ? createMalakorRuntimeState(maxHp)
+          : null,
       muscleStage: 0,
       frenzyTimer: 0,
       focusedCloneId: null,
@@ -3010,6 +3293,13 @@ export class CombatEngine {
       return;
     }
 
+    if (this.malakorCutscene) {
+      this.updateMalakorCutscene(rawDt);
+      this.vfx.update(rawDt);
+      this.emitHudThrottled(rawDt);
+      return;
+    }
+
     if (this.possessionCutscene) {
       this.updatePossessionCutscene(rawDt);
       this.vfx.update(rawDt);
@@ -3150,18 +3440,9 @@ export class CombatEngine {
     const pactChargesUpdates: Record<string, number> = {};
     const maikeInventoryUpdates: Record<string, string[]> = {};
     for (const f of [f1, f2]) {
-      if (f.power.id === 'mahoraga_adaptacao' || f.student.id === 'vilao_mahoraga') {
-        const defeated = winnerId !== null && winnerId !== f.student.id;
-        if (defeated) {
-          adaptedPowersUpdates[f.student.id] = {};
-          this.pushLog(
-            f.student.name,
-            'Foi derrotado! A Roda do Dharma se desfez e todas as adaptações acumuladas foram perdidas!',
-            'system',
-          );
-        } else {
-          adaptedPowersUpdates[f.student.id] = { ...f.matchAdaptedPowers };
-        }
+      // Malakor always resets adaptation cleanly at the end of every battle (next battle starts Human at 0%)
+      if (f.malakorState) {
+        adaptedPowersUpdates[f.student.id] = {};
       }
       // Rule 9: Upon finishing combat, Mistushi returns cleanly to Human Form!
       if (f.power.id === 'vinculo_pactual') {
@@ -3273,7 +3554,7 @@ export class CombatEngine {
       beastTransformDelay: f.beastTransformDelay,
       hasInfinity: f.infinityTimer > 0,
       gateStage: f.gateStage,
-      isMahoraga: f.isMahoraga,
+      malakorState: f.malakorState,
       muscleStage: f.muscleStage,
       hasActiveKaiju: this.vfx.clones.some((c) => c.ownerSide === f.side && Boolean(c.kaijuRig) && c.hp > 0),
       kaijuIsMega: this.vfx.clones.some(
@@ -3342,7 +3623,6 @@ export class CombatEngine {
     f.shadowArmorTimer = Math.max(0, f.shadowArmorTimer - dt);
     f.beastTransformDelay = Math.max(0, f.beastTransformDelay - dt);
     f.infinityTimer = Math.max(0, f.infinityTimer - dt);
-    f.dharmaWheelFlash = Math.max(0, f.dharmaWheelFlash - dt * 1.4);
     f.frenzyTimer = Math.max(0, f.frenzyTimer - dt);
     f.mistushiTransformTimer = Math.max(0, f.mistushiTransformTimer - dt);
     f.mistushiFuryTimer = Math.max(0, f.mistushiFuryTimer - dt);
@@ -3426,14 +3706,41 @@ export class CombatEngine {
       }
     }
 
-    // Malakor (Mahoraga): steady combat analysis slowly turns the Golden Dharma Wheel while fighting!
-    if (f.power.id === 'mahoraga_adaptacao' && f.isMahoraga && !f.isKO && !enemy.isKO) {
-      const currentAdapt = f.matchAdaptedPowers[enemy.power.id] || 0;
-      if (currentAdapt < 4) {
-        f.mahoragaAdaptCounter += dt * 0.16;
-        if (f.mahoragaAdaptCounter >= 1.0) {
-          f.mahoragaAdaptCounter -= 1.0;
-          this.advanceMahoragaAdaptation(f, enemy);
+    // Malakor — Adaptação Evolutiva tick & strict 1st-bar Reafirmação Suprema catch-all (covers Ultimates/DOTs!)
+    if (f.malakorState) {
+      const malakorAttacking = Boolean(f.meleeHitbox?.active) || f.clip === 'punch' || f.clip === 'heavy' || f.clip === 'cast';
+      tickMalakorState(
+        f.malakorState,
+        dt,
+        f.hp / Math.max(1, f.maxHp),
+        malakorAttacking,
+        f.isKO || f.isSurrendered,
+      );
+      // Ambient crimson/purple scar energy motes at higher adaptation stages or Transformed form
+      if (!f.isKO && (f.malakorState.form === 'TRANSFORMADO' || f.malakorState.scarStage >= 4) && Math.random() < (f.malakorState.form === 'TRANSFORMADO' ? 0.24 : 0.12)) {
+        const ySpan = f.malakorState.form === 'TRANSFORMADO' ? 2.6 : 1.5;
+        this.vfx.spawnTrailParticle(
+          new THREE.Vector3(
+            f.position.x + (Math.random() - 0.5) * 0.95,
+            f.airHeight + 0.4 + Math.random() * ySpan,
+            f.position.z + (Math.random() - 0.5) * 0.95,
+          ),
+          Math.random() < 0.72 ? '#dc2626' : '#9333ea',
+          f.malakorState.form === 'TRANSFORMADO' ? 0.62 : 0.42,
+        );
+      }
+      // STRICT 1st-bar destruction trigger (only when 1st life bar hits 0 -> hp <= maxHp * 0.5 && hp > 0)
+      if (
+        this.phase === 'fighting' &&
+        f.malakorState.form === 'HUMANO' &&
+        !f.malakorState.transformationUsed &&
+        !f.isKO &&
+        !f.isSurrendered &&
+        f.hp > 0 &&
+        f.hp <= f.maxHp * 0.5
+      ) {
+        if (this.tryTriggerMalakorReafirmacao(f)) {
+          return;
         }
       }
     }
@@ -4359,6 +4666,7 @@ export class CombatEngine {
       f.student.ultimateEnabled !== false &&
       !this.possessionCutscene &&
       !this.pedroUltimateCutscene &&
+      !this.malakorCutscene &&
       !f.maikeState?.isTransforming &&
       enemy.maikeState?.trappedOpponent?.targetId !== f.student.id &&
       f.ultimateCheckTimer >= ultimateRules.checkInterval
@@ -4390,11 +4698,15 @@ export class CombatEngine {
     }
 
     // Autonomous Ultimate 2 (Despertar de Emergência) AI Check — completely independent from Ultimate 1!
-    if (this.phase === 'fighting' && f.ultimate2.ultimate2Unlocked && !f.ultimate2.ultimate2Used) {
+    const malakorAllowsU2 =
+      !f.malakorState ||
+      (f.malakorState.form === 'TRANSFORMADO' && f.malakorState.firstBarDestroyed);
+    if (this.phase === 'fighting' && f.ultimate2.ultimate2Unlocked && !f.ultimate2.ultimate2Used && malakorAllowsU2) {
       const anyCinematic =
         this.ultimateController.isActive() ||
         Boolean(this.possessionCutscene) ||
-        Boolean(this.pedroUltimateCutscene);
+        Boolean(this.pedroUltimateCutscene) ||
+        Boolean(this.malakorCutscene);
       const compatible =
         f.stunTimer <= 0 &&
         f.knockdownTimer <= 0 &&
@@ -4454,7 +4766,7 @@ export class CombatEngine {
       (f.power.id === 'endurecimento_corporal' && f.armorBuffTimer > 0 ? 0.78 : 1.0) *
       (f.gateStage > 0 ? 1 + f.gateStage * 0.12 : 1.0) *
       (f.muscleStage > 0 ? Math.max(0.54, 1 - f.muscleStage * 0.11) : 1.0) *
-      (f.isMahoraga ? 1.12 : 1.0) *
+      (f.malakorState ? getMalakorSpeedMultiplier(f.malakorState) : 1.0) *
       (f.power.id === 'frenesi_presas' ? (f.frenzyTimer > 0 ? 1.24 : 1.14) : 1.0) *
       // Mistushi non-stacking base speed multipliers: Demon +50% agility, Angel +25% flight speed!
       (f.power.id === 'vinculo_pactual'
@@ -4699,7 +5011,16 @@ export class CombatEngine {
     else if (f.beastForm === 'trex') baseDmg *= 1.42;
     if (f.gateStage > 0) baseDmg *= 1 + f.gateStage * 0.14;
     if (f.muscleStage > 0) baseDmg *= 1 + f.muscleStage * 0.22;
-    if (f.isMahoraga) baseDmg *= 1.24;
+    let malakorHumanStepDef: ReturnType<typeof getMalakorHumanComboStep> | null = null;
+    if (f.malakorState) {
+      baseDmg *= getMalakorStrengthMultiplier(f.malakorState);
+      if (f.malakorState.form === 'TRANSFORMADO') {
+        f.malakorState.fourArmComboStep = (f.malakorState.fourArmComboStep + 1) % 4;
+      } else if (f.malakorState.form === 'HUMANO') {
+        f.malakorState.humanBoxingStep = (f.malakorState.humanBoxingStep + 1) % 8;
+        malakorHumanStepDef = getMalakorHumanComboStep(f.malakorState.humanBoxingStep);
+      }
+    }
     // Maike MUST materialize before any physical attack (making him vulnerable to counter-attacks!)
     if (f.maikeState) {
       if (f.maikeState.isTransforming) return;
@@ -4743,10 +5064,20 @@ export class CombatEngine {
     }
     if (f.kineticCharge > 0) f.kineticCharge = 0;
 
-    const isHeavy = chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
-    const isKick = chosen.clip === 'kick';
+    const isHeavy =
+      malakorHumanStepDef !== null
+        ? malakorHumanStepDef.ualClip === 'HEAVY_EXCLUSIVE'
+        : chosen.clip === 'heavy' || chosen.clip === 'grab' || chosen.unlockLevel >= 5;
+    const isKick = malakorHumanStepDef !== null ? false : chosen.clip === 'kick';
 
-    f.clip = f.maikeState?.form === 'titan' && isHeavy ? 'titan_smash' : chosen.clip;
+    f.clip =
+      malakorHumanStepDef !== null
+        ? malakorHumanStepDef.ualClip === 'HEAVY_EXCLUSIVE'
+          ? 'heavy'
+          : 'punch'
+        : f.maikeState?.form === 'titan' && isHeavy
+        ? 'titan_smash'
+        : chosen.clip;
     f.clipTime = 0;
     const baseLock = isHeavy ? 0.54 : isKick ? 0.42 : 0.35;
     const gateLockMult = f.gateStage > 0 ? Math.max(0.54, 1 - f.gateStage * 0.055) : 1.0;
@@ -4772,15 +5103,26 @@ export class CombatEngine {
         ? 'Chifrada de Rinoceronte'
         : f.beastForm === 'trex'
         ? 'Mordida de T-Rex'
-        : f.isMahoraga
-        ? 'Corte da Exterminação'
+        : f.malakorState?.form === 'TRANSFORMADO'
+        ? 'Golpe dos Quatro Braços'
+        : malakorHumanStepDef !== null
+        ? malakorHumanStepDef.stepName
+        : f.malakorState
+        ? 'Punho Adaptativo'
         : f.muscleStage >= 2
         ? 'Golpe Colossal'
         : f.gateStage >= 6
         ? 'Rajada dos Oito Portões'
         : chosen.name;
 
-    if (chosen.unlockLevel >= 2 || f.beastForm !== 'none' || f.isMahoraga || f.muscleStage >= 2 || f.gateStage >= 4 || f.maikeState?.form === 'titan') {
+    if (
+      chosen.unlockLevel >= 2 ||
+      f.beastForm !== 'none' ||
+      f.malakorState?.form === 'TRANSFORMADO' ||
+      f.muscleStage >= 2 ||
+      f.gateStage >= 4 ||
+      f.maikeState?.form === 'titan'
+    ) {
       f.activeTechniqueLabel = beastMoveName;
       f.activeTechniqueTimer = 1.15;
     }
@@ -4794,7 +5136,8 @@ export class CombatEngine {
       (isHeavy ? 4.6 : 3.3) *
       (f.gateStage > 0 ? 1 + f.gateStage * 0.08 : 1.0) *
       (f.muscleStage > 0 ? Math.max(0.68, 1 - f.muscleStage * 0.07) : 1.0) *
-      (f.maikeState?.form === 'titan' ? 1.35 : 1.0);
+      (f.maikeState?.form === 'titan' ? 1.35 : 1.0) *
+      (f.malakorState?.form === 'TRANSFORMADO' ? 1.22 : 1.0);
     f.velocity.copy(fwd).multiplyScalar(lungeMult);
 
     const beastRadius =
@@ -4808,14 +5151,14 @@ export class CombatEngine {
         ? 1.06
         : f.beastForm === 'panda'
         ? 0.98
-        : f.isMahoraga
-        ? 1.14
+        : f.malakorState?.form === 'TRANSFORMADO'
+        ? 1.48
         : (isHeavy ? 0.68 : isKick ? 0.6 : 0.54) + f.muscleStage * 0.17 + maikeReachBonus;
 
     f.meleeHitbox = {
       active: true,
-      startTime: isHeavy ? 0.18 : 0.1,
-      endTime: isHeavy ? 0.42 : 0.28,
+      startTime: malakorHumanStepDef ? malakorHumanStepDef.contactStartSec : isHeavy ? 0.18 : 0.1,
+      endTime: malakorHumanStepDef ? malakorHumanStepDef.contactEndSec : isHeavy ? 0.42 : 0.28,
       radius: beastRadius,
       damage: baseDmg,
       knockback:
@@ -4823,15 +5166,28 @@ export class CombatEngine {
         (f.maikeState?.form === 'titan' ? 5.2 : 0) +
         (f.beastForm === 'trex' ? 3.5 : f.beastForm !== 'none' ? 1.8 : 0) +
         f.muscleStage * 2.1 +
-        (f.isMahoraga ? 2.4 : 0) +
+        (f.malakorState?.form === 'TRANSFORMADO' ? 3.4 : 0) +
         f.gateStage * 0.55,
-      limb: f.maikeState?.form === 'titan' || f.beastForm !== 'none' || f.isMahoraga ? 'body' : isKick ? 'rightFoot' : 'rightHand',
+      limb:
+        f.maikeState?.form === 'titan' ||
+        f.beastForm !== 'none' ||
+        f.malakorState?.form === 'TRANSFORMADO'
+          ? 'body'
+          : malakorHumanStepDef
+          ? malakorHumanStepDef.ualClip === 'Punch_Jab'
+            ? 'leftHand'
+            : 'rightHand'
+          : isKick
+          ? 'rightFoot'
+          : 'rightHand',
       techniqueName: beastMoveName,
-      isHeavy: isHeavy || f.maikeState?.form === 'titan' || f.beastForm === 'trex' || f.beastForm === 'gorilla' || f.muscleStage >= 2 || f.isMahoraga,
+      isHeavy: isHeavy || f.maikeState?.form === 'titan' || f.beastForm === 'trex' || f.beastForm === 'gorilla' || f.muscleStage >= 2 || f.malakorState?.form === 'TRANSFORMADO',
       hasHit: false,
       colorHex:
         f.maikeState?.form === 'titan'
           ? '#e040ff'
+          : f.malakorState?.form === 'TRANSFORMADO'
+          ? '#dc2626'
           : f.shadowArmorTimer > 0
           ? '#9333ea'
           : f.gateStage >= 8
@@ -6414,14 +6770,11 @@ export class CombatEngine {
           effectTag: 'blind',
         });
         if (!activeTargetClone && !enemy.isKO && enemy.intangibleTimer <= 0) {
-          const mahoAdapt =
-            enemy.power.id === 'mahoraga_adaptacao' ? enemy.matchAdaptedPowers[f.power.id] || 0 : 0;
-          if (mahoAdapt < 4) {
+          const malakorSpatialRes = getMalakorResistanceForType(enemy.malakorState, 'espacial');
+          if (malakorSpatialRes < 0.55) {
             enemy.stunTimer = Math.max(enemy.stunTimer, 1.85);
             enemy.blindDebuffTimer = Math.max(enemy.blindDebuffTimer, 3.0);
             this.spawnFloatingText(enemy.position.clone().setY(2.15), 'VAZIO ILIMITADO!', '#e0f2fe', true);
-          } else {
-            this.spawnFloatingText(enemy.position.clone().setY(2.15), 'ADAPTADO AO DOMÍNIO!', '#facc15', true);
           }
         }
         this.cameraShake = 0.56;
@@ -6575,85 +6928,304 @@ export class CombatEngine {
     }
 
     // =========================================================================
-    // MALAKOR (VILÃO) — GENERAL MAHORAGA & RODA DO DHARMA ADAPTATIVA
+    // MALAKOR — ADAPTAÇÃO EVOLUTIVA (6 HABILIDADES HUMANAS + 6 TRANSFORMADAS)
+    // Regra absoluta: NENHUMA habilidade dispara transformação prematura!
     // =========================================================================
-    if (f.power.id === 'mahoraga_adaptacao') {
-      if (tech.name === 'Invocar Forma: Mahoraga') {
-        f.isMahoraga = true;
-        f.armorBuffTimer = Math.max(f.armorBuffTimer, 8.0);
-        f.dharmaWheelFlash = 1.0;
-        this.vfx.spawnExplosion(f.position.clone().setY(1.5), '#facc15', '#f8fafc', 1.85);
-        this.spawnFloatingText(f.position.clone().setY(2.6), 'GENERAL MAHORAGA!', '#facc15', true);
-        this.cameraShake = 0.46;
-        this.crowdExcitement = 1.0;
-        const existingAdapt = f.matchAdaptedPowers[enemy.power.id] || 0;
-        this.pushLog(
-          f.student.name,
-          existingAdapt > 0
-            ? `Transformou-se no General Mahoraga! (Já adaptado Nv.${existingAdapt}/4 contra ${enemy.power.name}!)`
-            : 'Invocou o ritual proibido e transformou-se no General Divino MAHORAGA!',
-          'power',
-        );
-        return;
-      }
+    if (f.power.id === 'mahoraga_adaptacao' && f.malakorState) {
+      const m = f.malakorState;
+      const adaptScale = 1 + (m.generalAdaptation / 100) * 0.42;
+      const strMult = getMalakorStrengthMultiplier(m);
 
-      if (tech.name === 'Giro da Roda do Dharma') {
-        if (!f.isMahoraga) f.isMahoraga = true;
-        const healAmt = (30 + attrs.dominioPoder * 0.45) * rankMult;
-        f.hp = Math.min(f.maxHp, f.hp + healAmt);
-        this.spawnFloatingText(f.position.clone().setY(2.2), `+${Math.round(healAmt)}`, '#34d399', false);
-        this.advanceMahoragaAdaptation(f, enemy);
-        return;
-      }
-
-      if (tech.name === 'Espada da Exterminação') {
-        if (!f.isMahoraga) f.isMahoraga = true;
-        const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
+      // ---------------- HUMAN FORM SKILLS (6) ----------------
+      if (tech.name === 'Punho Evolutivo') {
+        setMalakorExpression(m, 'serio', 1.1);
         f.clip = 'heavy';
-        f.actionLockTimer = 0.46;
-        f.velocity.copy(dir).multiplyScalar(9.5);
-        this.vfx.spawnImpactBurst(f.position.clone().setY(1.5).addScaledVector(dir, 0.9), '#fef08a', true);
+        f.actionLockTimer = 0.44;
+        f.velocity.copy(dir).multiplyScalar(10.4);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.25).addScaledVector(dir, 0.7), '#dc2626', true);
         f.meleeHitbox = {
           active: true,
           startTime: 0.08,
-          endTime: 0.4,
-          radius: 1.48,
-          damage: powerDamage * (1.1 + adaptLvl * 0.14),
-          knockback: 12.2,
-          limb: 'body',
-          techniqueName: 'Espada da Exterminação',
+          endTime: 0.36,
+          radius: 1.15,
+          damage: powerDamage * adaptScale * Math.min(1.4, strMult),
+          knockback: 10.2,
+          limb: 'rightHand',
+          techniqueName: 'Punho Evolutivo',
           isHeavy: true,
           hasHit: false,
-          colorHex: '#facc15',
+          colorHex: '#dc2626',
         };
-        this.cameraShake = 0.34;
-        this.pushLog(f.student.name, 'Desferiu um corte colossal com a Espada da Exterminação!', 'power');
+        this.cameraShake = 0.28;
+        this.pushLog(
+          f.student.name,
+          `Desferiu Punho Evolutivo (${Math.round(m.generalAdaptation)}% adaptação)!`,
+          'power',
+        );
         return;
       }
 
-      if (tech.name === 'Contra-Adaptação Absoluta') {
-        if (!f.isMahoraga) f.isMahoraga = true;
-        const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
-        const blastCenter = dist <= 5.5 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 3.2);
-        this.vfx.spawnExplosion(blastCenter.clone().setY(1.2), '#facc15', '#ffffff', 1.75);
+      if (tech.name === 'Lâminas de Energia') {
+        setMalakorExpression(m, 'sorriso_arrogante', 1.2);
+        m.energyBladesTimer = 1.65;
+        f.clip = 'cast';
+        f.actionLockTimer = 0.42;
+        const originBase = f.position.clone().setY(1.32).addScaledVector(dir, 0.72);
+        const sideRight = new THREE.Vector3(-dir.z, 0, dir.x);
+        const spreads = [-0.14, 0, 0.14];
+        for (let bi = 0; bi < spreads.length; bi++) {
+          const sp = spreads[bi];
+          const targetP = new THREE.Vector3(
+            effectiveTargetPos.x + sideRight.x * sp * 5.2,
+            effectiveTargetAirY + 1.1,
+            effectiveTargetPos.z + sideRight.z * sp * 5.2,
+          );
+          const dir3D = targetP.clone().sub(originBase).normalize();
+          this.vfx.spawnProjectile({
+            ownerSide: f.side,
+            techniqueName: 'Lâminas de Energia',
+            origin: originBase.clone().addScaledVector(sideRight, sp * 1.4),
+            direction: dir3D,
+            speed: 17.4,
+            radius: 0.34,
+            damage: powerDamage * 0.46 * adaptScale,
+            knockback: 4.8,
+            colorHex: bi === 1 ? '#dc2626' : '#9333ea',
+            secondaryHex: '#f87171',
+            maxLife: 1.35,
+            effectTag: 'none',
+            shape: 'spear',
+            spearLength: 1.55,
+          });
+        }
+        soundSynth.playPowerCast('projectile');
+        this.pushLog(f.student.name, 'Lançou rajada cortante de Lâminas de Energia!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Absorção e Conversão') {
+        setMalakorExpression(m, 'concentrado', 2.2);
+        m.absorptionWindowTimer = 2.4;
+        m.absorptionSupreme = false;
+        f.clip = 'block';
+        f.actionLockTimer = 0.32;
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.15), '#9333ea', true);
+        soundSynth.playPowerCast('buff');
+        this.pushLog(f.student.name, 'Ativou postura de Absorção e Conversão!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Evolução Corporal') {
+        setMalakorExpression(m, 'confiante', 2.0);
+        m.bodyEvolutionTimer = 7.5;
+        f.armorBuffTimer = Math.max(f.armorBuffTimer, 5.5);
+        f.clip = 'charge';
+        f.actionLockTimer = 0.34;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.1), '#dc2626', '#7e22ce', 1.15);
+        soundSynth.playPowerCast('buff');
+        this.pushLog(f.student.name, 'Intensificou sua biologia com Evolução Corporal!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Contra-Ataque Adaptativo') {
+        setMalakorExpression(m, 'sorriso_sombrio', 1.8);
+        m.counterWindowTimer = 1.6;
+        f.clip = 'block';
+        f.actionLockTimer = 0.28;
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.2), '#dc2626', false);
+        // If already in close range, also follow up immediately with an adaptive punishing strike!
+        if (dist <= 3.1) {
+          const repeatMult = 1 + Math.min(0.6, (m.consecutiveSameTypeHits - 1) * 0.16);
+          f.clip = 'heavy';
+          f.velocity.copy(dir).multiplyScalar(7.6);
+          f.meleeHitbox = {
+            active: true,
+            startTime: 0.08,
+            endTime: 0.34,
+            radius: 1.25,
+            damage: powerDamage * 1.12 * repeatMult,
+            knockback: 11.4,
+            limb: 'rightHand',
+            techniqueName: 'Contra-Ataque Adaptativo',
+            isHeavy: true,
+            hasHit: false,
+            colorHex: '#dc2626',
+          };
+        }
+        this.pushLog(f.student.name, 'Assumiu leitura imediata: Contra-Ataque Adaptativo!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Domínio Adaptativo') {
+        setMalakorExpression(m, 'sorriso_arrogante', 2.4);
+        m.domainTimer = 7.5;
+        m.domainCenterX = f.position.x;
+        m.domainCenterZ = f.position.z;
+        m.domainRadius = 4.6;
+        f.clip = 'cast';
+        f.actionLockTimer = 0.42;
+        this.vfx.spawnExplosion(f.position.clone().setY(0.4), '#9333ea', '#dc2626', 1.65);
         this.vfx.spawnAreaField({
           ownerSide: f.side,
-          techniqueName: 'Contra-Adaptação Absoluta',
-          position: blastCenter,
-          radius: 3.8,
-          damagePerTick: powerDamage * (0.55 + adaptLvl * 0.14),
-          duration: 2.2,
-          colorHex: '#facc15',
-          secondaryHex: '#f8fafc',
-          effectTag: 'none',
+          techniqueName: 'Domínio Adaptativo',
+          position: f.position.clone().setY(0.1),
+          radius: 4.5,
+          damagePerTick: powerDamage * 0.34,
+          duration: 3.4,
+          colorHex: '#7e22ce',
+          secondaryHex: '#dc2626',
+          effectTag: 'slow',
         });
-        this.advanceMahoragaAdaptation(f, enemy);
-        this.cameraShake = 0.45;
+        this.cameraShake = 0.32;
+        soundSynth.playPowerCast('area');
+        this.pushLog(f.student.name, 'Expandiu o Domínio Adaptativo sob o campo de batalha!', 'power');
+        return;
+      }
+
+      // ---------------- TRANSFORMED FORM SKILLS (6) ----------------
+      if (tech.name === 'Massacre dos Quatro Punhos') {
+        setMalakorExpression(m, 'furia', 1.4);
+        m.fourArmComboStep = (m.fourArmComboStep + 1) % 4;
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.48;
+        f.velocity.copy(dir).multiplyScalar(11.8);
+        this.vfx.spawnExplosion(f.position.clone().setY(1.8).addScaledVector(dir, 1.0), '#dc2626', '#991b1b', 1.45);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.07,
+          endTime: 0.42,
+          radius: 1.75,
+          damage: powerDamage * 1.24 * adaptScale,
+          knockback: 14.5,
+          limb: 'body',
+          techniqueName: 'Massacre dos Quatro Punhos',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#dc2626',
+        };
+        this.cameraShake = 0.44;
+        this.pushLog(f.student.name, 'Desencadeou o Massacre dos Quatro Punhos!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Execução Óssea') {
+        setMalakorExpression(m, 'sorriso_sombrio', 1.6);
+        m.boneBladeChargeTimer = 1.85;
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.46;
+        f.velocity.copy(dir).multiplyScalar(15.2);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.8).addScaledVector(dir, 1.15), '#f8fafc', true);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.9).addScaledVector(dir, 1.35), '#dc2626', true);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.06,
+          endTime: 0.4,
+          radius: 1.85,
+          damage: powerDamage * 1.32 * adaptScale,
+          knockback: 15.2,
+          limb: 'body',
+          techniqueName: 'Execução Óssea',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#ef4444',
+        };
+        this.cameraShake = 0.48;
+        this.pushLog(f.student.name, 'Avançou com Execução Óssea pelas 4 lâminas dos cotovelos!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Absorção Suprema') {
+        setMalakorExpression(m, 'confiante', 2.2);
+        m.absorptionWindowTimer = 2.8;
+        m.absorptionSupreme = true;
+        f.clip = 'block';
+        f.actionLockTimer = 0.34;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.7), '#dc2626', '#7e22ce', 1.45);
+        soundSynth.playPowerCast('buff');
+        this.pushLog(f.student.name, 'Ativou Absorção Suprema! Energia carmesim em guarda!', 'defense');
+        return;
+      }
+
+      if (tech.name === 'Regeneração Extrema') {
+        // STRICT RULE: Healing NEVER restores the lost 1st life bar (capped at maxHp * 0.5)!
+        const healCap = getMalakorMaxHealableHp(m, f.maxHp);
+        const remainingRoom = Math.max(0, healCap - f.hp);
+        const desiredHeal = f.maxHp * MALAKOR_CONFIG.regenCapPerCastPct;
+        const actualHeal = Math.min(remainingRoom, desiredHeal);
+        if (actualHeal > 1) {
+          f.hp = Math.min(healCap, f.hp + actualHeal);
+          m.totalHealingUsedTransformed += actualHeal;
+        }
+        m.regenGlowTimer = 2.6;
+        setMalakorExpression(m, 'determinacao', 2.0);
+        f.clip = 'charge';
+        f.actionLockTimer = 0.42;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.8), '#dc2626', '#f87171', 1.35);
+        soundSynth.playPowerCast('buff');
         this.pushLog(
           f.student.name,
-          `Executou Contra-Adaptação Absoluta calibrada contra ${enemy.power.name}!`,
+          actualHeal > 1
+            ? `Regeneração Extrema restaurou +${Math.round(actualHeal)} HP na segunda barra!`
+            : 'Regeneração Extrema estabilizou os tecidos no limite da segunda barra!',
           'power',
         );
+        return;
+      }
+
+      if (tech.name === 'Predador Adaptativo') {
+        setMalakorExpression(m, 'sorriso_sombrio', 2.0);
+        m.predatorTimer = 5.5;
+        m.counterWindowTimer = 1.9;
+        f.clip = 'heavy';
+        f.actionLockTimer = 0.42;
+        f.velocity.copy(dir).multiplyScalar(14.6);
+        const repeatBoost = 1 + Math.min(0.65, (m.consecutiveSameTypeHits - 1) * 0.18);
+        f.meleeHitbox = {
+          active: true,
+          startTime: 0.08,
+          endTime: 0.38,
+          radius: 1.72,
+          damage: powerDamage * 1.28 * repeatBoost,
+          knockback: 13.8,
+          limb: 'body',
+          techniqueName: 'Predador Adaptativo',
+          isHeavy: true,
+          hasHit: false,
+          colorHex: '#dc2626',
+        };
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.8), '#dc2626', true);
+        this.cameraShake = 0.38;
+        this.pushLog(f.student.name, 'Avanço brutal de Predador Adaptativo!', 'power');
+        return;
+      }
+
+      if (tech.name === 'Cataclismo Carmesim') {
+        setMalakorExpression(m, 'furia', 2.4);
+        f.clip = 'cast';
+        f.actionLockTimer = 0.56;
+        const blastCenter =
+          dist <= 6.2
+            ? effectiveTargetPos.clone()
+            : f.position.clone().addScaledVector(dir, 4.0);
+        this.clampToArena(blastCenter);
+        this.vfx.spawnExplosion(blastCenter.clone().setY(1.4), '#dc2626', '#7e22ce', 2.4);
+        this.vfx.spawnExplosion(blastCenter.clone().setY(0.5), '#ef4444', '#18181b', 2.0);
+        this.arena.spawnImpactDecal?.(blastCenter.x, blastCenter.z, 3.2, 'crater');
+        this.vfx.spawnAreaField({
+          ownerSide: f.side,
+          techniqueName: 'Cataclismo Carmesim',
+          position: blastCenter.clone().setY(0.1),
+          radius: 4.9,
+          damagePerTick: powerDamage * 0.72 * adaptScale,
+          duration: 2.6,
+          colorHex: '#dc2626',
+          secondaryHex: '#7e22ce',
+          effectTag: 'none',
+        });
+        this.cameraShake = 0.62;
+        this.crowdExcitement = 1.0;
+        soundSynth.playPowerCast('area');
+        this.pushLog(f.student.name, 'Detonou CATACLISMO CARMESIM nos limites da arena!', 'power');
         return;
       }
     }
@@ -8414,7 +8986,8 @@ export class CombatEngine {
     if (
       this.ultimateController.isActive() ||
       this.possessionCutscene ||
-      this.pedroUltimateCutscene
+      this.pedroUltimateCutscene ||
+      this.malakorCutscene
     ) {
       return false;
     }
@@ -8467,8 +9040,15 @@ export class CombatEngine {
 
   private checkEmergencyAwakening(f: FighterActor): void {
     if (f.isKO || f.isSurrendered || f.hp <= 0) return;
+    // Malakor unlocks Ultimate 2 ('Extinção dos Despertos') exclusively AFTER completing Reafirmação Suprema!
+    if (f.malakorState && f.malakorState.form !== 'TRANSFORMADO') return;
     if (Ultimate2System.checkBarLossUnlock(f.ultimate2, f.hp, f.maxHp)) {
       const u2Def = Ultimate2System.getDefinition(f.student.id);
+      if (f.malakorState) {
+        // Keep Malakor's screen clean — never pop up giant "DESPERTAR DE EMERGÊNCIA / ULT II DESBLOQUEADA" banners!
+        this.emitHud();
+        return;
+      }
       soundSynth.playAwakening();
       this.vfx.spawnExplosion(
         f.position.clone().setY(1.1),
@@ -8493,10 +9073,15 @@ export class CombatEngine {
   }
 
   private startUltimate2Cutscene(attacker: FighterActor, defender: FighterActor): boolean {
+    // STRICT RULE: Malakor's 2nd Superattack ('Extinção Carmesim') can ONLY execute in Transformed form!
+    if (attacker.malakorState && attacker.malakorState.form !== 'TRANSFORMADO') {
+      return false;
+    }
     const anyCinematic =
       this.ultimateController.isActive() ||
       Boolean(this.possessionCutscene) ||
-      Boolean(this.pedroUltimateCutscene);
+      Boolean(this.pedroUltimateCutscene) ||
+      Boolean(this.malakorCutscene);
     if (
       !Ultimate2System.canActivate({
         state: attacker.ultimate2,
@@ -8829,10 +9414,9 @@ export class CombatEngine {
 
       // Prof. Jack's Mugen Infinity stops incoming projectiles in mid-air before they can touch him!
       if (target.infinityTimer > 0 && dTarget <= p.radius + 1.45 && !target.isKO) {
-        const attackerMahoBypass =
-          attacker.power.id === 'mahoraga_adaptacao' &&
-          (attacker.matchAdaptedPowers[target.power.id] || 0) >= 4;
-        if (!attackerMahoBypass) {
+        const attackerMalakorBypass =
+          getMalakorResistanceForType(attacker.malakorState, 'espacial') >= 0.55;
+        if (!attackerMalakorBypass) {
           this.vfx.spawnImpactBurst(p.position.clone(), '#38bdf8', false);
           this.spawnFloatingText(target.position.clone().setY(2.05), 'INFINITO!', '#7dd3fc', false);
           soundSynth.playBlock();
@@ -8841,7 +9425,8 @@ export class CombatEngine {
         }
       }
 
-      if (dTarget <= p.radius + 0.58 + target.muscleStage * 0.12 && !target.isKO) {
+      const malakorRadiusBonus = target.malakorState?.form === 'TRANSFORMADO' ? 0.28 : 0;
+      if (dTarget <= p.radius + 0.58 + target.muscleStage * 0.12 + malakorRadiusBonus && !target.isKO) {
         attacker.powerHits += 1;
         this.applyHit(
           attacker,
@@ -9217,12 +9802,11 @@ export class CombatEngine {
       return;
     }
 
-    // Prof. Jack's Mugen Infinity halts incoming attacks unless Mahoraga has reached Lv.4 full adaptation!
+    // Prof. Jack's Mugen Infinity halts incoming attacks unless Malakor has adapted to Spatial power (>= 55%)!
     if (defender.infinityTimer > 0) {
-      const attackerMahoBypass =
-        attacker.power.id === 'mahoraga_adaptacao' &&
-        (attacker.matchAdaptedPowers[defender.power.id] || 0) >= 4;
-      if (!attackerMahoBypass) {
+      const attackerMalakorBypass =
+        getMalakorResistanceForType(attacker.malakorState, 'espacial') >= 0.55;
+      if (!attackerMalakorBypass) {
         failUltimateInitiator();
         this.vfx.spawnImpactBurst(impactPos, '#38bdf8', false);
         this.spawnFloatingText(impactPos.clone().setY(1.9), 'MUGEN: INFINITO', '#7dd3fc', false);
@@ -9232,13 +9816,17 @@ export class CombatEngine {
         if (repel.lengthSq() > 0.01) {
           attacker.velocity.addScaledVector(repel.normalize(), 4.5);
         }
-        // Even blocked attacks let Mahoraga study Infinity!
-        if (attacker.power.id === 'mahoraga_adaptacao') {
-          attacker.mahoragaAdaptCounter += 0.48;
-          if (attacker.mahoragaAdaptCounter >= 1.0) {
-            attacker.mahoragaAdaptCounter -= 1.0;
-            this.advanceMahoragaAdaptation(attacker, defender);
-          }
+        // Studying spatial distortion advances ONLY Malakor's 'espacial' adaptation!
+        if (attacker.malakorState) {
+          registerMalakorIncomingHit(attacker.malakorState, {
+            damageType: 'espacial',
+            effectiveDamage: Math.max(8, attacker.maxHp * 0.03),
+            maxHp: attacker.maxHp,
+            newHp: attacker.hp,
+            matchTime: this.matchElapsed,
+            isHeavy: false,
+            bonusMultiplier: 0.7,
+          });
         }
         return;
       }
@@ -9253,7 +9841,38 @@ export class CombatEngine {
       return;
     }
 
-    // 2. Counter-attack window check!
+    // 2. Counter-attack window check (including Malakor's Adaptive Counter / Predador Adaptativo!)
+    if (defender.malakorState && defender.malakorState.counterWindowTimer > 0 && !isUltimateInitiator) {
+      const m = defender.malakorState;
+      m.counterWindowTimer = 0;
+      setMalakorExpression(m, 'sorriso_sombrio', 1.4);
+      const dmgType = classifyMalakorDamageType({
+        techniqueName,
+        attackerPowerId: attacker.power.id,
+        attackerPowerName: attacker.power.name,
+        isPowerHit: effectTag !== 'melee' && effectTag !== 'physical',
+        effectTag,
+      });
+      registerMalakorIncomingHit(m, {
+        damageType: dmgType,
+        effectiveDamage: rawDamage * 0.5,
+        maxHp: defender.maxHp,
+        newHp: defender.hp,
+        matchTime: this.matchElapsed,
+        isHeavy,
+        bonusMultiplier: 1.4,
+      });
+      soundSynth.playBlock();
+      this.vfx.spawnExplosion(impactPos, '#dc2626', '#7e22ce', 1.25);
+      this.startMeleeAttack(defender, attacker, defender.position.distanceTo(attacker.position));
+      this.pushLog(
+        defender.student.name,
+        `Contra-Ataque Adaptativo leu ${techniqueName} (${MALAKOR_DAMAGE_TYPE_LABELS[dmgType]})!`,
+        'defense',
+      );
+      return;
+    }
+
     if (defender.counterWindowTimer > 0) {
       failUltimateInitiator();
       defender.counterWindowTimer = 0;
@@ -9326,20 +9945,56 @@ export class CombatEngine {
       techniqueName === 'Ponta Incandescente Suprema';
     const isBlocking = defender.clip === 'block' || defender.shieldTimer > 0;
     let dmg = shieldPassThroughDmg;
-    const defenderMahoAdapt =
-      defender.power.id === 'mahoraga_adaptacao'
-        ? defender.matchAdaptedPowers[attacker.power.id] || 0
+    let malakorAdaptBonus = 1.0;
+    const incomingMalakorType = defender.malakorState
+      ? classifyMalakorDamageType({
+          techniqueName,
+          attackerPowerId: attacker.power.id,
+          attackerPowerName: attacker.power.name,
+          isPowerHit: effectTag !== 'melee' && effectTag !== 'physical',
+          effectTag,
+        })
+      : null;
+    const malakorTypeRes =
+      defender.malakorState && incomingMalakorType
+        ? getMalakorResistanceForType(defender.malakorState, incomingMalakorType)
         : 0;
-    const attackerMahoAdapt =
-      attacker.power.id === 'mahoraga_adaptacao'
-        ? attacker.matchAdaptedPowers[defender.power.id] || 0
-        : 0;
+
+    // Malakor Absorption & Conversion / Absorção Suprema active defensive posture!
+    if (defender.malakorState && defender.malakorState.absorptionWindowTimer > 0 && !isCondensedLance) {
+      const m = defender.malakorState;
+      const isSupreme = m.absorptionSupreme;
+      dmg *= isSupreme ? 0.35 : 0.45;
+      defender.energy = Math.min(defender.maxEnergy, defender.energy + (isSupreme ? 24 : 18));
+      m.absorbedBuffTimer = 6.0;
+      m.absorbedAttackMult = isSupreme ? 1.32 : 1.24;
+      malakorAdaptBonus = 1.75;
+      m.absorptionWindowTimer = Math.max(0, m.absorptionWindowTimer - 1.1);
+      setMalakorExpression(m, 'sorriso_arrogante', 1.2);
+      this.vfx.spawnExplosion(impactPos, '#dc2626', '#9333ea', isSupreme ? 1.45 : 1.05);
+      if (isSupreme && defender.position.distanceTo(attacker.position) < 4.5) {
+        const pushBack = attacker.position.clone().sub(defender.position).setY(0).normalize();
+        if (pushBack.lengthSq() > 0.01) {
+          attacker.velocity.addScaledVector(pushBack, 8.5);
+        }
+        attacker.hp = Math.max(1, attacker.hp - Math.round(rawDamage * 0.25));
+      }
+      this.pushLog(
+        defender.student.name,
+        isSupreme
+          ? `Absorção Suprema converteu ${techniqueName} em energia e pulso carmesim!`
+          : `Absorção e Conversão reduziu e assimilou ${techniqueName}!`,
+        'defense',
+      );
+    }
 
     if (!isCondensedLance) {
       if (attacker.shadowArmorTimer > 0) dmg *= 1.18;
       if (attacker.pedroArmorTimer > 0) dmg *= attacker.pedroArmorSupreme ? 1.32 : 1.2;
       if (attacker.gateStage > 0) dmg *= 1 + attacker.gateStage * 0.08;
-      if (attackerMahoAdapt > 0) dmg *= 1 + attackerMahoAdapt * 0.11;
+      if (attacker.malakorState && attacker.malakorState.absorbedBuffTimer > 0) {
+        dmg *= attacker.malakorState.absorbedAttackMult;
+      }
 
       const durMitigation = 1 - defender.student.attributes.durabilidade * 0.0032;
       dmg *= Math.max(0.55, durMitigation);
@@ -9373,10 +10028,12 @@ export class CombatEngine {
         }
       }
 
-      // Mahoraga persistent power adaptation cuts damage drastically against adapted powers!
-      if (defenderMahoAdapt > 0) {
-        const mahoMit = [1.0, 0.78, 0.58, 0.4, 0.24][Math.min(4, defenderMahoAdapt)];
-        dmg *= mahoMit;
+      // Malakor Independent Damage-Type Resistance + Base Defense Evolution (60% cap Human / 90% cap Transformed)
+      if (defender.malakorState) {
+        dmg /= getMalakorBaseDefenseDivisor(defender.malakorState);
+        if (malakorTypeRes > 0) {
+          dmg *= 1 - malakorTypeRes;
+        }
       }
 
       // Nexus Passive 2 (Armadura Primordial): bone-obsidian plates reduce damage & flash fracture sparks
@@ -9391,31 +10048,32 @@ export class CombatEngine {
       }
     }
 
-    // Mahoraga learns & spins his Golden Dharma Wheel whenever hit by an opponent's power!
-    if (defender.power.id === 'mahoraga_adaptacao' && !defender.isKO) {
-      if (!defender.isMahoraga && defender.hp / defender.maxHp < 0.78) {
-        defender.isMahoraga = true;
-        this.vfx.spawnExplosion(defender.position.clone().setY(1.4), '#facc15', '#ffffff', 1.6);
-      }
-      if (defenderMahoAdapt < 4) {
-        defender.mahoragaAdaptCounter += isHeavy ? 0.58 : 0.38;
-        if (defender.mahoragaAdaptCounter >= 1.0) {
-          defender.mahoragaAdaptCounter -= 1.0;
-          this.advanceMahoragaAdaptation(defender, attacker);
-        }
-      }
-    }
-
     if (isBlocking) {
       const guardRatio = defender.shieldTimer > 0 ? 0.24 : 0.38;
       dmg *= guardRatio;
+      const blockedDmg = Math.max(1, Math.round(dmg));
+      defender.hp = Math.max(1, defender.hp - blockedDmg);
       if (defender.power.id === 'absorcao_cinetica') {
         defender.kineticCharge = Math.min(50, defender.kineticCharge + rawDamage * 0.55);
         defender.energy = Math.min(defender.maxEnergy, defender.energy + 8);
       }
+      if (defender.malakorState && incomingMalakorType) {
+        const res = registerMalakorIncomingHit(defender.malakorState, {
+          damageType: incomingMalakorType,
+          effectiveDamage: blockedDmg,
+          maxHp: defender.maxHp,
+          newHp: defender.hp,
+          matchTime: this.matchElapsed,
+          isHeavy,
+          bonusMultiplier: 0.65 * malakorAdaptBonus,
+        });
+        if (res.shouldTransformNow) {
+          this.tryTriggerMalakorReafirmacao(defender);
+        }
+      }
       soundSynth.playBlock();
       this.vfx.spawnImpactBurst(impactPos, '#38bdf8', false);
-      this.spawnFloatingText(impactPos.clone().setY(1.7), `BLOQ ${Math.max(1, Math.round(dmg))}`, '#93c5fd', false);
+      this.spawnFloatingText(impactPos.clone().setY(1.7), `BLOQ ${blockedDmg}`, '#93c5fd', false);
     } else {
       // Critical hit calculation (Condensed Lance already delivers exact 80% max HP!)
       const critChance =
@@ -9432,8 +10090,10 @@ export class CombatEngine {
       attacker.comboCount += 1;
       attacker.comboResetTimer = 2.6;
 
-      // Apply elemental / status debuffs (resisted by adapted Mahoraga!)
-      if (defenderMahoAdapt < 2) {
+      // Apply elemental / status debuffs (resisted when Malakor has adapted to this specific damage type!)
+      const appliedDebuff =
+        effectTag === 'freeze' || effectTag === 'slow' || effectTag === 'gravity' || effectTag === 'blind';
+      if (malakorTypeRes < 0.45) {
         if (effectTag === 'freeze' || effectTag === 'slow' || effectTag === 'gravity') {
           defender.slowDebuffTimer = 2.6;
         } else if (effectTag === 'blind') {
@@ -9441,15 +10101,18 @@ export class CombatEngine {
         }
       }
 
-      // Apply physical knockback (heavier muscle mass & adapted Mahoraga resist being thrown!)
+      // Apply physical knockback (heavier muscle mass & Transformed/Adapted Malakor resist being thrown!)
       const pushDir = defender.position.clone().sub(attacker.position).setY(0).normalize();
       if (pushDir.lengthSq() < 0.01) pushDir.set(1, 0, 0);
       const kbResist =
         (defender.muscleStage > 0 ? Math.max(0.35, 1 - defender.muscleStage * 0.15) : 1.0) *
-        (defenderMahoAdapt >= 3 ? 0.55 : 1.0);
+        (defender.malakorState?.form === 'TRANSFORMADO' ? 0.52 : malakorTypeRes >= 0.45 ? 0.68 : 1.0);
       defender.velocity.addScaledVector(pushDir, knockback * kbResist);
 
-      const resistsStun = defenderMahoAdapt >= 4 || defender.muscleStage >= 4;
+      const resistsStun =
+        defender.muscleStage >= 4 ||
+        (defender.malakorState?.form === 'TRANSFORMADO' && malakorTypeRes >= 0.55) ||
+        malakorTypeRes >= 0.72;
       if (isHeavy || isCrit) {
         this.crowdExcitement = Math.min(1.0, this.crowdExcitement + 0.55);
         if (!resistsStun) {
@@ -9471,6 +10134,31 @@ export class CombatEngine {
           defender.stunTimer = 0.2;
         }
         this.cameraShake = 0.12;
+      }
+
+      // Malakor Adaptive Evolution registration & STRICT 1st-bar Reafirmação Suprema trigger!
+      if (defender.malakorState && incomingMalakorType && !defender.isKO) {
+        const res = registerMalakorIncomingHit(defender.malakorState, {
+          damageType: incomingMalakorType,
+          effectiveDamage: finalDmg,
+          maxHp: defender.maxHp,
+          newHp: defender.hp,
+          matchTime: this.matchElapsed,
+          isHeavy: isHeavy || isCrit,
+          appliedDebuff,
+          bonusMultiplier: malakorAdaptBonus,
+        });
+        if (res.stageIncreased) {
+          this.vfx.spawnImpactBurst(defender.position.clone().setY(1.4), '#dc2626', true);
+          this.pushLog(
+            defender.student.name,
+            `Cicatrizes atingiram Estágio ${res.newStage}/5! Resistência a ${MALAKOR_DAMAGE_TYPE_LABELS[res.damageType]}: ${res.newTypeResistancePct}%`,
+            'power',
+          );
+        }
+        if (res.shouldTransformNow) {
+          this.tryTriggerMalakorReafirmacao(defender);
+        }
       }
 
       soundSynth.playHit(isHeavy || isCrit);
@@ -9737,7 +10425,10 @@ export class CombatEngine {
     const dx = f2.position.x - f1.position.x;
     const dz = f2.position.z - f1.position.z;
     const d = Math.hypot(dx, dz);
-    const minSep = 0.96;
+    const malakorSepAdd =
+      (f1.malakorState?.form === 'TRANSFORMADO' ? 0.38 : 0) +
+      (f2.malakorState?.form === 'TRANSFORMADO' ? 0.38 : 0);
+    const minSep = 0.96 + malakorSepAdd;
     if (d < minSep && d > 0.001) {
       const push = (minSep - d) * 0.5;
       const nx = dx / d;
@@ -9749,34 +10440,6 @@ export class CombatEngine {
       f1.rig.root.position.set(f1.position.x, 0, f1.position.z);
       f2.rig.root.position.set(f2.position.x, 0, f2.position.z);
     }
-  }
-
-  private advanceMahoragaAdaptation(maho: FighterActor, opponent: FighterActor): void {
-    const pid = opponent.power.id;
-    const prev = maho.matchAdaptedPowers[pid] || 0;
-    if (prev >= 4) return;
-    const next = Math.min(4, prev + 1);
-    maho.matchAdaptedPowers[pid] = next;
-    maho.dharmaWheelAngle += Math.PI / 4; // 45-degree iconic click of the 8-handled wheel!
-    maho.dharmaWheelFlash = 1.0;
-
-    // Slight regeneration burst as Mahoraga adapts to the opponent's power
-    const adaptHeal = Math.round(maho.maxHp * 0.055);
-    maho.hp = Math.min(maho.maxHp, maho.hp + adaptHeal);
-
-    soundSynth.playWishGranted();
-    this.vfx.spawnImpactBurst(maho.position.clone().setY(2.55), '#facc15', true);
-    this.spawnFloatingText(
-      maho.position.clone().setY(2.75),
-      next === 4 ? 'ADAPTAÇÃO COMPLETA!' : `RODA GIROU: ADAPTAÇÃO Nv.${next}!`,
-      '#fde047',
-      true,
-    );
-    this.pushLog(
-      maho.student.name,
-      `Roda do Dharma girou! Adaptação Nv.${next}/4 contra ${opponent.power.name}!`,
-      'power',
-    );
   }
 
   private animateBothFighters(dt: number): void {
@@ -9794,7 +10457,7 @@ export class CombatEngine {
           f.beastForm !== 'none' ||
           f.infinityTimer > 0 ||
           f.gateStage > 0 ||
-          f.isMahoraga ||
+          f.malakorState?.form === 'TRANSFORMADO' ||
           f.muscleStage > 0 ||
           f.frenzyTimer > 0
         ? 0.82
@@ -9827,9 +10490,20 @@ export class CombatEngine {
       {
         infinityActive: f.infinityTimer > 0,
         gateStage: f.gateStage,
-        mahoragaActive: f.isMahoraga,
-        dharmaWheelTargetAngle: f.dharmaWheelAngle,
-        dharmaWheelFlash: f.dharmaWheelFlash,
+        malakorForm: f.malakorState?.form,
+        malakorHpRatio: f.hp / Math.max(1, f.maxHp),
+        malakorScarStage: f.malakorState?.scarStage,
+        malakorGeneralAdaptation: f.malakorState?.generalAdaptation,
+        malakorExpression: f.malakorState?.expression,
+        malakorTransformProgress: f.malakorState?.transformProgress,
+        malakorDomainActive: Boolean(f.malakorState && f.malakorState.domainTimer > 0),
+        malakorBodyEvolutionActive: Boolean(f.malakorState && f.malakorState.bodyEvolutionTimer > 0),
+        malakorPredatorActive: Boolean(f.malakorState && f.malakorState.predatorTimer > 0),
+        malakorRegenGlowActive: Boolean(f.malakorState && f.malakorState.regenGlowTimer > 0),
+        malakorShowEnergyBlades: Boolean(f.malakorState && f.malakorState.energyBladesTimer > 0),
+        malakorBoneBladeCharge: f.malakorState && f.malakorState.boneBladeChargeTimer > 0 ? 1 : 0,
+        malakorFourArmComboStep: f.malakorState?.fourArmComboStep,
+        malakorHumanBoxingStep: f.malakorState?.humanBoxingStep,
         muscleStage: f.muscleStage,
         frenzyActive: f.frenzyTimer > 0,
         mistushiPact: f.mistushiPact,
@@ -9885,9 +10559,11 @@ export class CombatEngine {
       f2.maikeState?.form === 'titan' ||
       Boolean(f1.maikeState?.isTransforming) ||
       Boolean(f2.maikeState?.isTransforming);
-    const titanDistAdd = hasFiveMeterTitan ? 4.4 : 0;
-    const titanYAdd = hasFiveMeterTitan ? 1.55 : 0;
-    const titanLookY = hasFiveMeterTitan ? 2.35 : 1.25;
+    const hasTransformedMalakor =
+      f1.malakorState?.form === 'TRANSFORMADO' || f2.malakorState?.form === 'TRANSFORMADO';
+    const titanDistAdd = hasFiveMeterTitan ? 4.4 : hasTransformedMalakor ? 2.1 : 0;
+    const titanYAdd = hasFiveMeterTitan ? 1.55 : hasTransformedMalakor ? 0.68 : 0;
+    const titanLookY = hasFiveMeterTitan ? 2.35 : hasTransformedMalakor ? 1.72 : 1.25;
 
     let desiredPos = _vB;
     let desiredLook = _vC;
@@ -10069,8 +10745,18 @@ export class CombatEngine {
       clarkHeldObjectName: f.clarkState ? f.clarkState.heldPropLabel : undefined,
       clarkHeldObjectKg: f.clarkState ? f.clarkState.heldPropMassKg : undefined,
       clarkLiftingCapacityKg: f.clarkState ? getLiftingCapacity(f.student.level || 1) : undefined,
+      malakor: f.malakorState
+        ? buildMalakorHudData(
+            f.malakorState,
+            f.techniqueCooldowns,
+            f.energy,
+            f.ultimate2.ultimate2Used,
+          )
+        : undefined,
       ultimateUsed: f.ultimateUsedThisMatch,
-      ultimate2Unlocked: f.ultimate2.ultimate2Unlocked,
+      ultimate2Unlocked: f.malakorState
+        ? f.malakorState.form === 'TRANSFORMADO' && f.ultimate2.ultimate2Unlocked
+        : f.ultimate2.ultimate2Unlocked,
       ultimate2Used: f.ultimate2.ultimate2Used,
       ultimate2Active: f.ultimate2.ultimate2Active,
       ultimate2Title: Ultimate2System.getDefinition(f.student.id).title,
@@ -10093,29 +10779,42 @@ export class CombatEngine {
             colorHex: this.emergencyAwakeningBanner.colorHex,
           }
         : null,
-      possessionCutscene: this.pedroUltimateCutscene
+      possessionCutscene: this.malakorCutscene
         ? {
-            title: this.pedroUltimateCutscene.title,
-            subtitle: this.pedroUltimateCutscene.subtitle,
+            title: this.malakorCutscene.title,
+            subtitle: this.malakorCutscene.subtitle,
             progress: THREE.MathUtils.clamp(
-              this.pedroUltimateCutscene.elapsed / this.pedroUltimateCutscene.duration,
+              this.malakorCutscene.elapsed / this.malakorCutscene.duration,
               0,
               1,
             ),
-            theme: this.pedroUltimateCutscene.type === 'incandescent_spike' ? 'fire' : 'cyan',
+            theme: 'crimson',
+            dialogue: this.malakorCutscene.dialogue,
+            bannerText: this.malakorCutscene.bannerText,
           }
-        : this.possessionCutscene
+        : this.pedroUltimateCutscene
           ? {
-              title: this.possessionCutscene.title,
-              subtitle: this.possessionCutscene.subtitle,
+              title: this.pedroUltimateCutscene.title,
+              subtitle: this.pedroUltimateCutscene.subtitle,
               progress: THREE.MathUtils.clamp(
-                this.possessionCutscene.elapsed / this.possessionCutscene.duration,
+                this.pedroUltimateCutscene.elapsed / this.pedroUltimateCutscene.duration,
                 0,
                 1,
               ),
-              theme: 'purple',
+              theme: this.pedroUltimateCutscene.type === 'incandescent_spike' ? 'fire' : 'cyan',
             }
-          : null,
+          : this.possessionCutscene
+            ? {
+                title: this.possessionCutscene.title,
+                subtitle: this.possessionCutscene.subtitle,
+                progress: THREE.MathUtils.clamp(
+                  this.possessionCutscene.elapsed / this.possessionCutscene.duration,
+                  0,
+                  1,
+                ),
+                theme: 'purple',
+              }
+            : null,
       ultimateCutscene: this.ultimateController.getHudState(),
       floatingDamages: [...this.floatingDamages],
       recentLog: [...this.combatLog.slice(0, 6)],

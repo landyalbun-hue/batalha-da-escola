@@ -14,20 +14,18 @@ import {
   animateEightGatesRig,
   animateInfinityRig,
   animateLucioRig,
-  animateMahoragaRig,
   animateMuscleGrowthRig,
   attachInfinityRig,
   attachLucioRig,
   attachMuscleGrowthRig,
   attachRockLeeDetailsAndGates,
-  buildMahoragaRig,
   EightGatesRig,
   InfinityRig,
   LucioFrenzyRig,
-  MahoragaRig,
   MuscleGrowthRig,
   SpecialRigState,
 } from './specialRigs';
+import { animateMalakorDualRig, buildMalakorDualRig, MalakorDualRig } from './malakorRig';
 import { buildMorkaiRig } from './morkaiRig';
 import { animateMistushiRig, buildMistushiRig, MistushiPactRig } from './mistushiRig';
 import { animateMaikeRig, buildMaikeRig, MaikeDimensionalRig } from './maikeRig';
@@ -101,7 +99,7 @@ export interface ArticulatedCharacterRig {
   beastForms?: BeastFormsMap;
   infinityRig?: InfinityRig;
   eightGatesRig?: EightGatesRig;
-  mahoragaRig?: MahoragaRig;
+  malakorRig?: MalakorDualRig;
   muscleGrowthRig?: MuscleGrowthRig;
   lucioRig?: LucioFrenzyRig;
   mistushiRig?: MistushiPactRig;
@@ -1172,10 +1170,10 @@ export function buildArticulatedCharacter(
         })
       : undefined;
 
-  // Malakor (Vilão): Full 3D Divine General Mahoraga + Rotating Golden Dharma Wheel
-  const mahoragaRig =
+  // Malakor (Vilão): Bespoke Dual-Form Rig (1.92m Human w/ 5 Scar Stages & 12 Expressions + 3.80m Reafirmação Suprema 4-Armed Monster)
+  const malakorRig =
     studentId === 'vilao_mahoraga' || powerId === 'mahoraga_adaptacao'
-      ? buildMahoragaRig(root)
+      ? buildMalakorDualRig(root, texturesToDispose)
       : undefined;
 
   // Brutus: Real-Time 3D Muscle Growth & Hypertrophy Scaling Aura
@@ -1215,7 +1213,7 @@ export function buildArticulatedCharacter(
     beastForms,
     infinityRig,
     eightGatesRig,
-    mahoragaRig,
+    malakorRig,
     muscleGrowthRig,
     lucioRig,
     bodyMaterials,
@@ -1224,6 +1222,13 @@ export function buildArticulatedCharacter(
     stance: visual.stance,
     texturesToDispose,
     dispose: () => {
+      if (malakorRig) {
+        // Detach GLB sub-roots BEFORE generic mesh traversal so shared cached GLB BufferGeometries stay intact!
+        root.remove(malakorRig.human.root);
+        root.remove(malakorRig.transformed.root);
+        root.remove(malakorRig.domainMesh);
+        malakorRig.dispose();
+      }
       root.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
@@ -1774,24 +1779,34 @@ export function animateCharacterRig(
     );
   }
 
-  // Malakor (Vilão): Divine General Mahoraga transformation + rotating golden Dharma Wheel
-  if (rig.mahoragaRig) {
-    const isMaho = Boolean(specialState?.mahoragaActive);
-    rig.mahoragaRig.root.visible = isMaho;
-    if (isMaho) {
-      hideHumanBody = true;
-      animateMahoragaRig(
-        rig.mahoragaRig,
-        clip,
-        clipTime,
-        elapsed,
-        dt,
-        airHeight,
-        specialState?.dharmaWheelTargetAngle ?? 0,
-        specialState?.dharmaWheelFlash ?? 0,
-      );
-      beastShadowMult = Math.max(beastShadowMult, 1.55);
-    }
+  // Malakor (Vilão): Real GLB Dual-Form Rig (human.glb ~2.15u + Malakor-Android.glb ~3.05u, 4 Arms)
+  if (rig.malakorRig) {
+    hideHumanBody = true;
+    const malakorOut = animateMalakorDualRig(
+      rig.malakorRig,
+      {
+        form: specialState?.malakorForm ?? 'HUMANO',
+        hpRatio: specialState?.malakorHpRatio,
+        scarStage: specialState?.malakorScarStage ?? 1,
+        generalAdaptation: specialState?.malakorGeneralAdaptation ?? 0,
+        expression: specialState?.malakorExpression ?? 'neutro',
+        transformProgress: specialState?.malakorTransformProgress ?? 0,
+        domainActive: Boolean(specialState?.malakorDomainActive),
+        bodyEvolutionActive: Boolean(specialState?.malakorBodyEvolutionActive),
+        predatorActive: Boolean(specialState?.malakorPredatorActive),
+        regenGlowActive: Boolean(specialState?.malakorRegenGlowActive),
+        showEnergyBlades: Boolean(specialState?.malakorShowEnergyBlades),
+        boneBladeCharge: specialState?.malakorBoneBladeCharge ?? 0,
+        fourArmComboStep: specialState?.malakorFourArmComboStep ?? 0,
+        humanBoxingStep: specialState?.malakorHumanBoxingStep,
+      },
+      clip,
+      clipTime,
+      elapsed,
+      dt,
+      airHeight,
+    );
+    beastShadowMult = Math.max(beastShadowMult, malakorOut.shadowMult);
   }
 
   // Brutus: Real-Time 3D Muscle Growth scaling
@@ -1889,7 +1904,7 @@ export function animateCharacterRig(
     animatePrimordialDemonRig(rig.primordialRig, clip, elapsed, dt);
   }
 
-  if (rig.beastForms || rig.mahoragaRig) {
+  if (rig.beastForms || rig.malakorRig) {
     rig.pelvis.visible = !hideHumanBody;
   }
 

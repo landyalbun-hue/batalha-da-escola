@@ -70,6 +70,7 @@ import {
   PRIMORDIAL_STORY_EVENTS,
   type PrimordialStoryEvent,
 } from '../../engine/primordialDemonsData';
+import { isExcludedFromSchoolCampus } from '../../data/nexusWorldCatalog';
 
 export type StoryHubTab =
   | 'mapa'
@@ -507,7 +508,7 @@ export const StoryModePanels: React.FC<StoryModePanelsProps> = ({
 
   // 4. RELACIONAMENTOS, AMIZADE, RIVALIDADE & 13 ROTAS DE ROMANCE
   if (activeTab === 'relacionamentos') {
-    const others = students.filter((s) => s.id !== protagonist.id);
+    const others = students.filter((s) => s.id !== protagonist.id && !isExcludedFromSchoolCampus(s));
     const filtered = others.filter((s) => {
       const rel = state.relationships[s.id];
       if (relFilter === 'romance') return ROMANCE_ELIGIBLE_IDS.includes(s.id);

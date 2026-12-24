@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, Dumbbell, Flame, Magnet, Sparkles, Zap } from 'lucide-react';
+import { Activity, ArrowLeft, BookOpen, Dumbbell, Flame, Magnet, Sparkles, Zap } from 'lucide-react';
 
 interface TestModeModalProps {
+  onOpenAnimationLab: () => void;
   onOpenNexusFusion: () => void;
   onOpenRaijinViewer: () => void;
   onOpenPedroLViewer: () => void;
@@ -13,6 +14,7 @@ interface TestModeModalProps {
 }
 
 export const TestModeModal: React.FC<TestModeModalProps> = ({
+  onOpenAnimationLab,
   onOpenNexusFusion,
   onOpenRaijinViewer,
   onOpenPedroLViewer,
@@ -46,6 +48,28 @@ export const TestModeModal: React.FC<TestModeModalProps> = ({
 
         {/* Dedicated 3D Lab & Encyclopedia Test Stations */}
         <div className="grid grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-5">
+          <button
+            onClick={onOpenAnimationLab}
+            className="flex flex-col items-start justify-between gap-3 border-2 border-purple-400/90 bg-gradient-to-r from-[#140a21] via-[#10182b] to-[#1e0a16] p-4 text-left transition-colors hover:border-purple-300 hover:from-[#1d0e30] hover:to-[#2b0d1f] sm:col-span-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center border border-purple-300 bg-gradient-to-br from-purple-600 to-rose-600 text-white">
+                <Activity className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-display text-sm font-extrabold text-purple-200">
+                  Laboratório de Animações 3D — Nexus Animation System 2.0 (Malakor)
+                </div>
+                <div className="text-[11px] text-rose-300">
+                  UAL1_Standard.glb · Retargeting 51 Ossos · Modo História · Combos 1/2/3 · 4 Braços + Fumaça · Esqueleto &amp; Lua Vermelha
+                </div>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-200">
+              Inspecione Malakor Humano e Malakor Transformado (4 braços) em 360° e Close Rosto, teste todas as animações reais retargetadas, os 3 combos de boxe, a suíte exclusiva de 4 braços com fumaça na boca, as 12 expressões faciais, SkeletonHelper, Transformação Completa (15s) e o modo de segurança Fallback.
+            </p>
+          </button>
+
           <button
             onClick={onOpenNexusFusion}
             className="flex flex-col items-start justify-between gap-3 border-2 border-amber-400/90 bg-gradient-to-r from-[#1a0a0d] via-[#1b1024] to-[#1a0f08] p-4 text-left transition-colors hover:border-amber-300 hover:from-[#260d12] hover:to-[#29170a] sm:col-span-2"

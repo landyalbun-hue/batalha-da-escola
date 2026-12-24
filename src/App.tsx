@@ -50,6 +50,7 @@ import { ClarkViewerModal } from './components/ClarkViewerModal';
 import { PedroLViewerModal } from './components/PedroLViewerModal';
 import { RaijinDragonViewerModal } from './components/RaijinDragonViewerModal';
 import { NexusFusionCinematicModal } from './components/NexusFusionCinematicModal';
+import { AnimationLabModal } from './components/AnimationLabModal';
 import { IslandCampusModal } from './components/IslandCampusModal';
 import { CharacterCreatorModal } from './components/CharacterCreatorModal';
 import { CUSTOM_HERO_ID } from './data/customCharacterSystem';
@@ -63,6 +64,7 @@ type ActiveModal =
   | 'vs_select'
   | 'creator'
   | 'test_mode'
+  | 'animation_lab'
   | 'roster'
   | 'tournament'
   | 'catalog'
@@ -795,26 +797,19 @@ export default function App() {
         nextT.championId && !tournament.championId ? nextT.championId : null;
       let crownedStudent: StudentRecord | null = null;
 
-      const loserPowerId = res.loserId === s1.id ? s1.powerId : s2.powerId;
       setTournament(nextT);
       setStudents((prev) =>
         prev.map((st) => {
-          const isMahoragaUser =
+          const isMalakorUser =
             st.powerId === 'mahoraga_adaptacao' || st.id === 'vilao_mahoraga';
           if (st.id === res.winnerId) {
             const { updated } = applyProgression(st, 70, 26, 'experienciaCombate');
-            const nextAdapted = isMahoragaUser
-              ? {
-                  ...(updated.adaptedPowers || {}),
-                  [loserPowerId]: Math.min(4, ((updated.adaptedPowers || {})[loserPowerId] || 0) + 1),
-                }
-              : updated.adaptedPowers;
             const finalWinner: StudentRecord = {
               ...updated,
               wins: updated.wins + 1,
               tournamentsWon:
                 newlyCrownedId === st.id ? updated.tournamentsWon + 1 : updated.tournamentsWon,
-              adaptedPowers: nextAdapted,
+              adaptedPowers: isMalakorUser ? {} : updated.adaptedPowers,
             };
             if (newlyCrownedId === st.id) crownedStudent = finalWinner;
             return finalWinner;
@@ -824,7 +819,7 @@ export default function App() {
             return {
               ...updated,
               losses: updated.losses + 1,
-              adaptedPowers: isMahoragaUser ? {} : updated.adaptedPowers,
+              adaptedPowers: isMalakorUser ? {} : updated.adaptedPowers,
             };
           }
           return st;
@@ -1015,6 +1010,7 @@ export default function App() {
       {/* TEST MODE HUB (3D VIEWERS & 200 POWERS CATALOG) */}
       {activeModal === 'test_mode' && (
         <TestModeModal
+          onOpenAnimationLab={() => setActiveModal('animation_lab')}
           onOpenNexusFusion={() => {
             nexusFusionReturnRef.current = 'test_mode';
             setActiveModal('nexus_fusion');
@@ -1027,6 +1023,11 @@ export default function App() {
           onOpenCatalog={() => setActiveModal('catalog')}
           onBack={openMainMenu}
         />
+      )}
+
+      {/* 3D ANIMATION LABORATORY — NEXUS ANIMATION SYSTEM 2.0 (TEST MODE) */}
+      {activeModal === 'animation_lab' && (
+        <AnimationLabModal onClose={() => setActiveModal('test_mode')} />
       )}
 
       {/* CHARACTER MODIFICATION & TRAINING SCREEN (CLEAN 2D PORTRAITS, NO 3D VIEWER CLUTTER) */}

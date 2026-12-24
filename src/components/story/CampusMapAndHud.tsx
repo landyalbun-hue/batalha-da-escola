@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Box,
+  Camera,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -12,6 +14,7 @@ import {
   Navigation,
   RotateCcw,
   Settings,
+  Sliders,
   Sparkles,
   Sun,
   User,
@@ -34,7 +37,8 @@ import {
   WeatherCondition,
   getNexusZone,
 } from '../../data/nexusWorldCatalog';
-import type { CampusFrameSnapshot, MaxFpsOption } from '../../engine/campusExplorerEngine';
+import type { CampusFrameSnapshot, MaxFpsOption, WorldCameraMode } from '../../engine/campusExplorerEngine';
+import { WORLD_CAMERA_META } from '../../engine/world/worldCameraSystem';
 
 // ============================================================================
 // 1. SLEEK CIRCULAR RADAR MINIMAP (Top-Right during 3D Exploration)
@@ -607,10 +611,13 @@ interface CampusSettingsPopoverProps {
   weather: WeatherCondition;
   graphicsPreset: CampusGraphicsPreset;
   maxFps: MaxFpsOption;
+  cameraMode: WorldCameraMode;
   ambientEnabled: boolean;
   protagonistId: string;
   customHeroOption?: { id: string; name: string } | null;
   onChangeProtagonist?: (id: string) => void;
+  onChangeCameraMode?: (mode: WorldCameraMode) => void;
+  onOpenAdvancedGraphics?: () => void;
   onResetCamera?: () => void;
   onToggleOpen: () => void;
   onChangeWeather: (w: WeatherCondition) => void;
@@ -625,10 +632,13 @@ export const CampusSettingsPopover: React.FC<CampusSettingsPopoverProps> = ({
   weather,
   graphicsPreset,
   maxFps,
+  cameraMode,
   ambientEnabled,
   protagonistId,
   customHeroOption,
   onChangeProtagonist,
+  onChangeCameraMode,
+  onOpenAdvancedGraphics,
   onResetCamera,
   onToggleOpen,
   onChangeWeather,
@@ -666,7 +676,35 @@ export const CampusSettingsPopover: React.FC<CampusSettingsPopoverProps> = ({
       </button>
 
       {open && (
-        <div className="absolute top-11 right-0 z-50 w-72 space-y-4 rounded-2xl border border-white/14 bg-[#0b101d]/96 p-4 text-xs shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
+        <div className="absolute top-11 right-0 z-50 w-76 space-y-3.5 rounded-2xl border border-white/14 bg-[#0b101d]/96 p-4 text-xs shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
+          {/* 4-Camera Perspective Switcher */}
+          {onChangeCameraMode && (
+            <div>
+              <div className="mb-1.5 flex items-center gap-1.5 font-medium text-slate-300">
+                <Camera className="h-3.5 w-3.5 text-[#e5b85c]" />
+                Câmera (Atalho C)
+              </div>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1">
+                {(['isometrica', 'terceira_pessoa', 'elevada', 'vista_aerea'] as WorldCameraMode[]).map(
+                  (mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => onChangeCameraMode(mode)}
+                      className={`rounded-lg py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                        cameraMode === mode
+                          ? 'bg-[#e5b85c] text-slate-950 font-semibold'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {WORLD_CAMERA_META[mode].shortLabel}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Protagonist Switcher */}
           {onChangeProtagonist && (
             <div>
@@ -699,7 +737,7 @@ export const CampusSettingsPopover: React.FC<CampusSettingsPopoverProps> = ({
 
           {/* Graphics Presets */}
           <div>
-            <div className="mb-1.5 font-medium text-slate-300">Qualidade Gráfica 3D</div>
+            <div className="mb-1.5 font-medium text-slate-300">Qualidade Gráfica 2.0</div>
             <div className="grid grid-cols-4 gap-1 rounded-xl bg-white/5 p-1">
               {(['baixo', 'medio', 'alto', 'ultra'] as CampusGraphicsPreset[]).map((p) => (
                 <button
@@ -718,14 +756,14 @@ export const CampusSettingsPopover: React.FC<CampusSettingsPopoverProps> = ({
             </div>
           </div>
 
-          {/* FPS Cap */}
+          {/* FPS Cap (30 / 60 / 90 / 120) */}
           <div>
             <div className="mb-1.5 flex items-center gap-1.5 font-medium text-slate-300">
               <Gauge className="h-3.5 w-3.5 text-[#e5b85c]" />
-              Taxa de Quadros
+              Taxa de Quadros (FPS)
             </div>
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1">
-              {([30, 60] as MaxFpsOption[]).map((fps) => (
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-white/5 p-1">
+              {([30, 60, 90, 120] as MaxFpsOption[]).map((fps) => (
                 <button
                   key={fps}
                   type="button"
@@ -736,11 +774,27 @@ export const CampusSettingsPopover: React.FC<CampusSettingsPopoverProps> = ({
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  {fps} FPS
+                  {fps}
                 </button>
               ))}
             </div>
           </div>
+
+          {/* Open Full Nexus Graphics 2.0 & Local GLB Library */}
+          {onOpenAdvancedGraphics && (
+            <button
+              type="button"
+              onClick={() => {
+                onToggleOpen();
+                onOpenAdvancedGraphics();
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#e5b85c]/45 bg-[#e5b85c]/14 px-3 py-2 text-[11px] font-semibold text-[#f5d38c] transition-colors hover:bg-[#e5b85c]/24"
+            >
+              <Sliders className="h-3.5 w-3.5" />
+              <span>Gráficos Avançados & Biblioteca 3D</span>
+              <Box className="h-3.5 w-3.5" />
+            </button>
+          )}
 
           {/* Weather */}
           <div>

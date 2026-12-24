@@ -2294,7 +2294,7 @@ export function buildUltimateVisualStage(
     }
 
     // ---------------------------------------------------------------------
-    // 35. MALAKOR — CONTRA-ADAPTAÇÃO ABSOLUTA (29s, 60% — Dharma Wheel + enemy counter ring + Sword!)
+    // 35. MALAKOR — SUPREMACIA EVOLUTIVA (29s, 60% — Crimson/Purple Evolution Rings + Energy Cross!)
     // ---------------------------------------------------------------------
     case 'malakor_dharma': {
       const counterColorMap: Record<PowerAdaptCategory, string> = {
@@ -2309,43 +2309,53 @@ export function buildUltimateVisualStage(
       };
       const counterColor = counterColorMap[enemyPowerCategory];
 
-      const wheel = new THREE.Group();
-      const goldMat = createCelMaterial('#f59e0b', gradientMap, { emissive: '#fbbf24', emissiveIntensity: 0.78 });
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.22, 10, 36), goldMat);
-      addOutline(rim, 1.04);
-      wheel.add(rim);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5.6, 8), goldMat);
-        spoke.rotation.z = a;
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), goldMat);
-        orb.position.set(Math.cos(a) * 3.1, Math.sin(a) * 3.1, 0);
-        wheel.add(spoke, orb);
-      }
-      customGroup.add(wheel);
+      // Crimson & purple evolutionary pulse rings expanding under Malakor (ZERO Dharma wheel!)
+      const evoDomain = new THREE.Group();
+      const outerPulse = new THREE.Mesh(
+        new THREE.TorusGeometry(3.4, 0.12, 10, 42),
+        createGlowMaterial('#dc2626', 0.88, true),
+      );
+      outerPulse.rotation.x = Math.PI / 2;
+      const innerPulse = new THREE.Mesh(
+        new THREE.TorusGeometry(2.1, 0.09, 10, 36),
+        createGlowMaterial('#9333ea', 0.82, true),
+      );
+      innerPulse.rotation.x = Math.PI / 2;
+      const helixRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.75, 0.07, 8, 32),
+        createGlowMaterial('#f87171', 0.8, true),
+      );
+      evoDomain.add(outerPulse, innerPulse, helixRing);
+      customGroup.add(evoDomain);
 
-      // Enemy power manifestation cage shattered upon adaptation (4-14s)
+      // Enemy power manifestation crystal shattered upon adaptation (4-14s)
       const enemyPowerRing = new THREE.Mesh(
-        new THREE.OctahedronGeometry(2.2, 1),
+        new THREE.OctahedronGeometry(2.1, 1),
         createGlowMaterial(counterColor, 0.65, true, THREE.DoubleSide),
       );
       customGroup.add(enemyPowerRing);
 
-      // Sword of Extermination golden/black energy cross & detonation
+      // Twin Crimson & Obsidian Energy Blade Cross detonation
       const slashCross = new THREE.Group();
-      const s1 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.34, 0.4), createGlowMaterial('#fef08a', 0.94, true));
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.36, 0.42), createGlowMaterial('#dc2626', 0.94, true));
       s1.rotation.z = Math.PI / 4;
-      const s2 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.34, 0.4), createCelMaterial('#090510', gradientMap, { emissive: '#f59e0b', emissiveIntensity: 1.1 }));
+      const s2 = new THREE.Mesh(
+        new THREE.BoxGeometry(8.8, 0.36, 0.42),
+        createCelMaterial('#140818', gradientMap, { emissive: '#9333ea', emissiveIntensity: 1.2 }),
+      );
       s2.rotation.z = -Math.PI / 4;
       slashCross.add(s1, s2);
       customGroup.add(slashCross);
 
       addUpdater((t, _fxStage, p, aPos, tPos) => {
-        wheel.visible = t >= 0.4 && t <= 28.0;
-        wheel.position.set(aPos.x, aPos.y + (t >= 9 ? 4.4 : 3.2), aPos.z);
-        wheel.rotation.x = Math.PI / 2;
-        // Distinct 1/8th turns on adaptation pulses!
-        wheel.rotation.z = t < 4 ? 0 : t < 14 ? Math.PI * 0.5 : t < 19 ? Math.PI : t * 2.2;
+        evoDomain.visible = t >= 0.4 && t <= 28.0;
+        evoDomain.position.set(aPos.x, aPos.y + 0.18, aPos.z);
+        outerPulse.rotation.z = t * 1.6;
+        innerPulse.rotation.z = -t * 2.4;
+        helixRing.position.y = 1.2 + Math.sin(t * 3.0) * 0.6;
+        helixRing.rotation.set(t * 1.4, t * 2.2, 0);
+        const pulseScale = 0.85 + Math.sin(t * 4.5) * 0.12 + (t >= 14 ? 0.35 : 0);
+        evoDomain.scale.setScalar(pulseScale);
 
         enemyPowerRing.visible = t >= 4.0 && t <= 14.5;
         enemyPowerRing.position.set(aPos.x, aPos.y + 1.5, aPos.z);
@@ -3140,39 +3150,64 @@ export function buildUltimateVisualStage(
     }
 
     case 'u2_malakor_extinction': {
-      // 30s Apocalyptic crimson fissures + golden Dharma halo + dark extinction pillar
-      const dharmaRing = new THREE.Mesh(
-        new THREE.TorusGeometry(3.6, 0.2, 10, 40),
-        createGlowMaterial('#facc15', 0.92, true),
+      // 22s Extinção Carmesim: Crimson/purple shockwave rings + 4-arm bone-slash cross + apocalyptic crimson pillar (ZERO Dharma wheel!)
+      const crimsonWave = new THREE.Mesh(
+        new THREE.TorusGeometry(4.2, 0.22, 10, 44),
+        createGlowMaterial('#dc2626', 0.92, true),
       );
-      dharmaRing.rotation.x = Math.PI / 2;
+      crimsonWave.rotation.x = Math.PI / 2;
+      const purpleWave = new THREE.Mesh(
+        new THREE.TorusGeometry(2.8, 0.14, 10, 36),
+        createGlowMaterial('#9333ea', 0.85, true),
+      );
+      purpleWave.rotation.x = Math.PI / 2;
+      const boneSlashX = new THREE.Group();
+      const bx1 = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.42, 0.44), createGlowMaterial('#f8fafc', 0.92, true));
+      bx1.rotation.z = Math.PI / 4;
+      const bx2 = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.42, 0.44), createGlowMaterial('#dc2626', 0.95, true));
+      bx2.rotation.z = -Math.PI / 4;
+      boneSlashX.add(bx1, bx2);
+
       const extinctionPillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.8, 3.1, 14, 18, 1, true),
-        createGlowMaterial('#dc2626', 0.86, true),
+        new THREE.CylinderGeometry(1.9, 3.4, 15, 18, 1, true),
+        createGlowMaterial('#dc2626', 0.88, true),
       );
       const darkCore = new THREE.Mesh(
-        new THREE.SphereGeometry(2.4, 20, 14),
-        createCelMaterial('#18181b', gradientMap, { emissive: '#ef4444', emissiveIntensity: 1.4 }),
+        new THREE.SphereGeometry(2.5, 20, 14),
+        createCelMaterial('#140816', gradientMap, { emissive: '#dc2626', emissiveIntensity: 1.5 }),
       );
-      customGroup.add(dharmaRing, extinctionPillar, darkCore);
+      customGroup.add(crimsonWave, purpleWave, boneSlashX, extinctionPillar, darkCore);
 
       addUpdater((t, _fxStage, _p, aPos, tPos) => {
-        dharmaRing.visible = t >= 3.0 && t < 29.0;
-        dharmaRing.position.set(aPos.x, 4.4, aPos.z);
-        dharmaRing.rotation.z = t * 2.2;
+        crimsonWave.visible = t >= 2.5 && t < 21.4;
+        crimsonWave.position.set(aPos.x, 0.24, aPos.z);
+        crimsonWave.rotation.z = t * 2.2;
+        crimsonWave.scale.setScalar(0.85 + Math.sin(t * 3.8) * 0.16 + (t >= 16.5 ? 0.55 : 0));
 
-        extinctionPillar.visible = t >= 23.0 && t < 29.0;
+        purpleWave.visible = t >= 3.0 && t < 21.4;
+        purpleWave.position.set(aPos.x, 0.34, aPos.z);
+        purpleWave.rotation.z = -t * 3.1;
+
+        boneSlashX.visible = t >= 6.0 && t < 16.8;
+        if (boneSlashX.visible) {
+          boneSlashX.position.set(tPos.x, tPos.y + 1.5, tPos.z);
+          boneSlashX.lookAt(aPos.x, aPos.y + 2.0, aPos.z);
+          boneSlashX.rotation.z = t * 1.8;
+          boneSlashX.scale.setScalar(0.6 + ((t - 6.0) % 2.4) * 0.42);
+        }
+
+        extinctionPillar.visible = t >= 16.5 && t < 21.6;
         if (extinctionPillar.visible) {
-          extinctionPillar.position.set(tPos.x, 7.0, tPos.z);
-          extinctionPillar.rotation.y = t * 6.5;
-          const ep = THREE.MathUtils.clamp((t - 23.0) / 3.0, 0.2, 1.5);
+          extinctionPillar.position.set(tPos.x, 7.5, tPos.z);
+          extinctionPillar.rotation.y = t * 6.8;
+          const ep = THREE.MathUtils.clamp((t - 16.5) / 2.6, 0.25, 1.55);
           extinctionPillar.scale.set(ep, 1, ep);
         }
 
-        darkCore.visible = t >= 21.5 && t < 29.0;
+        darkCore.visible = t >= 15.2 && t < 21.6;
         if (darkCore.visible) {
-          darkCore.position.set(tPos.x, 1.5, tPos.z);
-          darkCore.scale.setScalar(0.6 + Math.sin(t * 4) * 0.25 + (t >= 25 ? 1.4 : 0));
+          darkCore.position.set(tPos.x, 1.6, tPos.z);
+          darkCore.scale.setScalar(0.65 + Math.sin(t * 4.5) * 0.25 + (t >= 19.0 ? 1.45 : 0));
         }
       });
       break;

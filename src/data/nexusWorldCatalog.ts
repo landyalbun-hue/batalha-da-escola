@@ -1,6 +1,38 @@
 import { ArenaId, StudentAttributes, StudentRecord } from '../types/game';
 import { DayPeriod, getCurrentScheduleSlot, getDayPeriod } from './campusSchedule';
 import { IslandSpotId } from '../story/storyTypes';
+import { isPrimordialDemonId } from '../engine/primordialDemonsData';
+
+/**
+ * Demons (Primordial Demons, Nexus) and villains (Malakor / role === 'Vilão')
+ * are strictly barred from entering or appearing inside the Nexus Academy school campus.
+ */
+export function isExcludedFromSchoolCampus(student: Pick<StudentRecord, 'id' | 'role'> | null | undefined): boolean {
+  if (!student) return true;
+  return isPrimordialDemonId(student.id) || student.id === 'vilao_mahoraga' || student.role === 'Vilão';
+}
+
+export function getZoneBackdropPngPath(zoneId: NexusZoneId, period: DayPeriod): string {
+  if (period === 'noite') {
+    return '/assets/story-bg/night_skyline.png';
+  }
+  switch (zoneId) {
+    case 'jardim_despertos':
+    case 'complexo_aquatico':
+      return '/assets/story-bg/sakura_garden.png';
+    case 'floresta_treinamento':
+    case 'subsolo_secreto':
+      return '/assets/story-bg/wild_forest.png';
+    case 'cidade_nexus':
+      return '/assets/story-bg/nexus_city.png';
+    case 'terraco_panoramico':
+    case 'coliseu_nexus':
+    case 'complexo_esportivo':
+      return '/assets/story-bg/rooftop_horizon.png';
+    default:
+      return '/assets/story-bg/academy_campus.png';
+  }
+}
 
 export type NexusZoneId =
   | 'entrada_principal'
@@ -839,7 +871,7 @@ export function computeExpandedStudentPlacements(
   const badWeather = weather === 'chuva' || weather === 'tempestade';
 
   return students
-    .filter((s) => s.id !== protagonistId)
+    .filter((s) => s.id !== protagonistId && !isExcludedFromSchoolCampus(s))
     .map((student) => {
       const seed = hashSeed(`${student.id}_${gameDay}_${bucket}`);
 

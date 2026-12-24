@@ -1,4 +1,5 @@
 import { ArenaId, StudentAttributes, StudentRecord } from '../types/game';
+import { isPrimordialDemonId } from '../engine/primordialDemonsData';
 
 export type CampusLocationId =
   | 'sala_aula'
@@ -428,7 +429,7 @@ export function computeStudentPlacements(
   const hourBucket = Math.floor(totalMinutes / 90);
 
   return students
-    .filter((s) => s.id !== protagonistId)
+    .filter((s) => s.id !== protagonistId && !isPrimordialDemonId(s.id) && s.id !== 'vilao_mahoraga' && s.role !== 'Vilão')
     .map((student) => {
       const seed = hashSeed(`${student.id}_${gameDay}_${hourBucket}`);
 

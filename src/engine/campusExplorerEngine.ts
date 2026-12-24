@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { StudentRecord } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
 import { DayPeriod, formatClock, getDayPeriod } from '../data/campusSchedule';
@@ -11,6 +10,8 @@ import {
   NexusZoneId,
   WeatherCondition,
   getNexusZone,
+  getZoneBackdropPngPath,
+  isExcludedFromSchoolCampus,
 } from '../data/nexusWorldCatalog';
 import { buildIslandOverviewScene } from './campusSceneBuilder';
 import {
@@ -21,14 +22,39 @@ import {
 import { buildNexusZone } from './campus/zonesIndex';
 import { CampusAmbientAudio } from './campus/campusAmbientAudio';
 import {
-  AnimClip,
   ArticulatedCharacterRig,
-  animateCharacterRig,
   buildArticulatedCharacter,
 } from './characterMesh';
+import {
+  MaxFpsOption,
+  NexusFpsMonitor,
+  NexusGraphicsSettings,
+  getPresetSettings,
+  loadNexusGraphicsSettings,
+  saveNexusGraphicsSettings,
+} from './world/nexusGraphicsConfig';
+import { NexusGraphicsPipeline } from './world/nexusGraphicsPipeline';
+import {
+  RuntimePreviewSpawn,
+  WorldAssetCategory,
+  WorldAssetLibrary,
+} from './world/worldAssetLibrary';
+import {
+  ExplorationAnimState,
+  applyExplorationPose,
+} from './world/explorationAnimator';
+import {
+  WorldInteractableObject,
+  WorldInteractionController,
+  buildZoneInteractables,
+} from './world/worldInteractionSystem';
+import {
+  WorldCameraMode,
+  WorldCameraSystem,
+} from './world/worldCameraSystem';
 
 export type CampusViewMode = 'island_map' | 'explore';
-export type MaxFpsOption = 30 | 60;
+export type { MaxFpsOption, NexusGraphicsSettings, WorldCameraMode, WorldInteractableObject, RuntimePreviewSpawn };
 
 export interface ProjectedIslandPin {
   zoneId: NexusZoneId;
@@ -41,7 +67,7 @@ export interface ProjectedEntityTag {
   id: string;
   label: string;
   sublabel?: string;
-  kind: 'npc' | 'hotspot';
+  kind: 'npc' | 'hotspot' | 'object';
   x: number;
   y: number;
   visible: boolean;
@@ -50,13 +76,14 @@ export interface ProjectedEntityTag {
 }
 
 export interface NearbyInteraction {
-  kind: 'npc' | 'hotspot';
+  kind: 'npc' | 'hotspot' | 'object';
   id: string;
   label: string;
   sublabel: string;
   studentId?: string;
   hotspot?: ZoneHotspot;
   hotspotAction?: ZoneHotspot['action'];
+  interactable?: WorldInteractableObject;
 }
 
 export interface MinimapBlip {
@@ -71,12 +98,16 @@ export interface MinimapBlip {
 
 export interface CampusFrameSnapshot {
   viewMode: CampusViewMode;
+  cameraMode: WorldCameraMode;
   zoneId: NexusZoneId;
   floorLabel: string;
   playerX: number;
   playerY: number;
   playerZ: number;
   playerYaw: number;
+  playerAnimState: ExplorationAnimState;
+  isPlayerInteracting: boolean;
+  currentFps: number;
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   islandPins: ProjectedIslandPin[];
   entityTags: ProjectedEntityTag[];
@@ -104,6 +135,9 @@ interface ActiveNpcActor {
   wanderSeed: number;
   waypointIdx: number;
   clipTime: number;
+  animState: ExplorationAnimState;
+  lodAcc: number;
+  stuckTimer: number;
 }
 
 interface DustPuff {
@@ -117,9 +151,10 @@ interface DustPuff {
 
 // Reusable math objects (zero per-frame GC allocations)
 const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
 const _proj = new THREE.Vector3();
-const _camTarget = new THREE.Vector3();
-const _camGoal = new THREE.Vector3();
+const _sunDir = new THREE.Vector3();
+const _skyCol = new THREE.Color();
 const _rainDummy = new THREE.Object3D();
 const _moteDummy = new THREE.Object3D();
 
@@ -150,6 +185,24 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   ctx.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBackdropAlphaMap(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, '#000000');
+  grad.addColorStop(0.16, '#ffffff');
+  grad.addColorStop(0.92, '#ffffff');
+  grad.addColorStop(1.0, '#cccccc');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 16, 256);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
   return tex;
 }
 
@@ -212,19 +265,39 @@ export class CampusExplorerEngine {
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
+  private ambientLight: THREE.AmbientLight;
   private sunLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
   private hemiLight: THREE.HemisphereLight;
   private playerLantern: THREE.PointLight;
-  private envRenderTarget: THREE.WebGLRenderTarget;
+  private baseSunIntensity = 1.0;
+  private sunOffset = new THREE.Vector3(28, 42, 22);
   private contactShadowTex: THREE.CanvasTexture;
   private ambientAudio = new CampusAmbientAudio();
 
-  // Procedural atmospheric sky dome
+  // Nexus World 2.0 Core Subsystems
+  private graphicsSettings: NexusGraphicsSettings;
+  private graphicsPipeline: NexusGraphicsPipeline;
+  private fpsMonitor = new NexusFpsMonitor();
+  private assetLibrary: WorldAssetLibrary;
+  private cameraSystem = new WorldCameraSystem();
+  private interactionController = new WorldInteractionController();
+  private zoneInteractables: WorldInteractableObject[] = [];
+  private previewSpawns: RuntimePreviewSpawn[] = [];
+  private onObjectConsequence?: (obj: WorldInteractableObject) => void;
+  private onAutoGraphicsPreset?: (next: NexusGraphicsSettings) => void;
+
+  // Procedural atmospheric sky dome & 360° PNG scenario horizon backdrop
   private skyCanvas: HTMLCanvasElement;
   private skyTexture: THREE.CanvasTexture;
   private skyDome: THREE.Mesh;
   private lastSkyKey = '';
+  private textureLoader = new THREE.TextureLoader();
+  private backdropTexCache = new Map<string, THREE.Texture>();
+  private panoramicBackdrop: THREE.Mesh;
+  private panoramicBackdropMat: THREE.MeshBasicMaterial;
+  private backdropAlphaTex: THREE.CanvasTexture;
+  private activeBackdropPath = '';
 
   private isSoftwareGl: boolean;
   private frameId = 0;
@@ -245,6 +318,7 @@ export class CampusExplorerEngine {
     lampLights: THREE.PointLight[];
     lampBulbMats: THREE.MeshStandardMaterial[];
     windowGlowMats: THREE.MeshStandardMaterial[];
+    updateDynamic?: (t: number, dt: number, period: DayPeriod) => void;
     dispose: () => void;
   } | null = null;
 
@@ -257,8 +331,12 @@ export class CampusExplorerEngine {
   private playerYaw = Math.PI;
   private playerMoveSpeed = 0;
   private playerClipTime = 0;
+  private playerAnimState: ExplorationAnimState = 'IdleRelaxed';
+  private lastTurnRate = 0;
   private isRunningInput = false;
   private interactAnimTimer = 0;
+  private manualEmoteState: ExplorationAnimState | null = null;
+  private manualEmoteTimer = 0;
 
   // Footstep dust puffs
   private dustPool: DustPuff[] = [];
@@ -283,20 +361,10 @@ export class CampusExplorerEngine {
   private rainSeeds: { x: number; y: number; z: number; sp: number }[] = [];
   private lightningFlash = 0;
 
-  // Cinematic Third-Person Perspective Camera & Input State
+  // Input & Camera State
   private keys: Record<string, boolean> = {};
   private touchMove = { x: 0, z: 0, sprint: false };
-  private camYaw = 0.0;
-  private camPitch = 0.34;
-  private camDistance = 6.8;
-  private targetCamDistance = 6.8;
-  private smoothedFocus = new THREE.Vector3();
-  private smoothedCamPos = new THREE.Vector3();
-  private camInitialized = false;
   private currentFov = 48;
-
-  private islandYaw = 0.36;
-  private islandFocusPos = new THREE.Vector3(0, 2.5, 0.5);
   private dragging = false;
   private pointerDragDist = 0;
   private lastPointerX = 0;
@@ -340,34 +408,49 @@ export class CampusExplorerEngine {
     this.onTriggerInteract = onTriggerInteract;
     this.onTapIslandZone = onTapIslandZone;
     this.isSoftwareGl = detectSoftwareWebGL();
+    this.graphicsSettings = loadNexusGraphicsSettings(this.isSoftwareGl ? 'baixo' : 'medio');
     if (this.isSoftwareGl) {
-      this.graphicsPreset = 'medio';
+      this.graphicsSettings.bloom = false;
+      this.graphicsSettings.ambientOcclusion = 'desligado';
+      this.graphicsSettings.shadowQuality = 'desligada';
     }
+    this.graphicsPreset = this.graphicsSettings.preset;
+    this.maxFps = this.graphicsSettings.maxFps;
 
     const w = Math.max(container.clientWidth, 320);
     const h = Math.max(container.clientHeight, 240);
     const aspect = w / h;
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
+      antialias: !this.isSoftwareGl && this.graphicsSettings.antialias,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setSize(w, h);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure =
+      this.graphicsSettings.exposure * this.graphicsSettings.brightness;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#7ec4f4');
-    this.scene.fog = new THREE.FogExp2('#9ad1f7', 0.0085);
+    this.scene.background = new THREE.Color('#6db4e8');
+    // No global white fog: localized atmospheric fog is applied only in specific zones/weather
+    this.scene.fog = null;
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    this.scene.environment = this.envRenderTarget.texture;
-    pmrem.dispose();
+    this.camera = new THREE.PerspectiveCamera(48, aspect, 0.25, 480);
+    this.camera.position.set(0, 4.2, 8.5);
+
+    this.graphicsPipeline = new NexusGraphicsPipeline(
+      this.renderer,
+      this.scene,
+      this.camera,
+      this.isSoftwareGl,
+      this.graphicsSettings,
+    );
+    this.graphicsPipeline.setSize(w, h);
+    this.assetLibrary = new WorldAssetLibrary(this.renderer);
 
     this.contactShadowTex = createContactShadowTexture();
 
@@ -378,7 +461,7 @@ export class CampusExplorerEngine {
     paintSkyDomeCanvas(this.skyCanvas, '#2972c4', '#6ab7ef', '#cfe8fa', '#7898b0', false);
     this.skyTexture = new THREE.CanvasTexture(this.skyCanvas);
     this.skyTexture.colorSpace = THREE.SRGBColorSpace;
-    const skyGeo = new THREE.SphereGeometry(210, 24, 16);
+    const skyGeo = new THREE.SphereGeometry(245, 24, 16);
     const skyMat = new THREE.MeshBasicMaterial({
       map: this.skyTexture,
       side: THREE.BackSide,
@@ -389,16 +472,31 @@ export class CampusExplorerEngine {
     this.skyDome.renderOrder = -10;
     this.scene.add(this.skyDome);
 
-    // Cinematic Third-Person Perspective Camera
-    this.camera = new THREE.PerspectiveCamera(48, aspect, 0.25, 280);
-    this.camera.position.set(0, 4.2, 8.5);
+    // Seamless 360° Panoramic PNG Scenario Backdrop (tracks camera horizon)
+    this.backdropAlphaTex = createBackdropAlphaMap();
+    const backdropGeo = new THREE.CylinderGeometry(205, 205, 136, 48, 1, true);
+    this.panoramicBackdropMat = new THREE.MeshBasicMaterial({
+      color: '#dce5f0',
+      alphaMap: this.backdropAlphaTex,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false,
+      fog: false,
+    });
+    this.panoramicBackdrop = new THREE.Mesh(backdropGeo, this.panoramicBackdropMat);
+    this.panoramicBackdrop.renderOrder = -9;
+    this.scene.add(this.panoramicBackdrop);
 
-    // Three-Point Balanced Atmospheric Lighting Rig
-    this.hemiLight = new THREE.HemisphereLight('#dff3ff', '#5d6b57', 0.95);
+    // Calibrated Natural Anime Lighting Rig (Ambient 0.35, Hemisphere 0.45, Directional 1.0)
+    this.ambientLight = new THREE.AmbientLight('#ffffff', 0.35);
+    this.scene.add(this.ambientLight);
+
+    this.hemiLight = new THREE.HemisphereLight('#cfeaff', '#4f664b', 0.45);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight('#fff4de', 1.65);
-    this.sunLight.position.set(32, 48, 24);
+    this.sunLight = new THREE.DirectionalLight('#fff5e4', 1.0);
+    this.sunLight.position.copy(this.sunOffset);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 140;
     const d = 38;
@@ -406,18 +504,18 @@ export class CampusExplorerEngine {
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.0004;
     this.sunLight.shadow.normalBias = 0.025;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Soft opposite cool rim light for crisp 3D character separation
-    this.rimLight = new THREE.DirectionalLight('#9ec5ff', 0.42);
+    // Subtle opposite cool rim light purely for crisp 3D character separation
+    this.rimLight = new THREE.DirectionalLight('#9bc4f7', 0.16);
     this.rimLight.position.set(-24, 16, -22);
     this.scene.add(this.rimLight);
 
     // Warm player aura lantern for dark forest / secret basement
-    this.playerLantern = new THREE.PointLight('#ffe5b0', 0, 18, 1.5);
+    this.playerLantern = new THREE.PointLight('#ffe5b0', 0, 16, 1.6);
     this.scene.add(this.playerLantern);
 
     // Ambient floating motes / fireflies
@@ -426,7 +524,7 @@ export class CampusExplorerEngine {
     this.moteMat = new THREE.MeshBasicMaterial({
       color: '#fff3c4',
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.36,
       depthWrite: false,
     });
     this.moteMesh = new THREE.InstancedMesh(moteGeo, this.moteMat, moteCount);
@@ -474,7 +572,7 @@ export class CampusExplorerEngine {
     }
     this.scene.add(this.rainMesh);
 
-    this.applyGraphicsPreset(this.graphicsPreset);
+    this.applyGraphicsSettings(this.graphicsSettings);
 
     // Event bindings
     this.boundKeyDown = (e) => {
@@ -482,11 +580,18 @@ export class CampusExplorerEngine {
       this.keys[k] = true;
       if (k === ' ' && this.viewMode === 'explore' && !this.dialogueFreeze) {
         e.preventDefault();
-        this.triggerJump();
+        if (this.interactionController.active) {
+          this.interactionController.requestStandUp();
+        } else {
+          this.triggerJump();
+        }
       }
       if ((k === 'e' || k === 'enter') && this.viewMode === 'explore' && !this.dialogueFreeze) {
         this.triggerInteractAnimation();
         this.onTriggerInteract();
+      }
+      if (k === 'c' && this.viewMode === 'explore' && !this.dialogueFreeze) {
+        this.cycleExploreCameraMode();
       }
     };
     this.boundKeyUp = (e) => {
@@ -521,13 +626,7 @@ export class CampusExplorerEngine {
       this.pointerDragDist += Math.hypot(rawDx, rawDy);
       const dx = this.isLandscapeForced ? rawDy : rawDx;
       const dy = this.isLandscapeForced ? -rawDx : rawDy;
-
-      if (this.viewMode === 'island_map') {
-        this.islandYaw -= dx * 0.0055;
-      } else {
-        this.camYaw -= dx * 0.0062;
-        this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0042, 0.14, 0.72);
-      }
+      this.cameraSystem.orbitDrag(dx, dy);
     };
     this.boundPointerUp = (e) => {
       const wasTap = this.dragging && this.pointerDragDist < 12;
@@ -537,8 +636,7 @@ export class CampusExplorerEngine {
       }
     };
     this.boundWheel = (e) => {
-      if (this.viewMode !== 'explore') return;
-      this.adjustCameraDistance(e.deltaY > 0 ? 0.7 : -0.7);
+      this.cameraSystem.adjustZoom(e.deltaY > 0 ? 1.0 : -1.0);
     };
     this.boundResize = () => this.resize();
 
@@ -550,7 +648,7 @@ export class CampusExplorerEngine {
     window.addEventListener('pointerup', this.boundPointerUp);
     dom.addEventListener('wheel', this.boundWheel, { passive: true });
 
-    // Start cleanly in Pátio Central 3D Third-Person Exploration
+    // Start cleanly in Pátio Central 3D Exploration (Isometric Tag Force view by default)
     this.loadSceneForState('explore', 'patio_central');
 
     if (!this.isSoftwareGl) {
@@ -560,6 +658,14 @@ export class CampusExplorerEngine {
     this.lastNow = performance.now();
     this.lastRenderNow = this.lastNow;
     this.scheduleNextFrame();
+  }
+
+  public setObjectConsequenceHandler(fn: (obj: WorldInteractableObject) => void): void {
+    this.onObjectConsequence = fn;
+  }
+
+  public setAutoGraphicsPresetHandler(fn: (next: NexusGraphicsSettings) => void): void {
+    this.onAutoGraphicsPreset = fn;
   }
 
   public setLandscapeForced(forced: boolean): void {
@@ -583,11 +689,41 @@ export class CampusExplorerEngine {
 
   public setMaxFps(fps: MaxFpsOption): void {
     this.maxFps = fps;
+    this.graphicsSettings = { ...this.graphicsSettings, maxFps: fps };
+    saveNexusGraphicsSettings(this.graphicsSettings);
+  }
+
+  public setCameraMode(mode: WorldCameraMode): void {
+    if (mode === 'vista_aerea') {
+      this.cameraSystem.setMode('vista_aerea', this.playerYaw);
+      if (this.viewMode !== 'island_map') {
+        this.pendingRestorePos = this.getExplorationSnapshot();
+        this.loadSceneForState('island_map', this.activeZoneId);
+      }
+    } else {
+      this.cameraSystem.setMode(mode, this.playerYaw);
+      if (this.viewMode === 'island_map') {
+        this.loadSceneForState('explore', this.activeZoneId);
+      }
+    }
+    this.emitSnapshot();
+  }
+
+  public cycleExploreCameraMode(): WorldCameraMode {
+    const next = this.cameraSystem.cycleExploreCamera(this.playerYaw);
+    if (this.viewMode === 'island_map') {
+      this.loadSceneForState('explore', this.activeZoneId);
+    }
+    this.emitSnapshot();
+    return next;
+  }
+
+  public getCameraMode(): WorldCameraMode {
+    return this.cameraSystem.mode;
   }
 
   public resetCameraBehindPlayer(): void {
-    this.camYaw = this.playerYaw + Math.PI;
-    this.camPitch = 0.32;
+    this.cameraSystem.resetBehindPlayer(this.playerYaw);
   }
 
   public getExplorationSnapshot(): SavedExplorationSnapshot {
@@ -610,29 +746,52 @@ export class CampusExplorerEngine {
 
   private applyRestorePosition(snap: SavedExplorationSnapshot): void {
     if (!this.builtZone) return;
-    const x = THREE.MathUtils.clamp(snap.x, this.builtZone.bounds.minX, this.builtZone.bounds.maxX);
-    const z = THREE.MathUtils.clamp(snap.z, this.builtZone.bounds.minZ, this.builtZone.bounds.maxZ);
+    const b = this.builtZone.bounds;
+    const pad = 0.48;
+    const x = THREE.MathUtils.clamp(snap.x, b.minX + pad, b.maxX - pad);
+    const z = THREE.MathUtils.clamp(snap.z, b.minZ + pad, b.maxZ - pad);
     const y = this.builtZone.getFloorHeightAt(x, z, snap.y);
-    this.playerPos.set(x, y, z);
+    if (this.collidesAt(x, y, z, true)) {
+      this.playerPos.copy(this.builtZone.spawnPos);
+    } else {
+      this.playerPos.set(x, y, z);
+    }
     this.playerYaw = snap.yaw;
-    this.camYaw = snap.yaw + Math.PI;
-    this.camInitialized = false;
+    this.cameraSystem.resetBehindPlayer(snap.yaw);
+    this.cameraSystem.snapToImmediate();
   }
 
   public triggerJump(): void {
     if (this.viewMode !== 'explore' || this.dialogueFreeze) return;
+    if (this.interactionController.active) {
+      this.interactionController.requestStandUp();
+      return;
+    }
     if (this.playerGrounded) {
       this.playerVelY = 7.4;
       this.playerGrounded = false;
     }
   }
 
-  public triggerInteractAnimation(): void {
-    this.interactAnimTimer = 0.42;
+  public triggerInteractAnimation(state: ExplorationAnimState = 'Interact', duration = 0.55): void {
+    this.interactAnimTimer = duration;
+    this.manualEmoteState = state;
+    this.manualEmoteTimer = duration;
+  }
+
+  public triggerObjectInteraction(obj: WorldInteractableObject): void {
+    if (this.viewMode !== 'explore') return;
+    this.interactionController.startInteraction(obj);
+    this.emitSnapshot();
+  }
+
+  public standUpFromInteraction(): void {
+    this.interactionController.requestStandUp();
+    this.emitSnapshot();
   }
 
   public adjustCameraDistance(delta: number): void {
-    this.targetCamDistance = THREE.MathUtils.clamp(this.targetCamDistance + delta, 4.2, 11.5);
+    this.cameraSystem.adjustZoom(delta);
   }
 
   public setWeather(weather: WeatherCondition): void {
@@ -644,31 +803,123 @@ export class CampusExplorerEngine {
   }
 
   public setGraphicsPreset(preset: CampusGraphicsPreset): void {
-    this.graphicsPreset = preset;
-    this.applyGraphicsPreset(preset);
-    if (this.viewMode === 'explore') {
-      this.syncNpcsInZone(true);
-    }
+    const next = getPresetSettings(preset);
+    next.autoAdjust = this.graphicsSettings.autoAdjust;
+    this.applyGraphicsSettings(next);
+  }
+
+  public setGraphicsSettings(settings: NexusGraphicsSettings): void {
+    this.applyGraphicsSettings(settings);
+  }
+
+  public getGraphicsSettings(): NexusGraphicsSettings {
+    return { ...this.graphicsSettings };
+  }
+
+  public getCurrentFps(): number {
+    return this.fpsMonitor.currentFps;
   }
 
   public setAmbientAudioEnabled(enabled: boolean): void {
     this.ambientAudio.setEnabled(enabled);
   }
 
-  private applyGraphicsPreset(preset: CampusGraphicsPreset): void {
-    const cfg = GRAPHICS_PRESET_CONFIG[preset];
-    const cap = this.isSoftwareGl ? Math.min(cfg.pixelRatioCap, 1.0) : cfg.pixelRatioCap;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
-    this.renderer.shadowMap.enabled = cfg.shadows && !this.isSoftwareGl;
-    this.sunLight.castShadow = cfg.shadows && !this.isSoftwareGl;
-    this.sunLight.shadow.mapSize.set(cfg.shadowMapSize, cfg.shadowMapSize);
-    if (this.sunLight.shadow.map) {
-      this.sunLight.shadow.map.dispose();
-      this.sunLight.shadow.map = null;
+  private applyGraphicsSettings(next: NexusGraphicsSettings): void {
+    this.graphicsSettings = { ...next };
+    if (this.isSoftwareGl) {
+      this.graphicsSettings.bloom = false;
+      this.graphicsSettings.ambientOcclusion = 'desligado';
+      this.graphicsSettings.shadowQuality = 'desligada';
     }
-    this.camera.far = Math.max(220, cfg.viewDistance + 80);
-    this.camera.updateProjectionMatrix();
+    this.graphicsPreset = this.graphicsSettings.preset;
+    this.maxFps = this.graphicsSettings.maxFps;
+    saveNexusGraphicsSettings(this.graphicsSettings);
+
+    this.graphicsPipeline.applySettings(this.graphicsSettings, this.sunLight);
+    if (this.islandOverviewGroup?.group.userData.__setVegetationDensity) {
+      (this.islandOverviewGroup.group.userData.__setVegetationDensity as (d: number) => void)(
+        this.graphicsSettings.vegetationDensity,
+      );
+    }
     this.applyLightingForTime();
+    if (this.viewMode === 'explore') {
+      this.syncNpcsInZone(true);
+    }
+  }
+
+  /**
+   * Local Preview Asset Importer (Nexus World 2.0):
+   * Parses a user-selected .glb/.gltf file, inspects real geometry/bones/animations,
+   * and spawns it in front of the player inside the active zone with an AABB collider.
+   */
+  public async importLocalPreviewAsset(
+    file: File,
+    category: WorldAssetCategory = 'furniture',
+  ): Promise<RuntimePreviewSpawn> {
+    const loaded = await this.assetLibrary.importLocalModelFile(file, category);
+    const spawnPos = new THREE.Vector3();
+    if (this.viewMode === 'explore' && this.builtZone) {
+      const fwdX = Math.sin(this.playerYaw);
+      const fwdZ = Math.cos(this.playerYaw);
+      const sx = THREE.MathUtils.clamp(
+        this.playerPos.x + fwdX * 2.6,
+        this.builtZone.bounds.minX + 1.2,
+        this.builtZone.bounds.maxX - 1.2,
+      );
+      const sz = THREE.MathUtils.clamp(
+        this.playerPos.z + fwdZ * 2.6,
+        this.builtZone.bounds.minZ + 1.2,
+        this.builtZone.bounds.maxZ - 1.2,
+      );
+      const sy = this.builtZone.getFloorHeightAt(sx, sz, this.playerPos.y);
+      spawnPos.set(sx, sy, sz);
+    } else {
+      spawnPos.set(0, 3.6, 0);
+    }
+
+    const holder = new THREE.Group();
+    holder.name = `PreviewSpawn_${loaded.entry.id}`;
+    holder.position.copy(spawnPos);
+    holder.rotation.y = this.playerYaw + Math.PI;
+    holder.add(loaded.scene);
+    this.graphicsPipeline.upgradeZoneVisuals(holder, []);
+    this.scene.add(holder);
+
+    const spawn: RuntimePreviewSpawn = {
+      spawnId: `spawn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      entry: loaded.entry,
+      object: holder,
+      zoneId: this.activeZoneId,
+      position: spawnPos.clone(),
+      yaw: holder.rotation.y,
+    };
+    this.previewSpawns.push(spawn);
+    return spawn;
+  }
+
+  public getPreviewSpawns(): RuntimePreviewSpawn[] {
+    return [...this.previewSpawns];
+  }
+
+  public removePreviewSpawn(spawnId: string): void {
+    const idx = this.previewSpawns.findIndex((s) => s.spawnId === spawnId);
+    if (idx < 0) return;
+    const sp = this.previewSpawns[idx];
+    this.scene.remove(sp.object);
+    this.assetLibrary.disposeObject3D(sp.object);
+    this.previewSpawns.splice(idx, 1);
+  }
+
+  public clearPreviewSpawns(): void {
+    for (const sp of this.previewSpawns) {
+      this.scene.remove(sp.object);
+      this.assetLibrary.disposeObject3D(sp.object);
+    }
+    this.previewSpawns = [];
+  }
+
+  public getAssetLibraryStats(): { registered: number; cachedModels: number; cachedTextures: number } {
+    return this.assetLibrary.getCacheStats();
   }
 
   public setProtagonist(student: StudentRecord): void {
@@ -688,12 +939,21 @@ export class CampusExplorerEngine {
     if (this.viewMode === mode && (mode === 'island_map' || this.activeZoneId === zoneId)) {
       return;
     }
+    if (mode === 'island_map') {
+      this.cameraSystem.setMode('vista_aerea', this.playerYaw);
+    } else if (this.cameraSystem.mode === 'vista_aerea') {
+      this.cameraSystem.setMode(this.cameraSystem.lastExploreMode, this.playerYaw);
+    }
     this.loadSceneForState(mode, zoneId);
   }
 
   public focusIslandZone(zoneId: NexusZoneId): void {
     const meta = getNexusZone(zoneId);
-    this.islandFocusPos.set(meta.islandAnchor[0] * 0.4, 2.5, meta.islandAnchor[2] * 0.4);
+    this.cameraSystem.focusIslandAnchor(
+      meta.islandAnchor[0] * 0.45,
+      meta.islandAnchor[1],
+      meta.islandAnchor[2] * 0.45,
+    );
   }
 
   public updateWorldClock(
@@ -730,7 +990,7 @@ export class CampusExplorerEngine {
     const h = Math.max(this.container.clientHeight, 240);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    this.graphicsPipeline.setSize(w, h);
   }
 
   private clearDust(): void {
@@ -743,7 +1003,11 @@ export class CampusExplorerEngine {
 
   private clearActiveWorld(): void {
     this.clearDust();
+    this.interactionController.cancelImmediately();
+    this.zoneInteractables = [];
+    this.clearPreviewSpawns();
     if (this.builtZone) {
+      this.assetLibrary.unloadRegion(this.activeZoneId);
       this.scene.remove(this.builtZone.group);
       this.builtZone.dispose();
       this.builtZone = null;
@@ -773,36 +1037,52 @@ export class CampusExplorerEngine {
 
     if (mode === 'island_map') {
       const ov = buildIslandOverviewScene();
+      this.graphicsPipeline.upgradeZoneVisuals(ov.group, ov.waterMeshes);
+      if (ov.group.userData.__setVegetationDensity) {
+        (ov.group.userData.__setVegetationDensity as (d: number) => void)(
+          this.graphicsSettings.vegetationDensity,
+        );
+      }
       this.islandOverviewGroup = {
         group: ov.group,
         waterMeshes: ov.waterMeshes,
         lampLights: ov.lampLights,
         lampBulbMats: ov.lampBulbMats,
         windowGlowMats: ov.windowGlowMats,
+        updateDynamic: ov.updateDynamic,
         dispose: ov.dispose,
       };
       this.scene.add(ov.group);
       this.skyDome.visible = true;
+      this.panoramicBackdrop.visible = true;
       this.moteMesh.visible = false;
+      this.cameraSystem.setMode('vista_aerea', this.playerYaw);
+      this.cameraSystem.snapToImmediate();
       this.ambientAudio.startOrUpdate('campus_breeze', this.weather);
     } else {
       const built = buildNexusZone(zoneId);
+      this.graphicsPipeline.upgradeZoneVisuals(built.group, built.waterMeshes);
       this.builtZone = built;
       const zoneMeta = getNexusZone(zoneId);
       this.scene.add(built.group);
 
-      this.targetCamDistance = zoneMeta.isIndoor ? 4.9 : 6.8;
-      this.camDistance = this.targetCamDistance;
-      this.camPitch = zoneMeta.isIndoor ? 0.24 : 0.34;
-      this.skyDome.visible = !zoneMeta.isIndoor;
+      // Build aligned interactive objects (chairs, beds, desks, computers, benches, fridges, doors, stairs, sports, vending)
+      this.zoneInteractables = buildZoneInteractables(zoneId, built);
+
+      const showHorizon = zoneId !== 'subsolo_secreto';
+      this.skyDome.visible = showHorizon;
+      this.panoramicBackdrop.visible = showHorizon;
       this.moteMesh.visible = !zoneMeta.isIndoor || zoneId === 'subsolo_secreto';
 
       this.playerPos.copy(built.spawnPos);
       this.playerVelY = 0;
       this.playerGrounded = true;
       this.playerYaw = built.spawnYaw;
-      this.camYaw = built.spawnYaw + Math.PI;
-      this.camInitialized = false;
+      if (this.cameraSystem.mode === 'vista_aerea') {
+        this.cameraSystem.setMode(this.cameraSystem.lastExploreMode, built.spawnYaw);
+      }
+      this.cameraSystem.resetBehindPlayer(built.spawnYaw);
+      this.cameraSystem.snapToImmediate();
 
       if (this.pendingRestorePos && this.pendingRestorePos.zoneId === zoneId) {
         this.applyRestorePosition(this.pendingRestorePos);
@@ -841,6 +1121,8 @@ export class CampusExplorerEngine {
     // Keep aura/combat shields off during peaceful campus exploration
     rig.auraRing.visible = false;
     rig.shieldDome.visible = false;
+    // Immediately apply natural relaxed standing pose so no character ever spawns in combat guard
+    applyExplorationPose(rig, { state: 'IdleRelaxed', stateTime: 0, dt: 0.05 });
     return rig;
   }
 
@@ -857,19 +1139,50 @@ export class CampusExplorerEngine {
     this.playerRig = rig;
   }
 
+  private resolveNpcRoutineAnim(
+    activity: string,
+    behavior: ExpandedStudentPlacement['behavior'],
+    isSeated: boolean,
+  ): ExplorationAnimState {
+    const low = activity.toLowerCase();
+    if (isSeated) {
+      if (low.includes('estud') || low.includes('aula') || low.includes('anot')) return 'Study';
+      if (low.includes('almoç') || low.includes('jantar') || low.includes('lanche') || low.includes('comendo')) return 'Eat';
+      if (low.includes('comput') || low.includes('pesquis')) return 'UseComputer';
+      return 'Sitting';
+    }
+    if (low.includes('treino') || low.includes('exerc') || low.includes('muscul') || low.includes('sparring')) return 'Train';
+    if (low.includes('lendo') || low.includes('livro') || low.includes('biblioteca')) return 'ReadBook';
+    if (low.includes('estud') || low.includes('pesquis')) return 'Study';
+    if (low.includes('convers') || low.includes('social') || low.includes('amig')) return 'Talk';
+    if (low.includes('beb') || low.includes('café') || low.includes('refeit')) return 'Drink';
+    if (low.includes('celul') || low.includes('mensag') || low.includes('loja') || low.includes('compras')) return 'UsePhone';
+    if (behavior === 'jog') return 'Run';
+    if (behavior === 'stroll') return 'Walk';
+    return 'IdleRelaxed';
+  }
+
   private syncNpcsInZone(force: boolean): void {
     if (!this.builtZone || this.viewMode !== 'explore') return;
 
-    const maxAllowed = Math.min(12, GRAPHICS_PRESET_CONFIG[this.graphicsPreset].maxNpcs);
+    const maxAllowed = Math.max(4, Math.min(20, this.graphicsSettings.maxVisibleNpcs));
     const here = this.latestPlacements
-      .filter((p) => p.zoneId === this.activeZoneId && p.student.id !== this.protagonistStudent.id)
+      .filter(
+        (p) =>
+          p.zoneId === this.activeZoneId &&
+          p.student.id !== this.protagonistStudent.id &&
+          !isExcludedFromSchoolCampus(p.student),
+      )
       .slice(0, maxAllowed);
 
     const rosterKey = here.map((p) => `${p.student.id}:${p.isSeated ? 1 : 0}:${p.behavior}`).join('|');
     if (!force && rosterKey === this.activeNpcRosterKey) {
       for (const npc of this.npcs) {
         const match = here.find((p) => p.student.id === npc.student.id);
-        if (match) npc.activity = match.activity;
+        if (match) {
+          npc.activity = match.activity;
+          npc.animState = this.resolveNpcRoutineAnim(match.activity, match.behavior, npc.isSeated);
+        }
       }
       return;
     }
@@ -917,6 +1230,8 @@ export class CampusExplorerEngine {
       rig.root.rotation.y = yaw;
       this.scene.add(rig.root);
 
+      const initialAnim = this.resolveNpcRoutineAnim(p.activity, p.behavior, seated);
+
       this.npcs.push({
         student: p.student,
         activity: p.activity,
@@ -929,6 +1244,9 @@ export class CampusExplorerEngine {
         wanderSeed: i * 1.9 + 0.7,
         waypointIdx: i % Math.max(1, zone.patrolWaypoints?.length || 1),
         clipTime: i * 0.65,
+        animState: initialAnim,
+        lodAcc: 0,
+        stuckTimer: 0,
       });
     }
   }
@@ -938,132 +1256,167 @@ export class CampusExplorerEngine {
     const zoneMeta = getNexusZone(this.activeZoneId);
     const isIndoor = this.viewMode === 'explore' && zoneMeta.isIndoor;
     const isForest = this.viewMode === 'explore' && this.activeZoneId === 'floresta_treinamento';
+    const isBasement = this.viewMode === 'explore' && this.activeZoneId === 'subsolo_secreto';
 
-    let zenith = '#2466ba';
-    let midSky = '#64b2ec';
-    let horizon = '#cde7fa';
-    let groundSky = '#7fa1b8';
-    let fogHex = '#b8dcf5';
-    let fogDensity = 0.0052;
-    let sunHex = '#fff4df';
-    let sunInt = 1.65;
-    let rimHex = '#9ec5ff';
-    let rimInt = 0.42;
-    let hemiSky = '#dff2ff';
-    let hemiGnd = '#5d6b57';
-    let hemiInt = 0.95;
+    // Baseline Day (Tag Force vibrant natural daylight: Ambient 0.35, Hemi 0.45, Sun 1.0)
+    let zenith = '#1f5eb0';
+    let midSky = '#529ee0';
+    let horizon = '#b4daf5';
+    let groundSky = '#6485a1';
+    let bgHex = '#6db4e8';
+    let ambientHex = '#ffffff';
+    let ambientInt = 0.35;
+    let sunHex = '#fff5e4';
+    let sunInt = 1.0;
+    let rimHex = '#9bc4f7';
+    let rimInt = 0.16;
+    let hemiSky = '#cfeaff';
+    let hemiGnd = '#4f664b';
+    let hemiInt = 0.45;
     let lampInt = 0.0;
-    let winEmissive = 0.25;
+    let winEmissive = 0.12;
     let lanternInt = 0.0;
     let showStars = false;
     let moteColor = '#fff6d1';
-    let moteOpacity = 0.52;
+    let moteOpacity = 0.32;
+    this.sunOffset.set(28, 42, 22);
 
     if (period === 'manha') {
-      zenith = '#355c9c';
-      midSky = '#d48d7e';
-      horizon = '#ffd3a5';
-      groundSky = '#9c7f7c';
-      fogHex = '#f2c7a4';
-      fogDensity = 0.0062;
-      sunHex = '#ffd6a1';
-      sunInt = 1.5;
-      rimHex = '#b8d0ff';
-      hemiSky = '#ffe6cf';
-      hemiGnd = '#5e5666';
-      hemiInt = 0.9;
-      lampInt = 0.4;
-      winEmissive = 0.36;
+      zenith = '#2d5391';
+      midSky = '#c48374';
+      horizon = '#f2c295';
+      groundSky = '#8a6f6c';
+      bgHex = '#d9b08e';
+      ambientHex = '#fff2e2';
+      ambientInt = 0.32;
+      sunHex = '#ffd49e';
+      sunInt = 0.94;
+      rimHex = '#b0c9f5';
+      rimInt = 0.18;
+      hemiSky = '#ffe0c2';
+      hemiGnd = '#544e5c';
+      hemiInt = 0.44;
+      lampInt = 0.14;
+      winEmissive = 0.22;
       moteColor = '#ffe4b3';
+      moteOpacity = 0.36;
+      this.sunOffset.set(38, 26, 16);
     } else if (period === 'entardecer') {
-      zenith = '#232859';
-      midSky = '#a85362';
-      horizon = '#f5a36c';
-      groundSky = '#694454';
-      fogHex = '#d98c6c';
-      fogDensity = 0.007;
-      sunHex = '#ffab66';
-      sunInt = 1.58;
-      rimHex = '#a88bff';
-      rimInt = 0.52;
-      hemiSky = '#ffb88c';
-      hemiGnd = '#4a3d54';
-      hemiInt = 0.86;
-      lampInt = 1.15;
-      winEmissive = 0.68;
+      zenith = '#1d2452';
+      midSky = '#9c4c5d';
+      horizon = '#e89460';
+      groundSky = '#5d3b4a';
+      bgHex = '#c2795c';
+      ambientHex = '#ffd9c2';
+      ambientInt = 0.30;
+      sunHex = '#ff9c59';
+      sunInt = 0.92;
+      rimHex = '#9c84f5';
+      rimInt = 0.22;
+      hemiSky = '#ffae82';
+      hemiGnd = '#45394f';
+      hemiInt = 0.42;
+      lampInt = 0.68;
+      winEmissive = 0.55;
       moteColor = '#ffb978';
-      moteOpacity = 0.68;
+      moteOpacity = 0.44;
+      this.sunOffset.set(-38, 20, 18);
     } else if (period === 'noite') {
       zenith = '#050914';
       midSky = '#0d1833';
       horizon = '#18294d';
       groundSky = '#0a101f';
-      fogHex = isForest ? '#070e1c' : '#101d38';
-      fogDensity = isForest ? 0.019 : 0.0095;
-      sunHex = '#8db4ff';
-      sunInt = isForest ? 0.42 : 0.78;
-      rimHex = '#5f87d6';
-      rimInt = 0.46;
-      hemiSky = isForest ? '#192c4d' : '#2c4678';
-      hemiGnd = '#0e1628';
-      hemiInt = isForest ? 0.4 : 0.62;
-      lampInt = 1.85;
-      winEmissive = 0.98;
-      lanternInt = isForest ? 2.2 : 0.7;
+      bgHex = isForest ? '#070e1c' : '#101d38';
+      ambientHex = '#5d7ec2';
+      ambientInt = isForest ? 0.12 : 0.16;
+      sunHex = '#7ea8f5';
+      sunInt = isForest ? 0.28 : 0.40;
+      rimHex = '#5b82cf';
+      rimInt = 0.18;
+      hemiSky = isForest ? '#142545' : '#223d70';
+      hemiGnd = '#0a1020';
+      hemiInt = isForest ? 0.20 : 0.26;
+      lampInt = 1.2;
+      winEmissive = 0.86;
+      lanternInt = isForest ? 1.35 : 0.45;
       showStars = true;
       moteColor = '#93e5ff';
-      moteOpacity = 0.78;
+      moteOpacity = 0.52;
+      this.sunOffset.set(-22, 38, -18);
     }
 
     if (!isIndoor) {
       if (this.weather === 'nublado') {
-        zenith = period === 'noite' ? '#090f1d' : '#5e7085';
-        midSky = period === 'noite' ? '#131d33' : '#8598ad';
-        horizon = period === 'noite' ? '#1e2c45' : '#b2c2d4';
-        fogHex = horizon;
-        fogDensity = 0.0082;
-        sunInt *= 0.7;
+        zenith = period === 'noite' ? '#090f1d' : '#53657a';
+        midSky = period === 'noite' ? '#131d33' : '#76899e';
+        horizon = period === 'noite' ? '#1e2c45' : '#9eb0c4';
+        bgHex = horizon;
+        sunInt *= 0.72;
+        ambientInt *= 1.05;
       } else if (this.weather === 'chuva') {
-        zenith = period === 'noite' ? '#060b14' : '#3d4f63';
-        midSky = period === 'noite' ? '#0f1829' : '#5e728a';
-        horizon = period === 'noite' ? '#162238' : '#7d92ab';
-        fogHex = horizon;
-        fogDensity = 0.012;
-        sunInt *= 0.55;
-        lampInt = Math.max(lampInt, 1.05);
+        zenith = period === 'noite' ? '#060b14' : '#354659';
+        midSky = period === 'noite' ? '#0f1829' : '#52657a';
+        horizon = period === 'noite' ? '#162238' : '#6f849c';
+        bgHex = horizon;
+        sunInt *= 0.58;
+        lampInt = Math.max(lampInt, 0.78);
       } else if (this.weather === 'tempestade') {
-        zenith = '#0c1220';
-        midSky = '#192438';
-        horizon = '#27354d';
-        fogHex = '#222f45';
-        fogDensity = 0.015;
-        sunInt *= 0.42;
-        lampInt = Math.max(lampInt, 1.5);
+        zenith = '#0b111f';
+        midSky = '#162134';
+        horizon = '#223047';
+        bgHex = '#192336';
+        sunInt *= 0.46;
+        lampInt = Math.max(lampInt, 1.05);
       } else if (this.weather === 'neblina') {
-        zenith = period === 'noite' ? '#151f33' : '#a8b8c9';
-        midSky = period === 'noite' ? '#1d2940' : '#c6d2de';
-        horizon = period === 'noite' ? '#24324d' : '#dce4ed';
-        fogHex = horizon;
-        fogDensity = 0.022;
-        sunInt *= 0.62;
+        zenith = period === 'noite' ? '#151f33' : '#8da0b5';
+        midSky = period === 'noite' ? '#1d2940' : '#a9b9ca';
+        horizon = period === 'noite' ? '#24324d' : '#becbd9';
+        bgHex = horizon;
+        sunInt *= 0.72;
       }
     }
 
-    if (this.viewMode === 'explore' && this.activeZoneId === 'subsolo_secreto') {
-      fogHex = '#080d16';
-      fogDensity = 0.018;
-      sunInt = 0.55;
-      hemiInt = 0.62;
-      lanternInt = 2.0;
+    if (isBasement) {
+      bgHex = '#080d16';
+      ambientHex = '#9bb0d4';
+      ambientInt = 0.22;
+      hemiSky = '#2a3a5c';
+      hemiGnd = '#101521';
+      hemiInt = 0.28;
+      sunHex = '#a8c2f0';
+      sunInt = 0.30;
+      rimInt = 0.16;
+      lampInt = 0.85;
+      lanternInt = 1.45;
       moteColor = '#a78bfa';
-      moteOpacity = 0.72;
+      moteOpacity = 0.46;
     } else if (isIndoor) {
-      fogHex = '#101726';
-      fogDensity = 0.0065;
-      sunInt = Math.max(sunInt, 1.25);
-      hemiInt = Math.max(hemiInt, 1.05);
-      lampInt = Math.max(lampInt, 1.05);
+      // Natural interior illumination: soft warm ceiling lamps + gentle window light, zero whiteout
+      bgHex = '#101726';
+      ambientHex = '#fff8ee';
+      ambientInt = 0.34;
+      hemiSky = '#fff2dd';
+      hemiGnd = '#544c44';
+      hemiInt = 0.36;
+      sunHex = period === 'noite' ? '#9cb8eb' : '#fff2dc';
+      sunInt = period === 'noite' ? 0.26 : 0.44;
+      rimHex = '#b8d2f8';
+      rimInt = 0.14;
+      lampInt = period === 'noite' ? 0.86 : 0.62;
+      winEmissive = period === 'noite' ? 0.72 : 0.16;
     }
+
+    // Scale PMREM reflection brightness so night & dark interiors stay richly shaded
+    const envTimeScale = isBasement
+      ? 0.18
+      : isIndoor
+      ? 0.45
+      : period === 'noite'
+      ? 0.20
+      : period === 'entardecer'
+      ? 0.72
+      : 1.0;
+    this.graphicsPipeline.setEnvironmentTimeScale(envTimeScale);
 
     const skyKey = `${zenith}|${midSky}|${horizon}|${groundSky}|${showStars}`;
     if (skyKey !== this.lastSkyKey) {
@@ -1072,10 +1425,31 @@ export class CampusExplorerEngine {
       this.skyTexture.needsUpdate = true;
     }
 
-    this.scene.background = new THREE.Color(fogHex);
-    this.scene.fog = new THREE.FogExp2(fogHex, fogDensity);
+    this.scene.background = new THREE.Color(bgHex);
+
+    // Localized atmospheric fog ONLY in appropriate environments when fogEnabled is active
+    // Never apply global white fog to the Island Overview, City, Academy Courtyard, or Classrooms/Dorms
+    if (!this.graphicsSettings.fogEnabled) {
+      this.scene.fog = null;
+    } else if (isBasement) {
+      this.scene.fog = new THREE.Fog('#080d16', 18, 76);
+    } else if (isForest) {
+      const forestFog = period === 'noite' ? '#081220' : period === 'entardecer' ? '#4a383a' : '#2f4b3e';
+      this.scene.fog = new THREE.Fog(forestFog, 26, 128);
+    } else if (!isIndoor && this.weather === 'neblina') {
+      const mistFog = period === 'noite' ? '#1c283d' : '#9eb0c4';
+      this.scene.fog = new THREE.Fog(mistFog, 36, 160);
+    } else if (!isIndoor && this.weather === 'tempestade') {
+      this.scene.fog = new THREE.Fog('#192336', 44, 185);
+    } else {
+      this.scene.fog = null;
+    }
+
+    this.baseSunIntensity = sunInt;
+    this.ambientLight.color.set(ambientHex);
+    this.ambientLight.intensity = ambientInt;
     this.sunLight.color.set(sunHex);
-    this.sunLight.intensity = sunInt + this.lightningFlash * 2.2;
+    this.sunLight.intensity = sunInt + this.lightningFlash * 1.4;
     this.rimLight.color.set(rimHex);
     this.rimLight.intensity = rimInt;
     this.hemiLight.color.set(hemiSky);
@@ -1088,12 +1462,71 @@ export class CampusExplorerEngine {
     const lights = this.builtZone?.lampLights || this.islandOverviewGroup?.lampLights || [];
     for (const l of lights) l.intensity = lampInt;
     const bulbs = this.builtZone?.lampBulbMats || this.islandOverviewGroup?.lampBulbMats || [];
-    for (const m of bulbs) m.emissiveIntensity = Math.max(0.28, lampInt);
+    for (const m of bulbs) {
+      m.emissiveIntensity = lampInt > 0.05 ? Math.min(1.22, 0.35 + lampInt * 0.72) : 0.14;
+    }
     const wins = this.builtZone?.windowGlowMats || this.islandOverviewGroup?.windowGlowMats || [];
     for (const w of wins) w.emissiveIntensity = winEmissive;
 
     const showRain = !isIndoor && (this.weather === 'chuva' || this.weather === 'tempestade');
     this.rainMesh.visible = showRain;
+
+    this.updatePanoramicBackdrop(period, isIndoor);
+  }
+
+  private updatePanoramicBackdrop(period: DayPeriod, isIndoor: boolean): void {
+    const showHorizon = this.viewMode === 'island_map' || this.activeZoneId !== 'subsolo_secreto';
+    this.panoramicBackdrop.visible = showHorizon;
+    if (!showHorizon) return;
+
+    const pngPath =
+      this.viewMode === 'island_map'
+        ? period === 'noite'
+          ? '/assets/story-bg/night_skyline.png'
+          : '/assets/story-bg/rooftop_horizon.png'
+        : getZoneBackdropPngPath(this.activeZoneId, period);
+
+    if (pngPath !== this.activeBackdropPath) {
+      this.activeBackdropPath = pngPath;
+      const cached = this.backdropTexCache.get(pngPath);
+      if (cached) {
+        this.panoramicBackdropMat.map = cached;
+        this.panoramicBackdropMat.needsUpdate = true;
+      } else {
+        const tex = this.textureLoader.load(pngPath, () => {
+          if (this.disposed) return;
+          this.panoramicBackdropMat.needsUpdate = true;
+        });
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+        tex.needsUpdate = true;
+        this.backdropTexCache.set(pngPath, tex);
+        this.panoramicBackdropMat.map = tex;
+        this.panoramicBackdropMat.needsUpdate = true;
+      }
+    }
+
+    // Subdued balanced backdrop tints so horizons look rich and never trigger bloom or wash out sky
+    const tint = new THREE.Color('#dce5f0');
+    if (period === 'manha') {
+      tint.set('#e8ceb2');
+    } else if (period === 'entardecer') {
+      tint.set('#d99b75');
+    } else if (period === 'noite') {
+      tint.set('#8aa4cc');
+    }
+
+    if (!isIndoor) {
+      if (this.weather === 'nublado') tint.lerp(new THREE.Color('#8da0b5'), 0.34);
+      else if (this.weather === 'chuva') tint.lerp(new THREE.Color('#60748c'), 0.5);
+      else if (this.weather === 'tempestade') tint.lerp(new THREE.Color('#27354d'), 0.72);
+      else if (this.weather === 'neblina') tint.lerp(new THREE.Color('#aebcc9'), 0.45);
+    }
+
+    this.panoramicBackdropMat.color.copy(tint);
+    this.panoramicBackdropMat.opacity = period === 'noite' ? 0.94 : 0.96;
   }
 
   private handleIslandTap(clientX: number, clientY: number): void {
@@ -1121,6 +1554,10 @@ export class CampusExplorerEngine {
   private collidesAt(x: number, y: number, z: number, ignoreNpcs = false): boolean {
     if (!this.builtZone) return false;
     const pad = 0.42;
+    const b = this.builtZone.bounds;
+    if (x < b.minX + pad || x > b.maxX - pad || z < b.minZ + pad || z > b.maxZ - pad) {
+      return true;
+    }
     for (const c of this.builtZone.colliders) {
       if (c.minY !== undefined && y < c.minY) continue;
       if (c.maxY !== undefined && y > c.maxY) continue;
@@ -1182,6 +1619,10 @@ export class CampusExplorerEngine {
     if (this.interactAnimTimer > 0) {
       this.interactAnimTimer = Math.max(0, this.interactAnimTimer - dt);
     }
+    if (this.manualEmoteTimer > 0) {
+      this.manualEmoteTimer = Math.max(0, this.manualEmoteTimer - dt);
+      if (this.manualEmoteTimer <= 0) this.manualEmoteState = null;
+    }
 
     let ix = this.touchMove.x;
     let iz = this.touchMove.z;
@@ -1193,44 +1634,62 @@ export class CampusExplorerEngine {
       if (this.keys['a'] || this.keys['arrowleft']) ix -= 1;
       if (this.keys['d'] || this.keys['arrowright']) ix += 1;
       if (this.keys['shift']) sprint = true;
-      // Optional Q/E-free camera keyboard orbit with J/L
-      if (this.keys['q']) this.camYaw += 1.65 * dt;
+      if (this.keys['q']) this.cameraSystem.orbitDrag(-150 * dt, 0);
     } else {
       ix = 0;
       iz = 0;
       sprint = false;
     }
 
-    this.isRunningInput = sprint;
     const mag = Math.hypot(ix, iz);
+    const hasMoveInput = mag > 0.14;
+    const prevY = this.playerPos.y;
 
-    if (mag > 0.08) {
+    // 1) Interactive Object Alignment & Animation Sequence (Chairs, Beds, Desks, Computers, Benches, Fridges, Doors, Stairs, Sports, Vending)
+    let overrideAnim: ExplorationAnimState | null = null;
+    let overrideTime = 0;
+    if (this.interactionController.active) {
+      const yawRef = { value: this.playerYaw };
+      const res = this.interactionController.update(
+        dt,
+        this.playerPos,
+        yawRef,
+        hasMoveInput,
+        (obj) => {
+          this.onObjectConsequence?.(obj);
+        },
+      );
+      this.playerYaw = yawRef.value;
+      overrideAnim = res.animState;
+      overrideTime = res.animTime;
+      this.playerMoveSpeed = 0;
+      this.isRunningInput = false;
+    } else if (mag > 0.08) {
+      this.isRunningInput = sprint;
       const nx = ix / Math.max(1, mag);
       const nz = iz / Math.max(1, mag);
 
-      // Camera-relative ground movement
-      // Camera looks from (+sin(camYaw), +, +cos(camYaw)) toward focus:
-      // forward = (-sin(camYaw), -cos(camYaw)), right = (cos(camYaw), -sin(camYaw))
-      const fwdX = -Math.sin(this.camYaw);
-      const fwdZ = -Math.cos(this.camYaw);
-      const rightX = Math.cos(this.camYaw);
-      const rightZ = -Math.sin(this.camYaw);
+      const basisYaw = this.cameraSystem.getMovementBasisYaw();
+      const fwdX = -Math.sin(basisYaw);
+      const fwdZ = -Math.cos(basisYaw);
+      const rightX = Math.cos(basisYaw);
+      const rightZ = -Math.sin(basisYaw);
 
       const worldX = nx * rightX + -nz * fwdX;
       const worldZ = nx * rightZ + -nz * fwdZ;
 
-      const targetSpeed = sprint ? 8.9 : 4.7;
+      const targetSpeed = sprint ? 8.8 : 4.6;
       this.playerMoveSpeed = THREE.MathUtils.damp(this.playerMoveSpeed, targetSpeed, 12, dt);
 
       const nextX = THREE.MathUtils.clamp(
         this.playerPos.x + worldX * this.playerMoveSpeed * dt,
-        this.builtZone.bounds.minX,
-        this.builtZone.bounds.maxX,
+        this.builtZone.bounds.minX + 0.44,
+        this.builtZone.bounds.maxX - 0.44,
       );
       const nextZ = THREE.MathUtils.clamp(
         this.playerPos.z + worldZ * this.playerMoveSpeed * dt,
-        this.builtZone.bounds.minZ,
-        this.builtZone.bounds.maxZ,
+        this.builtZone.bounds.minZ + 0.44,
+        this.builtZone.bounds.maxZ - 0.44,
       );
 
       if (!this.collidesAt(nextX, this.playerPos.y, this.playerPos.z)) {
@@ -1242,6 +1701,7 @@ export class CampusExplorerEngine {
 
       const desiredYaw = Math.atan2(worldX, worldZ);
       const deltaYaw = normalizeAngleDelta(desiredYaw - this.playerYaw);
+      this.lastTurnRate = deltaYaw;
       this.playerYaw += deltaYaw * Math.min(1, dt * 13);
 
       if (sprint && this.playerGrounded) {
@@ -1252,6 +1712,8 @@ export class CampusExplorerEngine {
         }
       }
     } else {
+      this.isRunningInput = false;
+      this.lastTurnRate = 0;
       this.playerMoveSpeed = THREE.MathUtils.damp(this.playerMoveSpeed, 0, 18, dt);
       if (this.playerMoveSpeed < 0.08) this.playerMoveSpeed = 0;
     }
@@ -1271,6 +1733,7 @@ export class CampusExplorerEngine {
     }
 
     const airHeight = Math.max(0, this.playerPos.y - groundY);
+    const dyRate = (this.playerPos.y - prevY) / Math.max(0.001, dt);
     this.playerRig.root.position.copy(this.playerPos);
     this.playerRig.root.rotation.y = this.playerYaw;
     this.playerLantern.position.set(this.playerPos.x, this.playerPos.y + 2.2, this.playerPos.z);
@@ -1279,151 +1742,257 @@ export class CampusExplorerEngine {
     this.sunLight.position.set(this.playerPos.x + 28, this.playerPos.y + 44, this.playerPos.z + 20);
     this.sunLight.target.position.copy(this.playerPos);
 
-    let clip: AnimClip = 'idle';
-    if (!this.playerGrounded) {
-      clip = 'jump';
-    } else if (this.playerMoveSpeed > 5.8) {
-      clip = 'run';
-    } else if (this.playerMoveSpeed > 0.35) {
-      clip = 'walk';
+    // Subtle natural head-look toward nearest NPC within 5m or turn direction
+    let headLookYaw = THREE.MathUtils.clamp(this.lastTurnRate * 0.45, -0.45, 0.45);
+    if (this.playerMoveSpeed < 0.5 && !overrideAnim) {
+      let bestNpcDist = 5.2;
+      for (const npc of this.npcs) {
+        const d = npc.position.distanceTo(this.playerPos);
+        if (d < bestNpcDist) {
+          bestNpcDist = d;
+          const toNpc = Math.atan2(npc.position.x - this.playerPos.x, npc.position.z - this.playerPos.z);
+          const rel = normalizeAngleDelta(toNpc - this.playerYaw);
+          if (Math.abs(rel) < 1.15) headLookYaw = THREE.MathUtils.clamp(rel * 0.65, -0.52, 0.52);
+        }
+      }
     }
-    this.playerClipTime += dt * (clip === 'run' ? 1.35 : 1.0);
 
-    animateCharacterRig(
-      this.playerRig,
-      clip,
-      this.playerClipTime,
-      this.elapsed,
+    // Select ExplorationAnimState (100% separate from VS combat!)
+    let nextState: ExplorationAnimState = 'IdleRelaxed';
+    if (overrideAnim) {
+      nextState = overrideAnim;
+      this.playerClipTime = overrideTime;
+    } else if (this.dialogueFreeze) {
+      nextState = 'Talk';
+      this.playerClipTime += dt;
+    } else if (this.manualEmoteState && this.manualEmoteTimer > 0) {
+      nextState = this.manualEmoteState;
+      this.playerClipTime += dt;
+    } else if (this.playerMoveSpeed > 0.35 && Math.abs(dyRate) > 0.55 && this.playerGrounded) {
+      nextState = dyRate > 0 ? 'ClimbStairs' : 'DescendStairs';
+      this.playerClipTime += dt;
+    } else if (this.playerMoveSpeed > 7.4) {
+      nextState = 'Sprint';
+      this.playerClipTime += dt * 1.18;
+    } else if (this.playerMoveSpeed > 5.0) {
+      nextState = 'Run';
+      this.playerClipTime += dt * 1.1;
+    } else if (this.playerMoveSpeed > 0.3) {
+      nextState = 'Walk';
+      this.playerClipTime += dt;
+    } else if (Math.abs(this.lastTurnRate) > 0.4) {
+      nextState = this.lastTurnRate > 0 ? 'TurnLeft' : 'TurnRight';
+      this.playerClipTime += dt;
+    } else {
+      nextState = 'IdleRelaxed';
+      this.playerClipTime += dt;
+    }
+
+    this.playerAnimState = nextState;
+
+    applyExplorationPose(this.playerRig, {
+      state: nextState,
+      stateTime: this.playerClipTime,
+      headLookYaw,
+      moveSpeedRatio: Math.min(1, this.playerMoveSpeed / 4.6),
+      verticalOffset: airHeight > 0.02 ? Math.min(0.25, airHeight * 0.12) : 0,
       dt,
-      airHeight,
-      0,
-      0,
-      1,
-    );
+    });
   }
 
   private updateNpcs(dt: number): void {
     if (!this.builtZone) return;
     const waypoints = this.builtZone.patrolWaypoints || [];
+    const maxRenderDist = Math.max(42, this.graphicsSettings.viewDistance * 0.65);
 
-    for (const npc of this.npcs) {
-      npc.clipTime += dt;
+    for (let idx = 0; idx < this.npcs.length; idx++) {
+      const npc = this.npcs[idx];
+      const distPlayer = npc.position.distanceTo(this.playerPos);
+
+      // Distance-based LOD & simulation throttling for Android performance
+      if (distPlayer > maxRenderDist) {
+        npc.rig.root.visible = false;
+        continue;
+      }
+      npc.rig.root.visible = true;
+
+      const isMidDist = distPlayer > 24;
+      npc.lodAcc += dt;
+      if (isMidDist && npc.lodAcc < 0.065) {
+        continue;
+      }
+      const stepDt = isMidDist ? npc.lodAcc : dt;
+      npc.lodAcc = 0;
+      npc.clipTime += stepDt;
 
       if (npc.isSeated) {
-        npc.rig.root.position.set(npc.position.x, npc.position.y - 0.14, npc.position.z);
+        npc.rig.root.position.set(npc.position.x, npc.position.y, npc.position.z);
         npc.rig.root.rotation.y = npc.yaw;
-        animateCharacterRig(npc.rig, 'idle', npc.clipTime, this.elapsed + npc.wanderSeed, dt, 0, 0, 0, 1);
-        // Natural seated hip & knee bend
-        npc.rig.leftHip.rotation.x = -1.35;
-        npc.rig.rightHip.rotation.x = -1.35;
-        npc.rig.leftKnee.rotation.x = 1.35;
-        npc.rig.rightKnee.rotation.x = 1.35;
+        const seatedAnim: ExplorationAnimState =
+          npc.animState === 'Study' || npc.animState === 'Eat' || npc.animState === 'UseComputer'
+            ? npc.animState
+            : 'Sitting';
+        applyExplorationPose(npc.rig, {
+          state: seatedAnim,
+          stateTime: npc.clipTime + npc.wanderSeed,
+          dt: stepDt,
+        });
         continue;
       }
 
-      let clip: AnimClip = 'idle';
+      let currentAnim: ExplorationAnimState = npc.animState;
 
       if ((npc.behavior === 'jog' || npc.behavior === 'stroll') && waypoints.length >= 2) {
         const target = waypoints[npc.waypointIdx % waypoints.length];
         _v1.subVectors(target, npc.position);
         _v1.y = 0;
         const dist = _v1.length();
-        const distPlayer = npc.position.distanceTo(this.playerPos);
 
-        if (dist < 1.6) {
+        if (dist < 1.65) {
           npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
-        } else if (distPlayer > 2.0) {
-          const spd = npc.behavior === 'jog' ? 4.1 : 1.7;
+          npc.stuckTimer = 0;
+        } else if (distPlayer > 1.9) {
+          const spd = npc.behavior === 'jog' ? 3.8 : 1.65;
           _v1.normalize();
-          const nx = npc.position.x + _v1.x * spd * dt;
-          const nz = npc.position.z + _v1.z * spd * dt;
-          if (!this.collidesAt(nx, npc.position.y, nz, true)) {
-            npc.position.x = nx;
-            npc.position.z = nz;
-            npc.position.y = this.builtZone.getFloorHeightAt(nx, nz, npc.position.y);
-            clip = npc.behavior === 'jog' ? 'run' : 'walk';
-            const desiredYaw = Math.atan2(_v1.x, _v1.z);
-            npc.yaw += normalizeAngleDelta(desiredYaw - npc.yaw) * Math.min(1, dt * 8);
-          } else {
-            npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
+
+          // NPC-to-NPC separation steering so characters never overlap/clip through each other
+          _v2.set(0, 0, 0);
+          for (let j = 0; j < this.npcs.length; j++) {
+            if (j === idx) continue;
+            const other = this.npcs[j];
+            if (Math.abs(other.position.y - npc.position.y) > 1.2) continue;
+            const sx = npc.position.x - other.position.x;
+            const sz = npc.position.z - other.position.z;
+            const dSq = sx * sx + sz * sz;
+            if (dSq > 0.001 && dSq < 1.35 * 1.35) {
+              const inv = (1.35 - Math.sqrt(dSq)) / Math.sqrt(dSq);
+              _v2.x += sx * inv * 0.85;
+              _v2.z += sz * inv * 0.85;
+            }
           }
+          _v1.x += _v2.x;
+          _v1.z += _v2.z;
+          const steerLen = Math.hypot(_v1.x, _v1.z);
+          if (steerLen > 0.001) {
+            _v1.x /= steerLen;
+            _v1.z /= steerLen;
+          }
+
+          // Try forward, then +/- 45 deg obstacle detour before advancing waypoint
+          let moved = false;
+          const angles = [0, 0.72, -0.72];
+          for (const aOff of angles) {
+            const cosA = Math.cos(aOff);
+            const sinA = Math.sin(aOff);
+            const dx = _v1.x * cosA - _v1.z * sinA;
+            const dz = _v1.x * sinA + _v1.z * cosA;
+            const nx = npc.position.x + dx * spd * stepDt;
+            const nz = npc.position.z + dz * spd * stepDt;
+            if (!this.collidesAt(nx, npc.position.y, nz, true)) {
+              npc.position.x = nx;
+              npc.position.z = nz;
+              npc.position.y = this.builtZone.getFloorHeightAt(nx, nz, npc.position.y);
+              currentAnim = npc.behavior === 'jog' ? 'Run' : 'Walk';
+              const desiredYaw = Math.atan2(dx, dz);
+              npc.yaw += normalizeAngleDelta(desiredYaw - npc.yaw) * Math.min(1, stepDt * 8);
+              npc.stuckTimer = 0;
+              moved = true;
+              break;
+            }
+          }
+          if (!moved) {
+            npc.stuckTimer += stepDt;
+            currentAnim = 'IdleRelaxed';
+            if (npc.stuckTimer > 0.9) {
+              npc.waypointIdx = (npc.waypointIdx + 1) % waypoints.length;
+              npc.stuckTimer = 0;
+            }
+          }
+        } else {
+          // Player is very close: politely pause and greet/face player
+          currentAnim = distPlayer < 2.2 ? 'Greet' : 'IdleRelaxed';
+          const desiredYaw = Math.atan2(
+            this.playerPos.x - npc.position.x,
+            this.playerPos.z - npc.position.z,
+          );
+          npc.yaw += normalizeAngleDelta(desiredYaw - npc.yaw) * Math.min(1, stepDt * 6);
         }
       } else {
-        const distPlayer = npc.position.distanceTo(this.playerPos);
         if (distPlayer < 4.5) {
           const desiredYaw = Math.atan2(
             this.playerPos.x - npc.position.x,
             this.playerPos.z - npc.position.z,
           );
-          npc.yaw += normalizeAngleDelta(desiredYaw - npc.yaw) * Math.min(1, dt * 6);
+          npc.yaw += normalizeAngleDelta(desiredYaw - npc.yaw) * Math.min(1, stepDt * 6);
+          if (distPlayer < 2.4 && currentAnim === 'IdleRelaxed') {
+            currentAnim = 'Talk';
+          }
         }
       }
 
       npc.rig.root.position.copy(npc.position);
       npc.rig.root.rotation.y = npc.yaw;
-      animateCharacterRig(npc.rig, clip, npc.clipTime, this.elapsed + npc.wanderSeed, dt, 0, 0, 0, 1);
+
+      const lookYaw =
+        distPlayer < 6
+          ? THREE.MathUtils.clamp(
+              normalizeAngleDelta(
+                Math.atan2(this.playerPos.x - npc.position.x, this.playerPos.z - npc.position.z) - npc.yaw,
+              ) * 0.55,
+              -0.5,
+              0.5,
+            )
+          : 0;
+
+      applyExplorationPose(npc.rig, {
+        state: currentAnim,
+        stateTime: npc.clipTime + npc.wanderSeed,
+        headLookYaw: lookYaw,
+        dt: stepDt,
+      });
     }
   }
 
   private updateCamera(dt: number): void {
-    if (this.viewMode === 'island_map') {
-      const r = 34;
-      const camX = this.islandFocusPos.x + Math.sin(this.islandYaw) * r;
-      const camZ = this.islandFocusPos.z + Math.cos(this.islandYaw) * r;
-      _camGoal.set(camX, 23.5, camZ);
-      this.camera.position.lerp(_camGoal, Math.min(1, dt * 6));
-      this.camera.lookAt(this.islandFocusPos);
-      this.skyDome.position.copy(this.camera.position);
-      return;
-    }
-
-    this.camDistance = THREE.MathUtils.damp(this.camDistance, this.targetCamDistance, 8, dt);
+    const zoneMeta = getNexusZone(this.activeZoneId);
 
     // Subtle dynamic sprint FOV widening for kinetic feel
-    const targetFov = this.isRunningInput && this.playerMoveSpeed > 5.5 ? 53.5 : 48;
+    const targetFov =
+      this.viewMode === 'explore' && this.isRunningInput && this.playerMoveSpeed > 5.5 ? 53.0 : 48.0;
     if (Math.abs(this.currentFov - targetFov) > 0.05) {
       this.currentFov = THREE.MathUtils.damp(this.currentFov, targetFov, 7, dt);
       this.camera.fov = this.currentFov;
       this.camera.updateProjectionMatrix();
     }
 
-    const focusY = this.playerPos.y + 1.48;
-    _camTarget.set(this.playerPos.x, focusY, this.playerPos.z);
+    const spec =
+      this.viewMode === 'explore' && this.builtZone
+        ? {
+            bounds: this.builtZone.bounds,
+            cameraClamp: this.builtZone.cameraClamp,
+            colliders: this.builtZone.colliders,
+            isIndoor: zoneMeta.isIndoor,
+          }
+        : null;
 
-    const horizDist = Math.cos(this.camPitch) * this.camDistance;
-    const vertDist = Math.sin(this.camPitch) * this.camDistance;
-    let desiredX = _camTarget.x + Math.sin(this.camYaw) * horizDist;
-    let desiredY = _camTarget.y + vertDist;
-    let desiredZ = _camTarget.z + Math.cos(this.camYaw) * horizDist;
+    this.cameraSystem.update(this.camera, dt, this.playerPos, spec);
 
-    // Gentle indoor boundary & ceiling clamping so camera stays inside room cleanly
-    const zoneMeta = getNexusZone(this.activeZoneId);
-    if (zoneMeta.isIndoor && this.builtZone) {
-      const b = this.builtZone.bounds;
-      desiredX = THREE.MathUtils.clamp(desiredX, b.minX + 0.6, b.maxX - 0.6);
-      desiredZ = THREE.MathUtils.clamp(desiredZ, b.minZ + 0.6, b.maxZ - 0.6);
-      desiredY = Math.min(desiredY, this.playerPos.y + 3.4);
-    }
-
-    _camGoal.set(desiredX, Math.max(this.playerPos.y + 0.9, desiredY), desiredZ);
-
-    if (!this.camInitialized) {
-      this.smoothedFocus.copy(_camTarget);
-      this.smoothedCamPos.copy(_camGoal);
-      this.camInitialized = true;
-    } else {
-      this.smoothedFocus.x = THREE.MathUtils.damp(this.smoothedFocus.x, _camTarget.x, 10, dt);
-      this.smoothedFocus.y = THREE.MathUtils.damp(this.smoothedFocus.y, _camTarget.y, 10, dt);
-      this.smoothedFocus.z = THREE.MathUtils.damp(this.smoothedFocus.z, _camTarget.z, 10, dt);
-
-      this.smoothedCamPos.x = THREE.MathUtils.damp(this.smoothedCamPos.x, _camGoal.x, 9, dt);
-      this.smoothedCamPos.y = THREE.MathUtils.damp(this.smoothedCamPos.y, _camGoal.y, 9, dt);
-      this.smoothedCamPos.z = THREE.MathUtils.damp(this.smoothedCamPos.z, _camGoal.z, 9, dt);
-    }
-
-    this.camera.position.copy(this.smoothedCamPos);
-    this.camera.lookAt(this.smoothedFocus);
     this.skyDome.position.copy(this.camera.position);
+    this.panoramicBackdrop.position.set(
+      this.camera.position.x,
+      this.viewMode === 'island_map' ? this.camera.position.y + 12 : this.playerPos.y + 24,
+      this.camera.position.z,
+    );
+
+    // Keep directional sun shadow frustum centered around the active player or island center
+    if (this.viewMode === 'explore') {
+      this.sunLight.target.position.copy(this.playerPos);
+      this.sunLight.position.copy(this.playerPos).add(this.sunOffset);
+    } else {
+      this.sunLight.target.position.set(0, 0, 0);
+      this.sunLight.position.copy(this.sunOffset);
+    }
+    this.sunLight.target.updateMatrixWorld();
   }
 
   private updateAtmosphereParticles(dt: number): void {
@@ -1451,12 +2020,13 @@ export class CampusExplorerEngine {
     if (this.weather === 'tempestade') {
       if (this.lightningFlash > 0) {
         this.lightningFlash = Math.max(0, this.lightningFlash - dt * 4.5);
-        this.sunLight.intensity = 0.65 + this.lightningFlash * 2.5;
+        this.sunLight.intensity = this.baseSunIntensity + this.lightningFlash * 1.4;
       } else if (Math.random() < dt * 0.14) {
         this.lightningFlash = 1.0;
       }
     } else if (this.lightningFlash > 0) {
       this.lightningFlash = 0;
+      this.sunLight.intensity = this.baseSunIntensity;
     }
 
     if (!this.rainMesh.visible) return;
@@ -1577,6 +2147,42 @@ export class CampusExplorerEngine {
         }
       }
 
+      // Interactive 3D World Objects (Chairs, Benches, Beds, Desks, Computers, Fridges, Vending, Stairs)
+      for (const obj of this.zoneInteractables) {
+        // Avoid duplicating portals/hotspots that already sit at the exact same spot
+        if (obj.kind === 'door') continue;
+        const dist = obj.position.distanceTo(this.playerPos);
+        if (dist <= obj.interactDistance && dist < nearestDist) {
+          nearestDist = dist;
+          const isSittingHere =
+            this.interactionController.active?.object.id === obj.id &&
+            this.interactionController.active.phase === 'performing';
+          nearest = {
+            kind: 'object',
+            id: obj.id,
+            label: isSittingHere ? 'Levantar' : obj.label,
+            sublabel: isSittingHere ? 'Sair da posição sentada' : obj.sublabel,
+            interactable: obj,
+          };
+        }
+        if (dist < 7.5 && (obj.kind === 'fridge' || obj.kind === 'computer' || obj.kind === 'vending_machine' || obj.kind === 'stairs')) {
+          _proj.set(obj.position.x, obj.position.y + 1.65, obj.position.z).project(this.camera);
+          if (_proj.z >= -1 && _proj.z <= 1 && _proj.x >= -0.95 && _proj.x <= 0.95 && _proj.y >= -0.95 && _proj.y <= 0.95) {
+            entityTags.push({
+              id: obj.id,
+              label: obj.label,
+              sublabel: obj.sublabel,
+              kind: 'object',
+              x: (_proj.x + 1) * 0.5,
+              y: (1 - _proj.y) * 0.5,
+              visible: true,
+              isNearest: false,
+              accentHex: obj.accentHex,
+            });
+          }
+        }
+      }
+
       if (nearest) {
         for (const t of entityTags) {
           if (t.id === nearest.id) t.isNearest = true;
@@ -1591,12 +2197,16 @@ export class CampusExplorerEngine {
 
     this.onSnapshot({
       viewMode: this.viewMode,
+      cameraMode: this.cameraSystem.mode,
       zoneId: this.activeZoneId,
       floorLabel,
       playerX: this.playerPos.x,
       playerY: this.playerPos.y,
       playerZ: this.playerPos.z,
       playerYaw: this.playerYaw,
+      playerAnimState: this.playerAnimState,
+      isPlayerInteracting: this.interactionController.active !== null,
+      currentFps: this.fpsMonitor.currentFps,
       bounds: this.builtZone?.bounds || { minX: -40, maxX: 40, minZ: -40, maxZ: 40 },
       islandPins,
       entityTags,
@@ -1645,17 +2255,30 @@ export class CampusExplorerEngine {
       return;
     }
 
-    const minFrameMs = this.maxFps === 30 ? 31 : 0;
+    const minFrameMs =
+      this.maxFps === 30 ? 31 : this.maxFps === 60 ? 15.2 : this.maxFps === 90 ? 10.2 : 0;
     if (minFrameMs > 0 && now - this.lastRenderNow < minFrameMs) {
       this.frameId = requestAnimationFrame((t) => this.tick(t));
       return;
     }
     this.lastRenderNow = now;
 
-    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastNow) / 1000));
+    const rawDt = (now - this.lastNow) / 1000;
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
     this.lastNow = now;
     this.elapsed += dt;
+    this.fpsMonitor.pushFrameDelta(rawDt);
 
+    // Optional automatic graphics preset tuning
+    const autoPreset = this.fpsMonitor.evaluateAutoAdjust(now, this.graphicsSettings, this.isSoftwareGl);
+    if (autoPreset && autoPreset !== this.graphicsSettings.preset) {
+      const next = getPresetSettings(autoPreset);
+      next.autoAdjust = true;
+      this.applyGraphicsSettings(next);
+      this.onAutoGraphicsPreset?.(next);
+    }
+
+    const period = getDayPeriod(this.totalMinutes);
     if (this.viewMode === 'explore') {
       this.updatePlayer(dt);
       this.updateNpcs(dt);
@@ -1664,16 +2287,31 @@ export class CampusExplorerEngine {
       this.builtZone?.updateDynamic?.(
         this.elapsed,
         dt,
-        getDayPeriod(this.totalMinutes),
+        period,
         this.playerPos,
-        presetCfg.particleFactor,
+        presetCfg.particleFactor * this.graphicsSettings.vegetationDensity,
         presetCfg.forestSectorRadius,
       );
+    } else {
+      this.islandOverviewGroup?.updateDynamic?.(this.elapsed, dt, period);
     }
 
     this.updateAtmosphereParticles(dt);
     this.updateCamera(dt);
-    this.renderer.render(this.scene, this.camera);
+
+    // Update Nexus Graphics 2.0 shared uniforms (wind sway, animated water, sun direction, sky tint)
+    const windStrength =
+      this.weather === 'tempestade'
+        ? 2.2
+        : this.weather === 'chuva'
+        ? 1.5
+        : this.weather === 'nublado'
+        ? 1.15
+        : 0.85;
+    _sunDir.copy(this.sunLight.position).sub(this.sunLight.target.position).normalize();
+    _skyCol.copy(this.hemiLight.color);
+    this.graphicsPipeline.updateFrameUniforms(this.elapsed, windStrength, _sunDir, _skyCol);
+    this.graphicsPipeline.render();
 
     this.uiEmitAcc += dt;
     if (this.uiEmitAcc >= 0.08) {
@@ -1700,6 +2338,8 @@ export class CampusExplorerEngine {
     dom.removeEventListener('webglcontextrestored', this.boundContextRestored);
 
     this.clearActiveWorld();
+    this.assetLibrary.dispose();
+    this.graphicsPipeline.dispose();
     this.ambientAudio.dispose();
     this.dustGeo.dispose();
     this.dustMat.dispose();
@@ -1710,8 +2350,14 @@ export class CampusExplorerEngine {
     this.skyDome.geometry.dispose();
     (this.skyDome.material as THREE.Material).dispose();
     this.skyTexture.dispose();
+    this.panoramicBackdrop.geometry.dispose();
+    this.panoramicBackdropMat.dispose();
+    this.backdropAlphaTex.dispose();
+    for (const tex of this.backdropTexCache.values()) {
+      tex.dispose();
+    }
+    this.backdropTexCache.clear();
     this.contactShadowTex.dispose();
-    this.envRenderTarget.dispose();
     this.renderer.dispose();
   }
 }

@@ -8,6 +8,7 @@ import {
   VX_COMBO_CHAINS,
   VxElement,
 } from './vxSystem';
+import { getMalakorActiveSkills, MalakorRuntimeState } from './malakorSystem';
 
 export interface OpponentMemory {
   observedAttacks: number;
@@ -50,7 +51,7 @@ export interface FighterRuntimeView {
   beastTransformDelay?: number;
   hasInfinity?: boolean;
   gateStage?: number;
-  isMahoraga?: boolean;
+  malakorState?: MalakorRuntimeState | null;
   muscleStage?: number;
   hasActiveKaiju?: boolean;
   kaijuIsMega?: boolean;
@@ -212,7 +213,9 @@ export class FighterAI {
       matchElapsed < ULTIMATE_WARMUP_SECONDS ||
       matchElapsed - this.lastUltimateTime < ULTIMATE_COOLDOWN_BETWEEN;
 
-    const unlocked = getUnlockedTechniques(self.power, self.student.rank, self.student.level || 1);
+    const unlocked = self.malakorState
+      ? getMalakorActiveSkills(self.malakorState)
+      : getUnlockedTechniques(self.power, self.student.rank, self.student.level || 1);
     const billTransformLocked =
       self.power.id === 'metamorfose_animal' &&
       ((self.activeBeastForm && self.activeBeastForm !== 'none') || (self.beastTransformDelay ?? 0) > 0);
@@ -683,15 +686,43 @@ export class FighterAI {
         }
       }
 
-      // Malakor (Vilão) — Adaptação de Mahoraga tactical synergy
-      if (self.power.id === 'mahoraga_adaptacao') {
-        const isMaho = Boolean(self.isMahoraga);
-        if (tech.name === 'Invocar Forma: Mahoraga') {
-          tScore += !isMaho ? 78 : -95;
-        } else if (tech.name === 'Giro da Roda do Dharma') {
-          tScore += isMaho ? (hpRatio < 0.8 ? 46 : 28) : -12;
-        } else if (tech.name === 'Espada da Exterminação' || tech.name === 'Contra-Adaptação Absoluta') {
-          tScore += isMaho ? 38 : 10;
+      // Malakor — Adaptação Evolutiva tactical synergy (6 Human Skills -> 6 Transformed Skills)
+      if (self.power.id === 'mahoraga_adaptacao' && self.malakorState) {
+        const m = self.malakorState;
+        const isTransformed = m.form === 'TRANSFORMADO';
+        const adaptAggression = (m.generalAdaptation / 100) * 18;
+        const repeatDetected = m.consecutiveSameTypeHits >= 2;
+
+        if (!isTransformed) {
+          // 6 Human Skills
+          if (tech.name === 'Contra-Ataque Adaptativo') {
+            tScore += (enemy.isAttacking || repeatDetected || self.incomingThreat) && dist <= 4.6 ? 68 : 12;
+          } else if (tech.name === 'Absorção e Conversão') {
+            tScore += (self.incomingThreat || enemy.isAttacking || energyRatio < 0.45) && m.absorptionWindowTimer <= 0 ? 60 : -18;
+          } else if (tech.name === 'Domínio Adaptativo') {
+            tScore += m.domainTimer <= 0 && dist <= 6.2 ? 56 : -36;
+          } else if (tech.name === 'Evolução Corporal') {
+            tScore += m.bodyEvolutionTimer <= 0 ? 52 : -42;
+          } else if (tech.name === 'Lâminas de Energia') {
+            tScore += dist >= 3.4 ? 42 + adaptAggression : 10;
+          } else if (tech.name === 'Punho Evolutivo') {
+            tScore += dist <= 3.6 ? 46 + adaptAggression : -20;
+          }
+        } else {
+          // 6 Transformed Skills (Reafirmação Suprema)
+          if (tech.name === 'Regeneração Extrema') {
+            tScore += hpRatio < 0.36 ? 84 : -65;
+          } else if (tech.name === 'Absorção Suprema') {
+            tScore += (self.incomingThreat || enemy.isAttacking || energyRatio < 0.45) && m.absorptionWindowTimer <= 0 ? 62 : -18;
+          } else if (tech.name === 'Predador Adaptativo') {
+            tScore += repeatDetected || (dist >= 2.8 && dist <= 6.2) ? 58 + adaptAggression : 22;
+          } else if (tech.name === 'Execução Óssea') {
+            tScore += dist <= 5.6 ? 60 + adaptAggression : 16;
+          } else if (tech.name === 'Massacre dos Quatro Punhos') {
+            tScore += dist <= 4.6 ? 62 + adaptAggression : -16;
+          } else if (tech.name === 'Cataclismo Carmesim') {
+            tScore += dist <= 7.2 && energyRatio >= 0.35 ? 64 + adaptAggression : 14;
+          }
         }
       }
 

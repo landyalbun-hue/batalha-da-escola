@@ -1,5 +1,6 @@
 import { StudentRecord, RankLetter } from '../types/game';
 import { getPowerById } from '../data/powersCatalog';
+import { isExcludedFromSchoolCampus } from '../data/nexusWorldCatalog';
 import {
   computeCompatibility,
   getAllCanonicalNpcPairBonds,
@@ -279,6 +280,7 @@ export function createInitialStoryState(
   const block = getRoutineBlock(8 * 60);
 
   for (const s of students) {
+    if (isExcludedFromSchoolCampus(s) && s.id !== protagonist.id) continue;
     if (s.id !== protagonist.id) {
       const canon = canonicalBonds.find(
         (b) =>
@@ -416,12 +418,41 @@ export function loadStoryRpgState(
     if (!raw) return createInitialStoryState(students, protagonistId, fallbackDay);
     const parsed = JSON.parse(raw) as Partial<StoryRpgSaveState>;
     const fresh = createInitialStoryState(students, protagonistId, parsed.day || fallbackDay);
+
+    const excludedIds = new Set(
+      students
+        .filter((s) => isExcludedFromSchoolCampus(s) && s.id !== protagonistId)
+        .map((s) => s.id),
+    );
+
+    const mergedRelationships: StoryRpgSaveState['relationships'] = {
+      ...fresh.relationships,
+      ...(parsed.relationships || {}),
+    };
+    const mergedNpcProgress: StoryRpgSaveState['npcProgress'] = {
+      ...fresh.npcProgress,
+      ...(parsed.npcProgress || {}),
+    };
+    for (const badId of excludedIds) {
+      delete mergedRelationships[badId];
+      delete mergedNpcProgress[badId];
+    }
+
+    let sanitizedTournament = parsed.activeTournament ?? fresh.activeTournament;
+    if (
+      sanitizedTournament &&
+      sanitizedTournament.participants.some((pid) => excludedIds.has(pid))
+    ) {
+      sanitizedTournament = null;
+    }
+
     return {
       ...fresh,
       ...parsed,
+      activeTournament: sanitizedTournament,
       knowledge: { ...fresh.knowledge, ...(parsed.knowledge || {}) },
-      relationships: { ...fresh.relationships, ...(parsed.relationships || {}) },
-      npcProgress: { ...fresh.npcProgress, ...(parsed.npcProgress || {}) },
+      relationships: mergedRelationships,
+      npcProgress: mergedNpcProgress,
       inventory: { ...fresh.inventory, ...(parsed.inventory || {}) },
       vnSettings: { ...fresh.vnSettings, ...(parsed.vnSettings || {}) },
     };
@@ -485,7 +516,7 @@ export function createPeriodicTournament(
 ): StoryTournamentState {
   // Rank eligible NPCs by ambition + competitiveness + level
   const candidates = students
-    .filter((s) => s.id !== protagonistId && s.role !== 'Professor')
+    .filter((s) => s.id !== protagonistId && s.role !== 'Professor' && !isExcludedFromSchoolCampus(s))
     .sort((a, b) => {
       const mA = getStudentMeta(a.id).personality;
       const mB = getStudentMeta(b.id).personality;
@@ -596,6 +627,7 @@ export function simulateWorldTimeBlock(
   const timeStr = formatTimeHHMM(state.minuteOfDay);
 
   for (const s of students) {
+    if (isExcludedFromSchoolCampus(s) && s.id !== protagonistId) continue;
     const prev = nextNpcProgress[s.id];
     const pos = computeNpcSpotForBlock(s, block.id, state.day);
     if (!prev) continue;
@@ -639,7 +671,9 @@ export function simulateWorldTimeBlock(
   if (block.id === 'missoes') {
     const seed = deterministicHash(`npc_mission_${state.day}`);
     const mission = STORY_MISSIONS[seed % STORY_MISSIONS.length];
-    const activeNpcs = students.filter((s) => s.id !== protagonistId && s.role !== 'Professor');
+    const activeNpcs = students.filter(
+      (s) => s.id !== protagonistId && s.role !== 'Professor' && !isExcludedFromSchoolCampus(s),
+    );
     if (activeNpcs.length >= 2) {
       const lead = activeNpcs[seed % activeNpcs.length];
       const partner = activeNpcs[(seed + 7) % activeNpcs.length];
@@ -790,7 +824,7 @@ export function buildAcademicRankings(
   state: StoryRpgSaveState,
 ): RankingRow[] {
   return students
-    .filter((s) => s.role !== 'Professor')
+    .filter((s) => s.role !== 'Professor' && !isExcludedFromSchoolCampus(s))
     .map((s) => {
       const isPlayer = s.id === protagonistId;
       const prog = state.npcProgress[s.id];

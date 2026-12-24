@@ -484,35 +484,45 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
   const anyCutsceneActive = Boolean(activeCutscene || activeUltimate);
   const csTheme = activeCutscene?.theme ?? 'purple';
   const csBorder =
-    csTheme === 'fire'
-      ? 'border-orange-500/80'
-      : csTheme === 'cyan'
-        ? 'border-cyan-400/80'
-        : 'border-purple-700/70';
+    csTheme === 'crimson'
+      ? 'border-red-600/90'
+      : csTheme === 'fire'
+        ? 'border-orange-500/80'
+        : csTheme === 'cyan'
+          ? 'border-cyan-400/80'
+          : 'border-purple-700/70';
   const csBadge =
-    csTheme === 'fire'
-      ? 'border-orange-400/90 bg-red-950/80 text-amber-300'
-      : csTheme === 'cyan'
-        ? 'border-cyan-400/90 bg-cyan-950/80 text-cyan-200'
-        : 'border-fuchsia-500/80 bg-fuchsia-950/70 text-fuchsia-300';
+    csTheme === 'crimson'
+      ? 'border-red-500/90 bg-red-950/90 text-red-200'
+      : csTheme === 'fire'
+        ? 'border-orange-400/90 bg-red-950/80 text-amber-300'
+        : csTheme === 'cyan'
+          ? 'border-cyan-400/90 bg-cyan-950/80 text-cyan-200'
+          : 'border-fuchsia-500/80 bg-fuchsia-950/70 text-fuchsia-300';
   const csTitleColor =
-    csTheme === 'fire'
-      ? 'text-amber-200'
-      : csTheme === 'cyan'
-        ? 'text-cyan-200'
-        : 'text-purple-200';
+    csTheme === 'crimson'
+      ? 'text-red-200'
+      : csTheme === 'fire'
+        ? 'text-amber-200'
+        : csTheme === 'cyan'
+          ? 'text-cyan-200'
+          : 'text-purple-200';
   const csBarBg =
-    csTheme === 'fire'
+    csTheme === 'crimson'
       ? 'bg-red-950'
-      : csTheme === 'cyan'
-        ? 'bg-cyan-950'
-        : 'bg-purple-950';
+      : csTheme === 'fire'
+        ? 'bg-red-950'
+        : csTheme === 'cyan'
+          ? 'bg-cyan-950'
+          : 'bg-purple-950';
   const csBarFill =
-    csTheme === 'fire'
-      ? 'from-red-600 via-orange-400 to-yellow-200'
-      : csTheme === 'cyan'
-        ? 'from-sky-500 via-cyan-300 to-white'
-        : 'from-purple-500 via-fuchsia-400 to-purple-300';
+    csTheme === 'crimson'
+      ? 'from-purple-700 via-red-600 to-rose-300'
+      : csTheme === 'fire'
+        ? 'from-red-600 via-orange-400 to-yellow-200'
+        : csTheme === 'cyan'
+          ? 'from-sky-500 via-cyan-300 to-white'
+          : 'from-purple-500 via-fuchsia-400 to-purple-300';
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between select-none">
@@ -896,101 +906,376 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
             />
           )}
 
-          {/* Top Cinema Letterbox Bar */}
-          <div
-            className="pointer-events-auto relative z-20 flex h-12 items-center justify-between border-b-2 bg-black/95 px-4 sm:h-14 sm:px-6"
-            style={{ borderColor: activeUltimate.primaryColor }}
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                className="shrink-0 border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase"
-                style={{
-                  borderColor: activeUltimate.accentColor,
-                  color: activeUltimate.accentColor,
-                  backgroundColor: `${activeUltimate.primaryColor}26`,
-                }}
-              >
-                {activeUltimate.tier === 2
-                  ? `ULT II · DESPERTAR DE EMERGÊNCIA · ${activeUltimate.attackerName}`
-                  : `SUPERATAQUE · ${activeUltimate.attackerName}`}
-              </span>
-              <span className="truncate font-display text-xs font-extrabold tracking-wider text-white uppercase sm:text-sm">
-                {activeUltimate.title}
-              </span>
-            </div>
-            <button
-              onClick={onSkipPossessionCutscene}
-              className="ml-3 shrink-0 border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
-            >
-              Pular
-            </button>
-          </div>
+          {/* VICTOR ALMEIDA — God Speed atmospheric contrast, directional slipstream & pressure wave rims */}
+          {(activeUltimate.victorGodSpeed?.godSpeedTintAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(1, activeUltimate.victorGodSpeed?.godSpeedTintAlpha ?? 0),
+                background:
+                  'radial-gradient(ellipse 76% 70% at 50% 48%, transparent 48%, rgba(186,230,253,0.14) 78%, rgba(56,189,248,0.28) 94%, rgba(7,22,42,0.52) 100%)',
+                boxShadow: 'inset 0 0 76px rgba(125,211,252,0.28)',
+              }}
+            />
+          )}
 
-          {/* Bottom Cinema Letterbox Bar with Exclusive Anime Dialogue */}
-          <div
-            className="relative z-20 flex min-h-[68px] flex-col items-center justify-center border-t-2 bg-black/95 px-4 py-3 text-center sm:min-h-[78px] sm:py-3.5"
-            style={{ borderColor: activeUltimate.primaryColor }}
-          >
-            {activeUltimate.dialogue ? (
-              <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white drop-shadow sm:text-lg">
-                <span style={{ color: activeUltimate.accentColor }}>
-                  {activeUltimate.dialogueSpeaker || activeUltimate.attackerName}:{' '}
-                </span>
-                &ldquo;{activeUltimate.dialogue}&rdquo;
+          {(activeUltimate.victorGodSpeed?.directionalBlurAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(1, activeUltimate.victorGodSpeed?.directionalBlurAlpha ?? 0),
+                background:
+                  'repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(240,249,255,0.06) 19px, transparent 22px)',
+                boxShadow:
+                  'inset 42px 0 72px rgba(224,242,254,0.34), inset -42px 0 72px rgba(125,211,252,0.34)',
+              }}
+            />
+          )}
+
+          {(activeUltimate.victorGodSpeed?.pressureWaveAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[13]"
+              style={{
+                opacity: Math.min(1, activeUltimate.victorGodSpeed?.pressureWaveAlpha ?? 0),
+                background:
+                  'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.14) 0%, rgba(186,230,253,0.24) 38%, rgba(56,189,248,0.18) 64%, transparent 82%)',
+                boxShadow: 'inset 0 0 110px rgba(240,249,255,0.48)',
+              }}
+            />
+          )}
+
+          {(activeUltimate.victorGodSpeed?.rainLensAlpha ?? 0) > 0.01 && (
+            <div
+              className="pointer-events-none fixed inset-0 z-[12]"
+              style={{
+                opacity: Math.min(1, activeUltimate.victorGodSpeed?.rainLensAlpha ?? 0),
+                background:
+                  'radial-gradient(circle at 12% 24%, rgba(224,242,254,0.22) 0px, transparent 26px), radial-gradient(circle at 88% 30%, rgba(224,242,254,0.18) 0px, transparent 22px), radial-gradient(circle at 18% 76%, rgba(186,230,253,0.16) 0px, transparent 24px), radial-gradient(circle at 84% 72%, rgba(240,249,255,0.20) 0px, transparent 20px)',
+              }}
+            />
+          )}
+
+          {/* VICTOR ALMEIDA U2 — Exclusive Planetary Race Telemetry HUD (top-right corner, never obstructing Victor) */}
+          {activeUltimate.victorGodSpeed?.raceTelemetry?.visible && (() => {
+            const rt = activeUltimate.victorGodSpeed!.raceTelemetry!;
+            const pct = Math.min(100, Math.max(0, rt.planetaryProgressPct));
+            const speedText = `${Math.round(rt.currentSpeedKmh).toLocaleString('pt-BR')} km/h`;
+            const maxSpeedText = `${Math.round(rt.maxSpeedKmh).toLocaleString('pt-BR')} km/h`;
+            const distText = `${Math.round(rt.distanceKm).toLocaleString('pt-BR')} km`;
+            const timeText = `${rt.raceElapsedSec.toFixed(2).replace('.', ',')} s`;
+            const angleRad = (pct / 100) * Math.PI * 2 - Math.PI / 2;
+            const markerX = 32 + Math.cos(angleRad) * 23;
+            const markerY = 32 + Math.sin(angleRad) * 23;
+            const circum = 2 * Math.PI * 23;
+            const dashOffset = circum * (1 - pct / 100);
+
+            return (
+              <>
+                {rt.lapCompleteBanner && (
+                  <div
+                    className="pointer-events-none fixed left-1/2 top-16 z-[19] -translate-x-1/2 border border-sky-200/70 bg-[#051020]/90 px-5 py-1.5 text-center shadow-[0_0_28px_rgba(56,189,248,0.45)] sm:top-[72px]"
+                    style={{ opacity: Math.min(1, rt.opacity) }}
+                  >
+                    <div className="font-display text-xs font-black tracking-[0.24em] text-white uppercase sm:text-sm">
+                      VOLTA COMPLETA AO PLANETA
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className="pointer-events-none fixed right-3 top-14 z-[18] w-[264px] border border-sky-300/35 bg-[#040c18]/86 px-3 py-2.5 text-left shadow-[0_8px_28px_rgba(2,12,27,0.72)] sm:right-5 sm:top-16 sm:w-[298px] sm:px-3.5 sm:py-3"
+                  style={{ opacity: Math.min(1, rt.opacity) }}
+                >
+                  <div className="flex items-center justify-between border-b border-sky-200/20 pb-1.5">
+                    <span className="font-display text-[10px] font-extrabold tracking-[0.18em] text-sky-200 uppercase">
+                      GOD SPEED · TELEMETRIA
+                    </span>
+                    <span className="font-mono-num text-[9px] font-semibold tracking-wider text-sky-300/90 uppercase">
+                      {rt.biomeLabel}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex items-center gap-3">
+                    {/* Compact Planetary Orbit Mini-Map */}
+                    <svg
+                      viewBox="0 0 64 64"
+                      className="h-14 w-14 shrink-0 sm:h-16 sm:w-16"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="23"
+                        fill="rgba(8,26,52,0.85)"
+                        stroke="rgba(125,211,252,0.28)"
+                        strokeWidth="1.2"
+                      />
+                      <ellipse
+                        cx="32"
+                        cy="32"
+                        rx="23"
+                        ry="9"
+                        fill="none"
+                        stroke="rgba(125,211,252,0.22)"
+                        strokeWidth="0.9"
+                      />
+                      <ellipse
+                        cx="32"
+                        cy="32"
+                        rx="10"
+                        ry="23"
+                        fill="none"
+                        stroke="rgba(125,211,252,0.22)"
+                        strokeWidth="0.9"
+                      />
+                      <line
+                        x1="9"
+                        y1="32"
+                        x2="55"
+                        y2="32"
+                        stroke="rgba(186,230,253,0.18)"
+                        strokeWidth="0.8"
+                      />
+                      <circle
+                        cx="32"
+                        cy="32"
+                        r="23"
+                        fill="none"
+                        stroke="#7dd3fc"
+                        strokeWidth="2.4"
+                        strokeDasharray={circum}
+                        strokeDashoffset={dashOffset}
+                        transform="rotate(-90 32 32)"
+                      />
+                      <circle cx={markerX} cy={markerY} r="3.4" fill="#ffffff" />
+                      <circle
+                        cx={markerX}
+                        cy={markerY}
+                        r="5.6"
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeWidth="1.2"
+                      />
+                    </svg>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div>
+                        <div className="text-[9px] font-semibold tracking-[0.14em] text-sky-300/80 uppercase">
+                          Velocidade Atual
+                        </div>
+                        <div className="font-mono-num text-sm font-black tracking-tight text-white tabular-nums sm:text-base">
+                          {speedText}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-x-2 pt-0.5">
+                        <div>
+                          <div className="text-[8px] font-semibold tracking-[0.12em] text-sky-300/75 uppercase">
+                            Distância
+                          </div>
+                          <div className="font-mono-num text-[11px] font-bold text-sky-100 tabular-nums">
+                            {distText}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[8px] font-semibold tracking-[0.12em] text-sky-300/75 uppercase">
+                            Tempo
+                          </div>
+                          <div className="font-mono-num text-[11px] font-bold text-sky-100 tabular-nums">
+                            {timeText}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Planetary Progress Bar */}
+                  <div className="mt-2">
+                    <div className="mb-1 flex items-center justify-between text-[9px] font-semibold tracking-[0.12em] uppercase">
+                      <span className="text-sky-300/85">Progresso Planetário</span>
+                      <span className="font-mono-num font-bold text-white tabular-nums">
+                        {pct.toFixed(1).replace('.', ',')}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden bg-slate-900/95">
+                      <div
+                        className="h-full"
+                        style={{
+                          width: `${pct}%`,
+                          background: 'linear-gradient(90deg, #0284c7, #7dd3fc, #ffffff)',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Max Recorded Speed */}
+                  <div className="mt-2 flex items-center justify-between border-t border-sky-200/15 pt-1.5 text-[9px]">
+                    <span className="font-semibold tracking-[0.1em] text-sky-300/75 uppercase">
+                      Vel. Máxima Registrada
+                    </span>
+                    <span className="font-mono-num font-bold text-sky-100 tabular-nums">
+                      {maxSpeedText}
+                    </span>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+
+          {/* Top & Bottom Cinema Letterbox Bars (discreet corner Skip only for Malakor Extinção dos Despertos) */}
+          {activeUltimate.title === 'Extinção dos Despertos' ? (
+            <div className="pointer-events-none relative z-20 flex flex-1 flex-col justify-between p-3 sm:p-4">
+              <div className="flex justify-end">
+                <button
+                  onClick={onSkipPossessionCutscene}
+                  className="pointer-events-auto border border-red-500/40 bg-black/65 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm transition-colors hover:bg-red-950/80 whitespace-nowrap"
+                >
+                  Pular
+                </button>
               </div>
-            ) : (
-              <div
-                className="font-display text-xs font-bold tracking-[0.22em] uppercase sm:text-sm"
-                style={{ color: activeUltimate.accentColor }}
-              >
-                {activeUltimate.title}
+              <div className="mx-auto h-0.5 w-48 overflow-hidden bg-white/10">
+                <div
+                  className="h-full"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, activeUltimate.progress * 100))}%`,
+                    background: `linear-gradient(90deg, ${activeUltimate.primaryColor}, ${activeUltimate.accentColor})`,
+                  }}
+                />
               </div>
-            )}
-            <div className="mt-2 h-1 w-full max-w-md overflow-hidden bg-slate-900">
-              <div
-                className="h-full"
-                style={{
-                  width: `${Math.min(100, Math.max(0, activeUltimate.progress * 100))}%`,
-                  background: `linear-gradient(90deg, ${activeUltimate.primaryColor}, ${activeUltimate.accentColor}, #ffffff)`,
-                }}
-              />
             </div>
-          </div>
+          ) : (
+            <>
+              <div
+                className="pointer-events-auto relative z-20 flex h-12 items-center justify-between border-b-2 bg-black/95 px-4 sm:h-14 sm:px-6"
+                style={{ borderColor: activeUltimate.primaryColor }}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="shrink-0 border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase"
+                    style={{
+                      borderColor: activeUltimate.accentColor,
+                      color: activeUltimate.accentColor,
+                      backgroundColor: `${activeUltimate.primaryColor}26`,
+                    }}
+                  >
+                    {activeUltimate.tier === 2
+                      ? `ULT II · DESPERTAR DE EMERGÊNCIA · ${activeUltimate.attackerName}`
+                      : `SUPERATAQUE · ${activeUltimate.attackerName}`}
+                  </span>
+                  <span className="truncate font-display text-xs font-extrabold tracking-wider text-white uppercase sm:text-sm">
+                    {activeUltimate.title}
+                  </span>
+                </div>
+                <button
+                  onClick={onSkipPossessionCutscene}
+                  className="ml-3 shrink-0 border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+                >
+                  Pular
+                </button>
+              </div>
+
+              <div
+                className="relative z-20 flex min-h-[68px] flex-col items-center justify-center border-t-2 bg-black/95 px-4 py-3 text-center sm:min-h-[78px] sm:py-3.5"
+                style={{ borderColor: activeUltimate.primaryColor }}
+              >
+                {activeUltimate.dialogue ? (
+                  <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white drop-shadow sm:text-lg">
+                    <span style={{ color: activeUltimate.accentColor }}>
+                      {activeUltimate.dialogueSpeaker || activeUltimate.attackerName}:{' '}
+                    </span>
+                    &ldquo;{activeUltimate.dialogue}&rdquo;
+                  </div>
+                ) : (
+                  <div
+                    className="font-display text-xs font-bold tracking-[0.22em] uppercase sm:text-sm"
+                    style={{ color: activeUltimate.accentColor }}
+                  >
+                    {activeUltimate.title}
+                  </div>
+                )}
+                <div className="mt-2 h-1 w-full max-w-md overflow-hidden bg-slate-900">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, activeUltimate.progress * 100))}%`,
+                      background: `linear-gradient(90deg, ${activeUltimate.primaryColor}, ${activeUltimate.accentColor}, #ffffff)`,
+                    }}
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
       {/* PAUSED 3D ULTIMATE / POSSESSION CUTSCENE CINEMA LETTERBOX OVERLAY */}
       {!activeUltimate && activeCutscene && (
-        <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between">
-          <div className={`pointer-events-auto flex h-12 items-center justify-between border-b ${csBorder} bg-black px-4 sm:h-14 sm:px-6`}>
-            <div className="flex items-center gap-2.5">
-              <span className={`border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase ${csBadge}`}>
-                CUTSCENE · JOGO PAUSADO
-              </span>
-              <span className={`font-display text-xs font-bold tracking-wider sm:text-sm ${csTitleColor}`}>
-                {activeCutscene.title}
-              </span>
+        activeCutscene.theme === 'crimson' ? (
+          /* Malakor Reafirmação Suprema: clean unobstructed 3D transformation with discreet Skip button only */
+          <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-3 sm:p-4">
+            <div className="flex justify-end">
+              <button
+                onClick={onSkipPossessionCutscene}
+                className="pointer-events-auto border border-red-500/40 bg-black/65 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm transition-colors hover:bg-red-950/80 whitespace-nowrap"
+              >
+                Pular
+              </button>
             </div>
-            <button
-              onClick={onSkipPossessionCutscene}
-              className={`border ${csBorder} bg-white/5 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/15 whitespace-nowrap`}
-            >
-              Pular Cutscene
-            </button>
-          </div>
-
-          <div className={`flex flex-col items-center justify-center border-t ${csBorder} bg-black px-4 py-3 text-center sm:py-4`}>
-            <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white sm:text-lg">
-              {activeCutscene.subtitle}
-            </div>
-            <div className={`mt-2 h-1.5 w-full max-w-md overflow-hidden ${csBarBg}`}>
+            <div className="mx-auto h-0.5 w-48 overflow-hidden bg-white/10">
               <div
                 className={`h-full bg-gradient-to-r ${csBarFill}`}
                 style={{ width: `${Math.min(100, Math.max(0, activeCutscene.progress * 100))}%` }}
               />
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between">
+            <div className={`pointer-events-auto flex h-12 items-center justify-between border-b ${csBorder} bg-black px-4 sm:h-14 sm:px-6`}>
+              <div className="flex items-center gap-2.5">
+                <span className={`border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-widest uppercase ${csBadge}`}>
+                  CUTSCENE · JOGO PAUSADO
+                </span>
+                <span className={`font-display text-xs font-bold tracking-wider sm:text-sm ${csTitleColor}`}>
+                  {activeCutscene.title}
+                </span>
+              </div>
+              <button
+                onClick={onSkipPossessionCutscene}
+                className={`border ${csBorder} bg-white/5 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/15 whitespace-nowrap`}
+              >
+                Pular Cutscene
+              </button>
+            </div>
+
+            <div className="pointer-events-none flex flex-1 flex-col items-center justify-center px-4 text-center">
+              {activeCutscene.bannerText && (
+                <div className="border-y-2 border-red-500 bg-black/85 px-6 py-3 shadow-2xl">
+                  <div className="font-display text-lg font-black tracking-[0.18em] text-red-100 uppercase sm:text-3xl">
+                    {activeCutscene.bannerText}
+                  </div>
+                </div>
+              )}
+              {activeCutscene.dialogue && !activeCutscene.bannerText && (
+                <div className="mt-auto mb-4 max-w-2xl border-l-4 border-red-500 bg-black/88 px-5 py-3 shadow-xl">
+                  <div className="font-display text-sm font-bold italic tracking-wide text-red-100 sm:text-xl">
+                    “{activeCutscene.dialogue}”
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className={`flex flex-col items-center justify-center border-t ${csBorder} bg-black px-4 py-3 text-center sm:py-4`}>
+              <div className="max-w-3xl font-display text-sm font-bold tracking-wide text-white sm:text-lg">
+                {activeCutscene.subtitle}
+              </div>
+              <div className={`mt-2 h-1.5 w-full max-w-md overflow-hidden ${csBarBg}`}>
+                <div
+                  className={`h-full bg-gradient-to-r ${csBarFill}`}
+                  style={{ width: `${Math.min(100, Math.max(0, activeCutscene.progress * 100))}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        )
       )}
 
       {/* CLEAN FULLSCREEN MAP VIEW RESTORE BUTTON (Press H or click to bring HUD back) */}
@@ -1232,8 +1517,8 @@ export const BattleHUD: React.FC<BattleHUDProps> = React.memo(({
       </header>
       )}
 
-      {/* EMERGENCY AWAKENING ("DESPERTAR DE EMERGÊNCIA") NON-BLOCKING BANNER */}
-      {!anyCutsceneActive && !cleanMapView && hud?.emergencyAwakening && (
+      {/* EMERGENCY AWAKENING ("DESPERTAR DE EMERGÊNCIA") NON-BLOCKING BANNER (suppressed for Malakor) */}
+      {!anyCutsceneActive && !cleanMapView && hud?.emergencyAwakening && !hud.emergencyAwakening.fighterName.toLowerCase().includes('malakor') && (
         <div className="pointer-events-none fixed inset-x-0 top-28 z-20 flex justify-center px-4 sm:top-32">
           <div
             className="border-y-2 bg-[#090d16]/95 px-6 py-2.5 text-center shadow-2xl"

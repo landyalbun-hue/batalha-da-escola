@@ -35,6 +35,9 @@ export class FighterVisualAdapter {
  private disposed = false;
  private sequence = ['TransformationStart','TransformationPain','TransformationKneel','TransformationScream'];
  private phase = -1;
+ private wait = 0;
+ get transitioning() { return this.phase >= 0; }
+ get transitionProgress() { return Math.min(1,Math.max(0,(this.phase + this.elapsed/3)/4)); }
  private elapsed = 0;
  private scar(model: CharacterModel, intensity: number) {
    model.root.traverse(o => {
@@ -68,8 +71,18 @@ export class FighterVisualAdapter {
      const step = Math.min(Math.max(0,dt),Math.max(0,duration-this.elapsed));
      model.update(step); this.elapsed += step; dt -= step;
      this.scar(model,0.5 + (this.phase + this.elapsed/duration)*0.8);
+     if (this.phase === 3) model.root.traverse(o => {
+       if (!(o instanceof Mesh)) return;
+       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+         m.transparent = true; m.opacity = Math.max(0.08,1-this.elapsed/duration);
+       }
+     });
      if (this.elapsed + 1e-6 < duration) return;
      this.phase++; this.elapsed = 0;
+   }
+   if (this.phase === this.sequence.length && !this.prepared) {
+     this.wait += dt;
+     if (this.wait > 3) { this.phase = -1; this.requested = 'transformed'; void this.load('transformed'); }
    }
    if (this.phase === this.sequence.length && this.prepared) {
      const next = this.prepared; this.prepared = undefined;
@@ -90,12 +103,12 @@ export class FighterVisualAdapter {
    this.animation?.update(dt);
  }
  update(hp: number, maxHp: number, clip: AnimClip, dt: number, airHeight = 0) {
-   if (this.studentId === 'vilao_mahoraga' && maxHp > 0 && hp <= maxHp / 2) this.transform.onHealthBarsLost(1);
+   if (this.studentId === 'vilao_mahoraga' && hp > 0 && maxHp > 0 && hp <= maxHp / 2) this.transform.onHealthBarsLost(1);
    if (this.studentId === 'vilao_mahoraga' && this.requested === 'human' && this.model) {
      this.scar(this.model,Math.max(0,Math.min(1,1-hp/maxHp))*3);
      if (this.transform.form === 'transformed') {
        if (!this.prepared) void this.preloadMonster();
-       if (this.phase < 0) { this.phase = 0; this.elapsed = 0; }
+       if (this.phase < 0) { this.phase = 0; this.elapsed = 0; this.wait = 0; }
        this.suppressLegacy(); this.advanceTransition(dt); return;
      }
    }

@@ -20,13 +20,22 @@ export class FighterVisualAdapter {
  private transform = new TransformationController();
  private generation = 0;
  private hidden: Object3D[] = [];
+ private lastClip?: AnimClip;
+ private suppressLegacy() {
+   if (!this.model) return;
+   for (const o of this.root.children) {
+     if (o === this.model.root) continue;
+     if (o.visible && !this.hidden.includes(o)) this.hidden.push(o);
+     o.visible = false;
+   }
+ }
  private requested?: string;
  constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) { FighterVisualAdapter.instances.set(root, this); }
  get active() { return Boolean(this.model); }
  cinematic(action: CharacterAction, dt: number) {
    if (!this.model) return;
    this.model.root.position.y = 0;
-   this.legacyBody.forEach(o => { o.visible = false; });
+   this.suppressLegacy();
    this.animation?.play(action);
    this.animation?.update(dt);
  }
@@ -39,9 +48,10 @@ export class FighterVisualAdapter {
    }
    if (this.model) {
      this.model.root.position.y = airHeight;
-     this.legacyBody.forEach(o => { o.visible = false; });
+     this.suppressLegacy();
    }
-   this.animation?.play(clips[clip] ?? 'Idle');
+   this.animation?.play(clips[clip] ?? 'Idle', this.lastClip !== clip);
+   this.lastClip = clip;
    this.animation?.update(dt);
  }
  private async load(form: string) {
@@ -58,6 +68,8 @@ export class FighterVisualAdapter {
      this.hidden = this.legacyBody.filter(o => o.visible);
      this.hidden.forEach(o => { o.visible = false; });
      this.root.add(model.root);
+     this.suppressLegacy();
+     console.info('Malakor GLB missing animations:', this.animation.missing());
    } catch (error) { console.warn('Character GLB unavailable; using legacy rig', error); }
  }
  private clearModel() {

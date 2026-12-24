@@ -170,20 +170,49 @@ export class FighterVisualAdapter {
  }
  private boxingTime=0;
  private boxingClip?: AnimClip;
+ private aimArm(bone: Bone, direction: Vector3, weight: number) {
+   const child=bone.children.find(o=>o instanceof Bone);
+   if(!child||!bone.parent)return;
+   bone.updateWorldMatrix(true,true);
+   const current=child.getWorldPosition(new Vector3()).sub(bone.getWorldPosition(new Vector3())).normalize();
+   if(current.lengthSq()<0.001)return;
+   const world=bone.getWorldQuaternion(new Quaternion());
+   const target=new Quaternion().setFromUnitVectors(current,direction.clone().normalize()).multiply(world);
+   const local=bone.parent.getWorldQuaternion(new Quaternion()).invert().multiply(target);
+   bone.quaternion.slerp(local,weight);
+ }
  private poseBoxing(clip: AnimClip, dt: number) {
    if(this.studentId!=='vilao_mahoraga'||!this.model)return;
    if(this.boxingClip!==clip){this.boxingClip=clip;this.boxingTime=0;}
    this.boxingTime+=dt;
    if(clip!=='punch'&&clip!=='heavy')return;
-   const p=Math.min(1,this.boxingTime/(clip==='heavy'?0.55:0.36));
-   const thrust=Math.sin(Math.PI*p);
-   const right=clip==='heavy';
+   const monster=this.requested==='transformed';
+   const arms: Bone[]=[];
+   this.model.root.traverse(o=>{if(o instanceof Bone&&/upper.?arm|(?:^|[:_.])arm(?:[_.]|$)|mixamorig(?:left|right)arm/i.test(o.name)&&!/fore|lower|twist/i.test(o.name))arms.push(o);});
+   if(!arms.length)return;
+   const count=monster&&clip==='heavy'?Math.min(4,arms.length):1;
+   const duration=clip==='heavy'?0.8:0.36;
+   const phase=Math.min(0.999,this.boxingTime/duration);
+   if(this.boxingTime>=duration)return;
+   const index=Math.floor(phase*count);
+   const weight=Math.sin(Math.PI*(phase*count-index))*0.92;
+   const arm=arms[(index+(clip==='heavy'?1:0))%arms.length];
+   const forward=new Vector3(0,0,1).applyQuaternion(this.root.getWorldQuaternion(new Quaternion()));
+   this.aimArm(arm,forward,weight);
+   const fore=arm.children.find(o=>o instanceof Bone&&/fore|lower/i.test(o.name));
+   if(fore instanceof Bone)this.aimArm(fore,forward,weight);
+ }
+ cinematicKneel(dt:number,lookUp:number) {
+   if(!this.model||this.studentId!=='vilao_mahoraga')return;
+   this.cinematic('Idle',dt);
+   const p=Math.max(0,Math.min(1,lookUp));
+   this.model.root.position.y=-0.55*(1-p);
    this.model.root.traverse(o=>{
      if(!(o instanceof Bone))return;
      const n=o.name.toLowerCase();
-     const side=right?/right|[_.]r$/:/left|[_.]l$/;
-     if(!side.test(n))return;
-     if(/forearm|lowerarm|lower_arm/.test(n))o.quaternion.slerp(new Quaternion(),thrust*0.8);
+     if(/thigh|upper.?leg|upleg/.test(n))o.rotateX(-0.85*(1-p));
+     else if(/calf|shin|lower.?leg/.test(n))o.rotateX(1.45*(1-p));
+     else if(/(?:^|[:_.])head(?:$|[_.])|mixamorighead/.test(n))o.rotateX(0.35*(1-p));
    });
  }
  cinematic(action: CharacterAction, dt: number) {

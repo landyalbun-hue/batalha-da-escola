@@ -1266,7 +1266,7 @@ export class UltimateCinematicController {
       a.position.copy(this.attackerOrigin); d.position.copy(this.defenderOrigin);
       const visual = FighterVisualAdapter.instances.get(a);
       if(s<9){
-        visual?.cinematic(s<5?'Knockdown':'GetUp',dt);
+        visual?.cinematicKneel(dt,THREE.MathUtils.smoothstep(s,5,9));
       } else if(s<13){
         a.position.lerp(this.defenderOrigin.clone().addScaledVector(this.forwardDir,-1.1),THREE.MathUtils.smoothstep(s,9,13));
         visual?.cinematic('Run',dt);

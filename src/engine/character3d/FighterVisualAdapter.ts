@@ -1,4 +1,4 @@
-import type { Group, Object3D } from 'three';
+import { Mesh, MeshStandardMaterial, type Group, type Object3D } from 'three';
 import { characterLoader, type CharacterModel } from './CharacterLoader';
 import { resolveCharacterForm } from './CharacterRegistry';
 import { AnimationController, type CharacterAction } from './AnimationController';
@@ -30,6 +30,56 @@ export class FighterVisualAdapter {
    }
  }
  private requested?: string;
+ private prepared?: CharacterModel;
+ private preparing = false;
+ private disposed = false;
+ private sequence = ['TransformationStart','TransformationPain','TransformationKneel','TransformationScream'];
+ private phase = -1;
+ private elapsed = 0;
+ private scar(model: CharacterModel, intensity: number) {
+   model.root.traverse(o => {
+     if (!(o instanceof Mesh)) return;
+     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+       if (m instanceof MeshStandardMaterial && /scar.mask/i.test(m.name)) {
+         m.emissive.setRGB(1,0.008,0.018); m.emissiveIntensity = intensity;
+       }
+     }
+   });
+ }
+ private async preloadMonster() {
+   const asset = resolveCharacterForm(this.studentId,'transformed');
+   if (!asset || this.preparing || this.prepared) return;
+   this.preparing = true;
+   try {
+     const model = await characterLoader.load(asset.path,asset);
+     if (this.disposed) model.dispose(); else this.prepared = model;
+   } catch(e) { console.warn('Monster preload failed',e); }
+   finally { this.preparing = false; }
+ }
+ private advanceTransition(dt: number) {
+   const model = this.model;
+   if (!model) return;
+   while (this.phase >= 0 && this.phase < this.sequence.length) {
+     const name = this.sequence[this.phase];
+     const clip = model.clips.find(c => c.name === name);
+     if (!clip || clip.duration <= 0) { this.phase++; this.elapsed = 0; continue; }
+     if (this.elapsed === 0) model.play(name,0,false);
+     const duration = clip.duration * (this.phase === 3 ? 0.72 : 1);
+     const step = Math.min(Math.max(0,dt),Math.max(0,duration-this.elapsed));
+     model.update(step); this.elapsed += step; dt -= step;
+     this.scar(model,0.5 + (this.phase + this.elapsed/duration)*0.8);
+     if (this.elapsed + 1e-6 < duration) return;
+     this.phase++; this.elapsed = 0;
+   }
+   if (this.phase === this.sequence.length && this.prepared) {
+     const next = this.prepared; this.prepared = undefined;
+     this.clearModel(); this.model = next; this.root.add(next.root);
+     this.animation = new AnimationController(next);
+     this.animation.play('Roar'); this.requested = 'transformed';
+     this.lastClip = undefined; this.phase = -1; this.suppressLegacy();
+   }
+ }
+
  constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) { FighterVisualAdapter.instances.set(root, this); }
  get active() { return Boolean(this.model); }
  cinematic(action: CharacterAction, dt: number) {
@@ -41,6 +91,14 @@ export class FighterVisualAdapter {
  }
  update(hp: number, maxHp: number, clip: AnimClip, dt: number, airHeight = 0) {
    if (this.studentId === 'vilao_mahoraga' && maxHp > 0 && hp <= maxHp / 2) this.transform.onHealthBarsLost(1);
+   if (this.studentId === 'vilao_mahoraga' && this.requested === 'human' && this.model) {
+     this.scar(this.model,Math.max(0,Math.min(1,1-hp/maxHp))*3);
+     if (this.transform.form === 'transformed') {
+       if (!this.prepared) void this.preloadMonster();
+       if (this.phase < 0) { this.phase = 0; this.elapsed = 0; }
+       this.suppressLegacy(); this.advanceTransition(dt); return;
+     }
+   }
    const form = this.transform.form;
    if (this.requested !== form) {
      this.requested = form;
@@ -63,7 +121,10 @@ export class FighterVisualAdapter {
      const model = await characterLoader.load(asset.path, asset);
      if (generation !== this.generation) { model.dispose(); return; }
      this.model = model;
-     this.animation = new AnimationController(model, asset.animations);
+     this.animation = new AnimationController(model, form === 'human' ? {
+       ...asset.animations, ElbowSlash:'Kick', QuadPunch:'HeavyAttack', Grab:'HeavyAttack', PowerUp:'EnergyCharge', Roar:'EnergySlash'
+     } : asset.animations);
+     if (form === 'human' && this.studentId === 'vilao_mahoraga') void this.preloadMonster();
      this.animation.play('Idle');
      this.hidden = this.legacyBody.filter(o => o.visible);
      this.hidden.forEach(o => { o.visible = false; });
@@ -79,5 +140,5 @@ export class FighterVisualAdapter {
    this.hidden.forEach(o => { o.visible = true; });
    this.hidden = [];
  }
- dispose() { FighterVisualAdapter.instances.delete(this.root); this.generation++; this.clearModel(); }
+ dispose() { this.disposed = true; this.prepared?.dispose(); this.prepared = undefined; FighterVisualAdapter.instances.delete(this.root); this.generation++; this.clearModel(); }
 }

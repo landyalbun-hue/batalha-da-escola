@@ -294,7 +294,10 @@ function detectSoftwareGl(): boolean {
   }
 }
 
+import { FighterVisualAdapter } from './character3d/FighterVisualAdapter';
+
 export class CombatEngine {
+  private readonly glbVisuals = new Map<FighterActor, FighterVisualAdapter>();
   private container: HTMLElement;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
@@ -2290,7 +2293,7 @@ export class CombatEngine {
           maho.dharmaWheelAngle = preAdapt * (Math.PI / 4);
           this.pushLog(
             maho.student.name,
-            `Roda do Dharma lembra de ${opp.power.name} (Adaptação Nv.${preAdapt}/4 já ativa)!`,
+            `Adaptação acumulada contra ${opp.power.name} (Adaptação Nv.${preAdapt}/4 já ativa)!`,
             'power',
           );
         }
@@ -2781,6 +2784,8 @@ export class CombatEngine {
     this.emergencyAwakeningBanner = null;
     if (!this.fighters) return;
     for (const f of this.fighters) {
+      this.glbVisuals.get(f)?.dispose();
+      this.glbVisuals.delete(f);
       this.clearOrbitingMetals(f);
       if (f.maikePrisonMesh) {
         this.scene.remove(f.maikePrisonMesh);
@@ -3156,7 +3161,7 @@ export class CombatEngine {
           adaptedPowersUpdates[f.student.id] = {};
           this.pushLog(
             f.student.name,
-            'Foi derrotado! A Roda do Dharma se desfez e todas as adaptações acumuladas foram perdidas!',
+            'Foi derrotado! Todas as adaptações acumuladas foram perdidas!',
             'system',
           );
         } else {
@@ -9774,7 +9779,7 @@ export class CombatEngine {
     );
     this.pushLog(
       maho.student.name,
-      `Roda do Dharma girou! Adaptação Nv.${next}/4 contra ${opponent.power.name}!`,
+      `Evolução adaptativa! Adaptação Nv.${next}/4 contra ${opponent.power.name}!`,
       'power',
     );
   }
@@ -9865,6 +9870,14 @@ export class CombatEngine {
         clarkSuperMoveTimer: f.clarkState?.superMoveTimer,
       },
     );
+    if (f.student.id === 'vilao_mahoraga') {
+      let visual = this.glbVisuals.get(f);
+      if (!visual) {
+        visual = new FighterVisualAdapter(f.rig.root, f.student.id, [f.rig.pelvis, ...(f.rig.mahoragaRig ? [f.rig.mahoragaRig.root] : [])]);
+        this.glbVisuals.set(f, visual);
+      }
+      visual.update(f.hp, f.maxHp, f.clip, dt, f.airHeight);
+    }
     if (f.clarkState?.shatterTriggered) {
       f.clarkState.shatterTriggered = false;
     }

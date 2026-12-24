@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FighterVisualAdapter } from '../character3d/FighterVisualAdapter';
 import type { GraphicsQualityPreset } from '../../types/game';
 import type { ArticulatedCharacterRig } from '../characterMesh';
 import {
@@ -1268,6 +1269,11 @@ export class UltimateCinematicController {
       this.applyAttackerPose(aRig, phase.attackerPose, t, p, dt);
     }
     this.applyDefenderPose(dRig, phase.defenderPose, t, p, dt);
+    const pose = String(phase.attackerPose);
+    FighterVisualAdapter.instances.get(aRig.root)?.cinematic(
+      /rush|combo|barrage/.test(pose) ? 'QuadPunch' : /slam|strike|punch|impact|slash/.test(pose) ? 'ElbowSlash' : /dash|run/.test(pose) ? 'Run' : /dive|jump/.test(pose) ? 'Jump' : /land|calm|focus/.test(pose) ? 'Idle' : 'PowerUp', dt);
+    const reaction = String(phase.defenderPose);
+    FighterVisualAdapter.instances.get(dRig.root)?.cinematic(/down|crater/.test(reaction) ? 'Knockdown' : /block/.test(reaction) ? 'Block' : /hit|impact|blast/.test(reaction) ? 'HitReaction' : 'Idle', dt);
   }
 
   private applyAttackerPose(

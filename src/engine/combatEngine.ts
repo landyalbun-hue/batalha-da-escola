@@ -2456,7 +2456,64 @@ export class CombatEngine {
     soundSynth.playWishGranted();
   }
 
+  private malakorStage: THREE.Group | null = null;
+  private malakorRestore: (() => void) | null = null;
+  private malakorDebris: THREE.Mesh[] = [];
+  private malakorStageTime = 0;
+
+  private startMalakorStage(f: FighterActor): void {
+    if (this.malakorStage) return;
+    const stage = new THREE.Group();
+    stage.position.copy(f.position);
+    stage.position.y = 0;
+    const background = this.scene.background, fog = this.scene.fog;
+    const arena = this.arena.group, arenaVisible = arena.visible;
+    const others = (this.fighters ?? []).filter(o => o !== f).map(o => ({root:o.rig.root,visible:o.rig.root.visible}));
+    arena.visible = false;
+    others.forEach(o => { o.root.visible = false; });
+    this.scene.background = new THREE.Color(0x200b32);
+    this.scene.fog = new THREE.FogExp2(0x35124d,0.035);
+    this.malakorRestore = () => {
+      arena.visible = arenaVisible;
+      others.forEach(o => { o.root.visible = o.visible; });
+      this.scene.background = background; this.scene.fog = fog;
+    };
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(35,48),new THREE.MeshStandardMaterial({color:0x211728,roughness:1}));
+    ground.rotation.x = -Math.PI/2; ground.position.y = -0.035; stage.add(ground);
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(3.6,32,20),new THREE.MeshBasicMaterial({color:0xff263e,fog:false}));
+    moon.position.set(-8,7,-14); stage.add(moon);
+    const rockGeo = new THREE.IcosahedronGeometry(1,0);
+    const rockMat = new THREE.MeshStandardMaterial({color:0x33233e,roughness:0.95,flatShading:true});
+    for(let i=0;i<32;i++){
+      const angle=i*2.39996, radius=3.5+(i%9)*0.8;
+      const rock=new THREE.Mesh(rockGeo,rockMat);
+      rock.position.set(Math.cos(angle)*radius,i%3===0?1.2+(i%5)*0.35:0.05,Math.sin(angle)*radius);
+      rock.scale.setScalar(0.25+(i%5)*0.16); rock.rotation.set(i, i*0.7,0.4);
+      stage.add(rock); if(i%3===0)this.malakorDebris.push(rock);
+    }
+    const crackMat=new THREE.MeshBasicMaterial({color:0xe51c49});
+    const crackGeo=new THREE.BoxGeometry(1,0.012,0.045);
+    for(let i=0;i<18;i++){
+      const angle=i*2.39996;
+      const crack=new THREE.Mesh(crackGeo,crackMat);
+      crack.position.set(Math.cos(angle)*(2+i%5),0.005,Math.sin(angle)*(2+i%5));
+      crack.rotation.y=-angle; crack.scale.x=1.4+i%3; stage.add(crack);
+    }
+    const glow=new THREE.PointLight(0xb528ff,14,14); glow.position.set(-2,3,-2); stage.add(glow);
+    this.malakorStage=stage; this.malakorStageTime=0; this.scene.add(stage);
+  }
+
+  private clearMalakorStage(): void {
+    if (!this.malakorStage) return;
+    const geometries=new Set<THREE.BufferGeometry>(), materials=new Set<THREE.Material>();
+    this.malakorStage.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry); for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});
+    this.scene.remove(this.malakorStage);
+    geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose());
+    this.malakorStage=null; this.malakorDebris=[]; this.malakorRestore?.(); this.malakorRestore=null;
+  }
+
   private clearCutscene(): void {
+    this.clearMalakorStage();
     this.clearPossessionCutsceneVisuals();
     this.clearPedroUltimateCutsceneVisuals();
     if (this.cutsceneRig) {
@@ -2780,6 +2837,7 @@ export class CombatEngine {
   }
 
   private clearFighters(): void {
+    this.clearMalakorStage();
     this.ultimateController.forceCancel();
     this.emergencyAwakeningBanner = null;
     if (!this.fighters) return;
@@ -3024,6 +3082,9 @@ export class CombatEngine {
 
     const evolving = this.fighters.find(f => this.glbVisuals.get(f)?.transitioning);
     if (evolving) {
+      this.startMalakorStage(evolving);
+      this.malakorStageTime += rawDt;
+      this.malakorDebris.forEach((rock,i)=>{rock.rotation.y+=rawDt*0.4;rock.position.y=1.5+Math.sin(this.malakorStageTime*1.4+i)*0.5;});
       const visual = this.glbVisuals.get(evolving)!;
       visual.update(evolving.hp, evolving.maxHp, evolving.clip, rawDt, 0);
       this.cinematicBanner = 'REAFIRMAÇÃO SUPREMA';
@@ -3034,7 +3095,7 @@ export class CombatEngine {
         this.vfx.spawnExplosion(evolving.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.2,Math.random()*2,(Math.random()-.5)*1.2)), '#dc2626', '#7e22ce', 0.35);
       }
       this.vfx.update(rawDt);
-      if (!visual.transitioning) this.cinematicBanner = null;
+      if (!visual.transitioning) { this.cinematicBanner = null; this.clearMalakorStage(); }
       this.emitHudThrottled(rawDt);
       return;
     }

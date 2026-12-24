@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial, type Group, type Object3D } from 'three';
+import { Mesh, MeshStandardMaterial, Group, IcosahedronGeometry, MeshBasicMaterial, Vector3, type Object3D } from 'three';
 import { characterLoader, type CharacterModel } from './CharacterLoader';
 import { resolveCharacterForm } from './CharacterRegistry';
 import { AnimationController, type CharacterAction } from './AnimationController';
@@ -24,7 +24,7 @@ export class FighterVisualAdapter {
  private suppressLegacy() {
    if (!this.model) return;
    for (const o of this.root.children) {
-     if (o === this.model.root) continue;
+     if (o === this.model.root || o === this.rupture) continue;
      if (o.visible && !this.hidden.includes(o)) this.hidden.push(o);
      o.visible = false;
    }
@@ -34,6 +34,74 @@ export class FighterVisualAdapter {
  private preparing = false;
  private disposed = false;
  private sequence = ['TransformationStart','TransformationPain','TransformationKneel','TransformationScream'];
+ private rupture?: Group;
+ private ruptureTime = 0;
+ private fragments: {mesh: Mesh; origin: Vector3; velocity: Vector3}[] = [];
+ private dissolve = {value: 0};
+ private installRupture(model: CharacterModel) {
+   if (this.rupture) return;
+   const group = new Group(); this.rupture = group; this.root.add(group);
+   const geo = new IcosahedronGeometry(0.045,0);
+   const dark = new MeshBasicMaterial({color:0x24132d});
+   const red = new MeshBasicMaterial({color:0xff2449});
+   for(let i=0;i<48;i++){
+     const a=i*2.39996, y=0.35+(i%12)*0.12;
+     const origin=new Vector3(Math.cos(a)*0.24,y,Math.sin(a)*0.24);
+     const mesh=new Mesh(geo,i%3===0?red:dark);
+     mesh.position.copy(origin); mesh.scale.set(0.7,2.1,0.8); mesh.visible=false;
+     group.add(mesh);
+     this.fragments.push({mesh,origin,velocity:new Vector3(Math.cos(a)*(0.6+i%4*0.2),0.7+i%5*0.22,Math.sin(a)*(0.6+i%4*0.2))});
+   }
+   const seen=new Set<MeshStandardMaterial>();
+   model.root.traverse(o=>{
+     if(!(o instanceof Mesh))return;
+     for(const m of Array.isArray(o.material)?o.material:[o.material]){
+       if(!(m instanceof MeshStandardMaterial)||seen.has(m))continue;
+       seen.add(m);
+       const previous=m.onBeforeCompile.bind(m);
+       m.onBeforeCompile=(shader,renderer)=>{
+         previous(shader,renderer);
+         shader.uniforms.nexusRupture=this.dissolve;
+         shader.vertexShader='varying vec3 nexusLocal;\n'+shader.vertexShader;
+         shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nnexusLocal = position;');
+         shader.fragmentShader='uniform float nexusRupture; varying vec3 nexusLocal;\n'+shader.fragmentShader;
+         shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+           float n=0.5+0.25*sin(nexusLocal.x*43.0+sin(nexusLocal.y*29.0))+0.25*sin(nexusLocal.z*37.0+nexusLocal.y*19.0);
+           if(nexusRupture>0.001){
+             float threshold=nexusRupture*1.08-0.08;
+             if(n<threshold)discard;
+             float edge=1.0-smoothstep(0.015,0.09,n-threshold);
+             totalEmissiveRadiance+=vec3(3.0,0.025,0.16)*edge;
+           }`);
+       };
+       m.customProgramCacheKey=()=> 'nexus-malakor-rupture-v1';
+       m.needsUpdate=true;
+     }
+   });
+ }
+ private updateRupture(model: CharacterModel, dt: number, progress: number) {
+   this.installRupture(model);
+   this.dissolve.value=this.phase===3?0.22+progress*0.78:this.phase===2?0.05+progress*0.17:0;
+   this.ruptureTime+=dt;
+   this.fragments.forEach((f,i)=>{
+     const t=this.ruptureTime-i*0.025;
+     f.mesh.visible=t>=0&&t<1.65;
+     if(f.mesh.visible){
+       f.mesh.position.copy(f.origin).addScaledVector(f.velocity,t);
+       f.mesh.position.y-=0.55*t*t;
+       f.mesh.rotation.set(t*3+i,t*5,t*2);
+       f.mesh.scale.setScalar(Math.max(0.05,1-t/1.65));
+     }
+   });
+ }
+ private clearRupture(){
+   if(this.rupture){
+     const gs=new Set<import('three').BufferGeometry>(),ms=new Set<import('three').Material>();
+     this.fragments.forEach(f=>{gs.add(f.mesh.geometry);for(const m of Array.isArray(f.mesh.material)?f.mesh.material:[f.mesh.material])ms.add(m);});
+     this.rupture.removeFromParent();gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+   }
+   this.rupture=undefined;this.fragments=[];this.ruptureTime=0;this.dissolve={value:0};
+ }
  private phase = -1;
  private wait = 0;
  get transitioning() { return this.phase >= 0; }
@@ -71,12 +139,7 @@ export class FighterVisualAdapter {
      const step = Math.min(Math.max(0,dt),Math.max(0,duration-this.elapsed));
      model.update(step); this.elapsed += step; dt -= step;
      this.scar(model,0.5 + (this.phase + this.elapsed/duration)*0.8);
-     if (this.phase === 3) model.root.traverse(o => {
-       if (!(o instanceof Mesh)) return;
-       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-         m.transparent = true; m.opacity = Math.max(0.08,1-this.elapsed/duration);
-       }
-     });
+     if (this.phase >= 2) this.updateRupture(model,step,this.elapsed/duration);
      if (this.elapsed + 1e-6 < duration) return;
      this.phase++; this.elapsed = 0;
    }
@@ -147,6 +210,7 @@ export class FighterVisualAdapter {
    } catch (error) { console.warn('Character GLB unavailable; using legacy rig', error); }
  }
  private clearModel() {
+   this.clearRupture();
    this.model?.dispose();
    this.model = undefined;
    this.animation = undefined;

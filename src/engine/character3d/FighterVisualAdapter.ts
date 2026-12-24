@@ -1,4 +1,4 @@
-import { Mesh, MeshStandardMaterial, Group, IcosahedronGeometry, MeshBasicMaterial, Vector3, type Object3D } from 'three';
+import { Bone, Mesh, MeshStandardMaterial, Group, IcosahedronGeometry, MeshBasicMaterial, Vector3, type Object3D } from 'three';
 import { characterLoader, type CharacterModel } from './CharacterLoader';
 import { resolveCharacterForm } from './CharacterRegistry';
 import { AnimationController, type CharacterAction } from './AnimationController';
@@ -158,6 +158,16 @@ export class FighterVisualAdapter {
 
  constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) { FighterVisualAdapter.instances.set(root, this); }
  get active() { return Boolean(this.model); }
+ boneWorld(pattern: RegExp): Vector3 | undefined {
+   let found: Bone | undefined;
+   this.model?.root.traverse(o=>{if(!found && o instanceof Bone && pattern.test(o.name))found=o;});
+   return found?.getWorldPosition(new Vector3());
+ }
+ private enlargeHumanHead(model: CharacterModel) {
+   let head: Bone | undefined;
+   model.root.traverse(o=>{if(!head && o instanceof Bone && /(?:^|[:_.])head(?:$|[_.])|^mixamorigHead$/i.test(o.name))head=o;});
+   if(head)head.scale.multiplyScalar(1.10);
+ }
  cinematic(action: CharacterAction, dt: number) {
    if (!this.model) return;
    this.model.root.position.y = 0;
@@ -197,6 +207,7 @@ export class FighterVisualAdapter {
      const model = await characterLoader.load(asset.path, asset);
      if (generation !== this.generation) { model.dispose(); return; }
      this.model = model;
+     if(form === 'human' && this.studentId === 'vilao_mahoraga') this.enlargeHumanHead(model);
      this.animation = new AnimationController(model, form === 'human' ? {
        ...asset.animations, ElbowSlash:'Kick', QuadPunch:'HeavyAttack', Grab:'HeavyAttack', PowerUp:'EnergyCharge', Roar:'EnergySlash'
      } : asset.animations);

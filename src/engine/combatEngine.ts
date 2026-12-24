@@ -6587,23 +6587,23 @@ export class CombatEngine {
         if (f.hp > f.maxHp / 2 && !f.isMahoraga) return;
         f.isMahoraga = true;
         f.armorBuffTimer = Math.max(f.armorBuffTimer, 8.0);
-        f.dharmaWheelFlash = 1.0;
-        this.vfx.spawnExplosion(f.position.clone().setY(1.5), '#facc15', '#f8fafc', 1.85);
-        this.spawnFloatingText(f.position.clone().setY(2.6), 'GENERAL MAHORAGA!', '#facc15', true);
+        f.dharmaWheelFlash = 0;
+        this.vfx.spawnExplosion(f.position.clone().setY(1.5), '#ef233c', '#581c87', 1.85);
+        this.spawnFloatingText(f.position.clone().setY(2.6), 'REAFIRMAÇÃO SUPREMA!', '#ef233c', true);
         this.cameraShake = 0.46;
         this.crowdExcitement = 1.0;
         const existingAdapt = f.matchAdaptedPowers[enemy.power.id] || 0;
         this.pushLog(
           f.student.name,
           existingAdapt > 0
-            ? `Transformou-se no General Mahoraga! (Já adaptado Nv.${existingAdapt}/4 contra ${enemy.power.name}!)`
-            : 'Invocou o ritual proibido e transformou-se no General Divino MAHORAGA!',
+            ? `Despertou a Reafirmação Suprema! (Já adaptado Nv.${existingAdapt}/4 contra ${enemy.power.name}!)`
+            : 'Despertou a evolução suprema!',
           'power',
         );
         return;
       }
 
-      if (tech.name === 'Giro da Roda do Dharma') {
+      if (tech.name === 'Giro da Roda do Dharma' || tech.name === 'Regeneração Monstruosa') {
         if (!f.isMahoraga && f.hp <= f.maxHp / 2) f.isMahoraga = true;
         const healAmt = (30 + attrs.dominioPoder * 0.45) * rankMult;
         f.hp = Math.min(f.maxHp, f.hp + healAmt);
@@ -6612,13 +6612,13 @@ export class CombatEngine {
         return;
       }
 
-      if (tech.name === 'Espada da Exterminação') {
+      if (tech.name === 'Espada da Exterminação' || tech.name === 'Lâminas Evolutivas') {
         if (!f.isMahoraga && f.hp <= f.maxHp / 2) f.isMahoraga = true;
         const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
-        f.clip = 'heavy';
+        f.clip = f.isMahoraga ? 'kick' : 'heavy';
         f.actionLockTimer = 0.46;
         f.velocity.copy(dir).multiplyScalar(9.5);
-        this.vfx.spawnImpactBurst(f.position.clone().setY(1.5).addScaledVector(dir, 0.9), '#fef08a', true);
+        this.vfx.spawnImpactBurst(f.position.clone().setY(1.5).addScaledVector(dir, 0.9), '#b91c1c', true);
         f.meleeHitbox = {
           active: true,
           startTime: 0.08,
@@ -6627,13 +6627,13 @@ export class CombatEngine {
           damage: powerDamage * (1.1 + adaptLvl * 0.14),
           knockback: 12.2,
           limb: 'body',
-          techniqueName: 'Espada da Exterminação',
+          techniqueName: f.isMahoraga ? 'Lâminas Evolutivas' : 'Lâminas de Energia',
           isHeavy: true,
           hasHit: false,
-          colorHex: '#facc15',
+          colorHex: '#ef233c',
         };
         this.cameraShake = 0.34;
-        this.pushLog(f.student.name, 'Desferiu um corte colossal com a Espada da Exterminação!', 'power');
+        this.pushLog(f.student.name, 'Desferiu um corte de energia adaptativa!', 'power');
         return;
       }
 
@@ -6641,7 +6641,7 @@ export class CombatEngine {
         if (!f.isMahoraga && f.hp <= f.maxHp / 2) f.isMahoraga = true;
         const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
         const blastCenter = dist <= 5.5 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 3.2);
-        this.vfx.spawnExplosion(blastCenter.clone().setY(1.2), '#facc15', '#ffffff', 1.75);
+        this.vfx.spawnExplosion(blastCenter.clone().setY(1.2), '#ef233c', '#ffffff', 1.75);
         this.vfx.spawnAreaField({
           ownerSide: f.side,
           techniqueName: 'Contra-Adaptação Absoluta',
@@ -6649,8 +6649,8 @@ export class CombatEngine {
           radius: 3.8,
           damagePerTick: powerDamage * (0.55 + adaptLvl * 0.14),
           duration: 2.2,
-          colorHex: '#facc15',
-          secondaryHex: '#f8fafc',
+          colorHex: '#ef233c',
+          secondaryHex: '#581c87',
           effectTag: 'none',
         });
         this.advanceMahoragaAdaptation(f, enemy);
@@ -9763,18 +9763,17 @@ export class CombatEngine {
     if (prev >= 4) return;
     const next = Math.min(4, prev + 1);
     maho.matchAdaptedPowers[pid] = next;
-    maho.dharmaWheelAngle += Math.PI / 4; // 45-degree iconic click of the 8-handled wheel!
-    maho.dharmaWheelFlash = 1.0;
+    maho.dharmaWheelFlash = 0;
 
     // Slight regeneration burst as Mahoraga adapts to the opponent's power
     const adaptHeal = Math.round(maho.maxHp * 0.055);
     maho.hp = Math.min(maho.maxHp, maho.hp + adaptHeal);
 
     soundSynth.playWishGranted();
-    this.vfx.spawnImpactBurst(maho.position.clone().setY(2.55), '#facc15', true);
+    this.vfx.spawnImpactBurst(maho.position.clone().setY(2.55), '#ef233c', true);
     this.spawnFloatingText(
       maho.position.clone().setY(2.75),
-      next === 4 ? 'ADAPTAÇÃO COMPLETA!' : `RODA GIROU: ADAPTAÇÃO Nv.${next}!`,
+      next === 4 ? 'ADAPTAÇÃO COMPLETA!' : `EVOLUÇÃO: ADAPTAÇÃO Nv.${next}!`,
       '#fde047',
       true,
     );

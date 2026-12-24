@@ -1,4 +1,4 @@
-import { Bone, Mesh, MeshStandardMaterial, Group, IcosahedronGeometry, MeshBasicMaterial, Vector3, type Object3D } from 'three';
+import { Bone, Quaternion, Mesh, MeshStandardMaterial, Group, IcosahedronGeometry, MeshBasicMaterial, Vector3, type Object3D } from 'three';
 import { characterLoader, type CharacterModel } from './CharacterLoader';
 import { resolveCharacterForm } from './CharacterRegistry';
 import { AnimationController, type CharacterAction } from './AnimationController';
@@ -168,6 +168,24 @@ export class FighterVisualAdapter {
    model.root.traverse(o=>{if(!head && o instanceof Bone && /(?:^|[:_.])head(?:$|[_.])|^mixamorigHead$/i.test(o.name))head=o;});
    if(head)head.scale.multiplyScalar(1.10);
  }
+ private boxingTime=0;
+ private boxingClip?: AnimClip;
+ private poseBoxing(clip: AnimClip, dt: number) {
+   if(this.studentId!=='vilao_mahoraga'||!this.model)return;
+   if(this.boxingClip!==clip){this.boxingClip=clip;this.boxingTime=0;}
+   this.boxingTime+=dt;
+   if(clip!=='punch'&&clip!=='heavy')return;
+   const p=Math.min(1,this.boxingTime/(clip==='heavy'?0.55:0.36));
+   const thrust=Math.sin(Math.PI*p);
+   const right=clip==='heavy';
+   this.model.root.traverse(o=>{
+     if(!(o instanceof Bone))return;
+     const n=o.name.toLowerCase();
+     const side=right?/right|[_.]r$/:/left|[_.]l$/;
+     if(!side.test(n))return;
+     if(/forearm|lowerarm|lower_arm/.test(n))o.quaternion.slerp(new Quaternion(),thrust*0.8);
+   });
+ }
  cinematic(action: CharacterAction, dt: number) {
    if (!this.model) return;
    this.model.root.position.y = 0;
@@ -197,6 +215,7 @@ export class FighterVisualAdapter {
    this.animation?.play(clips[clip] ?? 'Idle', this.lastClip !== clip);
    this.lastClip = clip;
    this.animation?.update(dt);
+   this.poseBoxing(clip,dt);
  }
  private async load(form: string) {
    const generation = ++this.generation;

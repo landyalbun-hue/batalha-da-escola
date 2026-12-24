@@ -1,0 +1,58 @@
+import type { Group, Object3D } from 'three';
+import { characterLoader, type CharacterModel } from './CharacterLoader';
+import { resolveCharacterForm } from './CharacterRegistry';
+import { AnimationController, type CharacterAction } from './AnimationController';
+import { TransformationController } from './TransformationController';
+import type { AnimClip } from '../characterMesh';
+
+const clips: Partial<Record<AnimClip, CharacterAction>> = {
+ idle:'Idle', walk:'Walk', run:'Run', strafe_l:'Walk', strafe_r:'Walk', retreat:'Walk',
+ jump:'Jump', punch:'Punch', heavy:'QuadPunch', grab:'Grab', block:'Block',
+ charge:'PowerUp', cast:'Roar', hit:'HitReaction', knockdown:'Knockdown',
+ ko:'Defeat', surrender:'Defeat', victory:'Victory',
+};
+
+/** Experimental visual overlay; original rig remains the gameplay authority. */
+export class FighterVisualAdapter {
+ private model?: CharacterModel;
+ private animation?: AnimationController;
+ private transform = new TransformationController();
+ private generation = 0;
+ private hidden: Object3D[] = [];
+ private requested?: string;
+ constructor(private root: Group, private studentId: string, private legacyBody: Object3D[]) {}
+ update(hp: number, maxHp: number, clip: AnimClip, dt: number) {
+   if (this.studentId === 'vilao_mahoraga' && maxHp > 0 && hp <= maxHp / 2) this.transform.onHealthBarsLost(1);
+   const form = this.transform.form;
+   if (this.requested !== form) {
+     this.requested = form;
+     void this.load(form);
+   }
+   this.animation?.play(clips[clip] ?? 'Idle');
+   this.animation?.update(dt);
+ }
+ private async load(form: string) {
+   const generation = ++this.generation;
+   this.clearModel();
+   const asset = resolveCharacterForm(this.studentId, form);
+   if (!asset) return;
+   try {
+     const model = await characterLoader.load(asset.path, asset);
+     if (generation !== this.generation) { model.dispose(); return; }
+     this.model = model;
+     this.animation = new AnimationController(model, asset.animations);
+     this.animation.play('Idle');
+     this.hidden = this.legacyBody.filter(o => o.visible);
+     this.hidden.forEach(o => { o.visible = false; });
+     this.root.add(model.root);
+   } catch (error) { console.warn('Character GLB unavailable; using legacy rig', error); }
+ }
+ private clearModel() {
+   this.model?.dispose();
+   this.model = undefined;
+   this.animation = undefined;
+   this.hidden.forEach(o => { o.visible = true; });
+   this.hidden = [];
+ }
+ dispose() { this.generation++; this.clearModel(); }
+}

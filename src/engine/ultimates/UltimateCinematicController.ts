@@ -243,7 +243,9 @@ export class UltimateCinematicController {
       for(let i=0;i<18;i++)group.add(new THREE.Sprite(new THREE.SpriteMaterial({map,color:0xded4ee,transparent:true,depthWrite:false,opacity:0})));
       this.scene.add(group);this.malakorBreath=group;
     }
-    const mouth=origin.clone().add(new THREE.Vector3(0,t<5?1.05:2.48,0)).addScaledVector(this.forwardDir,0.24);
+    const visual=this.attacker?FighterVisualAdapter.instances.get(this.attacker.rig.root):undefined;
+    const head=visual?.boneWorld(/(?:^|[:_.])head(?:$|[_.])|^mixamorigHead$/i);
+    const mouth=(head?head.add(new THREE.Vector3(0,-0.08,0)):origin.clone().add(new THREE.Vector3(0,t<5?1.05:2.48,0))).addScaledVector(this.forwardDir,0.24);
     this.malakorBreath.children.forEach((o,i)=>{
       const sprite=o as THREE.Sprite;
       const age=((t*0.9+i/18)%1);
@@ -1286,6 +1288,13 @@ export class UltimateCinematicController {
           d.rotation.set(q*Math.PI*0.5,yaw+Math.PI,0);
           visual?.cinematic(s<26?'Punch':'Victory',dt);
         }
+      }
+      if(s>=13 && s<25){
+        const victim=FighterVisualAdapter.instances.get(d);
+        a.updateMatrixWorld(true);d.updateMatrixWorld(true);
+        const hand=visual?.boneWorld(/(?:right.*hand|hand.*right|hand[_.]r$)/i);
+        const contact=victim?.boneWorld(s<23?/(?:left.*foot|foot.*left|foot[_.]l$)/i:/(?:^|[:_.])head(?:$|[_.])|^mixamorigHead$/i);
+        if(hand && contact)d.position.add(hand.sub(contact));
       }
       this.updateMalakorBreath(s,a.position);
       FighterVisualAdapter.instances.get(d)?.cinematic(s<13?'Idle':s<28?'HitReaction':'Knockdown',dt);

@@ -3022,6 +3022,23 @@ export class CombatEngine {
       return;
     }
 
+    const evolving = this.fighters.find(f => this.glbVisuals.get(f)?.transitioning);
+    if (evolving) {
+      const visual = this.glbVisuals.get(evolving)!;
+      visual.update(evolving.hp, evolving.maxHp, evolving.clip, rawDt, 0);
+      this.cinematicBanner = 'REAFIRMAÇÃO SUPREMA';
+      this.cinematicTarget.copy(evolving.position).setY(1.2);
+      this.camera.position.lerp(evolving.position.clone().add(new THREE.Vector3(3,2,5)), Math.min(1,rawDt*4));
+      this.camera.lookAt(this.cinematicTarget);
+      if (Math.random() < rawDt * 9) {
+        this.vfx.spawnExplosion(evolving.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.2,Math.random()*2,(Math.random()-.5)*1.2)), '#dc2626', '#7e22ce', 0.35);
+      }
+      this.vfx.update(rawDt);
+      if (!visual.transitioning) this.cinematicBanner = null;
+      this.emitHudThrottled(rawDt);
+      return;
+    }
+
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= rawDt;
       this.updateCamera(rawDt);

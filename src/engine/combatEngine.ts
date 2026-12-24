@@ -6584,6 +6584,7 @@ export class CombatEngine {
     // =========================================================================
     if (f.power.id === 'mahoraga_adaptacao') {
       if (tech.name === 'Invocar Forma: Mahoraga') {
+        if (f.hp > f.maxHp / 2 && !f.isMahoraga) return;
         f.isMahoraga = true;
         f.armorBuffTimer = Math.max(f.armorBuffTimer, 8.0);
         f.dharmaWheelFlash = 1.0;
@@ -6603,7 +6604,7 @@ export class CombatEngine {
       }
 
       if (tech.name === 'Giro da Roda do Dharma') {
-        if (!f.isMahoraga) f.isMahoraga = true;
+        if (!f.isMahoraga && f.hp <= f.maxHp / 2) f.isMahoraga = true;
         const healAmt = (30 + attrs.dominioPoder * 0.45) * rankMult;
         f.hp = Math.min(f.maxHp, f.hp + healAmt);
         this.spawnFloatingText(f.position.clone().setY(2.2), `+${Math.round(healAmt)}`, '#34d399', false);
@@ -6612,7 +6613,7 @@ export class CombatEngine {
       }
 
       if (tech.name === 'Espada da Exterminação') {
-        if (!f.isMahoraga) f.isMahoraga = true;
+        if (!f.isMahoraga && f.hp <= f.maxHp / 2) f.isMahoraga = true;
         const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
         f.clip = 'heavy';
         f.actionLockTimer = 0.46;
@@ -6637,7 +6638,7 @@ export class CombatEngine {
       }
 
       if (tech.name === 'Contra-Adaptação Absoluta') {
-        if (!f.isMahoraga) f.isMahoraga = true;
+        if (!f.isMahoraga && f.hp <= f.maxHp / 2) f.isMahoraga = true;
         const adaptLvl = f.matchAdaptedPowers[enemy.power.id] || 0;
         const blastCenter = dist <= 5.5 ? effectiveTargetPos.clone() : f.position.clone().addScaledVector(dir, 3.2);
         this.vfx.spawnExplosion(blastCenter.clone().setY(1.2), '#facc15', '#ffffff', 1.75);
@@ -9398,7 +9399,7 @@ export class CombatEngine {
 
     // Mahoraga learns & spins his Golden Dharma Wheel whenever hit by an opponent's power!
     if (defender.power.id === 'mahoraga_adaptacao' && !defender.isKO) {
-      if (!defender.isMahoraga && defender.hp / defender.maxHp < 0.78) {
+      if (!defender.isMahoraga && defender.hp <= defender.maxHp / 2) {
         defender.isMahoraga = true;
         this.vfx.spawnExplosion(defender.position.clone().setY(1.4), '#facc15', '#ffffff', 1.6);
       }
@@ -9791,6 +9792,10 @@ export class CombatEngine {
   }
 
   private animateSingleFighter(f: FighterActor, dt: number): void {
+    if (f.student.id === 'vilao_mahoraga' && f.hp <= f.maxHp / 2 && !f.isMahoraga && !f.isKO) {
+      f.isMahoraga = true;
+      this.vfx.spawnExplosion(f.position.clone().setY(1.4), '#ef4444', '#7f1d1d', 1.6);
+    }
     const aura =
       f.isCharging || f.lanceChargeProgress > 0
         ? 1.0

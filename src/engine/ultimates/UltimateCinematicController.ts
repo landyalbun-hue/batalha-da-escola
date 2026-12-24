@@ -1320,7 +1320,7 @@ export class UltimateCinematicController {
     this.applyDefenderPose(dRig, phase.defenderPose, t, p, dt);
     const pose = String(phase.attackerPose);
     FighterVisualAdapter.instances.get(aRig.root)?.cinematic(
-      /rush|combo|barrage/.test(pose) ? 'QuadPunch' : /slam|strike|punch|impact|slash/.test(pose) ? 'ElbowSlash' : /dash|run/.test(pose) ? 'Run' : /dive|jump/.test(pose) ? 'Jump' : /land|calm|focus/.test(pose) ? 'Idle' : 'PowerUp', dt);
+      this.def?.visualKey === 'u2_malakor_extinction' ? (t < 5 ? 'Roar' : t < 10 ? 'PowerUp' : t < 12 ? 'Run' : t < 16 ? 'QuadPunch' : t < 21 ? 'ElbowSlash' : t < 24 ? 'PowerUp' : t < 27 ? 'QuadPunch' : 'Victory') : /rush|combo|barrage/.test(pose) ? 'QuadPunch' : /slam|strike|punch|impact|slash/.test(pose) ? 'ElbowSlash' : /dash|run/.test(pose) ? 'Run' : /dive|jump/.test(pose) ? 'Jump' : /land|calm|focus/.test(pose) ? 'Idle' : 'PowerUp', dt);
     const reaction = String(phase.defenderPose);
     FighterVisualAdapter.instances.get(dRig.root)?.cinematic(/down|crater/.test(reaction) ? 'Knockdown' : /block/.test(reaction) ? 'Block' : /hit|impact|blast/.test(reaction) ? 'HitReaction' : 'Idle', dt);
   }

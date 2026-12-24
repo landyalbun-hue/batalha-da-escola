@@ -1,3 +1,4 @@
+import { FighterVisualAdapter } from '../character3d/FighterVisualAdapter';
 import * as THREE from 'three';
 import type { AnimClip, ArticulatedCharacterRig } from '../characterMesh';
 import type { PedroLExpression } from '../pedroLSystem';
@@ -607,8 +608,13 @@ export class CinematicTransformationController {
     }
 
     // U2: MALAKOR (30s) — General Divino manifestation (18-29s) + Dharma Wheel (ZERO permanent immunity granted!)
-    if (key === 'u2_malakor_extinction' && rig.mahoragaRig) {
-      const transformed = elapsed >= 18.0 && elapsed < 29.2;
+    if (key === 'u2_malakor_extinction' && FighterVisualAdapter.instances.get(rig.root)?.active) {
+      rig.pelvis.visible = false;
+      if (rig.mahoragaRig) rig.mahoragaRig.root.visible = false;
+      this.currentSubjectScale = 1.5;
+      this.overridesHumanSkeleton = true;
+    } else if (key === 'u2_malakor_extinction' && rig.mahoragaRig) {
+      const transformed = true;
       rig.pelvis.visible = !transformed;
       rig.mahoragaRig.root.visible = transformed;
       if (transformed) {

@@ -528,31 +528,9 @@ export function buildMahoragaRig(parentRoot: THREE.Group): MahoragaRig {
     head.add(upperWing, lowerWing);
   });
 
-  // Floating Eight-Handled Golden Dharma Wheel above Mahoraga's head!
+  // Legacy compatibility handle only; no wheel geometry is created.
   const dharmaWheel = new THREE.Group();
-  dharmaWheel.position.set(0, 1.56, -0.22);
   torso.add(dharmaWheel);
-
-  const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.058, 7, 16), wheelMat);
-  wheelRim.rotation.x = Math.PI / 2;
-  dharmaWheel.add(wheelRim);
-
-  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 8), wheelMat);
-  dharmaWheel.add(wheelHub);
-
-  // 8 spokes + 8 golden handle orbs around the Dharma Wheel
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.72, 6), wheelMat);
-    spoke.rotation.z = Math.PI / 2;
-    spoke.rotation.y = ang;
-    spoke.position.set(Math.cos(ang) * 0.36, 0, Math.sin(ang) * 0.36);
-    dharmaWheel.add(spoke);
-
-    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.088, 0), wheelMat);
-    orb.position.set(Math.cos(ang) * 0.72, 0, Math.sin(ang) * 0.72);
-    dharmaWheel.add(orb);
-  }
 
   // Massive Articulated Arms (+ Sword of Extermination on Right Forearm!)
   const makeMahoragaArm = (side: -1 | 1) => {

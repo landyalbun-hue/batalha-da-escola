@@ -226,6 +226,9 @@ export class UltimateCinematicController {
   } | null = null;
   private elementalHudFx: ElementalCinematicHudEffects | null = null;
 
+  private malakorDomain: THREE.Group | null = null;
+  private malakorSky: THREE.Scene['background'] = null;
+  private malakorFog: THREE.Scene['fog'] = null;
   private active = false;
   private tier: 1 | 2 = 1;
   private fixedDamageRatio: number | null = null;
@@ -592,10 +595,55 @@ export class UltimateCinematicController {
       },
     );
 
+    if (def.visualKey === 'u2_malakor_extinction') this.mountMalakorDomain();
+
     // Trigger opening dramatic sound
     this.audioController.playCue('start', true);
     this.callbacks.onSfx('start', def);
     return true;
+  }
+
+  private mountMalakorDomain(): void {
+    const g = new THREE.Group();
+    this.malakorDomain = g;
+    this.malakorSky = this.scene.background;
+    this.malakorFog = this.scene.fog;
+    this.callbacks.setOriginalArenaVisible?.(false);
+    this.scene.background = new THREE.Color('#10030e');
+    this.scene.fog = new THREE.FogExp2('#180713', 0.035);
+    this.scene.add(g);
+    const stone = new THREE.MeshStandardMaterial({color: '#211923', roughness: 0.95, flatShading: true});
+    const glow = new THREE.MeshBasicMaterial({color: '#ff183c'});
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(65, 64), stone);
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; g.add(floor);
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    for (let i = 0; i < 32; i++) {
+      const a = i * 2.39996;
+      const rock = new THREE.Mesh(rockGeo, stone);
+      const radius = 14 + (i % 5) * 4;
+      rock.position.set(Math.cos(a)*radius, i % 3 === 0 ? 4 + i % 7 : 0, Math.sin(a)*radius);
+      rock.scale.set(1.4 + i%3, 2 + i%5, 1.6); rock.rotation.set(a, a*0.5, a*0.2); g.add(rock);
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = i * 2.39996;
+      const crack = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.012, 3 + i%5), glow);
+      crack.position.set(Math.cos(a)*(5+i%8), -0.025, Math.sin(a)*(5+i%8)); crack.rotation.y = a; g.add(crack);
+    }
+    g.add(new THREE.HemisphereLight('#b99adf', '#38050e', 1.7));
+    const key = new THREE.DirectionalLight('#e5d6ff', 2.5); key.position.set(5,9,4); g.add(key);
+    const rim = new THREE.DirectionalLight('#ff1745', 3); rim.position.set(-5,4,-6); g.add(rim);
+  }
+
+  private disposeMalakorDomain(): void {
+    const g = this.malakorDomain;
+    if (!g) return;
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    g.traverse(o => { if (o instanceof THREE.Mesh) { geometries.add(o.geometry); for (const m of Array.isArray(o.material) ? o.material : [o.material]) materials.add(m); } });
+    g.removeFromParent(); geometries.forEach(x => x.dispose()); materials.forEach(x => x.dispose());
+    this.scene.background = this.malakorSky; this.scene.fog = this.malakorFog;
+    this.callbacks.setOriginalArenaVisible?.(true);
+    this.malakorDomain = null;
   }
 
   public update(rawDt: number): void {
@@ -1118,6 +1166,7 @@ export class UltimateCinematicController {
     }
     this.audioController.onCutsceneEnd();
     this.vfxController.dispose();
+    this.disposeMalakorDomain();
     this.transformController.restore();
     this.cameraController.restore();
     this.damageController.reset();

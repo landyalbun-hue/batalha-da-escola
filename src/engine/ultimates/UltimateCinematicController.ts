@@ -226,6 +226,40 @@ export class UltimateCinematicController {
   } | null = null;
   private elementalHudFx: ElementalCinematicHudEffects | null = null;
 
+  private malakorBreath: THREE.Group | null = null;
+  private updateMalakorBreath(t: number, origin: THREE.Vector3): void {
+    if(t>=9){this.clearMalakorBreath();return;}
+    if(!this.malakorBreath){
+      const group=new THREE.Group();
+      const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
+      const ctx=canvas.getContext('2d');
+      if(!ctx)return;
+      const gradient=ctx.createRadialGradient(32,32,2,32,32,32);
+      gradient.addColorStop(0,'rgba(230,225,245,0.85)');
+      gradient.addColorStop(0.45,'rgba(190,180,210,0.35)');
+      gradient.addColorStop(1,'rgba(160,150,180,0)');
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+      const map=new THREE.CanvasTexture(canvas);
+      for(let i=0;i<18;i++)group.add(new THREE.Sprite(new THREE.SpriteMaterial({map,color:0xded4ee,transparent:true,depthWrite:false,opacity:0})));
+      this.scene.add(group);this.malakorBreath=group;
+    }
+    const mouth=origin.clone().add(new THREE.Vector3(0,t<5?1.05:2.48,0)).addScaledVector(this.forwardDir,0.24);
+    this.malakorBreath.children.forEach((o,i)=>{
+      const sprite=o as THREE.Sprite;
+      const age=((t*0.9+i/18)%1);
+      const pulse=Math.pow(Math.max(0,Math.sin((t-age/0.9)*Math.PI*1.7)),2);
+      sprite.position.copy(mouth).addScaledVector(this.forwardDir,age*0.95).addScaledVector(this.rightDir,Math.sin(i*2.4+t)*age*0.19);
+      sprite.position.y+=age*0.42;
+      sprite.scale.setScalar(0.10+age*0.65);
+      sprite.material.opacity=pulse*(1-age)*0.48;
+    });
+  }
+  private clearMalakorBreath(): void {
+    if(!this.malakorBreath)return;
+    const maps=new Set<THREE.Texture>();
+    this.malakorBreath.children.forEach(o=>{const m=(o as THREE.Sprite).material;if(m.map)maps.add(m.map);m.dispose();});
+    maps.forEach(m=>m.dispose());this.malakorBreath.removeFromParent();this.malakorBreath=null;
+  }
   private malakorDomain: THREE.Group | null = null;
   private malakorSky: THREE.Scene['background'] = null;
   private malakorFog: THREE.Scene['fog'] = null;
@@ -635,6 +669,7 @@ export class UltimateCinematicController {
   }
 
   private disposeMalakorDomain(): void {
+    this.clearMalakorBreath();
     const g = this.malakorDomain;
     if (!g) return;
     const geometries = new Set<THREE.BufferGeometry>();
@@ -1252,6 +1287,7 @@ export class UltimateCinematicController {
           visual?.cinematic(s<26?'Punch':'Victory',dt);
         }
       }
+      this.updateMalakorBreath(s,a.position);
       FighterVisualAdapter.instances.get(d)?.cinematic(s<13?'Idle':s<28?'HitReaction':'Knockdown',dt);
       return;
     }
